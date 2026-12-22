@@ -191,6 +191,7 @@ sealed interface Befehl {
     ) : Befehl
     data class BewertungLoeschen(
         val nummer: Matrikelnummer, val begruendung: Begruendung, val gesehenesEvent: Int,
+        val aufhebungAngekuendigt: Boolean,          // Dialog hat vor A13 gewarnt
     ) : Befehl
 }
 
@@ -249,14 +250,16 @@ gibt. Beide Funktionen sind ohne Datenbank testbar.
 | Name in der Datei passt zur Benutzerdatenbank oder die Abweichung ist bestätigt | Upload |
 | Der gesehene Stand ist noch aktuell | alle Befehle mit `gesehen...` |
 | Einzelne Bewertungen nur nach dem Abschluss hinzufügen, ändern, löschen **(A3)** | Prüfungsamt |
-| Begründung ist Pflicht (bei Upload und Abschluss automatisch) | alle Änderungen an Bewertungen |
-| Abschluss nur mit mindestens einer Bewertung **(A4)** und nur, wenn die Prüfung nicht schon abgeschlossen ist | Dozent, Prüfungsamt |
+| Hinzufügen nur, wenn die Matrikelnummer noch keine gültige Bewertung hat | Prüfungsamt |
+| Begründung ist Pflicht und nicht nur aus Leerzeichen (bei Upload und Abschluss automatisch) | alle Änderungen an Bewertungen |
+| Abschluss nur mit mindestens einer Bewertung **(A4)** und nur, solange die Prüfung nicht abgeschlossen ist. Nach dem Aufheben geht es erneut | Dozent, Prüfungsamt |
 | Aufheben des Abschlusses nur bei abgeschlossenen Prüfungen, mit Begründung | Prüfungsamt |
 | Löschen der letzten Bewertung hebt den Abschluss im selben Vorgang auf **(A13)** | Prüfungsamt |
 | Entfernen nur, wenn es nie eine Bewertung gab **(A2)** | Prüfungsamt |
 
 Zwei Regeln prüft `application` vorher, weil sie die Benutzerdatenbank brauchen: Zugeordnet werden
-nur Personen mit der Rolle Dozent, und jede Matrikelnummer muss bekannt sein.
+nur Personen mit der Rolle Dozent, und jede Matrikelnummer, für die eine Bewertung eingetragen oder
+geändert wird, muss bekannt sein. Löschen geht auch bei einer abgelösten Nummer (Abschnitt 6).
 
 Vor dem Abschluss korrigiert auch das Prüfungsamt per Upload. Sonst würde der nächste Upload des
 Dozenten Einzeländerungen unbemerkt überschreiben. Das Prüfungsamt kann eine Prüfung selbst
@@ -268,8 +271,9 @@ möglich.
 
 **Letzte Bewertung gelöscht (A13):** Löscht das Prüfungsamt nach dem Abschluss die einzige Bewertung,
 entstehen `BewertungGeloescht` und `PruefungAbschlussAufgehoben` mit derselben Vorgangs-ID und
-Begründung. Der Dialog kündigt das an. Die Prüfung ist danach *ohne Bewertungen*, ein neuer Upload ist
-möglich, und die Bewertungsart lässt sich wieder ändern. Entfernen lässt sie sich nicht mehr, damit
+Begründung. Der Dialog kündigt das an. Ist die Bewertung erst nach dem Öffnen des Dialogs zur letzten
+geworden, wird nichts gelöscht, sondern der Dialog mit der Warnung neu gezeigt. Die Begründung bleibt
+dabei erhalten. Die Prüfung ist danach *ohne Bewertungen*, ein neuer Upload ist möglich, und die Bewertungsart lässt sich wieder ändern. Entfernen lässt sie sich nicht mehr, damit
 die Historie erreichbar bleibt. Ein Test spielt den Ablauf durch und berechnet den Stand danach neu
 aus den Events.
 
@@ -388,7 +392,8 @@ gesperrt ist, und den Zeitpunkt der letzten Aktualisierung.
   `nachname`, `rollen` (mehrere durch Komma getrennt), `matrikelnummer`, `studiengang`. Die Quelle LDAP
   entsteht erst, wenn es ein Dienstkonto gibt.
   - Die erste Zeile enthält die Spaltennamen. Eine Byte Order Mark am Dateianfang wird überlesen.
-  - Erlaubte Rollen sind `student`, `dozent` und `pruefungsamt`.
+  - Erlaubte Rollen sind `student`, `dozent` und `pruefungsamt`. Das Feld darf leer sein, zum Beispiel
+    wenn die Rolle Prüfungsamt aus der Konfiguration kommt. Pflicht sind Kennung, Vor- und Nachname.
   - Der Pfad der Datei ist eine Einstellung. Nach erfolgreicher Übernahme löscht der Befehl die Datei,
     weil sie die Daten aller Personen enthält. Die Datei mit Testdaten bleibt davon ausgenommen.
 - **Aktualisierung:** ein Wartungsbefehl, der zeitgesteuert auf der VM läuft. Er übernimmt alles in
@@ -410,14 +415,19 @@ gesperrt ist, und den Zeitpunkt der letzten Aktualisierung.
 - **Folge eines Konflikts:** Die neuen Daten dieser Person werden nicht übernommen, alle anderen schon.
   Eine bestehende Kennung aus dem Konflikt wird gesperrt: kein Login, keine Rechte, laufende Sitzungen
   enden. Gehört nur die Matrikelnummer schon einer anderen Kennung, wird allein die neue Kennung nicht
-  angelegt. Der Betrieb wird benachrichtigt.
+  angelegt. Der Betrieb wird benachrichtigt. Eine Sperre bleibt bestehen, bis der Betrieb sie auflöst,
+  auch wenn eine spätere Datei wieder zu den alten Daten passt.
 - **Auflösen:** Ein eigener Wartungsbefehl bestätigt für eine einzelne Person, dass es dieselbe ist,
   zum Beispiel bei neuer Kennung nach einer Heirat. Die alte Kennung oder Matrikelnummer gilt danach als
-  abgelöst und wird nie wieder angenommen.
+  abgelöst und wird nie wieder angenommen. War die Lieferung falsch, hebt derselbe Befehl die Sperre
+  auf, und die bisherigen Daten gelten weiter.
   - Neue Kennung, gleiche Matrikelnummer: Die Noten bleiben sichtbar. Prüfungen eines Dozenten ordnet
     das Prüfungsamt der neuen Kennung zu.
   - Neue Matrikelnummer: Noten wandern nicht automatisch mit. Der Befehl nennt die betroffenen
-    Prüfungen, das Prüfungsamt trägt die Noten unter der neuen Nummer ein.
+    Prüfungen, das Prüfungsamt trägt die Noten unter der neuen Nummer ein. Bei abgeschlossenen
+    Prüfungen legt es **zuerst** die neue Bewertung an und löscht dann die alte. Umgekehrt würde bei
+    einer einzigen Bewertung der Abschluss aufgehoben (A13). Bei offenen Prüfungen genügt ein neuer
+    Upload. Bewertungen unter der alten Nummer bleiben auffindbar.
   - Ist es eine andere Person, bleibt sie gesperrt. Dafür gibt es bewusst noch keine Lösung, solange
     unklar ist, ob so etwas vorkommt (Abschnitt 12).
 - **Test:** A fehlt in der neuen Datei, B hat As bisherige Matrikelnummer. B bekommt weder mit noch ohne
@@ -588,6 +598,7 @@ formatiert ist.
   Bewertungen werden in einem normalen Formular geändert.
 - Ziel für die Barrierefreiheit ist WCAG 2.1 AA: echte Tabellen, beschriftete Felder, Bedienung per
   Tastatur, Fehler als Text und nicht nur als Farbe.
+- In der Übersicht pro Person stehen gelöschte Bewertungen getrennt von den gültigen.
 - Namen, Matrikelnummern und Suchbegriffe stehen nie in der URL, damit sie nicht in Logdateien landen.
   Matrikelnummern und Suchbegriffe werden im Formular per POST übertragen.
 
@@ -610,6 +621,10 @@ importiert.
 - Nicht eindeutige und abgewählte Zuordnungen bleiben leer. Am Ende steht eine Liste davon mit Prüfung
   und Nachname, auch zum Herunterladen. Das Prüfungsamt ordnet dann über die Suche zu. Prüfungen ohne
   Dozent lassen sich in der Liste filtern.
+- Hat ein Dozent aus der Vorschau bei der Bestätigung keine Rolle Dozent mehr oder ist sein Nachname
+  nicht mehr eindeutig, wird nichts importiert, sondern eine neue Vorschau gezeigt.
+- Wurden Prüfungen des Semesters schon von Hand angelegt, entfernt das Prüfungsamt sie vor dem Import
+  aus der Datei.
 - Existiert eine ID im Semester schon, bricht der Import ab. Entfernte Prüfungen (A2) zählen nicht als
   vorhanden. Gespeichert wird alles oder nichts.
 - Das Semester wird beim Import ausgewählt, vorbelegt ist das aktuelle.
@@ -641,6 +656,19 @@ Benutzerdatenbank. Er könnte so Namen zu beliebigen Nummern abfragen.
 
 ## 11. Entwicklung, Tests und Betrieb
 
+### Umgebungen
+
+| | Entwicklung | Testsystem | Produktion |
+|---|---|---|---|
+| Ort | Devcontainer auf dem Rechner des Entwicklers | eigene x86-VM der Hochschule, vorerst ein anderer Rechner mit Docker | Produktiv-VM der Hochschule, hinter dem VPN |
+| Aufbau | alles in einem Container, auch Postgres und Browser | wie die Produktion | Anwendung, Postgres und Webserver in getrennten Containern |
+| Login | Testbenutzer | Testbenutzer, "TESTSYSTEM" auf jeder Seite | LDAP |
+| Daten | erfundene | erfundene, bleiben beim Deployment erhalten | echte |
+| Neue Version | aktueller Arbeitsstand | automatisch | von Hand, nach Freigabe durch den Entwickler |
+| Zugriff für Coding Agenten | ja | nur im Browser, wie ein Benutzer | nein |
+
+Ein eigenes Stagingsystem gibt es nicht, diese Aufgabe übernimmt das Testsystem.
+
 ### Tests
 
 | Art | Prüft | Benötigt |
@@ -655,8 +683,8 @@ Benutzerdatenbank. Er könnte so Namen zu beliebigen Nummern abfragen.
   leere Postgres-Instanz.
 - Playwright wird über seine Java-Bibliothek aus Kotlin genutzt. Eine zweite Sprache ist nicht nötig.
 - UI-Tests finden Elemente über Rolle und Beschriftung, nie über CSS-Klassen.
-- Die manuelle Prüfung der Barrierefreiheit geschieht vor dem Piloten auf dem Testsystem: jede Rolle einmal nur mit Tastatur und
-  einmal mit Screenreader.
+- Die manuelle Prüfung der Barrierefreiheit geschieht vor dem Piloten auf dem Testsystem: jede Rolle
+  einmal nur mit Tastatur und einmal mit Screenreader.
 - jOOQ erzeugt seinen Code beim Bauen aus den Migrationen. Er wird nicht eingecheckt.
 
 ### Vom Commit zur Produktion

@@ -96,7 +96,7 @@ Entwicklung:
   - Später soll `main` in GitHub geschützt werden (kein direkter Push, Prüfungen müssen bestehen). Der
     aktuelle Tarif der Organisation erlaubt das für private Repositories nicht. Noch zu tun, wird
     zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
-- Der Entwickler prüft selbst: Login, Rechte, Eventlog, Migrationen, Zuordnung von Login zu
+- Der Entwickler prüft selbst, spätestens vor der Freigabe für die Produktion: Login, Rechte, Eventlog, Migrationen, Zuordnung von Login zu
   Matrikelnummer sowie Änderungen an bestehenden Tests. Für alles andere genügen die automatischen
   Prüfungen, ein Review durch einen zweiten Agenten und Stichproben.
 
@@ -121,6 +121,10 @@ Betrieb:
   - Migrationen bleiben mit der vorigen Version verträglich.
 - Überwacht werden Ausfall, Festplatte, Backups, Ablauf des Zertifikats, Alter der Benutzerdatenbank
   und Abweichungen zwischen Eventlog und abgeleiteten Tabellen.
+  - Vorläufige Grenzen, alle einstellbar: Festplatte zu 80 % belegt, letztes Backup älter als 40
+    Minuten, Zertifikat noch 21 Tage gültig, Benutzerdatenbank seit 14 Tagen nicht aktualisiert.
+  - Gemeldet werden auch ein fehlgeschlagenes Deployment des Testsystems und eine abgebrochene
+    Aktualisierung der Benutzerdatenbank.
 - Alle Benachrichtigungen gehen per E-Mail an eine einstellbare Adresse.
   - Sie enthalten keine Noten, Namen oder Matrikelnummern, nur Kennung, Anlass und Zeitpunkt.
   - Abgelehnte Logins wegen der Matrikelnummer werden pro Kennung höchstens einmal am Tag gemeldet.
