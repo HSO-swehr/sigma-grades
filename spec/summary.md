@@ -11,7 +11,6 @@ Personengruppen:
 - Dozent: kann Noten für die von ihnen abgenommenen Prüfungen eintragen
 - Prüfungsamtmitarbeiter: kann alle Noten einsehen und verändern, erhält pro
   Student eine Übersicht aller in einem Semester abgelegten Noten
-- Admin: kann Konfigurationen ändern, aber keine Noten sehen
 
 Randbedingungen:
 
@@ -20,7 +19,7 @@ Randbedingungen:
   - Jede Änderung einer Bewertung wird in einem Eventlog mit Timestamp, altem und neuem Wert,
     änderndem Benutzer sowie einer Begründung gesichert. Gelöschte Einträge
     werden als gelöscht markiert.
-    Als Änderung zählt: neu anlegen, aktualisieren, abschließen, löschen.
+    Als Änderung zählt: neu anlegen, aktualisieren, abschließen, Abschluss aufheben, löschen.
     Bei Uploads und beim Abschließen wird die Begründung automatisch erzeugt.
   - Änderungen am Prüfungskatalog werden ebenfalls protokolliert.
 - Datenschutz, Sicherheit und Korrektheit sind sehr wichtig, denn es handelt sich um
@@ -31,9 +30,13 @@ Randbedingungen:
 Ablauf:
 
 - Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstellt.
+  - Prüfer stehen im Prüfungsplan nur mit Nachnamen. Das System schlägt Zuordnungen zu Kennungen vor,
+    das Prüfungsamt bestätigt sie zusammen mit der Art der Bewertung vor dem Import. Nicht eindeutige
+    Zuordnungen bleiben zunächst leer, das Prüfungsamt ergänzt sie danach.
   - Informationen pro Prüfung:
     ID, Datum, Name, verantwortliche Dozenten, Art der Bewertung, Studiengänge.
-  - Diese Informationen sind durch Prüfungsamtmitarbeiter und Admins editierbar.
+  - Diese Informationen sind durch Prüfungsamtmitarbeiter editierbar, außer ID und Semester.
+  - Eine irrtümlich angelegte Prüfung können sie entfernen, wenn sie nie Bewertungen hatte.
   - Dozenten werden mit ihrer Kennung zugeordnet. Zugeordnet werden können nur Personen
     mit der Rolle Dozent.
   - Wenn für eine Prüfung bereits Daten eingetragen sind, kann die Art
@@ -43,13 +46,13 @@ Ablauf:
     Vorname, Nachname, Matrikelnummer, Bewertung. In der Datei dürfen weitere Spalten
     enthalten sein.
   - Vorname, Nachname und Matrikelnummer werden auf Plausibilität gegen
-    das externe System "Benutzerverwaltung" geprüft.
+    die lokale Benutzerdatenbank geprüft.
   - Die Bewertung wird gegen die Art der Bewertung aus dem Prüfungsplan geprüft.
   - Wenn folgende Fehler beim Hochladen auftreten, wird die gesamte Datei abgelehnt:
     Matrikelnummer unbekannt oder doppelt, ungültige Bewertung, fehlende Pflichtspalten
-    oder leere Pflichtfelder.
+    oder leere Pflichtfelder, keine einzige Bewertung.
     Wenn Vorname oder Nachname nicht zur Matrikelnummer passen, wird eine Warnung angezeigt.
-    In diesem Fall werden die Daten aus der Datei und die aus der Benutzerverwaltung
+    In diesem Fall werden die Daten aus der Datei und die aus der Benutzerdatenbank
     zusammen angezeigt und der Dozent muss bestätigen.
   - Erneutes Hochladen überschreibt alles. Es wird nach einer Bestätigung gefragt.
     Bei fehlenden Datensätzen wird eine extra Warnung angezeigt.
@@ -67,12 +70,14 @@ Ablauf:
     eingetragen), Bewertung eingetragen (Bewertungen eingetragen, aber noch nicht abgeschlossen)
     oder abgeschlossen.
   - Dozenten können zwischen dem aktuellen, dem vorigen und dem kommenden
-    Semester auswählen. Default ist das aktuelle Semester.
+    Semester auswählen. Default ist das aktuelle Semester. Das begrenzt nur die Liste: Über einen
+    gespeicherten Link erreichen sie auch ihre älteren Prüfungen.
 - Prüfungsamtmitarbeiter haben Zugriff auf alle Prüfungen eines Semesters.
   - Sie können die Liste der Prüfungen nach Studiengang filtern und
     mittels Suche über den Namen nach einer Prüfung suchen.
   - Sie sehen, in welchem Zustand eine Prüfung ist.
   - Sie können Bewertungen für abgeschlossene Prüfungen editieren (mit Begründungstext).
+    Einzelne Bewertungen ändern, hinzufügen und löschen sie erst nach dem Abschluss.
   - Sie können nach Studenten über Name, Vorname, Matrikelnummer suchen.
   - Sie bekommen pro Student eine Übersicht angezeigt.
   - Sie können sich für eine Bewertung die Historie anzeigen lassen.
@@ -80,27 +85,32 @@ Ablauf:
     auswählen. Default ist das aktuelle Semester.
   - Prüfungsamtmitarbeiter können wie Dozenten auch Bewertungen als Excel hochladen,
     allerdings nicht mehr, sobald die Prüfung abgeschlossen wurde.
-  - Sie können einzelne Bewertungen einer Prüfung mit Begründung löschen.
+  - Sie können einzelne Bewertungen einer Prüfung mit Begründung löschen. Ist es die letzte, wird
+    auch der Abschluss aufgehoben.
   - Sie können einzelne Bewertungen mit Begründung hinzufügen.
-  - Sie können eine Prüfung abschließen.
-- Admin
-  - Ändern der Konfiguration des aktuellen Semesters.
-  - Verwaltung des Prüfungsplans.
+  - Sie können eine Prüfung abschließen. Das geht, wie bei Dozenten, nur mit mindestens einer
+    Bewertung.
+  - Sie können einen irrtümlichen Abschluss mit Begründung aufheben. Studenten sehen die Bewertungen
+    dann nicht mehr, und ein neuer Upload ist möglich.
+  - Sie sehen auch gelöschte Bewertungen, getrennt von den gültigen.
+- Es gibt keine Rolle Admin. Das aktuelle Semester ist eine Einstellung auf der VM.
 
 Externe Systeme:
 
-- Benutzerverwaltung via LDAP. Das LDAP dient als Loginquelle und für Metadaten
-  für Benutzer.
-  - Wir nehmen an, dass im LDAP hinterlegt ist, wer Student, Dozent oder Prüfungsamtmitarbeiter
-    ist. Falls nicht, führen wir eine manuelle Liste für Dozenten und Prüfungsamtmitarbeiter.
-  - Wir nehmen an, dass für Studierende Matrikelnummer und Studiengang im LDAP hinterlegt sind.
-  - Wir nehmen an, dass im LDAP Vor- und Nachname hinterlegt sind.
-  - Admins werden extern als solche konfiguriert.
-  - Aktuell ist unklar, welche Infos im LDAP drin sind. Klar ist, dass das Login
-    mit Benutzername und Passwort verifiziert werden kann. Die anderen Daten sind unklar,
-    wir gehen aber davon aus, dass die Daten vorhanden sind. Falls nicht, importieren wir
-    regelmäßig eine Liste mit den Daten. Wir müssen in jedem Fall über die Benutzerverwaltung
-    abstrahieren.
+- LDAP der Hochschule: dient nur dem Login. Ohne LDAP ist kein Login möglich. Bei Studierenden liefert
+  es beim Login auch die Matrikelnummer (überprüft am 22.12.2026).
+- Lokale Benutzerdatenbank: enthält Kennung, Vorname, Nachname, Rolle und bei Studierenden
+  Matrikelnummer und (falls vorhanden) Studiengang.
+  - Sie wird regelmäßig aus einer Datei aktualisiert. Offen ist, wer die Datei liefert und ob später
+    das LDAP als Quelle dazukommt.
+  - Beim Login von Studierenden muss die Matrikelnummer aus dem LDAP mit der lokalen übereinstimmen.
+    Sonst gibt es keinen Zugang.
+  - Wer in der Benutzerdatenbank fehlt, hat bis zur nächsten Aktualisierung keinen Zugang.
+  - Nicht mehr aktive Studenten können ihre Noten weiter ansehen, solange das LDAP sie anmeldet.
+  - Taucht eine frühere Matrikelnummer oder Kennung bei einer anderen Person auf, bekommt diese keinen
+    Zugang, bis der Betrieb den Fall geklärt hat.
+  - Liefert die Quelle nicht, wer zum Prüfungsamt gehört, steht das in der Konfiguration auf der VM. Die
+    Personen selbst müssen trotzdem in der Benutzerdatenbank stehen.
 
 Weitere Infos:
 
@@ -114,18 +124,34 @@ Weitere Infos:
 - Alte Noten (aus zurückliegenden Semestern) werden nicht übernommen. Für die Rückkehr
   zum Hauptsystem gibt es einen vollständigen Export.
 
-Extern zu klären:
+Extern zu klären (noch zu tun, wird zurzeit bewusst nicht weiterverfolgt, Stand 22.12.2026):
 
 - Rechenzentrum (LDAP):
-  - Bekommen wir ein Dienstkonto mit Lesezugriff auf Kennung, Vorname, Nachname, Rolle und
-    Matrikelnummer (optional Studiengang)? Falls nicht: Wer liefert regelmäßig eine Liste
-    mit diesen Daten?
+  - Quelle für die lokale Benutzerdatenbank: Bekommen wir ein Dienstkonto mit Lesezugriff auf
+    Kennung, Vorname, Nachname, Rolle und Matrikelnummer (optional Studiengang)? Falls nicht: Wer
+    liefert regelmäßig eine Liste mit diesen Daten? Wie oft wird sie aktualisiert?
   - Sind die Daten für alle Personen gepflegt?
   - An welchen Gruppen erkennt man Studenten, alle Dozenten (auch Lehrbeauftragte) und
     Prüfungsamtmitarbeiter?
+  - Werden Matrikelnummern oder Kennungen (auch von Beschäftigten) jemals neu vergeben? Kann sich bei
+    derselben Person eine davon ändern?
+  - Nach wie vielen Fehlversuchen in welcher Zeit sperrt das LDAP ein Konto?
+  - Haben Matrikelnummern führende Nullen, und sind sie überall gleich geschrieben?
+  - Wie lange bestehen Konten nach der Exmatrikulation?
+  - Enthält die Quelle der Benutzerdatenbank alle Beschäftigten des Prüfungsamts?
   - Offizielles CA-Zertifikat des LDAP-Servers.
+  - Freischaltung der Verbindung von der VM zum LDAP.
 - Betrieb der VM: Wer betreut sie? Wer macht Backups und testet die Wiederherstellung?
+  - DNS-Name und Zertifikat für den Webserver.
+  - Ausgehender Zugriff auf die GitHub Container Registry (zugesagt, auf der VM testen).
+  - Darf die VM E-Mails über den Mailserver der Hochschule senden, und an welche Adresse?
+  - Welches System meldet, wenn die VM selbst ausfällt?
 - VPN: Haben alle Studenten Zugang inklusive 2FA? Reicht die Kapazität, wenn viele
   gleichzeitig ihre Noten abrufen?
 - Datenschutzbeauftragter: Einbindung starten, Aufbewahrungs- und Löschfristen festlegen.
-- Prüfungsamt: In welchem Format liegt der Prüfungsplan vor? Beispieldatei besorgen.
+  - Die Benutzerdatenbank enthält alle Studenten, auch solche ohne Noten im System.
+  - Bei einer bestätigten Namensabweichung steht der Name aus der Datei im Eventlog.
+  - Wann werden nicht mehr aktive Personen aus der Benutzerdatenbank gelöscht?
+  - Müssen auch lesende Zugriffe protokolliert werden?
+- Hochschule: Texte für Datenschutzhinweise, Impressum und Erklärung zur Barrierefreiheit mit Kontakt.
+- Prüfungsamt: Gibt es die Noten 4,3 und 4,7 wirklich?
