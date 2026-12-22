@@ -53,11 +53,11 @@ Alle Versionen stehen in einer Datei `docker/versions.env`. Dockerfiles bekommen
 
 | Variable | Wert | Hinweis |
 |---|---|---|
-| `JAVA_VERSION` | 25 | aktuelle LTS. Vorher prüfen, dass Spring Boot, Kotlin und Gradle sie unterstützen, sonst 21 |
-| `POSTGRES_MAJOR` | 18 | in `ci` und auf den VMs dieselbe Hauptversion |
+| `JAVA_VERSION` | 25 | aktuelle LTS (Temurin 25.0.5, Updates bis 2033). Unterstützt von Spring Boot 4.2, Gradle ab 9.1 und Kotlin 2.5. Java 27 ist keine LTS |
+| `POSTGRES_MAJOR` | 18 | in `ci` und auf den VMs dieselbe Hauptversion. 18.7, Updates bis November 2030. Postgres 19 gibt es erst seit dem 19.11.2026 als 19.0, das ist für den Produktivstart am 20.01.2027 zu frisch |
 | `PLAYWRIGHT_VERSION` | neueste stabile | muss zur Playwright-Bibliothek in Gradle passen, siehe 3.1 |
 
-Basis-Images werden mit Tag und Digest festgeschrieben.
+Geprüft am 22.12.2026. Basis-Images werden mit Tag und Digest festgeschrieben.
 
 ## 3. Stufe 1: `ci` und `dev` (jetzt umsetzen)
 
@@ -178,10 +178,10 @@ Ein `deploy/compose.yaml` für Testsystem und Produktion. Sie unterscheiden sich
 - Am Ende ein kurzer Bericht: was gebaut wurde, Ergebnis jeder Abnahmeprüfung mit Ausgabe, Größen,
   Abweichungen und offene Fragen.
 
-## 7. Annahmen, die der Entwickler ändern kann
+## 7. Festlegungen (vom Entwickler bestätigt am 22.12.2026)
 
 - Java 25 und Postgres 18.
 - Caddy als Webserver.
-- Der Devcontainer läuft als `dev` statt als root.
+- Der Devcontainer läuft als `dev`, nicht als root.
 - Codex ist im Devcontainer installiert.
 - Nur Chromium für die UI-Tests.
