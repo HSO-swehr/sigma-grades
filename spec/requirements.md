@@ -14,7 +14,8 @@ Ziel ist, möglichst schnell ein einfaches Notenverwaltungssystem für eine Hoch
 Wissenschaften zu programmieren. Das System ist eine Notfalllösung, weil das Hauptsystem nach einem
 Cyberangriff auf einen externen Dienstleister ausgefallen ist.
 
-**Deadline** ist der 20.1.2027 für den Produktivbetrieb.
+**Deadline** ist der 20.1.2027 für den Produktivbetrieb. Der Funktionsumfang soll so früh wie
+möglich fertig sein, danach folgt der Pilot (Abschnitt 3).
 
 ## 2. Personengruppen und Rechte
 
@@ -23,11 +24,13 @@ Cyberangriff auf einen externen Dienstleister ausgefallen ist.
 Aus Gründen der Lesbarkeit verwendet dieses Dokument die männliche Form. Gemeint sind immer alle
 Geschlechter.
 
-- **Student** (ca. 4000): kann die Noten für die von ihm absolvierten Prüfungen einsehen
-- **Prüfer** (ca. 400): kann Noten für die von ihm abgenommenen Prüfungen eintragen
-- **Prüfungsamt** (ca. 50 Personen): kann alle Noten einsehen und verändern, erhält pro Student
-  eine Übersicht aller in einem Semester abgelegten Noten
+- **Student:** ca. 4000
+- **Prüfer:** ca. 400
+- **Prüfungsamt:** ca. 50 Personen
 
+Für diese Rollen gilt:
+
+- Ein Benutzer kann mehrere Rollen haben.
 - Es gibt keine Rolle Admin. Das aktuelle Semester ist eine Einstellung auf der VM.
 - In der Anwendung lassen sich keine Rollen vergeben.
 - Wer an der Hochschule arbeitet und studiert, hat dafür getrennte Benutzer. Das System kann deshalb
@@ -61,13 +64,12 @@ Geschlechter.
   - Bei Uploads und beim Abschließen wird die Begründung automatisch erzeugt.
   - Änderungen am Prüfungskatalog werden ebenfalls protokolliert.
 - **Datenschutz, Sicherheit und Korrektheit** sind sehr wichtig, denn es handelt sich um sensible
-  Daten. Studenten und Prüfer dürfen nur ihre Noten sehen. Der Datenschutzbeauftragte wird
-  eingebunden.
+  Daten. Wer was sehen darf, steht in Abschnitt 2.2. Der Datenschutzbeauftragte wird eingebunden.
 - **Barrierefreiheit** muss gegeben sein.
 - **Betrieb:** Das System läuft auf einer VM der Hochschule, hinter einem VPN (mit 2FA).
 - **Alte Noten** (aus zurückliegenden Semestern) werden nicht übernommen. Für die Rückkehr zum
   Hauptsystem gibt es einen vollständigen Export.
-- **Prüfungsanmeldung:** Es gibt keine.
+- **Nicht verwaltet** werden Prüfungsanmeldungen, Benutzerkonten und Passwörter.
 - **Pilot:** Vor der Freigabe für alle läuft ein Pilot auf dem Produktivsystem, mit ausgewählten
   echten Prüfungen und echten Noten. Probebuchungen gibt es nicht, weil jede Änderung dauerhaft
   protokolliert wird.
@@ -89,17 +91,16 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
 - **Prüfer** werden mit ihrer Kennung zugeordnet. Zugeordnet werden können nur Personen mit der
   Rolle Prüfer.
 - **Bearbeiten:** Die Informationen sind durch das Prüfungsamt editierbar, außer ID und
-  Semester. Wenn für eine Prüfung bereits Daten eingetragen sind, kann die Art der Bewertung nicht
-  mehr geändert werden.
+  Semester. Die Art der Bewertung ist gesperrt, solange Bewertungen vorhanden sind. Nach dem Löschen
+  der letzten ist sie wieder änderbar.
 - **Entfernen:** Eine irrtümlich angelegte Prüfung kann das Prüfungsamt entfernen, wenn sie
   nie Bewertungen hatte. Danach kann eine Prüfung mit derselben ID neu angelegt werden.
 
 ### 4.2 Zustände einer Prüfung
 
 - **Ohne Bewertungen:** noch keine Daten eingetragen
-- **Bewertung eingetragen:** Bewertungen eingetragen, aber noch nicht abgeschlossen
-- **Abgeschlossen:** Durch Prüfer sind keine Änderungen mehr möglich. Erst jetzt sehen Studenten
-  die Bewertung.
+- **Bewertungen eingetragen:** mindestens eine Bewertung, aber noch nicht abgeschlossen
+- **Abgeschlossen:** siehe Abschnitt 4.4
 
 ### 4.3 Bewertungen hochladen
 
@@ -138,7 +139,8 @@ wird nach einer Bestätigung gefragt. Bei fehlenden Datensätzen wird eine extra
 
 Der Prüfer kann die Eingabe der Daten für eine Prüfung "abschließen".
 
-- Danach sind durch Prüfer keine Änderungen mehr möglich.
+- Das geht nur mit mindestens einer Bewertung.
+- Danach sind durch Prüfer keine Änderungen mehr möglich und durch niemanden mehr Uploads.
 - Erst nach Abschluss sehen Studenten die Bewertung.
 - Der Prüfer und das Prüfungsamt sehen die Bewertungen weiterhin, der Prüfer kann sie
   aber nicht editieren.
@@ -163,15 +165,15 @@ Das Prüfungsamt hat Zugriff auf alle Prüfungen eines Semesters.
   einer Prüfung suchen.
 - Es sieht, in welchem Zustand eine Prüfung ist.
 - Es kann nach Studenten über Name, Vorname, Matrikelnummer suchen.
-- Es bekommt pro Student eine Übersicht angezeigt.
+- Es bekommt pro Student eine Übersicht aller Bewertungen angezeigt, nach Semester geordnet.
 - Es kann sich für eine Bewertung die Historie anzeigen lassen.
 - Es sieht auch gelöschte Bewertungen, getrennt von den gültigen.
 
 **Vor dem Abschluss:**
 
-- Es kann wie Prüfer auch Bewertungen als Excel hochladen, allerdings nicht mehr, sobald die
-  Prüfung abgeschlossen wurde.
-- Es kann eine Prüfung abschließen. Das geht, wie bei Prüfern, nur mit mindestens einer Bewertung.
+- Es kann Bewertungen hochladen und Prüfungen abschließen, nach denselben Regeln wie Prüfer.
+- Auch das Prüfungsamt korrigiert hier nur per Upload, weil der nächste Upload des Prüfers einzelne
+  Änderungen unbemerkt überschreiben würde.
 
 **Nach dem Abschluss:**
 
@@ -202,8 +204,8 @@ auch die Matrikelnummer (überprüft am 22.12.2026).
 Sie enthält Kennung, Vorname, Nachname, Rolle und bei Studenten Matrikelnummer und (falls
 vorhanden) Studiengang.
 
-- **Aktualisierung:** Sie wird regelmäßig aus einer Datei aktualisiert. Offen ist, wer die Datei
-  liefert und ob später das LDAP als Quelle dazukommt.
+- **Aktualisierung:** Sie wird regelmäßig aus einer Datei aktualisiert. Woher die Datei kommt, ist
+  offen (Abschnitt 7.1).
 - **Abgleich beim Login:** Beim Login von Studenten muss die Matrikelnummer aus dem LDAP mit der
   lokalen übereinstimmen. Sonst gibt es keinen Zugang.
 - **Fehlende Personen:** Wer in der Benutzerdatenbank fehlt, hat bis zur nächsten Aktualisierung

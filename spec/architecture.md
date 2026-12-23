@@ -2,12 +2,7 @@
 
 Stand: 23.12.2026. Gegliedert nach [arc42](https://arc42.org)
 
-- [requirements.md](requirements.md): fachliche Anforderungen, also was das System tut
-- dieses Dokument: wie es gebaut und betrieben wird
-- [ADR/](ADR/): einzelne Architekturentscheidungen mit Begründung
-- [user-stories.md](user-stories.md): Aufgaben in der Reihenfolge der Umsetzung, mit allen Details
-  zu einzelnen Funktionen
-- [CONTRIBUTING.md](../CONTRIBUTING.md): wie im Projekt gearbeitet wird
+Welches Dokument was enthält, steht in [CONTRIBUTING.md](../CONTRIBUTING.md#documents).
 
 **Inhalt:** [1 Einführung und Ziele](#1-einführung-und-ziele) ·
 [2 Randbedingungen](#2-randbedingungen) ·
@@ -26,44 +21,31 @@ Stand: 23.12.2026. Gegliedert nach [arc42](https://arc42.org)
 
 ### 1.1 Aufgabenstellung
 
-Das Hauptsystem der Hochschule ist nach einem Cyberangriff auf einen externen Dienstleister
-ausgefallen. Die Notenverwaltung ist die Notfalllösung dafür und soll möglichst schnell und einfach
-entstehen. Am 20.1.2027 geht sie in Produktion.
-
-Aus Gründen der Lesbarkeit verwendet dieses Dokument die männliche Form. Gemeint sind immer alle
-Geschlechter.
-
-- **Studenten** sehen ihre Noten, sobald eine Prüfung abgeschlossen ist.
-- **Prüfer** laden die Bewertungen ihrer Prüfungen als Excel-Datei hoch und schließen die Prüfung
-  ab.
-- **Das Prüfungsamt** pflegt den Katalog der Prüfungen, sieht alle Bewertungen, korrigiert sie mit
-  Begründung und erhält Übersichten pro Person.
-
-Alte Noten werden nicht übernommen. Für die Rückkehr zum Hauptsystem gibt es einen vollständigen
-Export. Die vollständigen Anforderungen stehen in [requirements.md](requirements.md).
+Die Notenverwaltung ist die Notfalllösung für das ausgefallene Hauptsystem der Hochschule. Ziel,
+Termin, Personengruppen und alle fachlichen Anforderungen stehen in
+[requirements.md](requirements.md).
 
 ### 1.2 Qualitätsziele
 
-1. **Datenschutz und Sicherheit:** Studenten sehen nur ihre eigenen Noten, Prüfer nur die ihrer
-   Prüfungen
+Die Anforderungen hinter diesen Zielen stehen in
+[requirements.md, Abschnitt 3](requirements.md#3-randbedingungen).
+
+1. **Datenschutz und Sicherheit**
 2. **Korrektheit:** Noten landen bei der richtigen Person, gleichzeitige Änderungen überschreiben
    sich nicht unbemerkt
-3. **Revisionssicherheit:** Jede Änderung ist mit Zeitpunkt, Benutzer, altem und neuem Wert und
-   Begründung festgehalten und nicht nachträglich änderbar
-4. **Barrierefreiheit:** Alle Rollen können das System unabhängig von einer Behinderung nutzen (WCAG
-   2.1 AA)
-5. **Einfachheit:** Das System ist zum 20.1.2027 fertig, wird hauptsächlich von Coding Agenten
-   entwickelt und lässt sich von wenigen Personen betreiben
+3. **Revisionssicherheit**
+4. **Barrierefreiheit**
+5. **Einfachheit:** Das System ist zum Termin fertig und lässt sich von wenigen Personen betreiben
 
-Messbare Szenarien dazu stehen in Abschnitt 10.
+Weitere Ziele und Szenarien stehen in Abschnitt 10.
 
 ### 1.3 Stakeholder
 
 Rollen und ihre Erwartungen:
 
-- **Studenten (ca. 4000):** eigene Noten zuverlässig und vertraulich einsehen
-- **Prüfer (ca. 400):** Bewertungen mit wenig Aufwand hochladen
-- **Prüfungsamt (ca. 50):** alle Bewertungen einsehen und korrigieren, Änderungen nachvollziehen
+- **Studenten:** eigene Noten zuverlässig und vertraulich einsehen
+- **Prüfer:** Bewertungen mit wenig Aufwand hochladen
+- **Prüfungsamt:** alle Bewertungen einsehen und korrigieren, Änderungen nachvollziehen
 - **Entwickler:** übernimmt zunächst auch die Wartung, gibt Versionen für die Produktion frei
 - **Campus IT:** übernimmt später möglicherweise die Wartung, braucht eine Betriebsanleitung
 - **Rechenzentrum:** klare Anforderungen an LDAP, Personendaten, VM und Netz
@@ -73,31 +55,26 @@ Rollen und ihre Erwartungen:
 
 ### 2.1 Technische Randbedingungen
 
-- **Browserbasierte Lösung:** keine Installation bei den Benutzern
-- **Betrieb auf einer x86-VM der Hochschule:** erreichbar nur über das VPN der Hochschule (mit 2FA)
-- **LDAP der Hochschule für den Login:** ein normales Konto kann damit nur den Login prüfen, keine
-  Personenlisten lesen
-- **LDAP sperrt Konten nach mehreren Fehlversuchen:** das gilt auch für den Login der
+- **Betrieb und Erreichbarkeit:** [requirements.md, Abschnitt 3](requirements.md#3-randbedingungen)
+- **Excel-Dateien der Prüfer:**
+  [requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen)
+- **Prüfungsplan ohne eindeutige Prüfer:**
+  [requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)
+- **LDAP der Hochschule für den Login:** [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
+- **LDAP sperrt Konten nach mehreren Fehlversuchen:** Das gilt auch für den Login der
   Notenverwaltung. Sie zählt Fehlversuche nicht selbst
-- **Prüfer liefern Bewertungen als Excel-Datei:** mit Name, Matrikelnummer und Bewertung
-- **Prüfungsplan nennt Prüfer nur mit Nachnamen:** Zuordnung zu Kennungen muss bestätigt werden
-  (Abschnitt 6.2)
 - **Postgres als Datenbank, statisch typisierte Sprache:** Vorgabe des Entwicklers, siehe
   [ADR 1](ADR/0001-eine-anwendung-mit-postgres.md) und
   [ADR 2](ADR/0002-typgepruefter-technologiestapel.md)
 
 ### 2.2 Organisatorische Randbedingungen
 
-- **Produktivbetrieb ab 20.1.2027:** Der Funktionsumfang soll so früh wie möglich fertig sein,
-  danach folgt ein Pilot mit Prüfungsamt und einigen Prüfern
-- **Entwicklung hauptsächlich mit Coding Agenten:** Der Workflow ist darauf optimiert: ein Befehl
-  für alle Prüfungen, Tests auch für Datenbank und Oberfläche
-- **Coding Agenten haben keinen Zugriff auf das Produktivsystem, dessen Daten und Zugangsdaten:**
-  Das gilt auch für echte Daten im Piloten
-- **Nur erfundene Testdaten:** auf dem Testsystem, in Tests und in der Entwicklung
-- **Barrierefreiheit ist Pflicht:** Abschnitt 8.7
-- **Wartung zunächst durch den Entwickler, später durch die Campus IT:** mit einer kurzen
-  Betriebsanleitung (U23)
+- **Termin:** [requirements.md, Abschnitt 1](requirements.md#1-ziel)
+- **Entwicklung hauptsächlich mit Coding Agenten:** Der Technologiestapel
+  ([ADR 2](ADR/0002-typgepruefter-technologiestapel.md)) und die Tests (Abschnitt 8.8) sind darauf
+  ausgelegt. Was Agenten nicht dürfen, steht in
+  [CONTRIBUTING.md](../CONTRIBUTING.md#production-and-credentials)
+- **Wartung durch wenige Personen:** Abschnitt 1.3
 
 ### 2.3 Konventionen
 
@@ -123,15 +100,15 @@ Arbeitsweise, Definition of Done, Sprache und Regeln für Markdown stehen in
 - **LDAP der Hochschule**
   - Eingabe in das System: Ergebnis der Anmeldung, Kennung, bei Studenten die Matrikelnummer
   - Ausgabe des Systems: Kennung und Passwort beim Login
-- **Quelle der Personendaten (zunächst eine Datei)**
+- **Quelle der Personendaten**
   - Eingabe in das System: Kennung, Name, Rollen, Matrikelnummer, Studiengang
   - Ausgabe des Systems: keine
 - **Betrieb**
   - Eingabe in das System: Einstellungen auf der VM, Wartungsbefehle
   - Ausgabe des Systems: Benachrichtigungen per E-Mail, vollständiger Export
 
-Das System verwaltet **nicht**: Prüfungsanmeldungen, Benutzerkonten und Passwörter, Noten aus
-zurückliegenden Semestern.
+Was das System nicht verwaltet, steht in
+[requirements.md, Abschnitt 3](requirements.md#3-randbedingungen).
 
 ### 3.2 Technischer Kontext
 
@@ -141,45 +118,39 @@ flowchart LR
   P --> A[Anwendung]
   A --> D[(Postgres)]
   A -->|nur Login, LDAPS| L[LDAP der Hochschule]
-  Q[LDAP oder Datei] -->|regelmäßige Aktualisierung| D
-  D -->|alle 30 Minuten| S[Backup auf anderem System]
+  Q[Quelle der Personendaten] -->|Aktualisierung| D
+  D -->|Backup| S[Backupsystem]
 ```
 
 - **Browser zum Webserver:** HTTPS, nur aus dem VPN
 - **Anwendung zum LDAP:** LDAPS mit geprüftem Zertifikat, nur für den Login
-- **Quelle der Personendaten:** CSV-Datei auf der VM, später eventuell LDAP mit Dienstkonto
-- **VM zum Backupsystem:** verschlüsselte Backups
+- **Quelle der Personendaten:** Datei auf der VM ([ADR 8](ADR/0008-ldap-nur-fuer-login.md))
+- **VM zum Backupsystem:** Abschnitt 8.10
 - **VM zur GitHub Container Registry:** HTTPS, ausgehend, für die Images der Anwendung
 - **VM zum Mailserver:** Benachrichtigungen per E-Mail
 
 ## 4. Lösungsstrategie
 
-Das System ist eine einzige Spring-Boot-Anwendung mit einer Postgres-Datenbank. Sie liefert fertige
-HTML-Seiten aus. Es läuft genau eine Instanz, für ca. 4500 Benutzer genügt das.
+Die wichtigsten Entscheidungen pro Qualitätsziel. Begründung und Einzelheiten stehen in den ADRs.
 
 - **Datenschutz und Sicherheit**
-  - Rechte werden an genau einer Stelle geprüft, vor jeder Aktion und jeder Abfrage. Rollen und
-    Sperren werden bei jeder Anfrage gelesen. Mehr dazu: 8.4, 8.5,
+  - Rechte an einer Stelle prüfen, bei jeder Anfrage:
     [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)
-  - Das LDAP dient nur dem Login. Alle anderen Personendaten kommen aus einer lokalen
-    Benutzerdatenbank, die regelmäßig aktualisiert wird. Mehr dazu: 5.2.5,
-    [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
+  - LDAP nur für den Login: [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
+  - Sperre bei neu vergebenen Kennungen: [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md)
 - **Korrektheit**
-  - Die Fachlogik besteht aus reinen Funktionen ohne Datenbank, Web und LDAP. Formulare und
-    Excel-Upload verwenden dieselbe Fachlogik, ein späterer interaktiver Editor könnte sie ebenfalls
-    nutzen. Mehr dazu: 5.1, 5.2.3, [ADR 4](ADR/0004-hexagonale-architektur.md)
-  - Jede Änderung enthält den Stand, den der Benutzer gesehen hat, und wird gegen den neuesten Stand
-    geprüft. Mehr dazu: 6.1, 8.2, [ADR 7](ADR/0007-gleichzeitige-aenderungen.md)
+  - Reine Fachlogik ohne Datenbank und Web: [ADR 4](ADR/0004-hexagonale-architektur.md)
+  - Vergleich mit dem gesehenen Stand: [ADR 7](ADR/0007-gleichzeitige-aenderungen.md)
+  - Vorschau vor dem Speichern: [ADR 11](ADR/0011-vorschau-im-formular.md)
 - **Revisionssicherheit**
-  - Alle fachlichen Änderungen werden als Events gespeichert. Der aktuelle Stand ist daraus
-    abgeleitet. Mehr dazu: 8.1, [ADR 5](ADR/0005-event-sourcing.md)
+  - Event Sourcing: [ADR 5](ADR/0005-event-sourcing.md)
+  - Zwei Datenbankbenutzer: [ADR 13](ADR/0013-zwei-datenbankbenutzer.md)
 - **Barrierefreiheit**
-  - Normale HTML-Seiten vom Server, htmx nur als Ergänzung, automatische Prüfung mit axe und
-    zusätzlich von Hand. Mehr dazu: 8.7, [ADR 3](ADR/0003-html-vom-server.md)
+  - Fertige HTML-Seiten vom Server: [ADR 3](ADR/0003-html-vom-server.md)
 - **Einfachheit**
-  - Statische Typen vom Datenbankzugriff bis zur HTML-Vorlage und ein Befehl für alle Prüfungen.
-    Mehr dazu: 8.8, [ADR 2](ADR/0002-typgepruefter-technologiestapel.md)
-  - Testsystem und Produktion nutzen dasselbe Image und dieselben Skripte. Mehr dazu: 7,
+  - Eine einzige Anwendung: [ADR 1](ADR/0001-eine-anwendung-mit-postgres.md)
+  - Typgeprüfter Technologiestapel: [ADR 2](ADR/0002-typgepruefter-technologiestapel.md)
+  - Ein Image für Testsystem und Produktion:
     [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)
 
 ## 5. Bausteinsicht
@@ -200,13 +171,11 @@ flowchart LR
 
 Pfeile zeigen in Richtung der Abhängigkeit. `main` verbindet alle Teile und fehlt im Diagramm.
 
-Der Code folgt der **hexagonalen Architektur** (Ports and Adapters,
-[ADR 4](ADR/0004-hexagonale-architektur.md)): Fachlogik und Abläufe liegen innen und kennen weder
-Datenbank noch Web noch LDAP. Es ist ein einziges Gradle-Projekt.
+Der Code folgt der **hexagonalen Architektur** ([ADR 4](ADR/0004-hexagonale-architektur.md)). Es
+ist ein einziges Gradle-Projekt.
 
-- **`domain`:** Datenmodell, Events und die Regeln der Hochschule über Prüfungen und Noten, als
-  reine Funktionen. Importiert nichts aus dem Projekt und außer der Kotlin-Standardbibliothek keine
-  Bibliotheken.
+- **`domain`:** Datenmodell, Events und die Regeln der Hochschule über Prüfungen und Noten.
+  Importiert nichts aus dem Projekt.
 - **`ports`:** nur Interfaces, z. B. `PruefungRepository`, `PersonDirectory`. Importiert `domain`.
 - **`application`:** Anwendungsfälle, also die Schritte einer Aktion: Rechte prüfen, laden, Regel
   aufrufen, speichern. Importiert `domain` und `ports`.
@@ -218,8 +187,7 @@ Datenbank noch Web noch LDAP. Es ist ein einziges Gradle-Projekt.
 - **`adapter.web`:** Controller, JTE-Vorlagen, htmx. Importiert `domain` und `application`.
 - **`main`:** erzeugt alle Teile, verbindet sie und liest die Einstellungen. Importiert alles.
 
-Adapter importieren sich nicht gegenseitig. ArchUnit prüft alle diese Regeln, ein Verstoß lässt die
-Tests fehlschlagen.
+Adapter importieren sich nicht gegenseitig.
 
 ### 5.2 Ebene 2
 
@@ -229,19 +197,17 @@ Tests fehlschlagen.
   aus Semester und Nummer, die Version ist die Nummer des letzten Events.
 - Pro Matrikelnummer gibt es höchstens eine gültige **Bewertung**. Die möglichen Werte sind als
   geschlossener Typ modelliert.
-- Der Zustand einer Prüfung wird berechnet: *abgeschlossen*, sonst *Bewertungen eingetragen*
-  (mindestens eine), sonst *ohne Bewertungen*.
+- Der Zustand einer Prüfung wird berechnet
+  ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-einer-prüfung)).
 - Wertklassen wie `Matrikelnummer` und `Benutzerkennung` prüfen und vereinheitlichen ihre
   Schreibweise beim Erzeugen. Ungültige Werte können nicht entstehen, und Upload, Login und
   Benutzerdatenbank verwenden dieselbe Schreibweise.
-- Von Studenten wird nur die Matrikelnummer gespeichert, von Prüfern nur die Benutzerkennung. Namen
-  kommen bei jeder Anzeige aus der Benutzerdatenbank. Die einzige Ausnahme beschreibt
-  [ADR 12](ADR/0012-name-aus-datei-im-eventlog.md).
+- Prüfer werden nur mit ihrer Benutzerkennung gespeichert, Studenten nur mit ihrer Matrikelnummer
+  ([ADR 12](ADR/0012-name-aus-datei-im-eventlog.md)).
 
 #### 5.2.2 `domain`: Events
 
-Jede Prüfung hat genau einen Stream, andere Streams gibt es nicht
-([ADR 6](ADR/0006-eine-pruefung-ein-stream.md)).
+Jede Prüfung ist ein Stream ([ADR 6](ADR/0006-eine-pruefung-ein-stream.md)).
 
 | Event                         | Daten                                   |
 |-------------------------------|-----------------------------------------|
@@ -272,34 +238,26 @@ fun evolve(state: Pruefung?, event: PruefungEvent, nr: Int): Pruefung?
   berechnet den nächsten Stand. `state` ist `null`, solange es die Prüfung noch nicht gibt.
 - Regeln, die die Benutzerdatenbank brauchen, prüft `application` vorher: Zugeordnete Personen haben
   die Rolle Prüfer, und Matrikelnummern sind bekannt.
-- Welche Regeln gelten, steht in [requirements.md](requirements.md) und bei den jeweiligen
-  [User Stories](user-stories.md).
+- Welche Regeln gelten, steht in [requirements.md](requirements.md).
 
-#### 5.2.4 `adapter.persistence`: Tabellen und Datenbankrechte
+#### 5.2.4 `adapter.persistence`: Tabellen
 
-- **`events`** ist die einzige Quelle der Wahrheit. Die fachlichen Daten eines Events stehen als
-  `jsonb` darin, Stream und Nummer sind gemeinsam eindeutig.
-- **Abgeleitet** und jederzeit neu berechenbar sind `pruefung`, `pruefung_pruefer`,
-  `pruefung_studiengang` und `bewertung`. Gelöschte Bewertungen bleiben mit einer Markierung stehen.
+- **`events`** enthält alle Events, ihre fachlichen Daten als `jsonb`.
+- **Abgeleitet** sind `pruefung`, `pruefung_pruefer`, `pruefung_studiengang` und `bewertung`.
+  Gelöschte Bewertungen bleiben mit einer Markierung stehen.
 - **Nicht aus Events** stammen `benutzer` (die Benutzerdatenbank) und `benutzer_abgeloest` mit
   früheren Kennungen und Matrikelnummern.
 
-Zugriffsrechte in der Datenbank ([ADR 13](ADR/0013-zwei-datenbankbenutzer.md)):
-
-| Benutzer  | `events`       | übrige Tabellen  | Schema ändern |
-|-----------|----------------|------------------|---------------|
-| Anwendung | lesen, anlegen | lesen, schreiben | nein          |
-| Migration | alles          | alles            | ja            |
+Die Zugriffsrechte in der Datenbank regelt [ADR 13](ADR/0013-zwei-datenbankbenutzer.md). Außer
+`events` darf die Anwendung alle Tabellen lesen und schreiben.
 
 #### 5.2.5 `adapter.directory`: Login und Benutzerdatenbank
 
 Drei Ports trennen die Aufgaben ([ADR 8](ADR/0008-ldap-nur-fuer-login.md)):
 
-- **`Authenticator`** prüft Kennung und Passwort. In Produktion ist das das LDAP, sonst sind es
-  Testbenutzer.
+- **`Authenticator`** prüft Kennung und Passwort, mit dem LDAP oder mit Testbenutzern.
 - **`PersonDirectory`** liest Personen, nur aus der lokalen Benutzerdatenbank.
-- **`PersonSource`** liefert die Personen für die Aktualisierung. Zunächst gibt es nur eine
-  CSV-Datei, auch für die Testdaten. Später kann LDAP mit Dienstkonto dazukommen.
+- **`PersonSource`** liefert die Personen für die Aktualisierung.
 
 #### 5.2.6 `adapter.excel` und `adapter.web`
 
@@ -327,40 +285,32 @@ sequenceDiagram
   end
 ```
 
-Alles geschieht in einer Transaktion. Die Sperre gilt nur für diese eine Prüfung
-(`pg_advisory_xact_lock`) und endet mit der Transaktion. Welchen Stand ein Befehl mitbringt,
-beschreibt Abschnitt 8.2.
+Alles geschieht in einer Transaktion. Zu Sperre und gesehenem Stand siehe Abschnitt 8.2.
 
 ### 6.2 Upload und Import mit Vorschau
 
 Der Upload von Bewertungen und der Import des Prüfungsplans laufen gleich ab:
 
-1. Der Server liest die Datei und prüft alle Zeilen. Bei Fehlern wird die ganze Datei abgelehnt.
-2. Sonst zeigt er eine Vorschau. Sie steht vollständig im Bestätigungsformular, der Server merkt
-   sich nichts ([ADR 11](ADR/0011-vorschau-im-formular.md)).
-3. Der Benutzer bestätigt. Der Server vertraut den Daten nicht und prüft alles erneut.
-4. Kommt dasselbe heraus wie angezeigt, wird alles oder nichts gespeichert. Sonst gibt es eine neue
-   Vorschau.
+1. Der Server liest und prüft die Datei.
+2. Er zeigt eine Vorschau ([ADR 11](ADR/0011-vorschau-im-formular.md)).
+3. Der Benutzer bestätigt.
+4. Der Server prüft erneut und speichert alles oder nichts.
 
-Beim Upload schützt ein Namensabgleich vor falschen Matrikelnummern: Passt der Name in der Datei
-nicht zur Benutzerdatenbank, muss der Benutzer das ausdrücklich bestätigen. Beim Import bestätigt
-das Prüfungsamt vorgeschlagene Prüfer, bevor sie Rechte bekommen.
+Was der Benutzer bestätigen muss, steht in requirements.md, für den Upload in
+[Abschnitt 4.3](requirements.md#43-bewertungen-hochladen), für den Import in
+[Abschnitt 4.1](requirements.md#41-prüfungskatalog).
 
 ## 7. Verteilungssicht
 
 ### 7.1 Umgebungen
 
-|                     | Entwicklung  | Testsystem          | Produktion              |
-|---------------------|--------------|---------------------|-------------------------|
-| Ort                 | Devcontainer | eigene x86-VM       | Produktiv-VM            |
-| Login               | Testbenutzer | Testbenutzer        | LDAP                    |
-| Daten               | erfunden     | erfunden, dauerhaft | echt                    |
-| Neue Version        | Arbeitsstand | automatisch         | von Hand, nach Freigabe |
-| Zugriff für Agenten | ja           | nur im Browser      | nein                    |
+- **Entwicklung:** Devcontainer, Login mit Testbenutzern
+- **Testsystem:** eigene x86-VM, Login mit Testbenutzern
+- **Produktion:** Produktiv-VM, Login über LDAP
 
-- Testsystem und Produktion sind gleich aufgebaut, aber getrennt, mit eigener Datenbank und eigenen
-  Zugangsdaten. Ein eigenes Stagingsystem gibt es nicht.
-- Bis die Test-VM bereitsteht, genügt ein anderer Rechner mit Docker.
+Testsystem und Produktion sind gleich aufgebaut
+([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)), aber getrennt, mit eigener Datenbank und
+eigenen Zugangsdaten.
 
 ### 7.2 Container auf Test-VM und Produktiv-VM
 
@@ -382,7 +332,7 @@ flowchart LR
 - **`web`:** HTTPS und Wartungsseite. Der einzige Container, der von außen erreichbar ist.
 - **`app`:** die Anwendung, mit dem Datenbankbenutzer der Anwendung
 - **`db`:** Postgres, Daten in einem benannten Volume
-- **`wartung`:** dasselbe Image wie `app`, führt Wartungsbefehle aus. Nur dieser Container kennt den
+- **`wartung`:** dasselbe Image wie `app`, führt Wartungsbefehle aus (Abschnitt 8.9), mit dem
   Datenbankbenutzer für Migrationen
 - **`backup`:** Backup der Datenbank (Abschnitt 8.10)
 
@@ -399,85 +349,70 @@ flowchart LR
 
 ### 8.1 Event Sourcing
 
-Alle fachlichen Daten werden als Events gespeichert, also Prüfungskatalog und Bewertungen
-([ADR 5](ADR/0005-event-sourcing.md)).
+Alle fachlichen Daten werden als Events gespeichert. Wie Eventlog und abgeleitete Tabellen
+zusammenspielen, beschreibt [ADR 5](ADR/0005-event-sourcing.md), was ein Stream ist,
+[ADR 6](ADR/0006-eine-pruefung-ein-stream.md).
 
-- Entscheidungen beruhen immer auf den Events. Listen, Suche und Übersichten lesen die abgeleiteten
-  Tabellen, die in derselben Transaktion aktualisiert werden.
-- Die abgeleiteten Tabellen lassen sich jederzeit neu berechnen und werden regelmäßig mit dem
-  Eventlog verglichen.
-- Nicht im Eventlog stehen Sitzungen, das aktuelle Semester (eine Einstellung auf der VM, von der
-  keine Regel abhängt) und die Benutzerdatenbank (eine Kopie fremder Daten).
+Das aktuelle Semester ist nur eine Einstellung und kein Event, weil keine Regel davon abhängt.
 
 ### 8.2 Gleichzeitige Änderungen
 
-Gleichzeitige Änderungen dürfen sich nicht unbemerkt überschreiben (Optimistic Concurrency Control,
-[ADR 7](ADR/0007-gleichzeitige-aenderungen.md)). Jeder Befehl enthält deshalb den Stand, den der
-Benutzer gesehen hat. Hat er sich geändert, wird abgelehnt und der neue Stand gezeigt.
-
-- Beim Ändern und Löschen einer Bewertung ist das die Nummer ihres letzten Events. Änderungen an
-  verschiedenen Bewertungen stören sich dadurch nicht.
-- Bei allen anderen Befehlen ist es die Version der Prüfung. Sie zählt auch nach Entfernen und
-  Neuanlegen weiter.
+Jeder Befehl enthält den Stand, den der Benutzer gesehen hat, und wird abgelehnt, wenn er veraltet
+ist (Optimistic Concurrency Control, [ADR 7](ADR/0007-gleichzeitige-aenderungen.md)).
 
 ### 8.3 Konvertierung und Eventversionen
 
-- Das Datenmodell ist unabhängig vom Datenbankschema. Typen von jOOQ kommen nur in
-  `adapter.persistence` vor, das explizit in beide Richtungen konvertiert.
+- Typen von jOOQ kommen nur in `adapter.persistence` vor. Dort wird explizit in beide Richtungen
+  konvertiert.
 - Events haben für das JSON-Format eigene Klassen. Klassen aus `domain` werden nie direkt in JSON
   umgewandelt.
-- Ändert sich das Format eines Events, steigt dessen Version. Alte Versionen bleiben lesbar.
+- Ändert sich das Format eines Events, steigt dessen Version.
 - Ungültige Daten und unbekannte Events führen zu einem Fehler und werden nie stillschweigend
   übernommen.
 
 ### 8.4 Rollen und Sitzungen
 
-- Es gibt Student, Prüfer und Prüfungsamt. Ein Benutzer kann mehrere Rollen haben.
-- Rollen kommen aus der Benutzerdatenbank, das Prüfungsamt notfalls aus der Konfiguration auf der
-  VM. Eine Rolle Admin gibt es nicht.
-- **Rechteentzug wirkt sofort:** Die Sitzung enthält nur die Kennung und die beim Login geprüfte
-  Matrikelnummer. Alles andere liest die Anwendung bei jeder Anfrage
-  ([ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)).
-- Sitzungen liegen im Speicher der Anwendung, ein Neustart meldet also alle ab.
-- **Testlogin:** Ein einziger Schalter wählt LDAP oder Testbenutzer. An ihm hängt auch die
-  Kennzeichnung "TESTSYSTEM" auf jeder Seite.
+- **Rollen:** [requirements.md, Abschnitt 2.1](requirements.md#21-personengruppen)
+- **Inhalt der Sitzung und Entzug von Rechten:**
+  [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)
+- **Speicherort der Sitzungen:** [ADR 1](ADR/0001-eine-anwendung-mit-postgres.md)
+- **Dauer der Sitzungen:** U4
+- **Testlogin:** [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)
 
 ### 8.5 Rechte
 
 Wer was darf, steht in der Rechtetabelle in
-[requirements.md, Abschnitt 2.2](requirements.md#22-rechte). So wird sie durchgesetzt:
+[requirements.md, Abschnitt 2.2](requirements.md#22-rechte), wo und wann das geprüft wird, in
+[ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md). Außerdem gilt:
 
-- Die Tabelle steht im Code an einer Stelle in `application`. Jeder Anwendungsfall verlangt den
-  angemeldeten Benutzer als Parameter, es gibt keinen Weg an der Prüfung vorbei.
 - Die Matrikelnummer für die Notenansicht stammt immer aus der Sitzung, nie aus der Anfrage.
 - Fehlt das Recht, ist die Antwort dieselbe wie bei einer nicht vorhandenen Prüfung.
 
 ### 8.6 Sicherheit
 
-Gefahren und die Maßnahmen dagegen:
+Gefahren und wo die Maßnahme dagegen beschrieben ist:
 
-- **Zugriff auf fremde Noten:** zentrale Rechteprüfung, Tests für jede verbotene Aktion, Abgleich
-  der Matrikelnummer beim Login
-- **Weiterarbeiten nach Rechteentzug:** Rollen und Sperren werden bei jeder Anfrage gelesen
-- **Neu vergebene Kennung oder Matrikelnummer:** Konfliktprüfung bei der Aktualisierung der
-  Benutzerdatenbank, Sperre bis zur Klärung
-- **Erraten von Passwörtern:** Kontosperre des LDAP, keine eigene Begrenzung
-- **Testbenutzer in Produktion:** ein Schalter für Login und Kennzeichnung "TESTSYSTEM"
-- **Fremde Seiten lösen Aktionen aus (CSRF):** Token in jedem Formular, sichere Cookies
-- **Eingeschleuste Skripte (XSS):** JTE maskiert Ausgaben, strenge Content Security Policy, htmx
-  wird selbst ausgeliefert
-- **Präparierte Excel-Dateien:** Größenlimits, Schutz vor Zip-Bomben, keine Makros, keine externen
-  Verweise
-- **Note bei falscher Person:** Namensabgleich mit ausdrücklicher Bestätigung
-- **Nachträgliches Fälschen:** Anwendung kann Events weder ändern noch löschen
+- **Zugriff auf fremde Noten:** Abschnitt 8.5, Abgleich der Matrikelnummer beim Login
+  ([ADR 8](ADR/0008-ldap-nur-fuer-login.md))
+- **Weiterarbeiten nach Rechteentzug:** [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)
+- **Neu vergebene Kennung oder Matrikelnummer:**
+  [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md)
+- **Erraten von Passwörtern:** Kontosperre des LDAP (Abschnitt 2.1)
+- **Testbenutzer in Produktion:** [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)
+- **Fremde Seiten lösen Aktionen aus (CSRF):** U4
+- **Eingeschleuste Skripte (XSS):** JTE maskiert Ausgaben, dazu eine Content Security Policy
+  ([ADR 3](ADR/0003-html-vom-server.md))
+- **Präparierte Excel-Dateien:** U8
+- **Note bei falscher Person:** Namensabgleich
+  ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen))
+- **Nachträgliches Fälschen:** [ADR 13](ADR/0013-zwei-datenbankbenutzer.md)
 - **Personenbezogene Daten in Logs:** Abschnitt 8.11
 
 ### 8.7 Oberfläche und Barrierefreiheit
 
-- Alle Seiten funktionieren als normale HTML-Seiten. htmx ergänzt nur Suche und Filter
-  ([ADR 3](ADR/0003-html-vom-server.md)).
-- Ziel für die Barrierefreiheit ist WCAG 2.1 AA: echte Tabellen, beschriftete Felder, Bedienung per
-  Tastatur, Fehler als Text und nicht nur als Farbe.
+- Technik der Seiten und Ziel für die Barrierefreiheit: [ADR 3](ADR/0003-html-vom-server.md)
+- Jede Seite verwendet echte Tabellen und beschriftete Felder, ist mit der Tastatur bedienbar und
+  zeigt Fehler als Text und nicht nur als Farbe.
 - Namen, Matrikelnummern und Suchbegriffe stehen nie in der URL, damit sie nicht in Logdateien
   landen. Sie werden per POST übertragen.
 
@@ -493,33 +428,31 @@ sollen damit weitestgehend selbstständig arbeiten können.
   Barrierefreiheit. Sie finden Elemente über Rolle und Beschriftung, nie über CSS-Klassen, damit sie
   Änderungen am Layout überstehen.
 
-axe findet nur einen Teil der Probleme. Vor dem Piloten wird die Barrierefreiheit deshalb zusätzlich
-von Hand geprüft.
+axe findet nur einen Teil der Probleme. Deshalb kommt eine Prüfung von Hand dazu (U26).
 
 Welche Tests eine User Story braucht, steht in der Definition of Done in
 [CONTRIBUTING.md](../CONTRIBUTING.md#definition-of-done).
 
 ### 8.9 Wartungsbefehle
 
-Das Image der Anwendung enthält auch die Wartungsbefehle: Migration, Neuberechnung der abgeleiteten
-Tabellen, Vergleich mit dem Eventlog, Aktualisierung der Benutzerdatenbank, Auflösen eines
-Konflikts, vollständiger Export und Zurücksetzen der Testdaten.
+Wartungsbefehle laufen im Container `wartung` (Abschnitt 7.2). Einzelheiten stehen in den Stories:
+
+- Migration (U3)
+- Aktualisierung der Benutzerdatenbank (U3, U21) und Auflösen eines Konflikts (U21)
+- Neuberechnung der abgeleiteten Tabellen und Vergleich mit dem Eventlog (U22)
+- Zurücksetzen der Testdaten (U2)
+- vollständiger Export (S1)
 
 ### 8.10 Backup und Wiederherstellung
 
 - Bei einem Ausfall geht höchstens die letzte Stunde verloren. Dafür entsteht alle 30 Minuten ein
   Backup auf einem anderen System, auf dem die VM alte Backups nicht löschen kann.
 - Verschlüsselt wird mit einem öffentlichen Schlüssel. Der private liegt nicht auf der VM.
-- Die Wiederherstellung wird vor dem Produktivstart auf einem anderen Rechner geprobt.
 
 ### 8.11 Logs, Überwachung und Benachrichtigung
 
-- Logdateien und Benachrichtigungen enthalten keine Noten, Namen oder Matrikelnummern, nur die
-  Kennung.
-- Überwacht werden Ausfall, Festplatte, Backups, Zertifikat, Alter der Benutzerdatenbank und
-  Abweichungen zwischen Eventlog und abgeleiteten Tabellen.
-- Benachrichtigungen gehen per E-Mail an eine einstellbare Adresse. Den Ausfall der VM muss ein
-  anderes System melden, weil sie es selbst nicht mehr kann.
+Logdateien und Benachrichtigungen enthalten keine Noten, Namen oder Matrikelnummern, nur die
+Kennung. Was überwacht wird und wer davon erfährt, steht in U25.
 
 ## 9. Architekturentscheidungen
 
@@ -533,85 +466,67 @@ alte verweist darauf.
 
 Die wichtigsten Ziele stehen in Abschnitt 1.2. Dazu kommen:
 
-- **Wiederherstellbarkeit:** Bei einem Ausfall geht höchstens eine Stunde an Änderungen verloren
-- **Wartbarkeit:** Die Fachlogik ist ohne Datenbank, Web und LDAP testbar. Alte Events bleiben
-  dauerhaft lesbar
-- **Austauschbarkeit:** Die Quelle der Benutzerdatenbank lässt sich wechseln, ohne die Fachlogik zu
-  ändern
-- **Rückkehr zum Hauptsystem:** Alle Daten lassen sich vollständig exportieren
+- **Wiederherstellbarkeit:** Abschnitt 8.10
+- **Wartbarkeit:** testbare Fachlogik ([ADR 4](ADR/0004-hexagonale-architektur.md)), dauerhaft
+  lesbare Events ([ADR 5](ADR/0005-event-sourcing.md))
+- **Austauschbarkeit** der Quelle für die Benutzerdatenbank:
+  [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
+- **Rückkehr zum Hauptsystem:** vollständiger Export
+  ([requirements.md, Abschnitt 3](requirements.md#3-randbedingungen))
 
 Zu Antwortzeiten und zur Verfügbarkeit gibt es bisher keine Anforderungen.
 
 ### 10.2 Qualitätsszenarien
 
-Je Qualitätsziel die wichtigsten Szenarien. Alle prüfbaren Kriterien stehen in den
-[User Stories](user-stories.md).
+Prüfbare Szenarien sind die Kriterien der [User Stories](user-stories.md). Die wichtigsten:
 
-- **Datenschutz und Sicherheit**
-  - Einer Person wird die Rolle entzogen, während ein Formular offen ist. Ab der nächsten Anfrage
-    fehlt das Recht, es entsteht kein Event (U15).
-  - Eine frühere Matrikelnummer taucht bei einer anderen Person auf. Diese bekommt keinen Zugang und
-    sieht keine fremden Noten (U21).
-- **Korrektheit**
-  - Zwei Personen ändern gleichzeitig dieselbe Bewertung. Die zweite Änderung wird abgelehnt und der
-    neue Wert gezeigt (U15).
-- **Revisionssicherheit**
-  - Die Anwendung versucht, ein Event zu ändern oder zu löschen. Die Datenbank verweigert es (U5).
-- **Barrierefreiheit**
-  - Jede Rolle kann die Kernfunktionen nur mit Tastatur oder Screenreader vollständig bedienen
-    (U26).
-- **Wiederherstellbarkeit**
-  - Die VM fällt aus. Auf einem anderen Rechner lässt sich ein Stand herstellen, der höchstens eine
-    Stunde alt ist (U24).
-  - Ein Update schlägt vor der Freigabe fehl. Backup und vorige Version stellen den Stand ohne
-    Datenverlust wieder her (U23).
+- **Datenschutz und Sicherheit:** Entzug einer Rolle bei offenem Formular (U15), neu vergebene
+  Matrikelnummer (U21)
+- **Korrektheit:** gleichzeitige Änderung derselben Bewertung (U15)
+- **Revisionssicherheit:** Versuch, ein Event zu ändern oder zu löschen (U5)
+- **Barrierefreiheit:** Bedienung nur mit Tastatur oder Screenreader (U26)
+- **Wiederherstellbarkeit:** Ausfall der VM (U24), fehlgeschlagenes Update (U23)
 
 ## 11. Risiken und technische Schulden
 
 ### 11.1 Risiken
 
-Offene Fragen an die Hochschule stehen in
-[requirements.md, Abschnitt 7](requirements.md#7-extern-zu-klären).
-
-- Es steht nicht fest, wer die Datei für die Benutzerdatenbank liefert. Ohne sie gibt es keinen
-  Produktivbetrieb
-  - Umgang damit: extern offen
+- Ohne eine Datei für die Benutzerdatenbank gibt es keinen Produktivbetrieb
+  - Umgang damit: Wer sie liefert, ist offen
+    ([requirements.md, Abschnitt 7.1](requirements.md#71-rechenzentrum-ldap))
 - Matrikelnummern oder Kennungen werden neu vergeben
-  - Umgang damit: Die neue Person bleibt gesperrt. Eine Lösung fehlt bewusst, solange
-    unklar ist, ob das vorkommt
+  - Umgang damit: [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md)
 - Beim Namensabgleich sieht ein Prüfer zu einer Matrikelnummer den Namen aus der Benutzerdatenbank.
   Er könnte so Namen zu beliebigen Nummern abfragen
   - Umgang damit: bekanntes Restrisiko
-- Das System kann nicht erkennen, wenn jemand seine eigene Bewertung ändert
-  - Umgang damit: über das Eventlog nachvollziehbar
-  - Ist nur möglich, wenn jemand gleichzeitig Student und Prüfer oder Mitarbeiter im Prüfungsamt
-    ist.
+- Jemand ändert seine eigene Bewertung
+  - Umgang damit: [requirements.md, Abschnitt 2.1](requirements.md#21-personengruppen)
 - Wer im VPN ist, kann mit falschen Passwörtern ein fremdes Hochschulkonto sperren lassen
   - Umgang damit: bewusst in Kauf genommen, damit das System einfach bleibt
-- Nach einem Update mit neuen Eventformaten ist keine Rückkehr zur vorigen Version möglich
-  - Umgang damit: Prüfung hinter der Wartungsseite, Angabe pro Release
-    ([ADR 15](ADR/0015-update-hinter-wartungsseite.md))
+- Nach manchen Updates ist keine Rückkehr zur vorigen Version möglich
+  - Umgang damit: [ADR 15](ADR/0015-update-hinter-wartungsseite.md)
 - Der Namensabgleich meldet zu viel oder zu wenig
-  - Umgang damit: wird im Piloten an echten Dateien geprüft
+  - Umgang damit: wird im Piloten geprüft (U27)
 - Es gibt nur eine Instanz und zunächst nur eine Person für die Wartung
-  - Umgang damit: Vertretung benennen, Betriebsanleitung, geprobte Wiederherstellung
+  - Umgang damit: Betriebsanleitung (U23), geprobte Wiederherstellung (U24), Vertretung (U28)
+
+Weitere offene Fragen an die Hochschule stehen in
+[requirements.md, Abschnitt 7](requirements.md#7-extern-zu-klären).
 
 ### 11.2 Technische Schulden
 
 Code gibt es noch nicht. Bewusst zurückgestellt sind:
 
-- Schutz von `main` in GitHub
+- Schutz von `main` in GitHub ([CONTRIBUTING.md](../CONTRIBUTING.md#workflow))
 - LDAP als Quelle der Benutzerdatenbank (S3)
-- Löschen personenbezogener Daten nach Ablauf der Fristen (S4). Weil Events unveränderlich sind,
-  braucht das ein eigenes Verfahren
+- Löschen personenbezogener Daten nach Ablauf der Fristen (S4)
 
 ## 12. Glossar
 
-- **Abgeleitete Tabellen:** Tabellen mit dem aktuellen Stand, jederzeit aus dem Eventlog neu
-  berechenbar
-- **Abgelöst:** Eine frühere Kennung oder Matrikelnummer derselben Person. Sie wird nie wieder
-  angenommen
-- **Abschluss:** Danach können Prüfer nichts mehr ändern, und Studenten sehen ihre Bewertung
+- **Abgeleitete Tabellen:** Tabellen mit dem aktuellen Stand, berechnet aus dem Eventlog
+- **Abgelöst:** frühere Kennung oder Matrikelnummer derselben Person
+- **Abschluss:** beendet die Eingabe der Bewertungen einer Prüfung
+  ([requirements.md, Abschnitt 4.4](requirements.md#44-prüfung-abschließen))
 - **Adapter:** Baustein, der die Anwendung mit Datenbank, LDAP, Excel oder Browser verbindet
 - **Aggregate:** Prüfung mit allen ihren Bewertungen. Wird als Ganzes geprüft und gespeichert
 - **Art der Bewertung:** benotet oder unbenotet
@@ -619,21 +534,23 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
 - **Benutzerdatenbank:** lokale Kopie der Personendaten der Hochschule
 - **Benutzerkennung:** Benutzername für den Login, im LDAP das Feld `uid`
 - **Betrieb:** Personen, die VM und Anwendung betreuen. Wer das ist, steht noch nicht endgültig fest
-- **Bewertung:** Note oder bestanden, nicht bestanden, krank, fehlt, taeuschung
-- **Event:** beschreibt, was passiert ist. Wird nie geändert oder gelöscht
-- **Eventlog:** alle Events, die einzige Quelle der Wahrheit für fachliche Daten
-- **Gesperrt:** Person mit ungeklärtem Konflikt: kein Login, keine Rechte
+- **Bewertung:** Ergebnis eines Studenten in einer Prüfung, nicht immer eine Note
+  ([requirements.md, Abschnitt 5](requirements.md#5-art-der-bewertung))
+- **Event:** beschreibt, was passiert ist
+- **Eventlog:** alle Events
+- **Gesperrt:** Zustand einer Person mit ungeklärtem Konflikt
 - **Inaktiv:** Person, die in der Quelle der Benutzerdatenbank fehlt
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
   ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
-- **Prüfer:** Rolle. Trägt Bewertungen für die ihm zugeordneten Prüfungen ein und schließt sie ab
-- **Prüfungsamt:** Rolle. Pflegt den Katalog, sieht alle Bewertungen und korrigiert sie. Bezeichnet
-  auch die einzelne Person mit dieser Rolle
+- **Prüfer:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
+- **Prüfungsamt:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte). Bezeichnet auch die
+  einzelne Person mit dieser Rolle
 - **Prüfungsplan:** Datei der Hochschule, aus der der Katalog importiert wird
-- **Stammdaten:** Name, Datum, Prüfer, Art der Bewertung und Studiengänge einer Prüfung
+- **Stammdaten:** alle Angaben zu einer Prüfung außer Semester und ID
+  ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog))
 - **Stream:** alle Events einer Prüfung, fortlaufend nummeriert
-- **Student:** Rolle. Sieht die eigenen Bewertungen abgeschlossener Prüfungen
+- **Student:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird

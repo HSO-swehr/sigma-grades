@@ -5,14 +5,20 @@ How we work in this repository. The rules apply to developers and coding agents 
 ## Documents
 
 Every document answers one question. State a fact in one place only and link to it from elsewhere.
+The only exception are ADRs: accepted ones are not rewritten, and their context may briefly repeat
+requirements.
 
 - [spec/requirements.md](spec/requirements.md): What should the system do for its users?
 - [spec/architecture.md](spec/architecture.md): How is it built and operated? Only structure,
-  principles and decisions.
+  principles and decisions. States a decision in one sentence and links to its ADR.
 - [spec/ADR/](spec/ADR/): Why is it built this way and not another?
 - [spec/user-stories.md](spec/user-stories.md): What is built in which order? Contains the details
   of each feature, for example file formats, thresholds, messages, special cases and tests.
+  Does not repeat rules, but links to them.
 - This file: How do we work?
+
+If documents contradict each other, the requirements and the architecture take precedence over the
+user stories.
 
 ## Workflow
 
@@ -25,7 +31,7 @@ Every document answers one question. State a fact in one place only and link to 
 ## Production and credentials
 
 - Coding agents have no access to the production system, its data or its credentials. This includes
-  real data from the pilot.
+  real data from the pilot. They use the test system only through the browser.
 - Only the developer or the operators carry out steps on the production VM, never an agent.
 - Credentials are stored only on the VM, never in the repository.
 - Development, tests and the test system use invented data only.
@@ -48,10 +54,11 @@ A user story is done when all points that apply to it are met.
   example file that is never changed or deleted. A test reads all examples and compares them with
   the expected object.
 - **User interface:** New pages pass the axe check and can be operated with the keyboard.
-- **Privacy:** Tests and test data contain only invented people. Logs contain no Noten, names or
-  Matrikelnummern, not even when errors occur. The rule for URLs in
-  [architecture, section 8.7](spec/architecture.md#87-oberfläche-und-barrierefreiheit) also applies
-  to redirects and downloads.
+- **Privacy:** Tests and test data contain only invented people. The rule for logs in
+  [architecture, section 8.11](spec/architecture.md#811-logs-überwachung-und-benachrichtigung) also
+  applies when errors occur, the rule for URLs in
+  [section 8.7](spec/architecture.md#87-oberfläche-und-barrierefreiheit) also to redirects and
+  downloads.
 - **Documentation:** The conventions below are followed, and the documentation matches the new
   state.
 - **Review:** A second agent has reviewed the change. If it affects login, permissions, the event

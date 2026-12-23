@@ -1,9 +1,10 @@
 # User Stories
 
-Aufgabenliste für die Umsetzung, mit allen Details zu einzelnen Funktionen. Was das System tut,
-steht in [requirements.md](requirements.md), wie es gebaut wird, in
-[architecture.md](architecture.md) (hier kurz "Arch."). Bei Widersprüchen gelten diese beiden
-Dokumente.
+Aufgabenliste für die Umsetzung. Welches Dokument was enthält, steht in
+[CONTRIBUTING.md](../CONTRIBUTING.md#documents). Die Stories wiederholen keine Regeln, sondern
+verweisen darauf. "Req." steht für [requirements.md](requirements.md), "Arch." für
+[architecture.md](architecture.md), "ADR" mit Nummer für eine Datei in [ADR/](ADR/). Die genannten
+Abschnitte und ADRs gehören zur Aufgabe.
 
 Kürzel: U1 bis U28 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
 ist entfallen.
@@ -15,12 +16,11 @@ ist entfallen.
 - Sie wird allein umgesetzt, in der Reihenfolge der Übersicht. "Braucht" nennt die nötigen
   Vorgänger.
 - Wartet eine Story auf etwas Externes, geht es mit der nächsten weiter, deren Vorgänger fertig
-  sind. Offene Prüfungen von Hand stehen in der Übersicht hinter der Story, bis sie erledigt sind.
-- Kriterien ohne automatischen Test sind mit *(von Hand)* markiert.
+  sind.
 
 ## Übersicht
 
-**Bis 20.1.2027**
+**Bis zum Produktivstart**
 
 - [ ] U1 Projektgerüst mit einem Prüfbefehl
 - [ ] U2 Testsystem mit automatischem Deployment
@@ -67,27 +67,23 @@ Als Entwickler möchte ich ein leeres, lauffähiges Projekt, damit Coding Agente
 prüfen können. Arch. 5.1, 7.3, 8.8
 
 - Im neu gebauten Devcontainer läuft `./gradlew check` ohne weitere Einrichtung durch. *(von Hand)*
-- Der Befehl umfasst Build, Unit-Tests, Datenbanktests gegen eine selbst gestartete
-  Postgres-Instanz, einen Playwright-Test mit axe und ArchUnit.
+- Der Befehl umfasst den Build, ArchUnit und mindestens einen Test jeder Art aus Arch. 8.8, außer
+  für das LDAP.
 - Die Startseite wird mit JTE erzeugt und zeigt den Commit.
-- Ein ArchUnit-Test schlägt fehl, wenn eine Abhängigkeit den Regeln in Arch. 5.1 widerspricht,
-  jOOQ-Typen außerhalb von `adapter.persistence` vorkommen oder `domain` eine fremde Bibliothek
-  nutzt.
-- Ein frischer Build spielt die Migrationen in eine leere Datenbank ein und erzeugt daraus den Code
-  für jOOQ. Er wird nicht eingecheckt.
+- ArchUnit prüft die Regeln aus Arch. 5.1, die zu jOOQ aus Arch. 8.3 und die zu fremden Bibliotheken
+  aus ADR 4.
+- Ein frischer Build erzeugt den Code für jOOQ aus den Migrationen, mit einer leeren Datenbank.
 - GitHub Actions führt bei jedem Push denselben Befehl aus. *(von Hand)*
 
 ### U2 Testsystem mit automatischem Deployment
 
 Als Entwickler möchte ich den aktuellen Stand immer im Browser sehen, damit ich Fehler früh bemerke.
-Arch. 7.1, 7.2, [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md) · Braucht: U1
+Arch. 7.1, 7.2, ADR 14 · Braucht: U1
 
-- Nach einem erfolgreichen Lauf auf `main` liegt ein x86-Image, benannt nach dem Commit, in der
-  GitHub Container Registry. Schlägt eine Prüfung fehl, entsteht keines. *(von Hand)*
-- Das Testsystem fragt alle 15 Minuten nach einem neuen Image und führt vor dem Start die
-  Migrationen aus. *(von Hand)*
-- Schlägt das Deployment fehl, ist das sichtbar, und es wird nicht automatisch zurückgewechselt.
-  *(von Hand)*
+- Images und Deployment des Testsystems funktionieren wie in ADR 14. *(von Hand)*
+- Schlägt eine Prüfung in der CI fehl, entsteht kein Image. *(von Hand)*
+- Vor dem Start einer neuen Version laufen die Migrationen. *(von Hand)*
+- Ein fehlgeschlagenes Deployment ist sichtbar. *(von Hand)*
 - Die Daten bleiben beim Deployment erhalten. *(von Hand)* Ein Befehl setzt sie auf die
   Ausgangsdaten zurück. Zunächst genügt dafür ein kleiner Testbestand, ab U3 kommen die Personen aus
   der Testdatei.
@@ -97,7 +93,7 @@ Arch. 7.1, 7.2, [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md) · Brau
 ### U3 Benutzerdatenbank aus Datei füllen
 
 Als Betrieb möchte ich Personen aus einer CSV-Datei übernehmen, damit das System Namen, Rollen und
-Matrikelnummern kennt. Arch. 5.2.4 (Zugriffsrechte), 5.2.5 · Braucht: U1
+Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · ADR 13 · Braucht: U1
 
 - Ein Wartungsbefehl liest die Datei und übernimmt alles oder nichts. Ihr Pfad ist eine Einstellung.
 - Das Format ist CSV in UTF-8 mit Semikolon, auch mit Byte Order Mark. Die erste Zeile enthält die
@@ -112,87 +108,80 @@ Matrikelnummern kennt. Arch. 5.2.4 (Zugriffsrechte), 5.2.5 · Braucht: U1
   sind die Testdaten.
 - Ein leeres Rollenfeld ist erlaubt. Die Person hat dann ohne Eintrag in der Konfiguration keine
   Rolle.
-- Migrationen laufen nur über einen Wartungsbefehl mit eigenem Datenbankbenutzer. Die Anwendung
-  startet keine Migration, und ihr Datenbankbenutzer kann das Schema nicht ändern.
+- Migrationen laufen wie in ADR 13.
 - Die Testdaten enthalten alle Rollen, eine Person mit Prüfer und Prüfungsamt, zwei Prüfer mit
   gleichem Nachnamen sowie Namen mit Umlaut, Akzent, Bindestrich und mehreren Vornamen.
 
 ### U4 Testlogin, Rollen und Sitzungen
 
-Als Benutzer möchte ich mich anmelden und nur sehen, was zu meiner Rolle passt. Arch. 8.4, 8.5 ·
-Braucht: U3
+Als Benutzer möchte ich mich anmelden und nur sehen, was zu meiner Rolle passt. Req. 2, 6.2 ·
+Arch. 8.4, 8.5 · Braucht: U3
 
-- Mit Testbenutzern zeigt jede Seite "TESTSYSTEM" und den Commit. Mit der Einstellung LDAP gibt es
-  keine Testbenutzer, und der Befehl zum Zurücksetzen der Daten aus U2 verweigert die Ausführung.
+- Login und Kennzeichnung des Testsystems hängen an dem Schalter aus ADR 14. Steht er auf LDAP,
+  verweigert auch der Befehl zum Zurücksetzen der Daten aus U2 die Ausführung.
 - Wer in der Benutzerdatenbank fehlt oder keine Rolle hat, bekommt keinen Zugang und eine Meldung,
   die das sagt.
-- Das Prüfungsamt lässt sich über die Konfiguration festlegen. Eine dort genannte Person, die in der
-  Benutzerdatenbank fehlt oder inaktiv ist, bekommt die Rolle nicht.
-- Rollen und Aktivstatus werden bei jeder Anfrage gelesen: Wird einer angemeldeten Person die
-  einzige Rolle entzogen, endet ihre Sitzung bei der nächsten Anfrage. Verliert eine Person mit zwei
-  Rollen nur das Prüfungsamt, bleibt sie angemeldet und behält die Rechte als Prüfer.
+- Tests belegen die Regeln für das Prüfungsamt aus der Konfiguration (Req. 6.2). Auch eine inaktive
+  Person bekommt die Rolle nicht.
+- Tests belegen ADR 10: Wird einer angemeldeten Person die einzige Rolle entzogen, endet ihre
+  Sitzung bei der nächsten Anfrage. Verliert eine Person mit zwei Rollen nur das Prüfungsamt, bleibt
+  sie angemeldet und behält die Rechte als Prüfer.
 - Weicht die Matrikelnummer in der Benutzerdatenbank von der in der Sitzung ab, endet die Sitzung.
 - Sitzungen enden nach 30 Minuten ohne Aktivität und spätestens nach 8 Stunden. Vorher erscheint ein
   Hinweis, bei Inaktivität mit einem Knopf zum Verlängern.
 - Formulare ohne gültiges CSRF-Token werden abgelehnt. Cookies sind `SameSite`, `Secure` und
   `HttpOnly`.
-- Die Content Security Policy erlaubt nur eigene Skripte, htmx wird selbst ausgeliefert. Namen mit
-  HTML werden als Text angezeigt. Dasselbe wird später für Dateiinhalte (U8) und Begründungen (U15)
-  geprüft.
-- Die [Rechtetabelle](requirements.md#22-rechte) steht an einer Stelle in `application`.
+- Die Content Security Policy entspricht ADR 3. Namen mit HTML werden als Text angezeigt. Dasselbe
+  wird später für Dateiinhalte (U8) und Begründungen (U15) geprüft.
+- Die Rechtetabelle (Req. 2.2) ist wie in ADR 10 umgesetzt.
 
 ## Durchstich
 
 ### U5 Events speichern und lesen
 
 Als Prüfungsamt möchte ich, dass jede Änderung unveränderlich festgehalten wird, damit Noten
-revisionssicher sind. Arch. 5.2.2, 5.2.4, 6.1, 8.1 bis 8.3 ·
+revisionssicher sind. Arch. 5.2.2, 5.2.4, 6.1, 8.1 bis 8.3 · ADR 5, ADR 6, ADR 7, ADR 13 ·
 Braucht: U3
 
-- Jedes Event enthält globale ID, Stream und Nummer, Zeitpunkt vom Server, Benutzer mit Rolle,
-  Vorgangs-ID und Begründung.
-- Der Datenbankbenutzer der Anwendung kann auf `events` kein `UPDATE`, `DELETE` oder `TRUNCATE`
-  ausführen.
-- Zwei gleichzeitige Änderungen derselben Prüfung laufen nacheinander. Die zweite wird gegen das
-  Ergebnis der ersten geprüft.
-- Die Datenbank weist ein zweites Event mit gleichem Stream und gleicher Nummer zurück.
+- Events enthalten die Angaben aus Arch. 5.2.2.
+- Tests belegen ADR 7: Zwei gleichzeitige Änderungen derselben Prüfung laufen nacheinander, und die
+  Datenbank weist ein zweites Event mit gleichem Stream und gleicher Nummer zurück.
+- Der Test aus ADR 13 zu den Rechten auf `events` besteht.
 - Schlägt das Aktualisieren der abgeleiteten Tabellen fehl, wird auch kein Event gespeichert.
-- Ein unbekanntes oder ungültiges Event führt beim Lesen zu einem Fehler.
-- Das Repository listet alle Eventtypen und ihre Versionen. Kommt etwas hinzu, verlangt der Test
-  einen Eintrag in den Notizen zum Release, dass eine Rückkehr zur vorigen Version nicht mehr geht.
+- Ein Test belegt den Umgang mit unbekannten und ungültigen Events (Arch. 8.3).
+- Das Repository listet alle Eventtypen und ihre Versionen. Kommt etwas hinzu, verlangt ein Test den
+  Eintrag in den Notizen zum Release aus ADR 15.
 
 ### U6 Prüfung anlegen
 
-Als Prüfungsamt möchte ich eine einzelne Prüfung anlegen, damit Prüfer Bewertungen hochladen
-können. Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
+Als Prüfungsamt möchte ich eine einzelne Prüfung anlegen, damit Prüfer Bewertungen hochladen können.
+Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
 
-- Eingegeben werden Semester, ID, Name, Datum, Prüfer, Art der Bewertung und Studiengänge. Das
-  aktuelle Semester ist vorbelegt und kommt aus der Einstellung auf der VM.
-- Prüfer werden über eine Suche gewählt. Personen ohne Rolle Prüfer und inaktive Personen werden
+- Eingegeben werden das Semester und alle Informationen aus Req. 4.1. Das aktuelle Semester ist
+  vorbelegt.
+- Prüfer werden über eine Suche gewählt. Inaktive Personen und solche ohne Rolle Prüfer werden
   abgelehnt, auch bei verändertem Formular.
-- Dieselbe ID im selben Semester wird abgelehnt, in einem anderen Semester ist sie erlaubt.
+- Tests belegen, dass die ID nur innerhalb eines Semesters eindeutig sein muss.
 - Die neue Prüfung hat den Zustand *ohne Bewertungen*.
 
 ### U7 Prüfer sieht seine Prüfungen
 
-Als Prüfer möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß, was noch fehlt. Arch.
-5.2.1, 8.5 · Braucht: U6
+Als Prüfer möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß, was noch fehlt.
+Req. 4.2, 4.5 · Arch. 5.2.1, 8.5 · Braucht: U6
 
-- Die Liste zeigt nur zugeordnete Prüfungen des gewählten Semesters. Wählbar sind voriges, aktuelles
-  und kommendes Semester, vorbelegt ist das aktuelle.
-- Jede Prüfung zeigt einen der drei Zustände.
-- Eine fremde und eine nicht vorhandene Prüfung liefern dieselbe Antwort, bei jeder Aktion.
-- Eine eigene Prüfung außerhalb der drei Semester bleibt über ihren Link lesbar.
+- Liste, Auswahl des Semesters und Zugriff über den Link verhalten sich wie in Req. 4.5.
+- Tests belegen für jede Aktion, dass eine fremde und eine nicht vorhandene Prüfung dieselbe Antwort
+  liefern (Arch. 8.5).
 
 ### U8 Excel-Datei prüfen
 
 Als Prüfer möchte ich bei einer fehlerhaften Datei alle Fehler auf einmal sehen, damit ich sie in
-einem Durchgang korrigieren kann. Arch. 5.2.6, 6.2 · Braucht: U7
+einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
 
 **Format der Datei**
 
-- Gelesen wird das erste Tabellenblatt einer `.xlsx`-Datei. Zusätzliche Spalten werden ignoriert und
-  nicht gespeichert.
+- Gelesen wird das erste Tabellenblatt einer `.xlsx`-Datei. Zusätzliche Spalten werden nicht
+  gespeichert.
 - Die Überschriften stehen in der ersten Zeile. Erlaubt sind, ohne Rücksicht auf Groß- und
   Kleinschreibung:
 
@@ -224,23 +213,22 @@ einem Durchgang korrigieren kann. Arch. 5.2.6, 6.2 · Braucht: U7
 
 **Prüfung der Zeilen**
 
-- Unbekannte oder doppelte Matrikelnummern, ungültige Bewertungen, fehlende Spalten, leere
-  Pflichtfelder und Dateien ohne Bewertung führen zur Ablehnung der ganzen Datei. Alle Fehler stehen
-  mit Zeilennummer da, Fehler der ganzen Datei ohne.
+- Tests belegen jeden Fehler aus Req. 4.3. Alle Fehler einer Datei stehen gleichzeitig da, mit
+  Zeilennummer, außer sie betreffen die ganze Datei.
 - Bei unbekannter Matrikelnummer nennt die Meldung den Ausweg: Zeile weglassen und hochladen,
   das Prüfungsamt ergänzt die Bewertung nach dem Abschluss, sobald die Person in der
   Benutzerdatenbank steht. Bleibt sonst keine Zeile übrig: erst die Benutzerdatenbank aktualisieren
   lassen, dann hochladen.
 - 2000 Bewertungen plus Kopfzeile sind erlaubt, 2001 nicht.
-- Alle Werte aus [requirements.md](requirements.md) werden angenommen, auch `krank`, `fehlt` und
-  `taeuschung`. Andere Noten wie 1,5 und Werte der falschen Art der Bewertung sind Fehler.
+- Tests belegen für jede Art der Bewertung alle erlaubten Werte aus Req. 5 und dass andere Noten wie
+  1,5 und Werte der falschen Art Fehler sind.
 - Der Namensabgleich soll eine falsche Matrikelnummer erkennen, nicht jede andere Schreibweise.
   Meldet er zu viel, geht der echte Zahlendreher unter. Die Testdaten bilden alle Fälle nach.
   - Keine Abweichung: Groß- und Kleinschreibung, zusätzliche Leerzeichen, Bindestrich statt
     Leerzeichen, Umlaute und Akzente (Müller und Mueller, René und Rene), nur ein Teil der
     Vornamen, wenn mindestens einer übereinstimmt, vertauschter Vor- und Nachname
   - Abweichung: ein anderer Nachname, ganz andere Vornamen
-- Für nicht mehr aktive Studenten sind Bewertungen erlaubt.
+- Ein Test enthält einen nicht mehr aktiven Studenten (Req. 6.2).
 - Zip-Bomben, Makros und externe Verweise richten keinen Schaden an.
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
   Ausgefüllt wird sie ohne Fehler angenommen.
@@ -248,24 +236,20 @@ einem Durchgang korrigieren kann. Arch. 5.2.6, 6.2 · Braucht: U7
 ### U9 Vorschau bestätigen und Bewertungen speichern
 
 Als Prüfer möchte ich vor dem Speichern sehen, was sich ändert, damit ich Verwechslungen bemerke.
-Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · Braucht: U8
+Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Braucht: U8
 
 - Die Vorschau zeigt Name, ID und Datum der Prüfung, die Anzahl der Einträge, alle Bewertungen,
   neue, geänderte und wegfallende Einträge sowie abweichende Namen im Vergleich.
-- Abweichende Namen und wegfallende Einträge müssen jeweils einmal ausdrücklich bestätigt werden.
-  Die eine Bestätigung ersetzt die andere nicht.
+- Abweichende Namen und wegfallende Einträge müssen getrennt bestätigt werden. Die eine Bestätigung
+  ersetzt die andere nicht.
 - Vor der Bestätigung wird nichts gespeichert.
-- Der Upload ersetzt den bisherigen Stand: Neue Zeilen werden eingetragen, abweichende geändert,
-  fehlende gelöscht, gleiche ignoriert. Gespeichert wird ein Event pro geänderter Bewertung, alle
-  mit derselben Vorgangs-ID und automatischer Begründung.
-- Jede bestätigte Abweichung erzeugt `AbweichenderNameBestaetigt`, auch bei gleicher Bewertung.
-  Bei gleicher Bewertung entsteht nur dieses Event, `lastEvent` bleibt unverändert.
+- Welche Events entstehen, regeln ADR 6 und ADR 12. Für gleiche Zeilen entsteht keines. Wird nur ein
+  abweichender Name bestätigt, bleibt `lastEvent` der Bewertung unverändert.
 - Ein Test lädt eine Datei mit neuem, geändertem, wegfallendem und gleichem Eintrag hoch. Schlägt
   der letzte Schreibschritt fehl, bleibt alles unverändert.
-- Hat sich die Prüfung oder ein angezeigter Name seit der Vorschau geändert, wird nichts
-  gespeichert, sondern eine neue Vorschau gezeigt.
-- Beim Bestätigen wird alles erneut geprüft. Eine leere Liste, doppelte oder unbekannte
-  Matrikelnummern, unzulässige Bewertungen und eine falsche Prüfung im Formular werden abgelehnt.
+- Auch ein geänderter Name in der Benutzerdatenbank führt zu einer neuen Vorschau (ADR 11).
+- Tests belegen die erneute Prüfung beim Bestätigen mit einer leeren Liste, doppelten und
+  unbekannten Matrikelnummern, unzulässigen Bewertungen und einer falschen Prüfung im Formular.
 - Doppelte Matrikelnummern werden gesucht, bevor aus den Zeilen eine `Map` entsteht, beim Lesen der
   Datei und des Formulars. Sonst ginge eine Zeile unbemerkt verloren.
 - Das Formular enthält zu jeder Abweichung die Matrikelnummer und den angezeigten Namen aus der
@@ -273,47 +257,41 @@ Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · Braucht: U8
   Namen selbst und lehnt unbestätigte Abweichungen ab.
 - Verliert der Prüfer nach der Vorschau die Zuordnung, sieht er beim Bestätigen keine Daten mehr.
   Wurde die Prüfung inzwischen abgeschlossen, wird abgelehnt.
-- Vorschauen in zwei Tabs stören sich nicht. Eine Vorschau mit 2000 Zeilen lässt sich bestätigen.
-- Nach dem Speichern sieht der Prüfer alle Bewertungen der Prüfung.
-- Auch das Prüfungsamt kann hochladen, für jede Prüfung.
+- Tests belegen die Folgen aus ADR 11 für zwei Tabs und für 2000 Zeilen.
+- Nach dem Speichern erscheinen alle Bewertungen der Prüfung.
 
 ### U10 Prüfung abschließen
 
-Als Prüfer möchte ich eine Prüfung abschließen, damit Studenten ihre Noten sehen.
+Als Prüfer möchte ich eine Prüfung abschließen, damit Studenten ihre Noten sehen. Req. 4.4 ·
 Arch. 5.2.3, 6.1, 8.2 · Braucht: U9
 
-- Abschließen geht nur mit mindestens einer Bewertung und nur, solange die Prüfung nicht
-  abgeschlossen ist.
-- Hat sich die Prüfung seit der Anzeige geändert, auch nur in den Stammdaten, wird der Abschluss
-  abgelehnt und der neue Stand gezeigt.
-- Danach sind keine Uploads mehr möglich, weder durch Prüfer noch durch das Prüfungsamt.
-- Der Prüfer sieht die Bewertungen weiterhin.
-- Auch das Prüfungsamt kann abschließen.
-- Ein zugeordneter Prüfer kann auch eine Prüfung außerhalb der drei Semester über ihren Link
-  hochladen und abschließen.
+- Tests belegen alle Regeln aus Req. 4.4, für Prüfer und Prüfungsamt.
+- Der Abschluss wird auch abgelehnt, wenn sich seit der Anzeige nur die Stammdaten geändert haben
+  (ADR 7).
+- Upload und Abschluss gelingen über den Link auch bei einer Prüfung außerhalb der drei Semester
+  (Req. 4.5).
 
 ### U11 Student sieht seine Noten
 
-Als Student möchte ich meine Noten sehen, sobald eine Prüfung abgeschlossen ist. Arch. 8.5 ·
-Braucht: U10
+Als Student möchte ich meine Noten sehen, sobald eine Prüfung abgeschlossen ist. Req. 2.2, 4.4 ·
+Arch. 8.5 · Braucht: U10
 
-- Angezeigt werden nur eigene Bewertungen aus abgeschlossenen Prüfungen.
 - Zwei Studenten derselben Prüfung sehen vor dem Abschluss nichts, danach jeder genau die eigene
   Note.
-- Die Matrikelnummer kommt aus der Sitzung. Ein Wert in der Anfrage hat keine Wirkung.
+- Eine Matrikelnummer in der Anfrage hat keine Wirkung (Arch. 8.5).
 - Gelöschte Bewertungen erscheinen nicht.
-- Nicht mehr aktive Studenten sehen ihre Noten weiterhin.
+- Ein Test enthält einen nicht mehr aktiven Studenten (Req. 6.2).
 - Ein UI-Test spielt den ganzen Ablauf durch: anlegen, hochladen, abschließen, Note ansehen.
 
 ## Login
 
 ### U12 Login über LDAP
 
-Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 5.2.5, 8.4 · Braucht: U4
+Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Req. 6 · Arch. 5.2.5, 8.4, 8.8 ·
+ADR 8 · Braucht: U4
 
 - Der Ablauf ist wie bei Praktomat: DN zur Kennung suchen, genau ein Treffer, dann mit DN und
   Passwort anmelden.
-- Getestet wird gegen einen LDAP-Server im Testprozess.
 - Leere Passwörter werden abgelehnt, ohne das LDAP zu fragen. Sonderzeichen in der Kennung verändern
   den Suchfilter nicht. Kein oder mehr als ein Treffer führt zur Ablehnung.
 - Ein falsches Passwort ergibt auch bei eindeutigem Treffer keine Sitzung.
@@ -335,32 +313,25 @@ Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 5.2.5,
 ### U14 Prüfungsamt findet Prüfungen
 
 Als Prüfungsamt möchte ich alle Prüfungen filtern und durchsuchen, damit ich den Stand überblicke.
-Arch. 8.5, 8.7 · Braucht: U7
+Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U7
 
-- Wählbar sind voriges, aktuelles, kommendes und alle Semester, vorbelegt ist das aktuelle.
-- Jede Prüfung zeigt ihren Zustand.
-- Es gibt Filter nach Studiengang und nach fehlendem Prüfer sowie eine Suche über den Namen. Sie
+- Auswahl, Filter und Suche entsprechen Req. 4.6. Dazu kommt ein Filter nach fehlendem Prüfer. Alle
   lassen sich kombinieren.
-- Filter und Suche funktionieren auch ohne JavaScript.
-- Suchbegriffe stehen nicht in der URL.
+- Ein Test belegt Filter und Suche ohne JavaScript (ADR 3).
 
 ### U15 Einzelne Bewertungen ändern
 
 Als Prüfungsamt möchte ich nach dem Abschluss einzelne Bewertungen hinzufügen, ändern und löschen,
-damit Fehler korrigiert werden können. Arch. 5.2.3, 6.1, 8.2 · Braucht: U10
+damit Fehler korrigiert werden können. Req. 4.6 · Arch. 5.2.3, 6.1, 8.2 · Braucht: U10
 
-- Alle drei Aktionen gehen nur nach dem Abschluss und nur mit Begründung. Nur Leerzeichen
-  genügen nicht. Vor dem Abschluss korrigiert auch das Prüfungsamt per Upload, weil der nächste
-  Upload des Prüfers Einzeländerungen unbemerkt überschreiben würde.
+- Tests belegen die Regeln aus Req. 4.6. Als Begründung genügen Leerzeichen nicht.
 - Eine unbekannte Matrikelnummer, eine schon vorhandene gültige Bewertung beim Hinzufügen und ein
-  Wert, der nicht zur Art der Bewertung passt, werden abgelehnt. Inaktive Studenten sind erlaubt.
-- Haben zwei Personen dieselbe Bewertung offen, wird die zweite Änderung abgelehnt und der neue Wert
-  gezeigt. Änderungen an verschiedenen Bewertungen stören sich nicht.
-- Beim Hinzufügen wird abgelehnt, wenn sich die Prüfung seit der Anzeige geändert hat. Die Eingaben
-  bleiben erhalten.
-- Wird die letzte Bewertung gelöscht, hebt das den Abschluss im selben Vorgang auf, mit
-  derselben Begründung. Der Dialog kündigt das an. Die Prüfung ist danach *ohne Bewertungen*, und
-  die Neuberechnung aus den Events ergibt denselben Stand.
+  Wert, der nicht zur Art der Bewertung passt, werden abgelehnt. Ein Test enthält einen nicht mehr
+  aktiven Studenten (Req. 6.2).
+- Tests belegen ADR 7 für alle drei Aktionen, für dieselbe und für verschiedene Bewertungen.
+- Beim Löschen der letzten Bewertung wird der Abschluss im selben Vorgang aufgehoben, mit derselben
+  Begründung. Der Dialog kündigt das an. Die Prüfung ist danach *ohne Bewertungen*, und die
+  Neuberechnung aus den Events ergibt denselben Stand.
 - Zwei Personen löschen gleichzeitig verschiedene Bewertungen. Gibt es genau zwei, wird die zweite
   Löschung zunächst abgelehnt und der Dialog mit der Ankündigung neu gezeigt, die Begründung bleibt
   erhalten. Gibt es drei, gelingen beide ohne Rückfrage.
@@ -373,65 +344,54 @@ damit Fehler korrigiert werden können. Arch. 5.2.3, 6.1, 8.2 · Braucht: U10
 ### U16 Abschluss aufheben
 
 Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der Prüfer neu hochladen
-kann. Arch. 5.2.3, 8.2 · Braucht: U15
+kann. Req. 4.6 · Arch. 5.2.3, 8.2 · Braucht: U15
 
-- Aufheben geht nur bei abgeschlossenen Prüfungen und nur mit Begründung.
-- Danach sehen Studenten die Bewertungen nicht mehr, und ein neuer Upload ist möglich.
+- Aufheben geht nur bei abgeschlossenen Prüfungen.
 - Ein Test spielt den ganzen Ablauf durch: abschließen (Note sichtbar), aufheben (unsichtbar), neu
   hochladen (weiter unsichtbar), erneut abschließen (neuer Wert sichtbar). Ein vor dem Aufheben
   geöffneter Dialog zum Aufheben wird danach abgelehnt, die Noten bleiben sichtbar.
 - Auch nach dem Löschen der letzten Bewertung kann neu hochgeladen und abgeschlossen werden.
-- Prüfer können den Abschluss nicht aufheben.
 
 ### U17 Studenten suchen, Übersicht pro Person
 
 Als Prüfungsamt möchte ich zu einer Person alle Bewertungen sehen, damit ich Auskunft geben kann.
-Arch. 8.5, 8.7 · Braucht: U15
+Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U15
 
-- Gesucht wird nach Vorname, Nachname und Matrikelnummer.
-- Die Übersicht zeigt alle Bewertungen der Person nach Semester, mit dem Zustand der Prüfung.
-  Gelöschte stehen getrennt von den gültigen.
+- Suche und Übersicht entsprechen Req. 4.6. Die Übersicht zeigt auch den Zustand jeder Prüfung.
 - Nach Löschen und erneutem Hinzufügen erscheint genau eine gültige Bewertung.
 - Auch nicht mehr aktive Personen werden gefunden und sind als solche erkennbar.
-- Namen, Matrikelnummern und Suchbegriffe stehen nicht in der URL.
 
 ### U18 Historie und gelöschte Bewertungen
 
-Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert hat.
+Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert hat. Req. 3, 4.6 ·
 Arch. 5.2.2, 5.2.4 · Braucht: U15
 
-- Die Historie zeigt Zeitpunkt, Benutzer, alten und neuen Wert, Begründung und bestätigte
-  abweichende Namen.
-- Gelöschte Bewertungen stehen auf der Seite der Prüfung getrennt von den gültigen. Ihre Historie
-  lässt sich öffnen.
-- Prüfer und Studenten haben keinen Zugriff.
+- Die Historie zeigt alle Angaben, die Req. 3 verlangt, und bestätigte abweichende Namen (ADR 12).
+- Gelöschte Bewertungen stehen auf der Seite der Prüfung. Auch ihre Historie lässt sich öffnen.
 
 ## Katalog
 
 ### U19 Prüfung ändern und entfernen
 
-Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Arch. 5.2.3, 8.2 · Braucht: U15
+Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 4.1 · Arch. 5.2.3, 8.2 ·
+Braucht: U15
 
-- Alle Angaben außer ID und Semester sind änderbar. Die Art der Bewertung ist gesperrt, solange
-  Bewertungen vorhanden sind. Nach dem Löschen der letzten ist sie wieder änderbar.
-- Ändern zwei Personen gleichzeitig, wird die zweite Änderung abgelehnt. Ihre Eingaben bleiben
-  erhalten.
+- Tests belegen die Regeln aus Req. 4.1 zum Bearbeiten und Entfernen. Entfernen geht auch dann
+  nicht, wenn die letzte Bewertung wieder gelöscht wurde.
+- Tests belegen ADR 7 für zwei gleichzeitige Änderungen.
 - Eine neue Zuordnung gibt einem Prüfer sofort Zugriff, eine entfernte entzieht ihn sofort.
-- Entfernen geht nur, wenn die Prüfung nie eine Bewertung hatte, auch nicht, wenn
-  die letzte wieder gelöscht wurde.
-- Eine entfernte Prüfung kann mit derselben ID neu angelegt werden. Ein vorher geöffnetes
-  Formular zum Ändern oder Entfernen wird dann abgelehnt, auch bei gleichen Angaben.
+- Wird eine entfernte Prüfung neu angelegt, wird ein vorher geöffnetes Formular zum Ändern oder
+  Entfernen abgelehnt, auch bei gleichen Angaben (ADR 6).
 
 ### U20 Prüfungsplan importieren
 
 Als Prüfungsamt möchte ich den Prüfungsplan als Datei einlesen, damit ich nicht jede Prüfung von
-Hand anlegen muss. Arch. 6.2 · Braucht: U19 und eine Beispieldatei des Prüfungsplans
+Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U19 und eine Beispieldatei des Prüfungsplans
 
-- Die Story beginnt, sobald die Beispieldatei vorliegt. U21 bis U27 warten nicht darauf.
 - Vor dem Bau wird das Dateiformat hier festgehalten: Spalten für ID, Datum, Name, Prüfer und
   Studiengänge, Trennzeichen bei mehreren Prüfern oder Studiengängen, und ob die Art der Bewertung
   enthalten ist. Die Beispieldatei liegt mit erfundenen Namen als Testdatei im Repository.
-- Der Plan nennt Prüfer nur mit Nachnamen. Gesucht wird unter den aktiven Personen mit der Rolle
+- Prüfer werden nach Req. 4.1 vorgeschlagen. Gesucht wird unter den aktiven Personen mit der Rolle
   Prüfer, mit derselben Vereinheitlichung wie beim Namensabgleich (U8). Genau ein Treffer wird
   vorgeschlagen.
 - Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung) und Art
@@ -443,7 +403,6 @@ Hand anlegen muss. Arch. 6.2 · Braucht: U19 und eine Beispieldatei des Prüfung
   Nachname nicht mehr eindeutig, wird nichts importiert, sondern eine neue Vorschau gezeigt.
 - Vor der Bestätigung entstehen weder Prüfungen noch Rechte. Ein abgewählter Prüfer hat auch danach
   keinen Zugriff.
-- Bei mehreren gleichnamigen Prüfern wird niemand vorgeschlagen.
 - Offene Zuordnungen stehen danach mit Prüfung und Nachname in einer Liste, auch zum Herunterladen.
   Das gilt auch, wenn nur einer von mehreren Prüfern offen ist.
 - Existiert eine ID im Semester schon oder steht sie doppelt im Plan, wird nichts importiert.
@@ -460,23 +419,19 @@ Hand anlegen muss. Arch. 6.2 · Braucht: U19 und eine Beispieldatei des Prüfung
 ### U21 Benutzerdatenbank sicher aktualisieren
 
 Als Betrieb möchte ich die Personendaten regelmäßig aktualisieren, ohne dass jemand fremde Noten
-oder Rechte bekommt. Arch. 5.2.5,
-[ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md) · Braucht: U12, U15
+oder Rechte bekommt. Req. 6.2 · Arch. 5.2.5 · ADR 9 · Braucht: U12, U15
 
 - Wer in der Datei fehlt, wird inaktiv, behält seinen Namen und verliert alle Rollen außer Student.
-  Bewertungen für ihn können weiter eingetragen werden.
 - Fallen mehr als 5 % der aktiven Personen weg, bricht die Aktualisierung ab und nichts ändert sich.
   Genau 5 % sind erlaubt, die Schwelle ist eine Einstellung. Nach Prüfung von Hand erlaubt ein
   Schalter die Aktualisierung trotzdem, zum Beispiel zum Semesterwechsel. Die Konfliktprüfung hebt
   er nicht auf.
-- Verglichen wird mit allen bekannten Personen, auch inaktiven, und mit abgelösten Kennungen und
-  Matrikelnummern. Ein Konflikt liegt vor, wenn
+- Verglichen wird wie in ADR 9. Ein Konflikt liegt vor, wenn
   - eine Matrikelnummer schon zu einer anderen Kennung gehört,
   - eine Kennung eine andere Matrikelnummer bekommt,
   - bei einer Kennung Vor- und Nachname beide anders sind (Vereinheitlichung wie in U8),
   - eine Kennung oder Matrikelnummer bereits abgelöst ist.
-- Jeder dieser Konflikte wird erkannt. Die Daten der betroffenen Person werden nicht übernommen,
-  alle anderen schon.
+- Tests belegen jeden dieser Konflikte. Alle anderen Personen werden trotzdem übernommen.
 - Taucht die Matrikelnummer einer früheren Person bei einer neuen auf, sieht die neue deren Noten
   nicht, mit und ohne Schalter. Dasselbe gilt für Prüfungen bei einer neu vergebenen
   Prüferkennung.
@@ -487,25 +442,22 @@ oder Rechte bekommt. Arch. 5.2.5,
   Aktualisierung hebt die Sperre nicht auf.
 - Doppelte Nummern innerhalb der Datei verwerfen dagegen die ganze Datei (U3).
 - Ein Wartungsbefehl löst einen Konflikt für eine einzelne Person auf, zum Beispiel bei neuer
-  Kennung nach einer Heirat. Die alte Kennung oder
-  Matrikelnummer wird danach nie wieder angenommen. Er kann auch eine Sperre aufheben, wenn die
-  Lieferung falsch war. Ist es wirklich eine andere Person, bleibt sie gesperrt. Dafür gibt es
-  bewusst noch keine Lösung.
+  Kennung nach einer Heirat. Die alte Kennung oder Matrikelnummer wird danach nie wieder angenommen.
+  Er kann auch eine Sperre aufheben, wenn die Lieferung falsch war.
 - Bei neuer Kennung und gleicher Nummer bleiben die Noten sichtbar. Prüfungen eines Prüfers müssen
   neu zugeordnet werden.
-- Bei neuer Matrikelnummer wandern Noten nicht mit, der Befehl nennt die betroffenen Prüfungen.
-  Bewertungen unter der alten Nummer lassen sich weiterhin löschen. Tests spielen die Korrektur
-  durch: bei einer abgeschlossenen Prüfung mit nur einer Note erst neu eintragen, dann die alte
-  löschen, der Abschluss bleibt bestehen. Bei einer offenen Prüfung durch erneuten Upload. Am Ende
-  sieht die Person genau eine Note, und die Historie der alten bleibt erreichbar. Die
-  Betriebsanleitung beschreibt das Vorgehen.
+- Bei neuer Matrikelnummer nennt der Befehl die betroffenen Prüfungen. Bewertungen unter der alten
+  Nummer lassen sich weiterhin löschen. Tests spielen die Korrektur durch: bei einer abgeschlossenen
+  Prüfung mit nur einer Note erst neu eintragen, dann die alte löschen, der Abschluss bleibt
+  bestehen. Bei einer offenen Prüfung durch erneuten Upload. Am Ende sieht die Person genau eine
+  Note, und die Historie der alten bleibt erreichbar. Die Betriebsanleitung beschreibt das Vorgehen.
 - In Produktion läuft die Aktualisierung zeitgesteuert, sobald die Quelle feststeht. Das hält andere
   Stories nicht auf, muss aber vor dem Piloten einmal erfolgreich gelaufen sein. *(von Hand)*
 
 ### U22 Abgeleitete Tabellen prüfen und neu berechnen
 
-Als Betrieb möchte ich nachweisen können, dass die angezeigten Daten dem Eventlog entsprechen. Arch.
-8.1, 8.9 · Braucht: U10
+Als Betrieb möchte ich nachweisen können, dass die angezeigten Daten dem Eventlog entsprechen.
+Arch. 5.2.4, 8.9 · ADR 5 · Braucht: U10
 
 - Ein Befehl berechnet alle vier abgeleiteten Tabellen neu. Bei intaktem Stand ändert sich dadurch
   nichts.
@@ -513,20 +465,19 @@ Als Betrieb möchte ich nachweisen können, dass die angezeigten Daten dem Event
 - Ein Test verfälscht jede Tabelle, zum Beispiel eine Zuordnung und eine Löschmarkierung. Der
   Vergleich meldet jede Abweichung, die Neuberechnung behebt sie, und der nächste Vergleich ist
   sauber.
-- Der Vergleich läuft jede Nacht und nach jedem Update. *(von Hand)*
+- Der Vergleich läuft so oft wie in ADR 5 festgelegt. *(von Hand)*
 
 ### U24 Backup und Wiederherstellung
 
-Als Betrieb möchte ich nach einem Ausfall höchstens eine Stunde an Änderungen verlieren. Arch. 8.10
-· Braucht: U21, U22
+Als Betrieb möchte ich das System nach einem Ausfall wiederherstellen können. Arch. 8.10 ·
+Braucht: U21, U22
 
 - Die Story wird auf Testrechnern mit erfundenen Daten nachgewiesen, die Einrichtung in Produktion
   gehört zu U23.
-- Alle 30 Minuten entsteht ein Backup, verschlüsselt mit einem öffentlichen Schlüssel, auf einem
-  anderen System. Die VM kann alte Backups dort nicht löschen. *(von Hand)*
-- Der private Schlüssel liegt nicht auf der VM. *(von Hand)*
+- Das Backup erfüllt alle Punkte aus Arch. 8.10. *(von Hand)*
 - Die Wiederherstellung ist auf einem anderen Rechner geprobt. *(von Hand)* Danach
-  - ist eine vorher notierte letzte Änderung vorhanden, sofern sie älter als eine Stunde ist,
+  - ist eine vorher notierte letzte Änderung vorhanden, sofern sie älter ist als der in Arch. 8.10
+    erlaubte Verlust,
   - wirken eine inaktive Person, eine Sperre wegen eines Konflikts und eine abgelöste Matrikelnummer
     wie vorher,
   - meldet der Vergleich mit dem Eventlog keine Abweichung.
@@ -535,13 +486,11 @@ Als Betrieb möchte ich nach einem Ausfall höchstens eine Stunde an Änderungen
 
 ### U23 Produktivsystem aufsetzen und aktualisieren
 
-Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 7.2,
-[ADR 15](ADR/0015-update-hinter-wartungsseite.md) · Braucht: U2, U12, U22, U24
+Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 7.2 · ADR 14, ADR 15 ·
+Braucht: U2, U12, U22, U24
 
-- Anwendung, Postgres und Webserver laufen in getrennten Containern. Nur der Webserver ist von außen
-  erreichbar, nur über HTTPS. *(von Hand)*
-- Ein Update startet nur von Hand, außerhalb der Arbeitszeit, und nur mit einem vom Entwickler
-  freigegebenen Image, das auf dem Testsystem lief. *(von Hand)* Der Ablauf:
+- Die Container laufen wie in Arch. 7.2. *(von Hand)*
+- Ein Update hält die Bedingungen aus ADR 1 und ADR 14 ein. *(von Hand)* Der Ablauf:
   1. Wartungsseite einschalten
   2. Backup, Migration, neue Version starten
   3. Prüfen: Vergleich mit dem Eventlog, Login, Anzeige einer Prüfung
@@ -553,10 +502,9 @@ Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 7.2,
   - Ein Fehler vor der Freigabe: Nach Backup und voriger Version ist der Stand wie vor dem Update.
   - Ein Fehler nach der Freigabe und einer neuen Eingabe: Die Eingabe bleibt erhalten, entweder mit
     der vorigen Version oder mit einer korrigierten neuen.
-- Die Notizen zu jedem Release sagen, ob nach der Freigabe eine Rückkehr möglich ist.
 - Das Backup aus U24 läuft auf der Produktiv-VM, der erste Lauf ist geprüft. *(von Hand)*
-- Zugangsdaten liegen nur auf der VM und sind andere als im Testsystem. Die laufende Anwendung kennt
-  die des Migrationsbenutzers nicht. *(von Hand)*
+- Für die Zugangsdaten sind [CONTRIBUTING.md](../CONTRIBUTING.md#production-and-credentials),
+  Arch. 7.1 und ADR 13 eingehalten. *(von Hand)*
 - Eine kurze Betriebsanleitung im Repository beschreibt:
   - starten, aktualisieren, Backup einspielen
   - Semester umstellen
@@ -606,23 +554,20 @@ Arch. 8.7, 8.8 · Braucht: alle Stories mit Oberfläche, die im Piloten genutzt 
 Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungen erproben, bevor es alle nutzen.
 Braucht: U1 bis U19, U21 bis U26 und die dort noch offenen Prüfungen von Hand
 
-- Der Pilot läuft auf dem Produktivsystem mit ausgewählten echten Prüfungen. Es gibt keine
-  Probebuchungen. *(von Hand)*
+- Der Pilot läuft wie in Req. 3 beschrieben. *(von Hand)*
 - Einbezogen sind das Prüfungsamt und einige Prüfer mit ihren echten Dateien. *(von Hand)*
 - Prüfer vergleichen eine vorher festgelegte Stichprobe von Zeilen **ohne** Warnung mit ihren
   eigenen Unterlagen. Festgehalten werden nur Anzahlen: geprüfte Zeilen, Warnungen, falsche
   Warnungen, übersehene Verwechslungen. *(von Hand)*
 - Vor dem Start steht fest, wer über Beginn und Freigabe für alle entscheidet. Diese Person hat die
-  offenen externen Fragen aus [requirements.md](requirements.md) für den Piloten bewertet.
-  *(von Hand)*
+  offenen externen Fragen aus Req. 7 für den Piloten bewertet. *(von Hand)*
 - Ergebnis und offene Fehler sind festgehalten. *(von Hand)*
-- Coding Agenten bekommen keine echten Daten. Fehler werden mit erfundenen Daten nachgestellt.
 
 Ist U20 noch nicht fertig, werden die Prüfungen für den Piloten von Hand angelegt (U6).
 
 ### U28 Für alle freigeben
 
-Als Hochschule möchte ich das System ab dem 20.1.2027 für alle nutzen. Braucht: U27
+Als Hochschule möchte ich das System zum Termin für alle nutzen. Req. 1 · Braucht: U27
 
 - Die in U27 benannte Person hat anhand der Ergebnisse des Piloten die Freigabe erteilt. *(von
   Hand)*
@@ -643,7 +588,7 @@ ergänzt.
 - **S2 Historie des Prüfungskatalogs:** Als Prüfungsamt möchte ich sehen, wer eine Prüfung wann
   geändert hat. Die Daten entstehen schon ab U6, es fehlt nur die Ansicht.
 - **S3 LDAP als Quelle der Benutzerdatenbank:** Als Betrieb möchte ich keine Dateien mehr einspielen
-  müssen. Braucht ein Dienstkonto.
+  müssen. ADR 8
 - **S4 Daten löschen:** Als Datenschutzbeauftragter möchte ich, dass personenbezogene Daten nach
   Ablauf der Fristen verschwinden. Die Fristen sind noch festzulegen.
 - **S5 Lesende Zugriffe protokollieren:** nur, falls der Datenschutzbeauftragte es verlangt.
