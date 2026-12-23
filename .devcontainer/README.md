@@ -3,19 +3,18 @@
 Im Container arbeiten Coding Agenten ohne Rückfragen. Eingebunden werden vom Host
 (siehe [spec/docker-plan.md](../spec/docker-plan.md), Abschnitt 3.3):
 
-| Host (Standard) | Umgebungsvariable | im Container | Hinweis |
+| Host (Standard) | Variable | im Container | Hinweis |
 |---|---|---|---|
 | Repository | | `/work` | |
-| `~/.claude` | `NOTEN_DEV_CLAUDE_DIR` | `~/.claude` | schreibbar, mit `CLAUDE_CONFIG_DIR` liegt dort auch `.claude.json` |
-| `~/.gitconfig` | `NOTEN_DEV_GITCONFIG` | `~/.gitconfig` | Datei, nur lesend |
-| `~/.ssh-devcontainer` | `NOTEN_DEV_SSH_DIR` | `~/.ssh` | nur lesend |
-| `~/.config/gh-devcontainer` | `NOTEN_DEV_GH_DIR` | `~/.config/gh` | schreibbar, Token für `gh` |
+| `~/.claude` | `HOST_CLAUDE_DIR` | `~/.claude` | schreibbar, mit `CLAUDE_CONFIG_DIR` liegt dort auch `.claude.json` |
+| `~/.gitconfig` | `HOST_GITCONFIG` | `~/.gitconfig` | Datei, nur lesend |
+| `~/.ssh-devcontainer` | `HOST_SSH_DIR` | `~/.ssh` | nur lesend |
+| `~/.config/gh-devcontainer` | `HOST_GH_DIR` | `~/.config/gh` | schreibbar, Token für `gh` |
 
-Jeder Entwickler kann die Quellen mit den Umgebungsvariablen auf eigene Pfade legen (absolut,
-ohne `~`). [initialize.sh](initialize.sh) liest sie bei jedem Start, legt fehlende Quellen leer an
-und setzt die Verweise unter `.devcontainer/mounts`, die `devcontainer.json` einbindet. Die
-Variablen müssen in der Umgebung stehen, aus der VS Code startet, und wirken nach einem Rebuild
-des Containers.
+Der Container ist in [compose.yaml](compose.yaml) beschrieben. Wer andere Quellen will, kopiert
+[env.example](env.example) nach `.devcontainer/.env` (nicht versioniert) und trägt dort absolute
+Pfade ein. Die Änderung wirkt nach einem Rebuild des Containers. Fehlende Quellen legt
+[initialize.sh](initialize.sh) leer an.
 
 ## Zugangsdaten
 

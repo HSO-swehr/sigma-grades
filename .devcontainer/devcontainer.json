@@ -1,31 +1,14 @@
 {
   "name": "notenverwaltung",
-  "image": "notenverwaltung-dev",
-  // Legt fehlende Verzeichnisse auf dem Host an und baut das Image, siehe README.md.
+  // Container, Einbindungen und Umgebung stehen in compose.yaml. Die Quellen auf dem Host kann
+  // jeder Entwickler in .devcontainer/.env überschreiben, siehe README.md.
+  "dockerComposeFile": "compose.yaml",
+  "service": "dev",
+  // Legt fehlende Quellen der Einbindungen an und baut das Image.
   "initializeCommand": ".devcontainer/initialize.sh",
   "workspaceFolder": "/work",
-  "workspaceMount": "source=${localWorkspaceFolder},target=/work,type=bind",
   "remoteUser": "dev",
   "updateRemoteUserUID": false,
-  // Die Pfade unter .devcontainer/mounts sind Verweise, die initialize.sh anlegt. Standard sind
-  // ~/.claude, ~/.gitconfig, ~/.ssh-devcontainer und ~/.config/gh-devcontainer; überschreibbar mit
-  // den Umgebungsvariablen NOTEN_DEV_CLAUDE_DIR, NOTEN_DEV_GITCONFIG, NOTEN_DEV_SSH_DIR und
-  // NOTEN_DEV_GH_DIR, siehe README.md.
-  "mounts": [
-    "source=${localWorkspaceFolder}/.devcontainer/mounts/claude,target=/home/dev/.claude,type=bind",
-    "source=${localWorkspaceFolder}/.devcontainer/mounts/gitconfig,target=/home/dev/.gitconfig,type=bind,readonly",
-    "source=${localWorkspaceFolder}/.devcontainer/mounts/ssh,target=/home/dev/.ssh,type=bind,readonly",
-    "source=${localWorkspaceFolder}/.devcontainer/mounts/gh,target=/home/dev/.config/gh,type=bind",
-    "source=notenverwaltung-gradle,target=/home/dev/.gradle,type=volume"
-  ],
-  "runArgs": ["--init", "--shm-size=1g"],
-  "containerEnv": {
-    "CLAUDE_CONFIG_DIR": "/home/dev/.claude",
-    "DISABLE_TELEMETRY": "1",
-    "DISABLE_ERROR_REPORTING": "1",
-    "DISABLE_FEEDBACK_COMMAND": "1",
-    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
-  },
   // VS Code reicht den SSH-Agenten des Hosts in den Container. Das nimmt nur die Variable weg, der
   // Socket bleibt unter /tmp erreichbar. Kein Schutz, siehe README.md.
   "remoteEnv": {

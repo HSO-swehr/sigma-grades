@@ -2,5 +2,5 @@
 .claude/settings.local.json
 .claude/prompts.txt
 
-# Verweise auf die eingebundenen Verzeichnisse des Hosts, von .devcontainer/initialize.sh
-.devcontainer/mounts/
+# Eigene Pfade des Entwicklers für den Devcontainer, Vorlage: .devcontainer/env.example
+.devcontainer/.env

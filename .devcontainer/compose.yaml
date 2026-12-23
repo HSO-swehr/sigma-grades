@@ -1,0 +1,32 @@
+# Devcontainer der Notenverwaltung. Gestartet von VS Code über devcontainer.json.
+#
+# Was vom Host eingebunden wird, kann jeder Entwickler in .devcontainer/.env überschreiben
+# (Vorlage: env.example). Ohne Angabe gelten die Standardwerte unten.
+name: notenverwaltung-devcontainer
+
+services:
+  dev:
+    # Gebaut von initialize.sh mit docker/build.sh dev, nicht von Compose.
+    image: notenverwaltung-dev
+    pull_policy: never
+    user: dev
+    init: true
+    shm_size: 1g          # Chromium
+    command: sleep infinity
+    volumes:
+      - ..:/work
+      - ${HOST_CLAUDE_DIR:-${HOME}/.claude}:/home/dev/.claude
+      - ${HOST_GITCONFIG:-${HOME}/.gitconfig}:/home/dev/.gitconfig:ro
+      - ${HOST_SSH_DIR:-${HOME}/.ssh-devcontainer}:/home/dev/.ssh:ro
+      - ${HOST_GH_DIR:-${HOME}/.config/gh-devcontainer}:/home/dev/.config/gh
+      - gradle:/home/dev/.gradle
+    environment:
+      CLAUDE_CONFIG_DIR: /home/dev/.claude
+      DISABLE_TELEMETRY: "1"
+      DISABLE_ERROR_REPORTING: "1"
+      DISABLE_FEEDBACK_COMMAND: "1"
+      CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY: "1"
+
+volumes:
+  gradle:
+    name: notenverwaltung-gradle
