@@ -30,8 +30,8 @@ ist entfallen.
     ist danach auf GitHub grün. Der erste Lauf dauert länger, weil er das Image `sigma-ci` baut.
   - Einen weiteren Commit pushen, der weder `docker/Dockerfile` noch `docker/versions.env` ändert.
     Laut Protokoll wird `sigma-ci` geladen und nicht neu gebaut.
-- [x] U2 Testsystem mit automatischem Deployment. Offene Prüfungen von Hand, Pfade und Befehle wie in
-  [deploy/README.md](../deploy/README.md):
+- [x] U2 Testsystem mit automatischem Deployment. Offene Prüfungen von Hand, Pfade und Befehle
+  wie in [deploy/README.md](../deploy/README.md):
   - Vom Host pushen. Auf GitHub sind im Workflow `check` beide Jobs grün, auch die Schritte "Smoke
     test of the image" und "Publish the image of the application". Das Package `sigma` hat die Tags
     `main` und den Commit. Danach das Package auf öffentlich stellen.
@@ -40,10 +40,16 @@ ist entfallen.
   - Das Testsystem auf dem Linux-Rechner als root einrichten. Die Startseite zeigt den Commit,
     `/deployment` zeigt "Deployment erfolgreich", und `systemctl list-timers sigma-update.timer`
     nennt den nächsten Lauf.
-  - Das Datum der ersten Migration notieren: `docker exec sigma-db-1 psql -U sigma_migration -d
-    sigma -c 'SELECT installed_on FROM flyway_schema_history'`. Einen weiteren Commit pushen.
-    Spätestens 15 Minuten nach dem Workflow erscheint er von selbst, und das Datum ist unverändert.
-    Dabei werden nur wenige MB geladen.
+  - Das Datum der ersten Migration notieren:
+
+    ```
+    docker exec sigma-db-1 psql -U sigma_migration -d sigma \
+        -c 'SELECT installed_on FROM flyway_schema_history'
+    ```
+
+    Einen weiteren Commit pushen. Spätestens 15 Minuten nach dem Workflow beginnt das Deployment von
+    selbst. Danach erscheint der Commit, und das Datum ist unverändert. Dabei werden nur wenige MB
+    geladen.
   - Den Zugriff auf `ghcr.io` sperren und `systemctl start sigma-update` ausführen. `/deployment`
     nennt den fehlgeschlagenen Schritt, `systemctl status sigma-update` zeigt den Fehler. Ohne die
     Sperre meldet der nächste Lauf wieder Erfolg.
