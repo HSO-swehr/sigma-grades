@@ -3,8 +3,8 @@
 #
 #   tools/smoke-test IMAGE
 #
-# Used by the CI before it publishes the image. Uses the ports 443 and 5000 and the Compose project
-# "sigma", so it refuses to run on a computer where sigma is installed.
+# Used by the CI before it publishes the image. Uses the ports 443, 8043 and 5000 and the Compose
+# project "sigma", so it refuses to run on a computer where sigma is installed.
 set -euo pipefail
 
 [ $# -eq 1 ] || { echo "Usage: $0 IMAGE" >&2; exit 2; }
@@ -12,6 +12,7 @@ source_image="$1"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 registry=sigma-smoke-test-registry
 image=localhost:5000/sigma
+port=443
 
 if [ -n "$(docker ps --all --quiet --filter label=com.docker.compose.project=sigma)" ] ||
     [ -n "$(docker volume ls --quiet --filter label=com.docker.compose.project=sigma)" ]; then
@@ -85,7 +86,8 @@ derive() {
 
 # Prints the status and the content of a page.
 get() {
-    curl --silent --insecure --max-time 20 --write-out '\n%{http_code}\n' "https://localhost$1"
+    curl --silent --insecure --max-time 20 --write-out '\n%{http_code}\n' \
+        "https://localhost:$port$1"
 }
 
 expect() {
@@ -144,6 +146,13 @@ sed -i '/^SIGMA_DB_MIGRATION_PASSWORD=/d' "$dir/settings.env"
 "$dir/setup" --no-timer
 expect / "Version: ${second:0:7}" 200
 [ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
+
+echo "=== Another port, also for all following steps"
+echo "SIGMA_PORT=8043" >> "$dir/settings.env"
+"$dir/setup" --no-timer
+! get / > /dev/null || fail "Port 443 is still in use"
+port=8043
+expect / "Version: ${second:0:7}" 200
 
 echo "=== A failed migration is visible"
 derive sigma-smoke-test-broken "$broken" db/migration/V9999__broken.sql

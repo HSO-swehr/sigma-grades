@@ -9,7 +9,7 @@ services:
     image: caddy:${CADDY_VERSION:?}@${CADDY_IMAGE_DIGEST:?}
     restart: unless-stopped
     ports:
-      - "443:443"
+      - "${SIGMA_PORT:-443}:443"
     environment:
       SIGMA_HOST: ${SIGMA_HOST:?}
       SIGMA_TLS: ${SIGMA_TLS:-internal}

@@ -11,7 +11,7 @@ page and a backup, which follow with user story U23.
 
 - Linux on x86 with Docker and Docker Compose 2.24 or later, and `flock` (package `util-linux`)
 - systemd for the timer. Without it, new versions are deployed by hand
-- Port 443 is free
+- Port 443 is free, or another port is set with `SIGMA_PORT` (see [Settings](#settings))
 - Outgoing access to `ghcr.io` and Docker Hub (images of Postgres and Caddy)
 
 ## Setup
@@ -58,6 +58,8 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 - **`SIGMA_TLS`** (optional): certificate and key. Put both files into `certs/` and enter
   `SIGMA_TLS=/certs/FILE.pem /certs/KEY.pem`. Without this setting, Caddy creates a certificate of
   its own, and browsers show a warning
+- **`SIGMA_PORT`** (optional): port under which browsers reach the VM, 443 by default. To use
+  another one from the start, create `settings.env` with this line before the first run of `setup`
 - **`SIGMA_IMAGE`** (optional): a different image, only used by `tools/smoke-test`
 
 ## Repair
