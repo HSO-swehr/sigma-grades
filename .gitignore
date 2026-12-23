@@ -1,3 +1,6 @@
 # Claude Code: lokale Einstellungen und Protokoll der Eingaben
 .claude/settings.local.json
 .claude/prompts.txt
+
+# Verweise auf die eingebundenen Verzeichnisse des Hosts, von .devcontainer/initialize.sh
+.devcontainer/mounts/

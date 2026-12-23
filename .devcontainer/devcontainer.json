@@ -7,12 +7,15 @@
   "workspaceMount": "source=${localWorkspaceFolder},target=/work,type=bind",
   "remoteUser": "dev",
   "updateRemoteUserUID": false,
-  // Einbindungen wie in spec/docker-plan.md, Abschnitt 3.3, dazu ~/.gitconfig.
+  // Die Pfade unter .devcontainer/mounts sind Verweise, die initialize.sh anlegt. Standard sind
+  // ~/.claude, ~/.gitconfig, ~/.ssh-devcontainer und ~/.config/gh-devcontainer; überschreibbar mit
+  // den Umgebungsvariablen NOTEN_DEV_CLAUDE_DIR, NOTEN_DEV_GITCONFIG, NOTEN_DEV_SSH_DIR und
+  // NOTEN_DEV_GH_DIR, siehe README.md.
   "mounts": [
-    "source=${localEnv:HOME}/.claude,target=/home/dev/.claude,type=bind",
-    "source=${localEnv:HOME}/.gitconfig,target=/home/dev/.gitconfig,type=bind,readonly",
-    "source=${localEnv:HOME}/.ssh-devcontainer,target=/home/dev/.ssh,type=bind,readonly",
-    "source=${localEnv:HOME}/.config/gh-devcontainer,target=/home/dev/.config/gh,type=bind",
+    "source=${localWorkspaceFolder}/.devcontainer/mounts/claude,target=/home/dev/.claude,type=bind",
+    "source=${localWorkspaceFolder}/.devcontainer/mounts/gitconfig,target=/home/dev/.gitconfig,type=bind,readonly",
+    "source=${localWorkspaceFolder}/.devcontainer/mounts/ssh,target=/home/dev/.ssh,type=bind,readonly",
+    "source=${localWorkspaceFolder}/.devcontainer/mounts/gh,target=/home/dev/.config/gh,type=bind",
     "source=notenverwaltung-gradle,target=/home/dev/.gradle,type=volume"
   ],
   "runArgs": ["--init", "--shm-size=1g"],
