@@ -54,7 +54,7 @@ A17 sind die Festlegungen in Arch. 9.2.
 - [ ] U14 Prüfungsamt findet Prüfungen
 - [ ] U15 Einzelne Bewertungen ändern
 - [ ] U16 Abschluss aufheben
-- [ ] U17 Studierende suchen, Übersicht pro Person
+- [ ] U17 Studenten suchen, Übersicht pro Person
 - [ ] U18 Historie und gelöschte Bewertungen
 - [ ] U19 Prüfung ändern und entfernen
 - [ ] U20 Prüfungsplan importieren (wartet auf die Beispieldatei, blockiert U21 bis U27 nicht)
@@ -213,7 +213,7 @@ einem Durchgang korrigieren kann. Arch. 5.2.5, 5.2.8 · Braucht: U7
   Andere Noten wie 1,5 und Werte der falschen Art der Bewertung sind Fehler.
 - Der Namensabgleich meldet keine Abweichung bei den in Arch. 5.2.5 genannten Schreibweisen, aber
   bei einem anderen Nachnamen und bei ganz anderen Vornamen.
-- Für nicht mehr aktive Studierende sind Bewertungen erlaubt (A11).
+- Für nicht mehr aktive Studenten sind Bewertungen erlaubt (A11).
 - Zip-Bomben, Makros und externe Verweise richten keinen Schaden an.
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
   Ausgefüllt wird sie ohne Fehler angenommen.
@@ -246,7 +246,7 @@ Arch. 5.2.2 bis 5.2.4, 6.1, 6.2 · Braucht: U8
 
 ### U10 Prüfung abschließen
 
-Als Dozent möchte ich eine Prüfung abschließen, damit Studierende ihre Noten sehen.
+Als Dozent möchte ich eine Prüfung abschließen, damit Studenten ihre Noten sehen.
 Arch. 5.2.4, 6.1 · Braucht: U9
 
 - Abschließen geht nur mit mindestens einer Bewertung (A4) und nur, solange die Prüfung nicht
@@ -265,11 +265,11 @@ Als Student möchte ich meine Noten sehen, sobald eine Prüfung abgeschlossen is
 Braucht: U10
 
 - Angezeigt werden nur eigene Bewertungen aus abgeschlossenen Prüfungen.
-- Zwei Studierende derselben Prüfung sehen vor dem Abschluss nichts, danach jeder genau die eigene
+- Zwei Studenten derselben Prüfung sehen vor dem Abschluss nichts, danach jeder genau die eigene
   Note.
 - Die Matrikelnummer kommt aus der Sitzung. Ein Wert in der Anfrage hat keine Wirkung.
 - Gelöschte Bewertungen erscheinen nicht.
-- Nicht mehr aktive Studierende sehen ihre Noten weiterhin (A12).
+- Nicht mehr aktive Studenten sehen ihre Noten weiterhin (A12).
 - Ein UI-Test spielt den ganzen Ablauf durch: anlegen, hochladen, abschließen, Note ansehen.
 
 ## Login
@@ -285,8 +285,8 @@ Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6.4 ·
 - Rollen, Matrikelnummer und Sitzung richten sich nach der `uid` aus dem LDAP-Eintrag, nicht nach
   der Eingabe. Fehlt diese Kennung in der Benutzerdatenbank, entsteht weder Sitzung noch Benutzer.
 - Ein ungültiges Zertifikat verhindert die Verbindung.
-- Bei Studierenden wird abgelehnt, wenn das LDAP keine, eine ungültige, mehrere oder eine andere
-  Matrikelnummer liefert als die Benutzerdatenbank. Inaktive Studierende mit passender Nummer (A12)
+- Bei Studenten wird abgelehnt, wenn das LDAP keine, eine ungültige, mehrere oder eine andere
+  Matrikelnummer liefert als die Benutzerdatenbank. Inaktive Studenten mit passender Nummer (A12)
   und Beschäftigte ohne Matrikelnummer können sich anmelden.
 - Ist das LDAP nicht erreichbar, lautet die Meldung "Anmeldung zurzeit nicht möglich".
 - Der Login gelingt von der Produktiv-VM aus, auch mit einem echten studentischen Konto. *(von
@@ -330,7 +330,7 @@ damit Fehler korrigiert werden können. Arch. 5.2.4, 6.1, 6.3 · Braucht: U10
 - Alle drei Aktionen gehen nur nach dem Abschluss (A3) und nur mit Begründung. Nur Leerzeichen
   genügen nicht.
 - Eine unbekannte Matrikelnummer, eine schon vorhandene gültige Bewertung beim Hinzufügen und ein
-  Wert, der nicht zur Art der Bewertung passt, werden abgelehnt. Inaktive Studierende sind erlaubt
+  Wert, der nicht zur Art der Bewertung passt, werden abgelehnt. Inaktive Studenten sind erlaubt
   (A11).
 - Haben zwei Personen dieselbe Bewertung offen, wird die zweite Änderung abgelehnt und der neue Wert
   gezeigt. Änderungen an verschiedenen Bewertungen stören sich nicht.
@@ -344,7 +344,7 @@ damit Fehler korrigiert werden können. Arch. 5.2.4, 6.1, 6.3 · Braucht: U10
   erhalten. Gibt es drei, gelingen beide ohne Rückfrage.
 - Wurde eine Bewertung gelöscht und gleich wieder hinzugefügt, scheitert ein altes Formular zum
   Ändern.
-- Studierende sehen nach einer Korrektur sofort den neuen Wert.
+- Studenten sehen nach einer Korrektur sofort den neuen Wert.
 - Wird der Person die Rolle Prüfungsamt entzogen, während ein Formular offen ist, entsteht beim
   Absenden kein Event.
 
@@ -354,14 +354,14 @@ Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der D
 kann. Arch. 6.3 · Braucht: U15
 
 - Aufheben geht nur bei abgeschlossenen Prüfungen und nur mit Begründung (A8).
-- Danach sehen Studierende die Bewertungen nicht mehr, und ein neuer Upload ist möglich.
+- Danach sehen Studenten die Bewertungen nicht mehr, und ein neuer Upload ist möglich.
 - Ein Test spielt den ganzen Ablauf durch: abschließen (Note sichtbar), aufheben (unsichtbar), neu
   hochladen (weiter unsichtbar), erneut abschließen (neuer Wert sichtbar). Ein vor dem Aufheben
   geöffneter Dialog zum Aufheben wird danach abgelehnt, die Noten bleiben sichtbar.
 - Auch nach dem Löschen der letzten Bewertung (A13) kann neu hochgeladen und abgeschlossen werden.
 - Dozenten können den Abschluss nicht aufheben.
 
-### U17 Studierende suchen, Übersicht pro Person
+### U17 Studenten suchen, Übersicht pro Person
 
 Als Prüfungsamt möchte ich zu einer Person alle Bewertungen sehen, damit ich Auskunft geben kann.
 Arch. 5.2.9, 8.7 · Braucht: U15
@@ -382,7 +382,7 @@ Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert 
   abweichende Namen.
 - Gelöschte Bewertungen stehen auf der Seite der Prüfung getrennt von den gültigen. Ihre Historie
   lässt sich öffnen.
-- Dozenten und Studierende haben keinen Zugriff.
+- Dozenten und Studenten haben keinen Zugriff.
 
 ## Katalog
 

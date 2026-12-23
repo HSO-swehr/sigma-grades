@@ -4,7 +4,7 @@ Status: angenommen (22.12.2026)
 
 ## Kontext
 
-Das System enthält sensible Daten. Studierende und Dozenten dürfen nur ihre Noten sehen. Wird
+Das System enthält sensible Daten. Studenten und Dozenten dürfen nur ihre Noten sehen. Wird
 jemandem eine Rolle entzogen, soll das nicht erst nach dem nächsten Login wirken.
 
 ## Entscheidung

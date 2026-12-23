@@ -32,7 +32,7 @@ Das Hauptsystem der Hochschule ist nach einem Cyberangriff auf einen externen Di
 ausgefallen. Die Notenverwaltung ist die Notfalllösung dafür und soll möglichst schnell und einfach
 entstehen. Am 20.1.2027 geht sie in Produktion.
 
-- **Studierende** sehen ihre Noten, sobald eine Prüfung abgeschlossen ist.
+- **Studenten** sehen ihre Noten, sobald eine Prüfung abgeschlossen ist.
 - **Dozenten** laden die Bewertungen ihrer Prüfungen als Excel-Datei hoch und schließen die Prüfung
   ab.
 - **Das Prüfungsamt** pflegt den Katalog der Prüfungen, sieht alle Bewertungen, korrigiert sie mit
@@ -43,7 +43,7 @@ Export. Die vollständigen Anforderungen stehen in [summary.md](summary.md).
 
 ### 1.2 Qualitätsziele
 
-1. **Datenschutz und Sicherheit:** Studierende sehen nur ihre eigenen Noten, Dozenten nur die ihrer
+1. **Datenschutz und Sicherheit:** Studenten sehen nur ihre eigenen Noten, Dozenten nur die ihrer
    Prüfungen
 2. **Korrektheit:** Noten landen bei der richtigen Person, gleichzeitige Änderungen überschreiben
    sich nicht unbemerkt
@@ -60,7 +60,7 @@ Messbare Szenarien dazu stehen in Abschnitt 10.
 
 Rollen und ihre Erwartungen:
 
-- **Studierende (ca. 4000):** eigene Noten zuverlässig und vertraulich einsehen
+- **Studenten (ca. 4000):** eigene Noten zuverlässig und vertraulich einsehen
 - **Dozenten (ca. 400):** Bewertungen mit wenig Aufwand hochladen, Verwechslungen vorher erkennen
 - **Prüfungsamt (ca. 50):** alle Bewertungen einsehen und korrigieren, Änderungen nachvollziehen
 - **Entwickler:** übernimmt zunächst auch die Wartung, gibt Versionen für die Produktion frei
@@ -160,7 +160,7 @@ Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
   - Ausgabe des Systems: alle Prüfungen und Bewertungen, Übersicht pro Person, Historie, Liste
     offener Zuordnungen
 - **LDAP der Hochschule**
-  - Eingabe in das System: Ergebnis der Anmeldung, Kennung, bei Studierenden die Matrikelnummer
+  - Eingabe in das System: Ergebnis der Anmeldung, Kennung, bei Studenten die Matrikelnummer
   - Ausgabe des Systems: Kennung und Passwort beim Login
 - **Quelle der Personendaten (zunächst eine Datei)**
   - Eingabe in das System: Kennung, Name, Rollen, Matrikelnummer, Studiengang
@@ -349,7 +349,7 @@ data class Eintrag(
 - Wertklassen prüfen ihr Format beim Erzeugen. Ungültige Werte können nicht entstehen.
 - Der Zustand einer Prüfung wird berechnet: *abgeschlossen*, sonst *Bewertungen eingetragen*
   (mindestens ein Eintrag), sonst *ohne Bewertungen*.
-- Von Studierenden wird nur die Matrikelnummer gespeichert, von Dozenten nur die Benutzerkennung.
+- Von Studenten wird nur die Matrikelnummer gespeichert, von Dozenten nur die Benutzerkennung.
   Namen kommen bei jeder Anzeige aus der lokalen Benutzerdatenbank (Abschnitt 5.2.7). Einzige
   Ausnahme ist der Name aus der Datei bei einer bestätigten Abweichung (Abschnitt 5.2.5).
 - `Matrikelnummer` vereinheitlicht ihre Schreibweise ebenfalls beim Erzeugen, zunächst nur
@@ -564,8 +564,8 @@ interface Authenticator {             // LDAP or test users
 
 interface PersonDirectory {           // reads only the local Benutzerdatenbank
     fun findPerson(kennung: Benutzerkennung): Person?
-    fun findStudierende(nummern: Set<Matrikelnummer>): Map<Matrikelnummer, Person>
-    fun searchStudierende(query: String): List<Person>
+    fun findStudenten(nummern: Set<Matrikelnummer>): Map<Matrikelnummer, Person>
+    fun searchStudenten(query: String): List<Person>
     fun searchDozenten(query: String): List<Person>
 }
 
@@ -579,7 +579,7 @@ interface PersonSource {              // only a file for now
 | Produktion        | LDAP         | Datei, später eventuell LDAP mit Dienstkonto     |
 | Testsystem, lokal | Testbenutzer | Datei mit erfundenen Personen aus dem Repository |
 
-Die Tabelle `benutzer` enthält pro Person Kennung, Vorname, Nachname, Rollen, bei Studierenden
+Die Tabelle `benutzer` enthält pro Person Kennung, Vorname, Nachname, Rollen, bei Studenten
 Matrikelnummer und Studiengang (falls vorhanden), ob sie aktiv ist, ob sie wegen eines Konflikts
 gesperrt ist, und den Zeitpunkt der letzten Aktualisierung.
 
@@ -646,7 +646,7 @@ Hinter jeder Seite steht, für wen sie ist.
 - **Prüfung mit Bewertungen, Upload und Abschluss:** Dozent, Prüfungsamt (dort auch gelöschte
   Bewertungen, getrennt aufgeführt, und Aufheben des Abschlusses)
 - **Vorschau des Uploads:** Dozent, Prüfungsamt
-- **Studierende suchen, Übersicht pro Person und Semester:** Prüfungsamt
+- **Studenten suchen, Übersicht pro Person und Semester:** Prüfungsamt
 - **Historie einer Bewertung:** Prüfungsamt
 - **Katalog: Prüfung anlegen, ändern, entfernen:** Prüfungsamt
 - **Katalogimport mit Vorschau und Liste der offenen Zuordnungen:** Prüfungsamt
@@ -729,7 +729,7 @@ Das Format der Datei steht in Abschnitt 5.2.8, der Verzicht auf eine Signatur is
 ### 6.3 Abschluss aufheben und letzte Bewertung löschen
 
 **Irrtümlich abgeschlossen:** Das Prüfungsamt kann den Abschluss aufheben. Die Prüfung hat dann
-wieder den Zustand *Bewertungen eingetragen*, Studierende sehen sie nicht mehr, und ein neuer Upload
+wieder den Zustand *Bewertungen eingetragen*, Studenten sehen sie nicht mehr, und ein neuer Upload
 ist möglich.
 
 **Letzte Bewertung gelöscht (A13):** Löscht das Prüfungsamt nach dem Abschluss die einzige
@@ -751,7 +751,7 @@ danach neu aus den Events.
   "Kennung oder Passwort falsch".
 - Fehlt die Person in der Benutzerdatenbank oder bleibt ihr keine Rolle, gibt es keinen Zugang. Die
   Meldung sagt das. Der Login legt nie Einträge an.
-- **Matrikelnummer:** Bei Studierenden vergleicht die Anwendung die Matrikelnummer aus dem LDAP mit
+- **Matrikelnummer:** Bei Studenten vergleicht die Anwendung die Matrikelnummer aus dem LDAP mit
   der aus der Benutzerdatenbank. Nur wenn beide übereinstimmen, entsteht eine Sitzung. Liefert das
   LDAP keine, eine ungültige, mehrere oder eine andere Matrikelnummer, wird der Login mit einer
   klaren Meldung abgelehnt und der Betrieb benachrichtigt.
@@ -1074,7 +1074,7 @@ Rechte werden zentral auf dem Server geprüft.
 | Einzelne Bewertung hinzufügen, ändern, löschen     | nein    | nein   | alle        |
 | Gelöschte Bewertungen sehen                        | nein    | nein   | alle        |
 | Historie einer Bewertung sehen                     | nein    | nein   | alle        |
-| Studierende suchen, Übersicht pro Person           | nein    | nein   | alle        |
+| Studenten suchen, Übersicht pro Person             | nein    | nein   | alle        |
 | Prüfungskatalog bearbeiten und importieren         | nein    | nein   | ja          |
 
 "Eigene" heißt beim Dozenten: Er ist der Prüfung zugeordnet.
@@ -1083,7 +1083,7 @@ Rechte werden zentral auf dem Server geprüft.
   verbotenen.
 - Jeder Anwendungsfall verlangt den angemeldeten Benutzer als Parameter. Es gibt
   keinen Weg an der Rechteprüfung vorbei.
-- Die Matrikelnummer für die Notenansicht der Studierenden stammt immer aus der Sitzung,
+- Die Matrikelnummer für die Notenansicht der Studenten stammt immer aus der Sitzung,
   nie aus der Anfrage. Wie sie dorthin kommt und geprüft wird, steht in Abschnitt 6.4.
 - Fehlt das Recht, ist die Antwort dieselbe wie bei einer nicht vorhandenen Prüfung.
 
@@ -1285,8 +1285,8 @@ A9 in [ADR 12](ADR/0012-name-aus-datei-im-eventlog.md), A10 in
   siehe unten.*
 - **A10:** Nach dem Entfernen (A2) kann eine Prüfung mit derselben ID neu angelegt werden. Ihre
   Events setzen den bisherigen Stream fort.
-- **A11:** Für nicht mehr aktive Studierende können weiterhin Bewertungen eingetragen werden.
-- **A12:** Nicht mehr aktive Studierende können ihre Noten weiter ansehen, solange das LDAP sie
+- **A11:** Für nicht mehr aktive Studenten können weiterhin Bewertungen eingetragen werden.
+- **A12:** Nicht mehr aktive Studenten können ihre Noten weiter ansehen, solange das LDAP sie
   anmeldet und die Matrikelnummer übereinstimmt.
 
 **Ergänzungen aus dem Codex-Review, bestätigt am 22.12.2026:**
@@ -1426,7 +1426,7 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
   berechenbar
 - **Abgelöst:** Eine frühere Kennung oder Matrikelnummer derselben Person. Sie wird nie wieder
   angenommen
-- **Abschluss:** Danach können Dozenten nichts mehr ändern, und Studierende sehen ihre Bewertung
+- **Abschluss:** Danach können Dozenten nichts mehr ändern, und Studenten sehen ihre Bewertung
 - **Adapter:** Baustein, der die Anwendung mit Datenbank, LDAP, Excel oder Browser verbindet
 - **Aggregate:** Prüfung mit allen ihren Bewertungen. Wird als Ganzes geprüft und gespeichert
 - **Art der Bewertung:** benotet oder unbenotet
@@ -1435,6 +1435,8 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
 - **Benutzerkennung:** Benutzername für den Login, im LDAP das Feld `uid`
 - **Betrieb:** Personen, die VM und Anwendung betreuen. Wer das ist, steht noch nicht endgültig fest
 - **Bewertung:** Note oder bestanden, nicht bestanden, krank, fehlt, taeuschung
+- **Dozent:** Rolle. Trägt Bewertungen für die ihm zugeordneten Prüfungen ein und schließt sie ab.
+  Im Prüfungsplan heißt er Prüfer
 - **Event:** beschreibt, was passiert ist. Wird nie geändert oder gelöscht
 - **Eventlog:** alle Events, die einzige Quelle der Wahrheit für fachliche Daten
 - **Gesperrt:** Person mit ungeklärtem Konflikt: kein Login, keine Rechte
@@ -1442,8 +1444,11 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen (Abschnitt 6.5)
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
+- **Prüfungsamt:** Rolle. Pflegt den Katalog, sieht alle Bewertungen und korrigiert sie. Bezeichnet
+  auch die einzelne Person mit dieser Rolle
 - **Prüfungsplan:** Datei der Hochschule, aus der der Katalog importiert wird
 - **Stammdaten:** Name, Datum, Dozenten, Art der Bewertung und Studiengänge einer Prüfung
 - **Stream:** alle Events einer Prüfung, fortlaufend nummeriert
+- **Student:** Rolle. Sieht die eigenen Bewertungen abgeschlossener Prüfungen
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird

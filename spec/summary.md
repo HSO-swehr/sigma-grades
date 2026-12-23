@@ -18,9 +18,9 @@ Cyberangriff auf einen externen Dienstleister ausgefallen ist.
 
 ## 2. Personengruppen
 
-- **Student** (ca. 4000): kann die Noten für die von ihnen absolvierten Prüfungen einsehen
-- **Dozent** (ca. 400): kann Noten für die von ihnen abgenommenen Prüfungen eintragen
-- **Prüfungsamtmitarbeiter** (ca. 50): kann alle Noten einsehen und verändern, erhält pro Student
+- **Student** (ca. 4000): kann die Noten für die von ihm absolvierten Prüfungen einsehen
+- **Dozent** (ca. 400): kann Noten für die von ihm abgenommenen Prüfungen eintragen
+- **Prüfungsamt** (ca. 50 Personen): kann alle Noten einsehen und verändern, erhält pro Student
   eine Übersicht aller in einem Semester abgelegten Noten
 
 Es gibt keine Rolle Admin. Das aktuelle Semester ist eine Einstellung auf der VM.
@@ -57,10 +57,10 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
   danach.
 - **Dozenten** werden mit ihrer Kennung zugeordnet. Zugeordnet werden können nur Personen mit der
   Rolle Dozent.
-- **Bearbeiten:** Die Informationen sind durch Prüfungsamtmitarbeiter editierbar, außer ID und
+- **Bearbeiten:** Die Informationen sind durch das Prüfungsamt editierbar, außer ID und
   Semester. Wenn für eine Prüfung bereits Daten eingetragen sind, kann die Art der Bewertung nicht
   mehr geändert werden.
-- **Entfernen:** Eine irrtümlich angelegte Prüfung können Prüfungsamtmitarbeiter entfernen, wenn sie
+- **Entfernen:** Eine irrtümlich angelegte Prüfung kann das Prüfungsamt entfernen, wenn sie
   nie Bewertungen hatte.
 
 ### 4.2 Zustände einer Prüfung
@@ -109,7 +109,7 @@ Der Dozent kann die Eingabe der Daten für eine Prüfung "abschließen".
 
 - Danach sind durch Dozenten keine Änderungen mehr möglich.
 - Erst nach Abschluss sehen Studenten die Bewertung.
-- Der Dozent und die Prüfungsamtmitarbeiter sehen die Bewertungen weiterhin, der Dozent kann sie
+- Der Dozent und das Prüfungsamt sehen die Bewertungen weiterhin, der Dozent kann sie
   aber nicht editieren.
 
 ### 4.5 Ansicht für Dozenten
@@ -122,34 +122,32 @@ Der Dozent kann die Eingabe der Daten für eine Prüfung "abschließen".
 
 ### 4.6 Prüfungsamt
 
-Prüfungsamtmitarbeiter haben Zugriff auf alle Prüfungen eines Semesters.
+Das Prüfungsamt hat Zugriff auf alle Prüfungen eines Semesters.
 
 **Ansehen und suchen:**
 
-- Sie können zwischen dem aktuellen, dem vorigen, dem kommenden und allen Semestern auswählen.
-  Default ist das aktuelle Semester.
-- Sie können die Liste der Prüfungen nach Studiengang filtern und mittels Suche über den Namen nach
+- Es kann zwischen dem aktuellen, dem vorigen, dem kommenden und allen Semestern auswählen. Default
+  ist das aktuelle Semester.
+- Es kann die Liste der Prüfungen nach Studiengang filtern und mittels Suche über den Namen nach
   einer Prüfung suchen.
-- Sie sehen, in welchem Zustand eine Prüfung ist.
-- Sie können nach Studenten über Name, Vorname, Matrikelnummer suchen.
-- Sie bekommen pro Student eine Übersicht angezeigt.
-- Sie können sich für eine Bewertung die Historie anzeigen lassen.
-- Sie sehen auch gelöschte Bewertungen, getrennt von den gültigen.
+- Es sieht, in welchem Zustand eine Prüfung ist.
+- Es kann nach Studenten über Name, Vorname, Matrikelnummer suchen.
+- Es bekommt pro Student eine Übersicht angezeigt.
+- Es kann sich für eine Bewertung die Historie anzeigen lassen.
+- Es sieht auch gelöschte Bewertungen, getrennt von den gültigen.
 
 **Vor dem Abschluss:**
 
-- Sie können wie Dozenten auch Bewertungen als Excel hochladen, allerdings nicht mehr, sobald die
+- Es kann wie Dozenten auch Bewertungen als Excel hochladen, allerdings nicht mehr, sobald die
   Prüfung abgeschlossen wurde.
-- Sie können eine Prüfung abschließen. Das geht, wie bei Dozenten, nur mit mindestens einer
-  Bewertung.
+- Es kann eine Prüfung abschließen. Das geht, wie bei Dozenten, nur mit mindestens einer Bewertung.
 
 **Nach dem Abschluss:**
 
-- Erst jetzt können sie einzelne Bewertungen ändern, hinzufügen und löschen, jeweils mit
-  Begründung.
-- Löschen sie die letzte Bewertung einer Prüfung, wird auch der Abschluss aufgehoben.
-- Sie können einen irrtümlichen Abschluss mit Begründung aufheben. Studenten sehen die Bewertungen
-  dann nicht mehr, und ein neuer Upload ist möglich.
+- Erst jetzt kann es einzelne Bewertungen ändern, hinzufügen und löschen, jeweils mit Begründung.
+- Löscht es die letzte Bewertung einer Prüfung, wird auch der Abschluss aufgehoben.
+- Es kann einen irrtümlichen Abschluss mit Begründung aufheben. Studenten sehen die Bewertungen dann
+  nicht mehr, und ein neuer Upload ist möglich.
 
 ## 5. Art der Bewertung
 
@@ -165,17 +163,17 @@ Auch Dozenten können krank eintragen.
 
 ### 6.1 LDAP der Hochschule
 
-Es dient nur dem Login. Ohne LDAP ist kein Login möglich. Bei Studierenden liefert es beim Login
+Es dient nur dem Login. Ohne LDAP ist kein Login möglich. Bei Studenten liefert es beim Login
 auch die Matrikelnummer (überprüft am 22.12.2026).
 
 ### 6.2 Lokale Benutzerdatenbank
 
-Sie enthält Kennung, Vorname, Nachname, Rolle und bei Studierenden Matrikelnummer und (falls
+Sie enthält Kennung, Vorname, Nachname, Rolle und bei Studenten Matrikelnummer und (falls
 vorhanden) Studiengang.
 
 - **Aktualisierung:** Sie wird regelmäßig aus einer Datei aktualisiert. Offen ist, wer die Datei
   liefert und ob später das LDAP als Quelle dazukommt.
-- **Abgleich beim Login:** Beim Login von Studierenden muss die Matrikelnummer aus dem LDAP mit der
+- **Abgleich beim Login:** Beim Login von Studenten muss die Matrikelnummer aus dem LDAP mit der
   lokalen übereinstimmen. Sonst gibt es keinen Zugang.
 - **Fehlende Personen:** Wer in der Benutzerdatenbank fehlt, hat bis zur nächsten Aktualisierung
   keinen Zugang.
@@ -195,8 +193,8 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
   Vorname, Nachname, Rolle und Matrikelnummer (optional Studiengang)? Falls nicht: Wer liefert
   regelmäßig eine Liste mit diesen Daten? Wie oft wird sie aktualisiert?
 - Sind die Daten für alle Personen gepflegt?
-- An welchen Gruppen erkennt man Studenten, alle Dozenten (auch Lehrbeauftragte) und
-  Prüfungsamtmitarbeiter?
+- An welchen Gruppen erkennt man Studenten, alle Dozenten (auch Lehrbeauftragte) und das
+  Prüfungsamt?
 - Werden Matrikelnummern oder Kennungen (auch von Beschäftigten) jemals neu vergeben? Kann sich bei
   derselben Person eine davon ändern?
 - Nach wie vielen Fehlversuchen in welcher Zeit sperrt das LDAP ein Konto?

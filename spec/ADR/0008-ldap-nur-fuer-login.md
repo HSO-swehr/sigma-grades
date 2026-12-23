@@ -14,7 +14,7 @@ Das LDAP dient nur dem Login. Alle anderen Personendaten kommen aus einer lokale
 Sie wird regelmäßig aus einer austauschbaren Quelle aktualisiert, zunächst nur aus einer CSV-Datei.
 LDAP mit Dienstkonto kann später dazukommen (S3).
 
-Bei Studierenden muss die Matrikelnummer aus dem LDAP mit der aus der Benutzerdatenbank
+Bei Studenten muss die Matrikelnummer aus dem LDAP mit der aus der Benutzerdatenbank
 übereinstimmen, sonst entsteht keine Sitzung.
 
 ## Folgen
@@ -23,5 +23,5 @@ Bei Studierenden muss die Matrikelnummer aus dem LDAP mit der aus der Benutzerda
 - Wer in der Benutzerdatenbank fehlt, hat bis zur nächsten Aktualisierung keinen Zugang.
 - Ohne LDAP ist kein Login möglich.
 - Offen ist, wer die Datei liefert und wie oft. Ihr Alter wird überwacht.
-- Die Benutzerdatenbank enthält alle Studierenden, auch solche ohne Noten im System. Das ist mit dem
+- Die Benutzerdatenbank enthält alle Studenten, auch solche ohne Noten im System. Das ist mit dem
   Datenschutzbeauftragten zu klären.
