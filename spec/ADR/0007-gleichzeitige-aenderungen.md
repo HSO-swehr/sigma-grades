@@ -4,7 +4,7 @@ Status: angenommen (22.12.2026)
 
 ## Kontext
 
-Dozenten und Prüfungsamt können dieselbe Prüfung gleichzeitig bearbeiten. Änderungen dürfen sich
+Prüfer und Prüfungsamt können dieselbe Prüfung gleichzeitig bearbeiten. Änderungen dürfen sich
 nicht unbemerkt überschreiben.
 
 ## Entscheidung

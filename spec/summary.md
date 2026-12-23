@@ -18,8 +18,11 @@ Cyberangriff auf einen externen Dienstleister ausgefallen ist.
 
 ## 2. Personengruppen
 
+Aus Gründen der Lesbarkeit verwendet dieses Dokument die männliche Form. Gemeint sind immer alle
+Geschlechter.
+
 - **Student** (ca. 4000): kann die Noten für die von ihm absolvierten Prüfungen einsehen
-- **Dozent** (ca. 400): kann Noten für die von ihm abgenommenen Prüfungen eintragen
+- **Prüfer** (ca. 400): kann Noten für die von ihm abgenommenen Prüfungen eintragen
 - **Prüfungsamt** (ca. 50 Personen): kann alle Noten einsehen und verändern, erhält pro Student
   eine Übersicht aller in einem Semester abgelegten Noten
 
@@ -35,7 +38,7 @@ Es gibt keine Rolle Admin. Das aktuelle Semester ist eine Einstellung auf der VM
   - Bei Uploads und beim Abschließen wird die Begründung automatisch erzeugt.
   - Änderungen am Prüfungskatalog werden ebenfalls protokolliert.
 - **Datenschutz, Sicherheit und Korrektheit** sind sehr wichtig, denn es handelt sich um sensible
-  Daten. Studenten und Dozenten dürfen nur ihre Noten sehen. Der Datenschutzbeauftragte wird
+  Daten. Studenten und Prüfer dürfen nur ihre Noten sehen. Der Datenschutzbeauftragte wird
   eingebunden.
 - **Barrierefreiheit** muss gegeben sein.
 - **Betrieb:** Das System läuft auf einer VM der Hochschule, hinter einem VPN (mit 2FA).
@@ -49,14 +52,14 @@ Es gibt keine Rolle Admin. Das aktuelle Semester ist eine Einstellung auf der VM
 
 Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstellt.
 
-- **Informationen pro Prüfung:** ID, Datum, Name, verantwortliche Dozenten, Art der Bewertung,
+- **Informationen pro Prüfung:** ID, Datum, Name, verantwortliche Prüfer, Art der Bewertung,
   Studiengänge.
 - **Zuordnung beim Import:** Prüfer stehen im Prüfungsplan nur mit Nachnamen. Das System schlägt
   Zuordnungen zu Kennungen vor, das Prüfungsamt bestätigt sie zusammen mit der Art der Bewertung vor
   dem Import. Nicht eindeutige Zuordnungen bleiben zunächst leer, das Prüfungsamt ergänzt sie
   danach.
-- **Dozenten** werden mit ihrer Kennung zugeordnet. Zugeordnet werden können nur Personen mit der
-  Rolle Dozent.
+- **Prüfer** werden mit ihrer Kennung zugeordnet. Zugeordnet werden können nur Personen mit der
+  Rolle Prüfer.
 - **Bearbeiten:** Die Informationen sind durch das Prüfungsamt editierbar, außer ID und
   Semester. Wenn für eine Prüfung bereits Daten eingetragen sind, kann die Art der Bewertung nicht
   mehr geändert werden.
@@ -67,15 +70,15 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
 
 - **Ohne Bewertungen:** noch keine Daten eingetragen
 - **Bewertung eingetragen:** Bewertungen eingetragen, aber noch nicht abgeschlossen
-- **Abgeschlossen:** Durch Dozenten sind keine Änderungen mehr möglich. Erst jetzt sehen Studenten
+- **Abgeschlossen:** Durch Prüfer sind keine Änderungen mehr möglich. Erst jetzt sehen Studenten
   die Bewertung.
 
 ### 4.3 Bewertungen hochladen
 
-Ein Dozent lädt pro Prüfung ein Excel-Spreadsheet hoch.
+Ein Prüfer lädt pro Prüfung ein Excel-Spreadsheet hoch.
 
-**Auswahl der Prüfung:** Der Dozent wählt vorher aus dem Katalog die passende Prüfung aus. Der
-Katalog ist vorab gefiltert auf die Prüfungen, die der Dozent editieren darf.
+**Auswahl der Prüfung:** Der Prüfer wählt vorher aus dem Katalog die passende Prüfung aus. Der
+Katalog ist vorab gefiltert auf die Prüfungen, die der Prüfer editieren darf.
 
 **Inhalt der Datei:** Sie enthält pro an der Prüfung teilnehmendem Studenten Vorname, Nachname,
 Matrikelnummer und Bewertung. Weitere Spalten dürfen enthalten sein.
@@ -95,27 +98,27 @@ Matrikelnummer und Bewertung. Weitere Spalten dürfen enthalten sein.
 
 **Warnung:** Wenn Vorname oder Nachname nicht zur Matrikelnummer passen, wird eine Warnung
 angezeigt. In diesem Fall werden die Daten aus der Datei und die aus der Benutzerdatenbank zusammen
-angezeigt, und der Dozent muss bestätigen.
+angezeigt, und der Prüfer muss bestätigen.
 
-**Anzeige der Daten:** Nach dem Hochladen werden die erfassten Daten dem Dozenten angezeigt, auch
+**Anzeige der Daten:** Nach dem Hochladen werden die erfassten Daten dem Prüfer angezeigt, auch
 die Anzahl der Einträge zur Bestätigung.
 
-**Erneutes Hochladen:** Damit kann der Dozent die Daten korrigieren. Es überschreibt alles, deshalb
+**Erneutes Hochladen:** Damit kann der Prüfer die Daten korrigieren. Es überschreibt alles, deshalb
 wird nach einer Bestätigung gefragt. Bei fehlenden Datensätzen wird eine extra Warnung angezeigt.
 
 ### 4.4 Prüfung abschließen
 
-Der Dozent kann die Eingabe der Daten für eine Prüfung "abschließen".
+Der Prüfer kann die Eingabe der Daten für eine Prüfung "abschließen".
 
-- Danach sind durch Dozenten keine Änderungen mehr möglich.
+- Danach sind durch Prüfer keine Änderungen mehr möglich.
 - Erst nach Abschluss sehen Studenten die Bewertung.
-- Der Dozent und das Prüfungsamt sehen die Bewertungen weiterhin, der Dozent kann sie
+- Der Prüfer und das Prüfungsamt sehen die Bewertungen weiterhin, der Prüfer kann sie
   aber nicht editieren.
 
-### 4.5 Ansicht für Dozenten
+### 4.5 Ansicht für Prüfer
 
-- Der Dozent sieht in seiner Liste alle Prüfungen des aktuellen Semesters mit ihrem Zustand.
-- Dozenten können zwischen dem aktuellen, dem vorigen und dem kommenden Semester auswählen. Default
+- Der Prüfer sieht in seiner Liste alle Prüfungen des aktuellen Semesters mit ihrem Zustand.
+- Prüfer können zwischen dem aktuellen, dem vorigen und dem kommenden Semester auswählen. Default
   ist das aktuelle Semester.
 - Das begrenzt nur die Liste: Über einen gespeicherten Link erreichen sie auch ihre älteren
   Prüfungen.
@@ -138,9 +141,9 @@ Das Prüfungsamt hat Zugriff auf alle Prüfungen eines Semesters.
 
 **Vor dem Abschluss:**
 
-- Es kann wie Dozenten auch Bewertungen als Excel hochladen, allerdings nicht mehr, sobald die
+- Es kann wie Prüfer auch Bewertungen als Excel hochladen, allerdings nicht mehr, sobald die
   Prüfung abgeschlossen wurde.
-- Es kann eine Prüfung abschließen. Das geht, wie bei Dozenten, nur mit mindestens einer Bewertung.
+- Es kann eine Prüfung abschließen. Das geht, wie bei Prüfern, nur mit mindestens einer Bewertung.
 
 **Nach dem Abschluss:**
 
@@ -157,7 +160,7 @@ Eine Prüfung ist benotet oder unbenotet. Danach richten sich die erlaubten Bewe
   taeuschung
 - **Unbenotet:** bestanden; nicht bestanden; krank; fehlt; taeuschung
 
-Auch Dozenten können krank eintragen.
+Auch Prüfer können krank eintragen.
 
 ## 6. Externe Systeme
 
@@ -193,7 +196,7 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
   Vorname, Nachname, Rolle und Matrikelnummer (optional Studiengang)? Falls nicht: Wer liefert
   regelmäßig eine Liste mit diesen Daten? Wie oft wird sie aktualisiert?
 - Sind die Daten für alle Personen gepflegt?
-- An welchen Gruppen erkennt man Studenten, alle Dozenten (auch Lehrbeauftragte) und das
+- An welchen Gruppen erkennt man Studenten, alle Prüfer (auch Lehrbeauftragte) und das
   Prüfungsamt?
 - Werden Matrikelnummern oder Kennungen (auch von Beschäftigten) jemals neu vergeben? Kann sich bei
   derselben Person eine davon ändern?

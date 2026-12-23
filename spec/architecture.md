@@ -32,8 +32,11 @@ Das Hauptsystem der Hochschule ist nach einem Cyberangriff auf einen externen Di
 ausgefallen. Die Notenverwaltung ist die Notfalllösung dafür und soll möglichst schnell und einfach
 entstehen. Am 20.1.2027 geht sie in Produktion.
 
+Aus Gründen der Lesbarkeit verwendet dieses Dokument die männliche Form. Gemeint sind immer alle
+Geschlechter.
+
 - **Studenten** sehen ihre Noten, sobald eine Prüfung abgeschlossen ist.
-- **Dozenten** laden die Bewertungen ihrer Prüfungen als Excel-Datei hoch und schließen die Prüfung
+- **Prüfer** laden die Bewertungen ihrer Prüfungen als Excel-Datei hoch und schließen die Prüfung
   ab.
 - **Das Prüfungsamt** pflegt den Katalog der Prüfungen, sieht alle Bewertungen, korrigiert sie mit
   Begründung und erhält Übersichten pro Person.
@@ -43,7 +46,7 @@ Export. Die vollständigen Anforderungen stehen in [summary.md](summary.md).
 
 ### 1.2 Qualitätsziele
 
-1. **Datenschutz und Sicherheit:** Studenten sehen nur ihre eigenen Noten, Dozenten nur die ihrer
+1. **Datenschutz und Sicherheit:** Studenten sehen nur ihre eigenen Noten, Prüfer nur die ihrer
    Prüfungen
 2. **Korrektheit:** Noten landen bei der richtigen Person, gleichzeitige Änderungen überschreiben
    sich nicht unbemerkt
@@ -61,7 +64,7 @@ Messbare Szenarien dazu stehen in Abschnitt 10.
 Rollen und ihre Erwartungen:
 
 - **Studenten (ca. 4000):** eigene Noten zuverlässig und vertraulich einsehen
-- **Dozenten (ca. 400):** Bewertungen mit wenig Aufwand hochladen, Verwechslungen vorher erkennen
+- **Prüfer (ca. 400):** Bewertungen mit wenig Aufwand hochladen, Verwechslungen vorher erkennen
 - **Prüfungsamt (ca. 50):** alle Bewertungen einsehen und korrigieren, Änderungen nachvollziehen
 - **Entwickler:** übernimmt zunächst auch die Wartung, gibt Versionen für die Produktion frei
 - **Coding Agenten:** eindeutige Regeln und Tests, mit denen sie ihre Arbeit selbst prüfen können
@@ -80,7 +83,7 @@ Rollen und ihre Erwartungen:
   Personenlisten lesen
 - **LDAP sperrt Konten nach mehreren Fehlversuchen:** die Anwendung muss Fehlversuche selbst
   begrenzen (Abschnitt 6.4)
-- **Dozenten liefern Bewertungen als Excel-Datei:** mit Name, Matrikelnummer und Bewertung
+- **Prüfer liefern Bewertungen als Excel-Datei:** mit Name, Matrikelnummer und Bewertung
 - **Prüfungsplan nennt Prüfer nur mit Nachnamen:** Zuordnung zu Kennungen muss bestätigt werden
   (Abschnitt 6.6)
 - **Postgres als Datenbank, statisch typisierte Sprache:** Vorgabe des Entwicklers, siehe
@@ -90,7 +93,7 @@ Rollen und ihre Erwartungen:
 ### 2.2 Organisatorische Randbedingungen
 
 - **Produktivbetrieb ab 20.1.2027:** Der Funktionsumfang soll so früh wie möglich fertig sein,
-  danach folgt ein Pilot mit Prüfungsamt und einigen Dozenten **(A14)**
+  danach folgt ein Pilot mit Prüfungsamt und einigen Prüfern **(A14)**
 - **Entwicklung hauptsächlich mit Coding Agenten:** Der Workflow ist darauf optimiert: ein Befehl
   für alle Prüfungen, Tests auch für Datenbank und Oberfläche
 - **Coding Agenten haben keinen Zugriff auf das Produktivsystem, dessen Daten und Zugangsdaten:**
@@ -118,6 +121,8 @@ Rollen und ihre Erwartungen:
 Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
 
 - Deutsch sind Dokumentation, ADRs, User Stories und die Texte der Oberfläche.
+- Personenbezeichnungen in der Dokumentation stehen aus Gründen der Lesbarkeit in der männlichen
+  Form.
 - Englisch sind technische Bezeichner, Kommentare, Namen von Tests, Logmeldungen, Ausgaben von
   Skripten und Commit-Meldungen.
 - Fachbegriffe werden auch in englischem Text nicht übersetzt:
@@ -150,7 +155,7 @@ Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
 - **Student**
   - Eingabe in das System: Login
   - Ausgabe des Systems: eigene Bewertungen abgeschlossener Prüfungen
-- **Dozent**
+- **Prüfer**
   - Eingabe in das System: Excel-Datei mit Bewertungen, Bestätigungen, Abschluss
   - Ausgabe des Systems: eigene Prüfungen mit Zustand und Bewertungen, Fehlerliste, Vorschau, leere
     Vorlage
@@ -335,7 +340,7 @@ data class Pruefung(
 data class PruefungStammdaten(
     val name: String,
     val datum: LocalDate,
-    val dozenten: Set<Benutzerkennung>,   // may still be empty after the import
+    val pruefer: Set<Benutzerkennung>,    // may still be empty after the import
     val bewertungsart: Bewertungsart,
     val studiengaenge: Set<Studiengang>,
 )
@@ -349,7 +354,7 @@ data class Eintrag(
 - Wertklassen prüfen ihr Format beim Erzeugen. Ungültige Werte können nicht entstehen.
 - Der Zustand einer Prüfung wird berechnet: *abgeschlossen*, sonst *Bewertungen eingetragen*
   (mindestens ein Eintrag), sonst *ohne Bewertungen*.
-- Von Studenten wird nur die Matrikelnummer gespeichert, von Dozenten nur die Benutzerkennung.
+- Von Studenten wird nur die Matrikelnummer gespeichert, von Prüfern nur die Benutzerkennung.
   Namen kommen bei jeder Anzeige aus der lokalen Benutzerdatenbank (Abschnitt 5.2.7). Einzige
   Ausnahme ist der Name aus der Datei bei einer bestätigten Abweichung (Abschnitt 5.2.5).
 - `Matrikelnummer` vereinheitlicht ihre Schreibweise ebenfalls beim Erzeugen, zunächst nur
@@ -369,7 +374,7 @@ es nicht.
 Keine Events sind:
 
 - **Aktuelles Semester:** eine Einstellung auf der VM. Sie bestimmt nur, was die Ansichten zuerst
-  zeigen. Keine Regel hängt davon ab. Ein zugeordneter Dozent darf auch eine ältere Prüfung über
+  zeigen. Keine Regel hängt davon ab. Ein zugeordneter Prüfer darf auch eine ältere Prüfung über
   einen gespeicherten Link lesen, hochladen und abschließen **(A15)**. Ein Test prüft alle drei
   Aktionen nach einem Semesterwechsel.
 - **Benutzerdatenbank:** eine Kopie fremder Daten. Ihre Aktualisierung wird geloggt.
@@ -467,7 +472,7 @@ gibt. Beide Funktionen sind ohne Datenbank testbar.
 - Bewertungsart ist gesperrt, solange Bewertungen vorhanden sind
   - Gilt für: Stammdaten
 - Upload nur vor dem Abschluss und nur mit mindestens einer Bewertung
-  - Gilt für: Dozent, Prüfungsamt
+  - Gilt für: Prüfer, Prüfungsamt
 - Name in der Datei passt zur Benutzerdatenbank oder die Abweichung ist bestätigt
   - Gilt für: Upload
 - Der gesehene Stand ist noch aktuell
@@ -480,7 +485,7 @@ gibt. Beide Funktionen sind ohne Datenbank testbar.
   - Gilt für: alle Änderungen an Bewertungen
 - Abschluss nur mit mindestens einer Bewertung **(A4)** und nur, solange die Prüfung nicht
   abgeschlossen ist. Nach dem Aufheben geht es erneut
-  - Gilt für: Dozent, Prüfungsamt
+  - Gilt für: Prüfer, Prüfungsamt
 - Aufheben des Abschlusses nur bei abgeschlossenen Prüfungen, mit Begründung
   - Gilt für: Prüfungsamt
 - Löschen der letzten Bewertung hebt den Abschluss im selben Vorgang auf **(A13)**
@@ -489,11 +494,11 @@ gibt. Beide Funktionen sind ohne Datenbank testbar.
   - Gilt für: Prüfungsamt
 
 Zwei Regeln prüft `application` vorher, weil sie die Benutzerdatenbank brauchen: Zugeordnet werden
-nur Personen mit der Rolle Dozent, und jede Matrikelnummer, für die eine Bewertung eingetragen oder
+nur Personen mit der Rolle Prüfer, und jede Matrikelnummer, für die eine Bewertung eingetragen oder
 geändert wird, muss bekannt sein. Löschen geht auch bei einer abgelösten Nummer (Abschnitt 6.5).
 
 Vor dem Abschluss korrigiert auch das Prüfungsamt per Upload. Sonst würde der nächste Upload des
-Dozenten Einzeländerungen unbemerkt überschreiben. Das Prüfungsamt kann eine Prüfung selbst
+Prüfers Einzeländerungen unbemerkt überschreiben. Das Prüfungsamt kann eine Prüfung selbst
 abschließen und danach einzelne Bewertungen ändern.
 
 Was beim Aufheben des Abschlusses und beim Löschen der letzten Bewertung geschieht, steht in
@@ -533,7 +538,7 @@ Nachnamen.
 | `begruendung`                  | `text`                                             |
 | `data`                         | `jsonb`                                            |
 
-Daraus abgeleitet und jederzeit neu berechenbar: `pruefung`, `pruefung_dozent`,
+Daraus abgeleitet und jederzeit neu berechenbar: `pruefung`, `pruefung_pruefer`,
 `pruefung_studiengang`, `bewertung`. Gelöschte Bewertungen bleiben in `bewertung` mit einer
 Markierung stehen, damit das Prüfungsamt ihre Historie öffnen kann.
 
@@ -566,7 +571,7 @@ interface PersonDirectory {           // reads only the local Benutzerdatenbank
     fun findPerson(kennung: Benutzerkennung): Person?
     fun findStudenten(nummern: Set<Matrikelnummer>): Map<Matrikelnummer, Person>
     fun searchStudenten(query: String): List<Person>
-    fun searchDozenten(query: String): List<Person>
+    fun searchPruefer(query: String): List<Person>
 }
 
 interface PersonSource {              // only a file for now
@@ -588,7 +593,7 @@ gesperrt ist, und den Zeitpunkt der letzten Aktualisierung.
   `nachname`, `rollen` (mehrere durch Komma getrennt), `matrikelnummer`, `studiengang`. Die Quelle
   LDAP entsteht erst, wenn es ein Dienstkonto gibt.
   - Die erste Zeile enthält die Spaltennamen. Eine Byte Order Mark am Dateianfang wird überlesen.
-  - Erlaubte Rollen sind `student`, `dozent` und `pruefungsamt`. Das Feld darf leer sein, zum
+  - Erlaubte Rollen sind `student`, `pruefer` und `pruefungsamt`. Das Feld darf leer sein, zum
     Beispiel wenn die Rolle Prüfungsamt aus der Konfiguration kommt. Pflicht sind Kennung, Vor- und
     Nachname.
   - Der Pfad der Datei ist eine Einstellung. Nach erfolgreicher Übernahme löscht der Befehl die
@@ -641,11 +646,11 @@ Hinter jeder Seite steht, für wen sie ist.
 
 - **Login:** alle
 - **Meine Noten:** Student
-- **Prüfungen nach Semester, mit Filter und Suche:** Dozent (eigene, nur voriges, aktuelles und
+- **Prüfungen nach Semester, mit Filter und Suche:** Prüfer (eigene, nur voriges, aktuelles und
   kommendes Semester), Prüfungsamt
-- **Prüfung mit Bewertungen, Upload und Abschluss:** Dozent, Prüfungsamt (dort auch gelöschte
+- **Prüfung mit Bewertungen, Upload und Abschluss:** Prüfer, Prüfungsamt (dort auch gelöschte
   Bewertungen, getrennt aufgeführt, und Aufheben des Abschlusses)
-- **Vorschau des Uploads:** Dozent, Prüfungsamt
+- **Vorschau des Uploads:** Prüfer, Prüfungsamt
 - **Studenten suchen, Übersicht pro Person und Semester:** Prüfungsamt
 - **Historie einer Bewertung:** Prüfungsamt
 - **Katalog: Prüfung anlegen, ändern, entfernen:** Prüfungsamt
@@ -688,7 +693,7 @@ sequenceDiagram
 
 ### 6.2 Bewertungen hochladen
 
-1. Der Dozent wählt eine Prüfung und lädt eine `.xlsx`-Datei hoch.
+1. Der Prüfer wählt eine Prüfung und lädt eine `.xlsx`-Datei hoch.
 2. Die Anwendung liest das erste Tabellenblatt. Zusätzliche Spalten werden ignoriert und nicht
    gespeichert.
 3. Sie prüft alle Zeilen und schlägt die Matrikelnummern in der Benutzerdatenbank nach.
@@ -776,7 +781,7 @@ danach neu aus den Events.
   ausführen. Zum Semesterwechsel ist das zu erwarten und steht in der Betriebsanleitung. Der
   Schalter hebt nur diese Schwelle auf, nicht die folgende Konfliktprüfung.
 - **Konflikte mit früheren Personen (A16):** Noten hängen an der Matrikelnummer, Prüfungen an der
-  Kennung des Dozenten. Wird eine davon neu vergeben, bekäme die neue Person fremde Noten oder
+  Kennung des Prüfers. Wird eine davon neu vergeben, bekäme die neue Person fremde Noten oder
   Rechte. Verglichen wird deshalb mit allen bekannten Personen, auch inaktiven, und mit abgelösten
   Kennungen und Matrikelnummern. Ein Konflikt liegt vor, wenn
   - eine Matrikelnummer schon zu einer anderen Kennung gehört,
@@ -793,7 +798,7 @@ danach neu aus den Events.
   zum Beispiel bei neuer Kennung nach einer Heirat. Die alte Kennung oder Matrikelnummer gilt danach
   als abgelöst und wird nie wieder angenommen. War die Lieferung falsch, hebt derselbe Befehl die
   Sperre auf, und die bisherigen Daten gelten weiter.
-  - Neue Kennung, gleiche Matrikelnummer: Die Noten bleiben sichtbar. Prüfungen eines Dozenten
+  - Neue Kennung, gleiche Matrikelnummer: Die Noten bleiben sichtbar. Prüfungen eines Prüfers
     ordnet das Prüfungsamt der neuen Kennung zu.
   - Neue Matrikelnummer: Noten wandern nicht automatisch mit. Der Befehl nennt die betroffenen
     Prüfungen, das Prüfungsamt trägt die Noten unter der neuen Nummer ein. Bei abgeschlossenen
@@ -803,10 +808,10 @@ danach neu aus den Events.
   - Ist es eine andere Person, bleibt sie gesperrt. Dafür gibt es bewusst noch keine Lösung, solange
     unklar ist, ob so etwas vorkommt (Abschnitt 11.2).
 - **Test:** A fehlt in der neuen Datei, B hat As bisherige Matrikelnummer. B bekommt weder mit noch
-  ohne Schalter Zugriff auf As Noten. Dasselbe wird für eine neu vergebene Dozentenkennung geprüft.
+  ohne Schalter Zugriff auf As Noten. Dasselbe wird für eine neu vergebene Prüferkennung geprüft.
 - **Markieren statt löschen:** Wer in der Quelle fehlt, wird als nicht mehr aktiv markiert. Ihr Name
   bleibt sichtbar. Von ihren Rollen gilt nur noch Student: Sie kann ihre eigenen Noten weiter
-  ansehen, solange das LDAP sie anmeldet, aber nichts mehr als Dozent oder Prüfungsamt tun und
+  ansehen, solange das LDAP sie anmeldet, aber nichts mehr als Prüfer oder Prüfungsamt tun und
   keiner Prüfung neu zugeordnet werden **(A12)**. Noten für sie können weiter hochgeladen werden,
   weil sie die Prüfung vor der Exmatrikulation abgelegt haben kann **(A11)**.
 - **Überwachung:** Ist die letzte erfolgreiche Aktualisierung zu alt, gibt es eine Benachrichtigung.
@@ -816,12 +821,12 @@ danach neu aus den Events.
 Der Prüfungsplan enthält Prüfungen mit IDs, Prüfer aber nur mit Nachnamen. Er wird einmal pro
 Semester importiert.
 
-- Jeder Nachname wird unter den aktiven Personen mit der Rolle Dozent gesucht, mit derselben
+- Jeder Nachname wird unter den aktiven Personen mit der Rolle Prüfer gesucht, mit derselben
   Vereinheitlichung wie beim Namensabgleich (Umlaute, Groß- und Kleinschreibung). Bei genau einem
   Treffer wird er vorgeschlagen.
 - **Vorschau vor dem Import (A17):** Eine Zuordnung verleiht sofort Rechte, und der Vorschlag kann
   falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist. Das Prüfungsamt sieht
-  deshalb vorher alle Prüfungen mit vorgeschlagenen Dozenten (Vorname, Nachname, Kennung) und
+  deshalb vorher alle Prüfungen mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung) und
   Bewertungsart. Es kann Vorschläge abwählen und die Bewertungsart ändern. Erst mit der Bestätigung
   entstehen Prüfungen und Rechte.
 - Wie beim Upload steht die Vorschau im Formular, und der Server prüft bei der Bestätigung alles
@@ -829,8 +834,8 @@ Semester importiert.
   Prüfungsplan reichen. Ein Test prüft das.
 - Nicht eindeutige und abgewählte Zuordnungen bleiben leer. Am Ende steht eine Liste davon mit
   Prüfung und Nachname, auch zum Herunterladen. Das Prüfungsamt ordnet dann über die Suche zu.
-  Prüfungen ohne Dozent lassen sich in der Liste filtern.
-- Hat ein Dozent aus der Vorschau bei der Bestätigung keine Rolle Dozent mehr oder ist sein Nachname
+  Prüfungen ohne Prüfer lassen sich in der Liste filtern.
+- Hat ein Prüfer aus der Vorschau bei der Bestätigung keine Rolle Prüfer mehr oder ist sein Nachname
   nicht mehr eindeutig, wird nichts importiert, sondern eine neue Vorschau gezeigt.
 - Wurden Prüfungen des Semesters schon von Hand angelegt, entfernt das Prüfungsamt sie vor dem
   Import aus der Datei.
@@ -1041,10 +1046,10 @@ Den Ablauf mit Sperre und Transaktion beschreibt Abschnitt 6.1.
 
 ### 8.4 Rollen und Sitzungen
 
-- Es gibt Student, Dozent und Prüfungsamt.
+- Es gibt Student, Prüfer und Prüfungsamt.
 - **Rechteentzug wirkt sofort:** Die Sitzung enthält nur die Kennung und die beim Login geprüfte
   Matrikelnummer. Rollen, Aktivstatus und Sperre liest die Anwendung bei jeder Anfrage aus der
-  Benutzerdatenbank, ebenso die Zuordnung eines Dozenten zur Prüfung. Bleibt keine Rolle oder ist
+  Benutzerdatenbank, ebenso die Zuordnung eines Prüfers zur Prüfung. Bleibt keine Rolle oder ist
   die Matrikelnummer dort eine andere, endet die Sitzung. Ein Test öffnet ein Änderungsformular,
   entzieht die Rolle und schickt es ab: Es entsteht kein Event.
 - **Rolle Prüfungsamt:** Liefert die Quelle der Benutzerdatenbank sie nicht, stehen die Kennungen
@@ -1052,7 +1057,7 @@ Den Ablauf mit Sperre und Transaktion beschreibt Abschnitt 6.1.
   Person muss trotzdem in der Benutzerdatenbank stehen und aktiv sein. In der Anwendung lassen sich
   keine Rollen vergeben **(A6)**.
 - **Keine Rolle Admin:** Technische Einstellungen werden auf der VM vorgenommen.
-- Ein Benutzer kann mehrere Rollen haben, zum Beispiel Dozent und Prüfungsamt. Wer an der
+- Ein Benutzer kann mehrere Rollen haben, zum Beispiel Prüfer und Prüfungsamt. Wer an der
   Hochschule arbeitet und studiert, hat dafür getrennte Benutzer **(A5)**.
 - Sitzungen enden nach 30 Minuten ohne Aktivität, spätestens nach 8 Stunden. Kurz vor Ablauf
   erscheint ein Hinweis, bei Inaktivität mit einem Knopf zum Verlängern. Sitzungen liegen im
@@ -1064,7 +1069,7 @@ Den Ablauf mit Sperre und Transaktion beschreibt Abschnitt 6.1.
 
 Rechte werden zentral auf dem Server geprüft.
 
-| Aktion                                             | Student | Dozent | Prüfungsamt |
+| Aktion                                             | Student | Prüfer | Prüfungsamt |
 |----------------------------------------------------|---------|--------|-------------|
 | Eigene Bewertungen abgeschlossener Prüfungen sehen | ja      | nein   | nein        |
 | Prüfungen mit Zustand sehen                        | nein    | eigene | alle        |
@@ -1077,7 +1082,7 @@ Rechte werden zentral auf dem Server geprüft.
 | Studenten suchen, Übersicht pro Person             | nein    | nein   | alle        |
 | Prüfungskatalog bearbeiten und importieren         | nein    | nein   | ja          |
 
-"Eigene" heißt beim Dozenten: Er ist der Prüfung zugeordnet.
+"Eigene" heißt beim Prüfer: Er ist der Prüfung zugeordnet.
 
 - Die Tabelle steht im Code an einer Stelle in `application`. Die Tests prüfen jede Zelle, auch die
   verbotenen.
@@ -1298,7 +1303,7 @@ A9 in [ADR 12](ADR/0012-name-aus-datei-im-eventlog.md), A10 in
   abgelehnt.
 - **A14:** Der Pilot läuft auf dem Produktivsystem mit ausgewählten echten Prüfungen und echten
   Noten. Probebuchungen gibt es dort nicht, weil Events dauerhaft sind.
-- **A15:** Das Semesterfenster begrenzt nur die Listen der Dozenten, nicht ihre Rechte.
+- **A15:** Das Semesterfenster begrenzt nur die Listen der Prüfer, nicht ihre Rechte.
 - **A16:** Bei einem Konflikt mit einer früheren Kennung oder Matrikelnummer bleibt die Person
   gesperrt, bis der Betrieb ihn auflöst.
 - **A17:** Das Prüfungsamt bestätigt Zuordnungen und Bewertungsarten vor dem Katalogimport.
@@ -1325,7 +1330,7 @@ genannten [User Stories](user-stories.md).
 
 - **Q1** (U11): Ein Student ändert die Matrikelnummer in einer Anfrage
   - Erwartete Reaktion: Er sieht weiterhin nur seine eigenen Noten
-- **Q2** (U7): Ein Dozent ruft eine fremde Prüfung auf
+- **Q2** (U7): Ein Prüfer ruft eine fremde Prüfung auf
   - Erwartete Reaktion: Die Antwort ist dieselbe wie bei einer nicht vorhandenen Prüfung
 - **Q3** (U4, U15): Einer Person wird die Rolle entzogen, während ein Formular offen ist
   - Erwartete Reaktion: Ab der nächsten Anfrage fehlt das Recht, es entsteht kein Event
@@ -1339,7 +1344,7 @@ genannten [User Stories](user-stories.md).
   - Erwartete Reaktion: Die Datenbank verweigert es
 - **Q8** (U22): Eine abgeleitete Tabelle weicht vom Eventlog ab
   - Erwartete Reaktion: Der Vergleich in der nächsten Nacht meldet es, die Neuberechnung behebt es
-- **Q9** (U8, U9): Ein Dozent lädt 2000 Bewertungen hoch
+- **Q9** (U8, U9): Ein Prüfer lädt 2000 Bewertungen hoch
   - Erwartete Reaktion: Vorschau und Bestätigung gelingen in einem Schritt
 - **Q10** (U26): Jede Rolle nutzt das System nur mit Tastatur oder Screenreader
   - Erwartete Reaktion: Die Kernfunktionen sind vollständig bedienbar
@@ -1367,7 +1372,7 @@ genannten [User Stories](user-stories.md).
 - Matrikelnummern oder Kennungen werden neu vergeben
   - Umgang damit: Die neue Person bleibt gesperrt **(A16)**. Eine Lösung fehlt bewusst, solange
     unklar ist, ob das vorkommt
-- Beim Namensabgleich sieht ein Dozent zu einer Matrikelnummer den Namen aus der Benutzerdatenbank.
+- Beim Namensabgleich sieht ein Prüfer zu einer Matrikelnummer den Namen aus der Benutzerdatenbank.
   Er könnte so Namen zu beliebigen Nummern abfragen
   - Umgang damit: bekanntes Restrisiko
 - Das System kann nicht erkennen, wenn jemand seine eigene Bewertung ändert **(A5)**
@@ -1426,7 +1431,7 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
   berechenbar
 - **Abgelöst:** Eine frühere Kennung oder Matrikelnummer derselben Person. Sie wird nie wieder
   angenommen
-- **Abschluss:** Danach können Dozenten nichts mehr ändern, und Studenten sehen ihre Bewertung
+- **Abschluss:** Danach können Prüfer nichts mehr ändern, und Studenten sehen ihre Bewertung
 - **Adapter:** Baustein, der die Anwendung mit Datenbank, LDAP, Excel oder Browser verbindet
 - **Aggregate:** Prüfung mit allen ihren Bewertungen. Wird als Ganzes geprüft und gespeichert
 - **Art der Bewertung:** benotet oder unbenotet
@@ -1435,8 +1440,6 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
 - **Benutzerkennung:** Benutzername für den Login, im LDAP das Feld `uid`
 - **Betrieb:** Personen, die VM und Anwendung betreuen. Wer das ist, steht noch nicht endgültig fest
 - **Bewertung:** Note oder bestanden, nicht bestanden, krank, fehlt, taeuschung
-- **Dozent:** Rolle. Trägt Bewertungen für die ihm zugeordneten Prüfungen ein und schließt sie ab.
-  Im Prüfungsplan heißt er Prüfer
 - **Event:** beschreibt, was passiert ist. Wird nie geändert oder gelöscht
 - **Eventlog:** alle Events, die einzige Quelle der Wahrheit für fachliche Daten
 - **Gesperrt:** Person mit ungeklärtem Konflikt: kein Login, keine Rechte
@@ -1444,10 +1447,11 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen (Abschnitt 6.5)
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
+- **Prüfer:** Rolle. Trägt Bewertungen für die ihm zugeordneten Prüfungen ein und schließt sie ab
 - **Prüfungsamt:** Rolle. Pflegt den Katalog, sieht alle Bewertungen und korrigiert sie. Bezeichnet
   auch die einzelne Person mit dieser Rolle
 - **Prüfungsplan:** Datei der Hochschule, aus der der Katalog importiert wird
-- **Stammdaten:** Name, Datum, Dozenten, Art der Bewertung und Studiengänge einer Prüfung
+- **Stammdaten:** Name, Datum, Prüfer, Art der Bewertung und Studiengänge einer Prüfung
 - **Stream:** alle Events einer Prüfung, fortlaufend nummeriert
 - **Student:** Rolle. Sieht die eigenen Bewertungen abgeschlossener Prüfungen
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID

@@ -4,7 +4,7 @@ Status: angenommen (22.12.2026)
 
 ## Kontext
 
-Noten hängen an der Matrikelnummer, Prüfungen an der Kennung des Dozenten. Wird eine davon neu
+Noten hängen an der Matrikelnummer, Prüfungen an der Kennung des Prüfers. Wird eine davon neu
 vergeben, bekäme die neue Person fremde Noten oder Rechte. Ob die Hochschule das jemals tut, ist
 nicht geklärt.
 

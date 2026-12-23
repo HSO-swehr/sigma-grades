@@ -44,7 +44,7 @@ A17 sind die Festlegungen in Arch. 9.2.
 - [ ] U4 Testlogin, Rollen und Sitzungen
 - [ ] U5 Events speichern und lesen
 - [ ] U6 Prüfung anlegen
-- [ ] U7 Dozent sieht seine Prüfungen
+- [ ] U7 Prüfer sieht seine Prüfungen
 - [ ] U8 Excel-Datei prüfen
 - [ ] U9 Vorschau bestätigen und Bewertungen speichern
 - [ ] U10 Prüfung abschließen
@@ -126,7 +126,7 @@ Matrikelnummern kennt. Arch. 5.2.6 (Zugriffsrechte), 5.2.7 · Braucht: U1
   Rolle.
 - Migrationen laufen nur über einen Wartungsbefehl mit eigenem Datenbankbenutzer. Die Anwendung
   startet keine Migration, und ihr Datenbankbenutzer kann das Schema nicht ändern.
-- Die Testdaten enthalten alle Rollen, eine Person mit Dozent und Prüfungsamt, zwei Dozenten mit
+- Die Testdaten enthalten alle Rollen, eine Person mit Prüfer und Prüfungsamt, zwei Prüfer mit
   gleichem Nachnamen sowie Namen mit Umlaut, Akzent, Bindestrich und mehreren Vornamen.
 
 ### U4 Testlogin, Rollen und Sitzungen
@@ -142,7 +142,7 @@ Braucht: U3
   Benutzerdatenbank fehlt oder inaktiv ist, bekommt die Rolle nicht.
 - Rollen und Aktivstatus werden bei jeder Anfrage gelesen: Wird einer angemeldeten Person die
   einzige Rolle entzogen, endet ihre Sitzung bei der nächsten Anfrage. Verliert eine Person mit zwei
-  Rollen nur das Prüfungsamt, bleibt sie angemeldet und behält die Rechte als Dozent.
+  Rollen nur das Prüfungsamt, bleibt sie angemeldet und behält die Rechte als Prüfer.
 - Weicht die Matrikelnummer in der Benutzerdatenbank von der in der Sitzung ab, endet die Sitzung.
 - Sitzungen enden nach 30 Minuten ohne Aktivität und spätestens nach 8 Stunden. Vorher erscheint ein
   Hinweis, bei Inaktivität mit einem Knopf zum Verlängern.
@@ -174,19 +174,19 @@ revisionssicher sind. Arch. 5.2.2, 5.2.6, 6.1, 8.1 · Braucht: U3
 
 ### U6 Prüfung anlegen
 
-Als Prüfungsamt möchte ich eine einzelne Prüfung anlegen, damit Dozenten Bewertungen hochladen
+Als Prüfungsamt möchte ich eine einzelne Prüfung anlegen, damit Prüfer Bewertungen hochladen
 können. Arch. 5.2.1 bis 5.2.4, 5.2.9 · Braucht: U4, U5
 
-- Eingegeben werden Semester, ID, Name, Datum, Dozenten, Art der Bewertung und Studiengänge. Das
+- Eingegeben werden Semester, ID, Name, Datum, Prüfer, Art der Bewertung und Studiengänge. Das
   aktuelle Semester ist vorbelegt und kommt aus der Einstellung auf der VM.
-- Dozenten werden über eine Suche gewählt. Personen ohne Rolle Dozent und inaktive Personen werden
+- Prüfer werden über eine Suche gewählt. Personen ohne Rolle Prüfer und inaktive Personen werden
   abgelehnt, auch bei verändertem Formular.
 - Dieselbe ID im selben Semester wird abgelehnt, in einem anderen Semester ist sie erlaubt.
 - Die neue Prüfung hat den Zustand *ohne Bewertungen*.
 
-### U7 Dozent sieht seine Prüfungen
+### U7 Prüfer sieht seine Prüfungen
 
-Als Dozent möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß, was noch fehlt. Arch.
+Als Prüfer möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß, was noch fehlt. Arch.
 8.5, 5.2.9 · Braucht: U6
 
 - Die Liste zeigt nur zugeordnete Prüfungen des gewählten Semesters. Wählbar sind voriges, aktuelles
@@ -197,7 +197,7 @@ Als Dozent möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß
 
 ### U8 Excel-Datei prüfen
 
-Als Dozent möchte ich bei einer fehlerhaften Datei alle Fehler auf einmal sehen, damit ich sie in
+Als Prüfer möchte ich bei einer fehlerhaften Datei alle Fehler auf einmal sehen, damit ich sie in
 einem Durchgang korrigieren kann. Arch. 5.2.5, 5.2.8 · Braucht: U7
 
 - Jeder einzelne Fall der beiden Tabellen in Arch. 5.2.8 (Überschriften und Besonderheiten beim
@@ -220,7 +220,7 @@ einem Durchgang korrigieren kann. Arch. 5.2.5, 5.2.8 · Braucht: U7
 
 ### U9 Vorschau bestätigen und Bewertungen speichern
 
-Als Dozent möchte ich vor dem Speichern sehen, was sich ändert, damit ich Verwechslungen bemerke.
+Als Prüfer möchte ich vor dem Speichern sehen, was sich ändert, damit ich Verwechslungen bemerke.
 Arch. 5.2.2 bis 5.2.4, 6.1, 6.2 · Braucht: U8
 
 - Die Vorschau zeigt Name, ID und Datum der Prüfung, die Anzahl der Einträge, alle Bewertungen,
@@ -238,25 +238,25 @@ Arch. 5.2.2 bis 5.2.4, 6.1, 6.2 · Braucht: U8
   gespeichert, sondern eine neue Vorschau gezeigt.
 - Beim Bestätigen wird alles erneut geprüft. Eine leere Liste, doppelte oder unbekannte
   Matrikelnummern, unzulässige Bewertungen und eine falsche Prüfung im Formular werden abgelehnt.
-- Verliert der Dozent nach der Vorschau die Zuordnung, sieht er beim Bestätigen keine Daten mehr.
+- Verliert der Prüfer nach der Vorschau die Zuordnung, sieht er beim Bestätigen keine Daten mehr.
   Wurde die Prüfung inzwischen abgeschlossen, wird abgelehnt.
 - Vorschauen in zwei Tabs stören sich nicht. Eine Vorschau mit 2000 Zeilen lässt sich bestätigen.
-- Nach dem Speichern sieht der Dozent alle Bewertungen der Prüfung.
+- Nach dem Speichern sieht der Prüfer alle Bewertungen der Prüfung.
 - Auch das Prüfungsamt kann hochladen, für jede Prüfung.
 
 ### U10 Prüfung abschließen
 
-Als Dozent möchte ich eine Prüfung abschließen, damit Studenten ihre Noten sehen.
+Als Prüfer möchte ich eine Prüfung abschließen, damit Studenten ihre Noten sehen.
 Arch. 5.2.4, 6.1 · Braucht: U9
 
 - Abschließen geht nur mit mindestens einer Bewertung (A4) und nur, solange die Prüfung nicht
   abgeschlossen ist.
 - Hat sich die Prüfung seit der Anzeige geändert, auch nur in den Stammdaten, wird der Abschluss
   abgelehnt und der neue Stand gezeigt.
-- Danach sind keine Uploads mehr möglich, weder durch Dozenten noch durch das Prüfungsamt.
-- Der Dozent sieht die Bewertungen weiterhin.
+- Danach sind keine Uploads mehr möglich, weder durch Prüfer noch durch das Prüfungsamt.
+- Der Prüfer sieht die Bewertungen weiterhin.
 - Auch das Prüfungsamt kann abschließen.
-- Ein zugeordneter Dozent kann auch eine Prüfung außerhalb der drei Semester über ihren Link
+- Ein zugeordneter Prüfer kann auch eine Prüfung außerhalb der drei Semester über ihren Link
   hochladen und abschließen (A15).
 
 ### U11 Student sieht seine Noten
@@ -317,7 +317,7 @@ Arch. 5.2.9, 8.7 · Braucht: U7
 
 - Wählbar sind voriges, aktuelles, kommendes und alle Semester, vorbelegt ist das aktuelle.
 - Jede Prüfung zeigt ihren Zustand.
-- Es gibt Filter nach Studiengang und nach fehlendem Dozenten sowie eine Suche über den Namen. Sie
+- Es gibt Filter nach Studiengang und nach fehlendem Prüfer sowie eine Suche über den Namen. Sie
   lassen sich kombinieren.
 - Filter und Suche funktionieren auch ohne JavaScript.
 - Suchbegriffe stehen nicht in der URL.
@@ -350,7 +350,7 @@ damit Fehler korrigiert werden können. Arch. 5.2.4, 6.1, 6.3 · Braucht: U10
 
 ### U16 Abschluss aufheben
 
-Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der Dozent neu hochladen
+Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der Prüfer neu hochladen
 kann. Arch. 6.3 · Braucht: U15
 
 - Aufheben geht nur bei abgeschlossenen Prüfungen und nur mit Begründung (A8).
@@ -359,7 +359,7 @@ kann. Arch. 6.3 · Braucht: U15
   hochladen (weiter unsichtbar), erneut abschließen (neuer Wert sichtbar). Ein vor dem Aufheben
   geöffneter Dialog zum Aufheben wird danach abgelehnt, die Noten bleiben sichtbar.
 - Auch nach dem Löschen der letzten Bewertung (A13) kann neu hochgeladen und abgeschlossen werden.
-- Dozenten können den Abschluss nicht aufheben.
+- Prüfer können den Abschluss nicht aufheben.
 
 ### U17 Studenten suchen, Übersicht pro Person
 
@@ -382,7 +382,7 @@ Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert 
   abweichende Namen.
 - Gelöschte Bewertungen stehen auf der Seite der Prüfung getrennt von den gültigen. Ihre Historie
   lässt sich öffnen.
-- Dozenten und Studenten haben keinen Zugriff.
+- Prüfer und Studenten haben keinen Zugriff.
 
 ## Katalog
 
@@ -394,7 +394,7 @@ Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Arch. 5.2.4
   Bewertungen vorhanden sind. Nach dem Löschen der letzten (A13) ist sie wieder änderbar.
 - Ändern zwei Personen gleichzeitig, wird die zweite Änderung abgelehnt. Ihre Eingaben bleiben
   erhalten.
-- Eine neue Zuordnung gibt einem Dozenten sofort Zugriff, eine entfernte entzieht ihn sofort.
+- Eine neue Zuordnung gibt einem Prüfer sofort Zugriff, eine entfernte entzieht ihn sofort.
 - Entfernen geht nur, wenn die Prüfung nie eine Bewertung hatte (A2), auch nicht nach A13.
 - Eine entfernte Prüfung kann mit derselben ID neu angelegt werden (A10). Ein vorher geöffnetes
   Formular zum Ändern oder Entfernen wird dann abgelehnt, auch bei gleichen Angaben.
@@ -407,15 +407,15 @@ Hand anlegen muss. Arch. 6.6 · Braucht: U19 und eine Beispieldatei des Prüfung
 - Die Story beginnt, sobald die Beispieldatei vorliegt. U21 bis U27 warten nicht darauf.
 - Das Dateiformat ist in Arch. 6.6 festgehalten, die Beispieldatei liegt als Testdatei im
   Repository.
-- Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Dozenten und Art der Bewertung. Vorschläge
+- Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Prüfern und Art der Bewertung. Vorschläge
   lassen sich abwählen, die Art der Bewertung ändern (A17).
 - Das Semester ist wählbar, vorbelegt ist das aktuelle. Fehlt die Art der Bewertung im Plan, ist
   "benotet" vorbelegt und ein Hinweis erscheint.
-- Verliert ein vorgeschlagener Dozent vor der Bestätigung seine Rolle, wird er inaktiv oder ist sein
+- Verliert ein vorgeschlagener Prüfer vor der Bestätigung seine Rolle, wird er inaktiv oder ist sein
   Nachname nicht mehr eindeutig, wird nichts importiert, sondern eine neue Vorschau gezeigt.
-- Vor der Bestätigung entstehen weder Prüfungen noch Rechte. Ein abgewählter Dozent hat auch danach
+- Vor der Bestätigung entstehen weder Prüfungen noch Rechte. Ein abgewählter Prüfer hat auch danach
   keinen Zugriff.
-- Bei mehreren gleichnamigen Dozenten wird niemand vorgeschlagen.
+- Bei mehreren gleichnamigen Prüfern wird niemand vorgeschlagen.
 - Offene Zuordnungen stehen danach mit Prüfung und Nachname in einer Liste, auch zum Herunterladen.
   Das gilt auch, wenn nur einer von mehreren Prüfern offen ist.
 - Existiert eine ID im Semester schon oder steht sie doppelt im Plan, wird nichts importiert.
@@ -442,7 +442,7 @@ oder Rechte bekommt. Arch. 6.5 · Braucht: U12, U15
   übernommen, alle anderen schon (A16).
 - Taucht die Matrikelnummer einer früheren Person bei einer neuen auf, sieht die neue deren Noten
   nicht, mit und ohne Schalter. Dasselbe gilt für Prüfungen bei einer neu vergebenen
-  Dozentenkennung.
+  Prüferkennung.
 - Im ersten Fall wird nur die neue Kennung nicht angelegt. Die frühere Person wird inaktiv, wenn sie
   in der Datei fehlt, und sieht ihre Noten weiterhin.
 - Ändert sich bei einer bestehenden Kennung die Matrikelnummer oder der ganze Name, wird sie
@@ -452,7 +452,7 @@ oder Rechte bekommt. Arch. 6.5 · Braucht: U12, U15
 - Ein Wartungsbefehl löst einen Konflikt für eine einzelne Person auf. Die alte Kennung oder
   Matrikelnummer wird danach nie wieder angenommen. Er kann auch eine Sperre aufheben, wenn die
   Lieferung falsch war.
-- Bei neuer Kennung und gleicher Nummer bleiben die Noten sichtbar. Prüfungen eines Dozenten müssen
+- Bei neuer Kennung und gleicher Nummer bleiben die Noten sichtbar. Prüfungen eines Prüfers müssen
   neu zugeordnet werden.
 - Bei neuer Matrikelnummer nennt der Befehl die betroffenen Prüfungen. Tests spielen die Korrektur
   durch: bei einer abgeschlossenen Prüfung mit nur einer Note erst neu eintragen, dann die alte
@@ -551,8 +551,8 @@ Arch. 9.2 (A14) · Braucht: U1 bis U19, U21 bis U26 und die dort noch offenen Pr
 
 - Der Pilot läuft auf dem Produktivsystem mit ausgewählten echten Prüfungen. Es gibt keine
   Probebuchungen. *(von Hand)*
-- Einbezogen sind das Prüfungsamt und einige Dozenten mit ihren echten Dateien. *(von Hand)*
-- Dozenten vergleichen eine vorher festgelegte Stichprobe von Zeilen **ohne** Warnung mit ihren
+- Einbezogen sind das Prüfungsamt und einige Prüfer mit ihren echten Dateien. *(von Hand)*
+- Prüfer vergleichen eine vorher festgelegte Stichprobe von Zeilen **ohne** Warnung mit ihren
   eigenen Unterlagen. Festgehalten werden nur Anzahlen: geprüfte Zeilen, Warnungen, falsche
   Warnungen, übersehene Verwechslungen. *(von Hand)*
 - Vor dem Start steht fest, wer über Beginn und Freigabe für alle entscheidet. Diese Person hat die
@@ -590,5 +590,5 @@ ergänzt.
   Ablauf der Fristen verschwinden. Die Fristen sind noch festzulegen.
 - **S5 Lesende Zugriffe protokollieren:** nur, falls der Datenschutzbeauftragte es verlangt.
   Verlangt er es schon zum Start, rückt die Story nach vorn.
-- **S6 Bewertungen interaktiv eingeben:** Als Dozent möchte ich Bewertungen direkt im Browser
+- **S6 Bewertungen interaktiv eingeben:** Als Prüfer möchte ich Bewertungen direkt im Browser
   eintragen, statt eine Datei hochzuladen.
