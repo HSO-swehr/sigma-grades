@@ -1,0 +1,3 @@
+# Claude Code: lokale Einstellungen und Protokoll der Eingaben
+.claude/settings.local.json
+.claude/prompts.txt

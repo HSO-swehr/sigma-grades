@@ -30,7 +30,7 @@ RUN apt-get update \
  && echo "deb [signed-by=/usr/share/keyrings/pgdg.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" \
         > /etc/apt/sources.list.d/pgdg.list \
  && apt-get update \
- && apt-get install -y --no-install-recommends postgresql-${POSTGRES_MAJOR} \
+ && apt-get install -y --no-install-recommends postgresql-${POSTGRES_MAJOR:?} \
  && rm -rf /var/lib/apt/lists/*
 ENV PATH=/usr/lib/postgresql/${POSTGRES_MAJOR}/bin:${PATH}
 
@@ -40,7 +40,8 @@ RUN userdel --remove ubuntu \
  && useradd --uid 1000 --user-group --create-home --home-dir /home/dev --shell /bin/bash dev \
  && install -d -o dev -g dev /home/dev/.gradle /home/dev/.config /home/dev/.claude /work
 
-# 3. Systembibliotheken für Chromium, dann Chromium selbst (ohne Firefox und WebKit).
+# 3. Systembibliotheken für Chromium, dann Chromium selbst (ohne Firefox und WebKit). Installiert
+#    wird nur die Headless Shell: Tests laufen ohne Fenster, das volle Chromium wären 417 MB mehr.
 #    libatomic1 braucht das Node, das die Playwright-Bibliothek mitbringt (auch in den Tests).
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
 RUN --mount=type=bind,from=playwright-cli,source=/jars,target=/playwright-cli \
@@ -49,7 +50,7 @@ RUN --mount=type=bind,from=playwright-cli,source=/jars,target=/playwright-cli \
  && java -cp '/playwright-cli/*' com.microsoft.playwright.CLI install-deps chromium \
  && rm -rf /var/lib/apt/lists/* /tmp/*
 RUN --mount=type=bind,from=playwright-cli,source=/jars,target=/playwright-cli \
-    java -cp '/playwright-cli/*' com.microsoft.playwright.CLI install chromium \
+    java -cp '/playwright-cli/*' com.microsoft.playwright.CLI install --only-shell chromium \
  && chmod -R a+rX /opt/playwright \
  && rm -rf /tmp/*
 # Erst nach der Installation setzen: Passt die Bibliothek in Gradle nicht zur Version im Image,
@@ -63,21 +64,27 @@ WORKDIR /work
 ########## dev: ci plus Werkzeuge für den Devcontainer ##########
 FROM ci AS dev
 ARG NODE_VERSION
+ARG NODE_SHA256_ARM64
+ARG NODE_SHA256_X64
 ARG CLAUDE_CODE_VERSION
 ARG CODEX_VERSION
 USER root
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-        git gh openssh-client less ripgrep fish xz-utils \
+        git gh openssh-client less ripgrep fish xz-utils jq unzip zip file make \
  && rm -rf /var/lib/apt/lists/*
 
-# Node, nur für die Agenten. Offizielles Archiv mit geprüfter Prüfsumme.
-RUN arch="$(dpkg --print-architecture | sed 's/amd64/x64/')" \
- && file="node-v${NODE_VERSION}-linux-${arch}.tar.xz" \
+# Node, nur für die Agenten. Die Prüfsummen des offiziellen Archivs stehen in versions.env.
+RUN case "$(dpkg --print-architecture)" in \
+        arm64) arch=arm64; sum="${NODE_SHA256_ARM64:?}" ;; \
+        amd64) arch=x64;   sum="${NODE_SHA256_X64:?}" ;; \
+        *) echo "unbekannte Architektur" >&2; exit 1 ;; \
+    esac \
+ && file="node-v${NODE_VERSION:?}-linux-${arch}.tar.xz" \
  && cd /tmp \
  && curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/${file}" \
- && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt" | grep " ${file}\$" | sha256sum -c - \
+ && echo "${sum}  ${file}" | sha256sum -c - \
  && tar -xJf "${file}" -C /usr/local --strip-components=1 --no-same-owner \
         --exclude='*/CHANGELOG.md' --exclude='*/README.md' --exclude='*/LICENSE' \
  && rm -rf /tmp/*
@@ -85,7 +92,7 @@ RUN arch="$(dpkg --print-architecture | sed 's/amd64/x64/')" \
 # Die Agenten zuletzt, sie ändern sich am häufigsten. Aktualisiert wird über versions.env.
 ENV DISABLE_AUTOUPDATER=1
 RUN npm install -g --no-fund --no-audit --allow-scripts=@anthropic-ai/claude-code \
-        "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" \
+        "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION:?}" "@openai/codex@${CODEX_VERSION:?}" \
  && rm -rf /root/.npm /tmp/*
 
 USER dev

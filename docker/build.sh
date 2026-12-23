@@ -16,8 +16,9 @@ esac
 dir="$(cd "$(dirname "$0")" && pwd)"
 
 args=()
-while IFS='=' read -r name value; do
+while IFS='=' read -r name value || [ -n "$name" ]; do
     case "$name" in ''|'#'*) continue ;; esac
+    [ -n "$value" ] || { echo "$dir/versions.env: $name hat keinen Wert" >&2; exit 1; }
     args+=(--build-arg "$name=$value")
 done < "$dir/versions.env"
 
