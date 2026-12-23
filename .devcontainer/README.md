@@ -7,6 +7,7 @@ the host:
 |-----------------------------|-------------------|------------------|--------------------------|
 | Repository                  |                   | `/work`          |                          |
 | `~/.claude`                 | `HOST_CLAUDE_DIR` | `~/.claude`      | writable                 |
+| `~/.codex-devcontainer`     | `HOST_CODEX_DIR`  | `~/.codex`       | writable                 |
 | `~/.gitconfig`              | `HOST_GITCONFIG`  | `~/.gitconfig`   | file, read-only          |
 | `~/.ssh-devcontainer`       | `HOST_SSH_DIR`    | `~/.ssh`         | read-only                |
 | `~/.config/gh-devcontainer` | `HOST_GH_DIR`     | `~/.config/gh`   | writable, token for `gh` |
@@ -17,6 +18,13 @@ The container is defined in [compose.yaml](compose.yaml). To use other sources, 
 [env.example](env.example) to `.devcontainer/.env` (not versioned) and enter absolute paths there.
 The change takes effect after a rebuild of the container. [initialize.sh](initialize.sh) creates
 missing sources as empty files or directories.
+
+Codex has its own directory, because its databases must not be used by the host and the container at
+the same time. Log in once in the container with `codex login --device-auth`.
+
+Port 8080 of the container is published on the host as `127.0.0.1:8080`. A program in the container
+must listen on all interfaces (`0.0.0.0`) to be reachable there. If the port is taken on the host,
+set `HOST_APP_PORT` in `.devcontainer/.env`.
 
 ## Credentials
 

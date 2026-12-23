@@ -1,0 +1,687 @@
+#!/usr/bin/env python3
+"""Implements a task with coding agents, has it reviewed and starts the result locally.
+
+  tools/impl-review-test "Implement user story U5"
+  tools/impl-review-test --continue [RUN]
+
+You plan the task with Claude and answer its questions. After that everything runs unattended:
+
+  implement (Claude) -> ./gradlew check -> review (Codex, max. 3 rounds)
+  -> security review (Claude Fable, max. 2 rounds) -> tools/run-local start
+
+The review rules are in spec/review.md. Everything is committed locally, nothing is pushed. Do not
+edit the repository during a run. Plan, reviews, logs and the final report are in notes/runs/<RUN>.
+--continue resumes an interrupted or stopped run, by default the latest one.
+
+Exit codes: 0 finished without open blocking findings, 1 stopped, 3 finished, but the developer has
+to look at something (open findings, or the application did not start).
+"""
+
+import argparse
+import fcntl
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+import uuid
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+REPO = Path(__file__).resolve().parent.parent
+RUNS = REPO / "notes/runs"
+CHECKOUTS = Path("/tmp/impl-review-test")
+APP_URL = "http://localhost:8080/"
+
+MAX_ROUNDS = {"review": 3, "security": 2}
+TITLES = {"review": "Review", "security": "Security review"}
+SECURITY_MODEL = "fable"
+MAX_CHECKS = 5  # failed checks in a row before the run stops
+BLOCKING = ("must-change", "should-change")
+
+HOUR = 3600
+AGENT_TIMEOUT = 5 * HOUR
+CHECK_TIMEOUT = 1 * HOUR
+START_TIMEOUT = 10 * 60
+RETRY_WAIT = 60
+LIMIT_WAIT = 15 * 60
+LIMIT_MAX_WAIT = 6 * HOUR  # longer than the 5-hour usage window
+LIMIT_PATTERN = re.compile(
+    r"(usage|session|weekly|hour|rate|hit your)\W+limit|overloaded|\b429\b", re.I
+)
+
+
+def schema(**properties):
+    # OpenAI requires all properties to be required and no additional ones.
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
+def array(items):
+    return {"type": "array", "items": items}
+
+
+def enum(*values):
+    return {"type": "string", "enum": list(values)}
+
+
+TEXT = {"type": "string"}
+
+WORK_SCHEMA = schema(
+    status=enum("done", "blocked"),
+    summary=TEXT,
+    blocked_reason=TEXT,
+    assumptions=array(TEXT),
+    manual_checks=array(TEXT),
+    responses=array(schema(id=TEXT, action=enum("fixed", "rejected"), explanation=TEXT)),
+)
+
+REVIEW_SCHEMA = schema(
+    summary=TEXT,
+    findings=array(
+        schema(
+            id=TEXT,
+            severity=enum("must-change", "should-change", "nice-to-have"),
+            status=enum("open", "resolved"),
+            title=TEXT,
+            location=TEXT,
+            description=TEXT,
+            comment=TEXT,
+        )
+    ),
+)
+
+WORK_RESULT = """
+Your final answer is structured:
+- status: "blocked" only in the cases that spec/review.md lists under "Questions during the
+  implementation", with blocked_reason. Otherwise "done" and an empty blocked_reason.
+- summary: what you did, a few sentences for the developer.
+- assumptions: new assumptions since your last answer.
+- manual_checks: new checks that the developer has to do by hand, with the steps.
+- responses: one entry per open finding if you were given findings, otherwise empty.
+"""
+
+WORK_RULES = """
+The developer is not available. Follow CONTRIBUTING.md and spec/review.md.
+- Commit your work to the current branch. At the end the working tree must be clean.
+- Do not push, do not create branches, do not rewrite existing commits.
+- Do not start a review yourself and do not leave processes running in the background.
+"""
+
+
+class Stop(Exception):
+    """The run cannot go on without the developer."""
+
+
+def now():
+    return datetime.now(ZoneInfo("Europe/Berlin"))
+
+
+def log(message):
+    print(f"[{now():%H:%M}] {message}", flush=True)
+
+
+def git(*args, cwd=REPO):
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def agent_env():
+    """Environment in which `git push` to origin fails. Protects against accidents only."""
+    env = dict(os.environ)
+    n = int(env.get("GIT_CONFIG_COUNT", "0"))
+    env[f"GIT_CONFIG_KEY_{n}"] = "remote.origin.pushurl"
+    env[f"GIT_CONFIG_VALUE_{n}"] = "/push-disabled-by-impl-review-test"
+    env["GIT_CONFIG_COUNT"] = str(n + 1)
+    return env
+
+
+def execute(command, out, cwd=REPO, stdin="", timeout=AGENT_TIMEOUT):
+    """Runs a command with its output in files, returns the exit code (None after a timeout).
+
+    Files instead of pipes: a process left in the background would keep a pipe open forever.
+    """
+    prompt = out.with_suffix(".in")
+    prompt.write_text(stdin)
+    with prompt.open() as i, out.open("w") as o, out.with_suffix(".err").open("w") as e:
+        process = subprocess.Popen(
+            command, cwd=cwd, stdin=i, stdout=o, stderr=e, env=agent_env(), start_new_session=True
+        )
+        try:
+            return process.wait(timeout)
+        except BaseException as error:  # also Ctrl-C: the agent must not go on alone
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+                process.wait(10)
+            except (ProcessLookupError, subprocess.TimeoutExpired):
+                pass
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait()
+            if isinstance(error, subprocess.TimeoutExpired):
+                return None
+            raise
+
+
+def session_exists(session):
+    config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    return any(config.glob(f"projects/*/{session}.jsonl"))
+
+
+def tail(path, size=4000):
+    return path.read_text(errors="replace")[-size:] if path.exists() else ""
+
+
+class Run:
+    def __init__(self, directory, state):
+        self.dir = directory
+        self.state = state
+
+    @classmethod
+    def create(cls, prompt):
+        slug = re.sub(r"[^a-z0-9]+", "-", prompt.lower()).strip("-")[:40].strip("-")
+        directory = RUNS / f"{now():%Y%m%d-%H%M%S}-{slug}"
+        directory.mkdir(parents=True)
+        run = cls(
+            directory,
+            {
+                "prompt": prompt,
+                "base": git("rev-parse", "HEAD"),
+                "session": str(uuid.uuid4()),
+                "step": "plan",
+                "stage": "review",
+                "round": 1,
+                "failed_checks": 0,
+                "calls": 0,
+                "problem": "",
+                "blocked": "",
+                "summaries": [],
+                "assumptions": [],
+                "manual_checks": [],
+                "local": "not started",
+                "local_ok": False,
+                "check": "",
+                "reviews": {
+                    stage: {"session": None, "rounds": [], "findings": {}} for stage in MAX_ROUNDS
+                },
+            },
+        )
+        run.save()
+        return run
+
+    @classmethod
+    def load(cls, name):
+        if name:
+            directory = RUNS / Path(name).name
+        else:
+            runs = sorted(p.parent for p in RUNS.glob("*/state.json"))
+            if not runs:
+                sys.exit("There is no run to continue.")
+            directory = runs[-1]
+        if not (directory / "state.json").exists():
+            sys.exit(f"Run not found: {directory}")
+        return cls(directory, json.loads((directory / "state.json").read_text()))
+
+    def save(self, **changes):
+        self.state.update(changes)
+        temporary = self.dir / "state.json.tmp"
+        temporary.write_text(json.dumps(self.state, indent=2, ensure_ascii=False))
+        temporary.replace(self.dir / "state.json")
+
+    def new_output(self, name):
+        self.save(calls=self.state["calls"] + 1)
+        return self.dir / f"{self.state['calls']:02}-{name}.out"
+
+    @property
+    def plan(self):
+        return self.dir / "plan.md"
+
+    @property
+    def checkout(self):
+        # The same path in all rounds: Claude finds a session only in its original directory.
+        return CHECKOUTS / self.dir.name
+
+    def open_findings(self, stage, severities=BLOCKING):
+        findings = self.state["reviews"][stage]["findings"].values()
+        return [f for f in findings if f["status"] == "open" and f["severity"] in severities]
+
+    # --- Agents ---
+
+    def with_retries(self, name, attempt):
+        """Calls attempt(out) until it returns a result. Waits when a usage limit is reached."""
+        failures, waited = 0, 0
+        while True:
+            out = self.new_output(name)
+            result, error = attempt(out)
+            if result is not None:
+                return result
+            if LIMIT_PATTERN.search(error):
+                if waited >= LIMIT_MAX_WAIT:
+                    raise Stop(f"{name}: usage limit, see {out}")
+                log(f"{name}: usage limit, next attempt in {LIMIT_WAIT // 60} minutes")
+                time.sleep(LIMIT_WAIT)
+                waited += LIMIT_WAIT
+                continue
+            failures += 1
+            if failures == 3:
+                raise Stop(f"{name}: failed three times, see {out}\n{error[-1000:]}")
+            log(f"{name}: failed, trying again")
+            time.sleep(RETRY_WAIT)
+
+    def claude(self, out, prompt, answer, session_args, extra=(), cwd=REPO):
+        command = ["claude", "-p", "--output-format", "json", "--json-schema", json.dumps(answer)]
+        command += ["--permission-mode", "bypassPermissions", *session_args, *extra]
+        code = execute(command, out, cwd=cwd, stdin=prompt)
+        if code is None:
+            return None, "timeout"
+        try:
+            reply = json.loads(out.read_text())
+        except ValueError:
+            return None, tail(out) + tail(out.with_suffix(".err"))
+        if code != 0 or reply.get("is_error") or not reply.get("structured_output"):
+            return None, str(reply.get("result")) + tail(out.with_suffix(".err"))
+        return reply["structured_output"], ""
+
+    def work(self, name, prompt):
+        """Lets the implementing agent work on something, always in the session of the plan."""
+
+        def attempt(out):
+            return self.claude(
+                out,
+                prompt + WORK_RULES + WORK_RESULT,
+                WORK_SCHEMA,
+                ["--resume", self.state["session"]],
+                ["--disallowedTools", "AskUserQuestion"],
+            )
+
+        result = self.with_retries(name, attempt)
+        for key in ("assumptions", "manual_checks"):
+            self.state[key] += result[key]
+        self.state["summaries"].append(result["summary"])
+        self.save()
+        if result["status"] == "blocked":
+            self.save(blocked=result["blocked_reason"] or "no reason given")
+            raise Stop(f"The implementing agent is blocked: {self.state['blocked']}")
+        return result
+
+    def ask_codex(self, out, prompt, session):
+        answer = self.dir / "review-schema.json"
+        answer.write_text(json.dumps(REVIEW_SCHEMA))
+        last = out.with_suffix(".json")
+        # The devcontainer is the sandbox.
+        options = ["--json", "--dangerously-bypass-approvals-and-sandbox"]
+        options += ["--output-schema", str(answer), "-o", str(last)]
+        command = ["codex", "exec", *(["resume"] if session else []), *options]
+        command += [session, "-"] if session else ["-"]
+        code = execute(command, out, cwd=self.checkout, stdin=prompt)
+        if code is None:
+            return None, "timeout"
+        if code == 0 and last.exists():
+            try:
+                for line in out.read_text().splitlines():
+                    if '"thread.started"' in line and not session:
+                        session = json.loads(line)["thread_id"]
+                return (json.loads(last.read_text()), session), ""
+            except ValueError:
+                pass
+        return None, tail(out) + tail(out.with_suffix(".err"))
+
+    def ask_security(self, out, prompt, session):
+        started = session or str(uuid.uuid4())
+        result, error = self.claude(
+            out,
+            prompt,
+            REVIEW_SCHEMA,
+            ["--resume", session] if session else ["--session-id", started],
+            ["--model", SECURITY_MODEL]
+            + ["--disallowedTools", "AskUserQuestion,Edit,Write,NotebookEdit"],
+            cwd=self.checkout,
+        )
+        return (None if result is None else (result, started)), error
+
+    # --- Steps. Each one saves what comes next, so --continue starts at the right place. ---
+
+    def step_plan(self):
+        if self.plan.exists():
+            question = "Start the implementation with this plan?"
+        else:
+            question = None
+            prompt = f"""{self.state["prompt"]}
+
+Do not implement this yet. First make a plan. Afterwards you will work alone, without any way to ask
+the developer. So read the relevant documents and code now, and ask all questions whose answer would
+change the result. Do not ask what the documents already answer.
+
+When everything is clear, show the plan. As soon as the developer agrees, write it to
+{self.plan}
+including all questions with the answers of the developer. The reviewers will read this file. Do not
+change any other files. Then tell the developer to leave this session with /exit, the script
+tools/impl-review-test starts the implementation after that.
+"""
+            session = self.state["session"]
+            command = ["claude", "--permission-mode", "bypassPermissions"]
+            if session_exists(session):
+                command += ["--resume", session]
+            else:
+                command += ["--session-id", session, prompt]
+            subprocess.run(command, cwd=REPO, env=agent_env())
+            if self.plan.exists():
+                question = "Start the implementation?"
+        if question is None:
+            raise Stop(f"There is no plan yet: {self.plan}")
+        log(f"Plan: {self.plan}")
+        if input(f"{question} [Y/n] ").strip().lower() not in ("", "y", "yes", "j", "ja"):
+            self.plan.rename(self.plan.with_suffix(".rejected.md"))
+            raise Stop("Not started. --continue opens the planning session again.")
+        self.save(step="implement")
+
+    def step_implement(self):
+        log("Implementing")
+        self.work(
+            "implement",
+            f"""Implement the plan in {self.plan} now, until the Definition of Done in
+CONTRIBUTING.md is met. The review follows afterwards. If the task is a user story, tick it off in
+the overview of spec/user-stories.md and list its open manual checks there, as part of this change.
+""",
+        )
+        self.save(step="check")
+
+    def step_check(self):
+        problem = self.check_problem()
+        if problem is None:
+            self.save(step="review", failed_checks=0)
+            return
+        failed = self.state["failed_checks"] + 1
+        if failed >= MAX_CHECKS:
+            self.save(failed_checks=0)
+            raise Stop(f"The check failed {failed} times in a row.\n{problem}")
+        self.save(failed_checks=failed)
+        log(f"Check failed ({failed}/{MAX_CHECKS}), the implementing agent fixes it")
+        self.work("fix-check", f"The check of your work failed. Fix the cause.\n\n{problem}\n")
+
+    def check_problem(self):
+        base = self.state["base"]
+        if git("status", "--porcelain"):
+            return "The working tree is not clean:\n" + git("status", "--short")
+        if git("rev-parse", "HEAD") == base:
+            return "There are no commits."
+        ancestor = ["git", "merge-base", "--is-ancestor", base, "HEAD"]
+        if subprocess.run(ancestor, cwd=REPO).returncode != 0:
+            return f"Commit {base} is no longer part of the history. Restore it."
+        if not (REPO / "gradlew").exists():
+            self.save(check="skipped, there is no ./gradlew")
+            log("Check skipped: there is no ./gradlew")
+            return None
+        log("Running ./gradlew check")
+        out = self.new_output("check")
+        code = execute(["./gradlew", "check"], out, timeout=CHECK_TIMEOUT)
+        if code != 0:
+            reason = "timeout" if code is None else f"exit code {code}"
+            output = tail(out) + tail(out.with_suffix(".err"))
+            return f"./gradlew check: {reason}. Complete output: {out} and .err\n\n{output}"
+        if git("status", "--porcelain"):
+            return "./gradlew check changes the working tree:\n" + git("status", "--short")
+        self.save(check="passed")
+        return None
+
+    def step_review(self):
+        stage, number = self.state["stage"], self.state["round"]
+        review = self.state["reviews"][stage]
+        title = f"{TITLES[stage]}, round {number}/{MAX_ROUNDS[stage]}"
+        log(title)
+        head = git("rev-parse", "HEAD")
+        self.create_checkout()
+        ask = self.ask_codex if stage == "review" else self.ask_security
+        prompt = self.review_prompt(stage, number, head)
+        result, session = self.with_retries(
+            f"{stage}-{number}", lambda out: ask(out, prompt, review["session"])
+        )
+        if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
+            raise Stop(f"The repository changed during the review. Restore commit {head}.")
+
+        for finding in result["findings"]:
+            review["findings"][finding["id"]] = finding
+        review["session"] = session
+        review["rounds"].append(
+            {"commit": head, "summary": result["summary"], "findings": result["findings"]}
+        )
+        blocking = self.open_findings(stage)
+        if blocking and number < MAX_ROUNDS[stage]:
+            following = {"step": "respond"}
+        elif stage == "review":
+            following = {"stage": "security", "round": 1}
+        else:
+            following = {"step": "start"}
+        self.save(**following)
+        self.write_reviews()
+        log(f"{title}: {len(blocking)} blocking findings open")
+
+    def create_checkout(self):
+        """Fresh clone: the reviewer sees only what is committed and cannot damage the original."""
+        shutil.rmtree(self.checkout, ignore_errors=True)
+        self.checkout.parent.mkdir(parents=True, exist_ok=True)
+        git("clone", "--quiet", "--no-hardlinks", str(REPO), str(self.checkout))
+        git("remote", "remove", "origin", cwd=self.checkout)
+        # Hooks in the user settings may write to this directory, which is not versioned.
+        (self.checkout / ".claude").mkdir(exist_ok=True)
+
+    def review_prompt(self, stage, number, head):
+        prefix = "R" if stage == "review" else "S"
+        if number == 1:
+            kind = (
+                "Do the regular review"
+                if stage == "review"
+                else "Do the security review, including the additional rules for it,"
+            )
+            text = f"""{kind} according to spec/review.md. The directory is a separate
+checkout of the repository, you may build and run tests in it.
+
+Commits to review: git log -p {self.state["base"]}..{head}
+Plan with the answers of the developer: {self.plan}
+Task: {self.state["prompt"]}
+"""
+        else:
+            responses = self.state["reviews"][stage]["rounds"][-1].get("responses", [])
+            text = f"""This is round {number} of {MAX_ROUNDS[stage]} of your review according to
+spec/review.md. The checkout now contains commit {head}.
+New commits: git log -p {self.state["reviews"][stage]["rounds"][-1]["commit"]}..{head}
+
+Answers of the implementer to your findings:
+{json.dumps(responses, indent=2, ensure_ascii=False)}
+"""
+        return f"""{text}
+Assumptions of the implementer:
+{json.dumps(self.state["assumptions"], indent=2, ensure_ascii=False)}
+
+Your final answer is structured. List all findings, also all from earlier rounds with their current
+status. IDs are {prefix}1, {prefix}2 and so on, never reuse one. comment: from the second round on
+the reason for your decision about an earlier finding, otherwise empty. summary: your overall
+judgement in one or two sentences.
+"""
+
+    def step_respond(self):
+        stage = self.state["stage"]
+        review = self.state["reviews"][stage]
+        log("The implementing agent answers the findings")
+        findings = self.open_findings(stage, (*BLOCKING, "nice-to-have"))
+        result = self.work(
+            f"{stage}-{self.state['round']}-answers",
+            f"""{TITLES[stage]}: answer the following findings according to spec/review.md. Fix or
+reject every one of them. The Definition of Done must still be met afterwards.
+
+{json.dumps(findings, indent=2, ensure_ascii=False)}
+""",
+        )
+        review["rounds"][-1]["responses"] = result["responses"]
+        self.save(step="check", round=self.state["round"] + 1)
+        self.write_reviews()
+
+    def step_start(self):
+        script = REPO / "tools/run-local"
+        if not script.exists():
+            self.save(step="done", local="not started, there is no tools/run-local yet")
+            return
+        log("Starting the application")
+        out = self.new_output("run-local")
+        code = execute([str(script), "start"], out, timeout=START_TIMEOUT)
+        commit = git("rev-parse", "HEAD")[:7]
+        if code != 0:
+            result, ok = f"FAILED to start, see {out} and .err", False
+        elif not self.page_shows(commit):
+            result, ok = f"FAILED: {APP_URL} does not show commit {commit}, see {out}", False
+        else:
+            result, ok = f"running at {APP_URL} with commit {commit}", True
+        self.save(step="done", local=result, local_ok=ok)
+
+    @staticmethod
+    def page_shows(commit):
+        for _ in range(30):
+            try:
+                with urllib.request.urlopen(APP_URL, timeout=5) as response:
+                    if commit in response.read().decode(errors="replace"):
+                        return True
+            except OSError:
+                pass
+            time.sleep(1)
+        return False
+
+    # --- Files for the developer ---
+
+    def write_reviews(self):
+        for stage, review in self.state["reviews"].items():
+            if not review["rounds"]:
+                continue
+            lines = [f"# {TITLES[stage]}", ""]
+            for number, entry in enumerate(review["rounds"], 1):
+                lines += [f"## Round {number}, commit {entry['commit'][:7]}", "", entry["summary"]]
+                answers = {r["id"]: r for r in entry.get("responses", [])}
+                for f in entry["findings"]:
+                    lines += ["", f"### {f['id']} {f['title']}", ""]
+                    lines += [f"{f['severity']}, {f['status']} · {f['location']}", ""]
+                    lines += [f["description"]]
+                    if f["comment"]:
+                        lines += ["", f"**Reviewer:** {f['comment']}"]
+                    if f["id"] in answers:
+                        a = answers[f["id"]]
+                        lines += ["", f"**Implementer ({a['action']}):** {a['explanation']}"]
+                lines.append("")
+            (self.dir / f"{stage}.md").write_text("\n".join(lines))
+
+    def write_report(self):
+        s = self.state
+        lines = [f"# {s['prompt'].splitlines()[0]}", ""]
+        if s["step"] == "done":
+            lines.append("**Finished.**")
+        else:
+            lines += [f"**Stopped at step \"{s['step']}\":** {s['problem']}", ""]
+            lines.append(f"Resume: tools/impl-review-test --continue {self.dir.name}")
+        lines += ["", f"- Application: {s['local']}"]
+        lines.append(f"- ./gradlew check: {s['check'] or 'not run'}")
+        for stage, review in s["reviews"].items():
+            rounds = len(review["rounds"])
+            count = len(self.open_findings(stage))
+            state = f"{rounds} rounds, {count} blocking findings open" if rounds else "not done"
+            lines.append(f"- {TITLES[stage]}: {state}")
+        lines.append("- Nothing has been pushed.")
+
+        def section(title, items):
+            if items:
+                lines.extend(["", f"## {title}", "", *(f"- {item}" for item in items)])
+
+        for severities, title in ((BLOCKING, "Your decision"), (("nice-to-have",), "Optional")):
+            section(
+                f"{title}: open findings",
+                [
+                    f"{f['id']} ({f['severity']}) {f['title']} · {f['location']}, see {stage}.md"
+                    for stage in MAX_ROUNDS
+                    for f in self.open_findings(stage, severities)
+                ],
+            )
+        section("Assumptions", s["assumptions"])
+        section("Checks by hand", s["manual_checks"])
+        section("What was done", s["summaries"])
+        section("Commits", git("log", "--reverse", "--format=%h %s", f"{s['base']}..").splitlines())
+        report = self.dir / "report.md"
+        report.write_text("\n".join(lines) + "\n")
+        print(f"\a\n{report.read_text()}\nReport: {report}", flush=True)
+
+    def unblock(self):
+        """Lets the developer talk to the implementing agent after it was blocked."""
+        log(f"The agent was blocked: {self.state['blocked']}")
+        print("Its session opens now. Clarify the problem, then leave with /exit.")
+        command = ["claude", "--permission-mode", "bypassPermissions"]
+        subprocess.run([*command, "--resume", self.state["session"]], cwd=REPO, env=agent_env())
+        if input("Continue the run? [Y/n] ").strip().lower() not in ("", "y", "yes", "j", "ja"):
+            raise Stop(f"Still blocked: {self.state['blocked']}")
+        self.save(blocked="")
+
+    def go(self):
+        self.save(problem="")
+        try:
+            if self.state["blocked"]:
+                self.unblock()
+            while self.state["step"] != "done":
+                getattr(self, f"step_{self.state['step']}")()
+        except Stop as stop:
+            self.save(problem=str(stop))
+        except (KeyboardInterrupt, EOFError):
+            self.save(problem="interrupted")
+        self.write_report()
+        if self.state["step"] != "done":
+            return 1
+        shutil.rmtree(self.checkout, ignore_errors=True)
+        findings = any(self.open_findings(stage) for stage in MAX_ROUNDS)
+        return 0 if self.state["local_ok"] and not findings else 3
+
+
+def check_prerequisites():
+    for tool in ("claude", "codex"):
+        if not shutil.which(tool):
+            sys.exit(f"{tool} is not installed.")
+    if subprocess.run(["codex", "login", "status"], capture_output=True).returncode != 0:
+        sys.exit("Codex is not logged in. Run: codex login --device-auth")
+    if not sys.stdin.isatty():
+        sys.exit("Start this command in a terminal, the planning is interactive.")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("prompt", nargs="?", help="the task, or with --continue the run")
+    parser.add_argument("--continue", dest="resume", action="store_true", help="resume a run")
+    args = parser.parse_args()
+    if not args.resume and not (args.prompt or "").strip():
+        parser.error("a prompt is required")
+
+    check_prerequisites()
+    RUNS.mkdir(parents=True, exist_ok=True)
+    with (RUNS / "lock").open("w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            sys.exit("Another run is active.")
+        if args.resume:
+            run = Run.load(args.prompt)
+        else:
+            if git("status", "--porcelain"):
+                sys.exit("The working tree is not clean. Commit or stash your changes first.")
+            run = Run.create(args.prompt)
+        log(f"Run: {run.dir}")
+        return run.go()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

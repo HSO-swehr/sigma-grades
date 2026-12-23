@@ -13,9 +13,13 @@ services:
     init: true
     shm_size: 1g          # Chromium
     command: sleep infinity
+    ports:
+      # The application started with tools/run-local, only reachable from the host itself.
+      - "127.0.0.1:${HOST_APP_PORT:-8080}:8080"
     volumes:
       - ..:/work
       - ${HOST_CLAUDE_DIR:-${HOME}/.claude}:/home/dev/.claude
+      - ${HOST_CODEX_DIR:-${HOME}/.codex-devcontainer}:/home/dev/.codex
       - ${HOST_GITCONFIG:-${HOME}/.gitconfig}:/home/dev/.gitconfig:ro
       - ${HOST_SSH_DIR:-${HOME}/.ssh-devcontainer}:/home/dev/.ssh:ro
       - ${HOST_GH_DIR:-${HOME}/.config/gh-devcontainer}:/home/dev/.config/gh

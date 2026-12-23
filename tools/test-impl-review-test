@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Tests tools/impl-review-test in a temporary repository, with fake agents instead of real ones."""
+
+import json
+import os
+import pty
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent / "impl-review-test"
+
+# Plays both agents. The scenario decides what the reviewers find, calls.log records the calls.
+FAKE = r'''#!/usr/bin/env python3
+import json, os, re, subprocess, sys
+from pathlib import Path
+args, name = sys.argv[1:], Path(sys.argv[0]).name
+root = Path(os.environ["FAKE_ROOT"])
+scenario = json.loads((root / "scenario.json").read_text())
+if args[:2] == ["login", "status"]:
+    sys.exit(0)
+def value(option):
+    return args[args.index(option) + 1] if option in args else None
+def count(kind):
+    calls = root / "calls.log"
+    with calls.open("a") as f:
+        f.write(json.dumps([kind, args, os.getcwd()]) + "\n")
+    return sum(json.loads(l)[0] == kind for l in calls.read_text().splitlines())
+def commit(file):
+    with open(file, "a") as f:
+        f.write("x\n")
+    subprocess.run(["git", "add", "."], check=True)
+    subprocess.run(["git", "commit", "-qm", file], check=True)
+def review(kind):
+    assert Path("spec.txt").exists() and Path(".claude").is_dir()
+    n = count(kind)
+    statuses = scenario.get(kind, [])
+    found = []
+    if n <= len(statuses):
+        found = [dict(id=kind[0], severity="must-change", status=statuses[n - 1], title="t",
+                      location="l", description="d", comment="")]
+    return dict(summary="s", findings=found)
+
+if name == "codex":
+    assert "resume" not in args or "thread-1" in args
+    sys.stdin.read()
+    result = review("regular")
+    print(json.dumps({"type": "thread.started", "thread_id": "thread-1"}))
+    Path(value("-o")).write_text(json.dumps(result))
+elif "-p" not in args:
+    count("interactive")
+    if "--session-id" in args:
+        Path(re.search(r"^/\S*plan\.md$", args[-1], re.M)[0]).write_text("plan")
+elif value("--model") == "fable":
+    sys.stdin.read()
+    print(json.dumps(dict(structured_output=review("security"))))
+else:
+    prompt = sys.stdin.read()
+    n = count("work")
+    assert subprocess.run(["git", "push", "-q", "origin", "HEAD"], capture_output=True).returncode
+    blocked = scenario.get("blocked") == n
+    if not blocked:
+        commit("fixed" if "check of your work failed" in prompt else "work")
+    ids = re.findall(r'"id": "(\w+)"', prompt)
+    print(json.dumps(dict(structured_output=dict(
+        status="blocked" if blocked else "done", blocked_reason="why" if blocked else "",
+        summary="did it", assumptions=[], manual_checks=[],
+        responses=[dict(id=i, action="fixed", explanation="e") for i in ids]))))
+'''
+
+
+class Test(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        self.repo = self.root / "repo"
+        (self.repo / "tools").mkdir(parents=True)
+        (self.root / "bin").mkdir()
+        for name in ("claude", "codex"):
+            fake = self.root / "bin" / name
+            fake.write_text(FAKE)
+            fake.chmod(0o755)
+        shutil.copy(SCRIPT, self.repo / "tools")
+        (self.repo / ".gitignore").write_text("notes/\n")
+        (self.repo / "spec.txt").write_text("spec\n")
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "Test")
+        self.git("config", "user.email", "test@example.com")
+        self.commit()
+        self.git("init", "-q", "--bare", str(self.root / "origin"))
+        self.git("remote", "add", "origin", str(self.root / "origin"))
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.repo, check=True)
+
+    def commit(self):
+        self.git("add", ".")
+        self.git("commit", "-qm", "base")
+
+    def run_script(self, *args, answers="\n", **scenario):
+        """Runs the script in a pseudo terminal, returns exit code and report."""
+        (self.root / "scenario.json").write_text(json.dumps(scenario))
+        env = dict(os.environ, FAKE_ROOT=str(self.root))
+        env["PATH"] = f"{self.root / 'bin'}:{env['PATH']}"
+        env["CLAUDE_CONFIG_DIR"] = str(self.root / "config")
+        master, slave = pty.openpty()
+        os.write(master, answers.encode())
+        process = subprocess.run(
+            [self.repo / "tools/impl-review-test", *(args or ["Implement: U5"])],
+            env=env, stdin=slave, capture_output=True, text=True, timeout=50,
+        )
+        os.close(slave)
+        os.close(master)
+        reports = sorted(self.repo.glob("notes/runs/*/report.md"))
+        self.assertTrue(reports or process.returncode, process.stderr)
+        self.output = process.stdout + process.stderr
+        return process.returncode, reports[-1].read_text() if reports else ""
+
+    def calls(self):
+        lines = (self.root / "calls.log").read_text().splitlines()
+        return [json.loads(line)[0] for line in lines]
+
+    def test_no_findings(self):
+        code, report = self.run_script()
+        self.assertEqual(3, code, self.output)  # there is no tools/run-local
+        self.assertEqual(["interactive", "work", "regular", "security"], self.calls())
+        self.assertIn("**Finished.**", report)
+
+    def test_reviews_end_after_agreement(self):
+        _, report = self.run_script(regular=["open", "resolved"], security=["open", "resolved"])
+        self.assertEqual(
+            ["interactive", "work"] + ["regular", "work"] + ["regular"]
+            + ["security", "work"] + ["security"],
+            self.calls(),
+            self.output,
+        )
+        self.assertNotIn("Your decision", report)
+
+    def test_maximum_rounds(self):
+        code, report = self.run_script(regular=["open"] * 9, security=["open"] * 9)
+        self.assertEqual(3, code, self.output)
+        self.assertEqual(3, self.calls().count("regular"))
+        self.assertEqual(2, self.calls().count("security"))
+        self.assertEqual(1 + 2 + 1, self.calls().count("work"))
+        self.assertIn("Your decision", report)
+        review = next(self.repo.glob("notes/runs/*/review.md")).read_text()
+        self.assertIn("**Implementer (fixed):** e", review)
+
+    def test_failed_check_goes_back_to_the_implementer(self):
+        gradlew = self.repo / "gradlew"
+        gradlew.write_text("#!/bin/sh\necho broken; test -e fixed\n")
+        gradlew.chmod(0o755)
+        self.commit()
+        _, report = self.run_script()
+        self.assertEqual(["interactive", "work", "work", "regular", "security"], self.calls())
+        self.assertIn("check: passed", report)
+
+    def test_blocked_and_continued(self):
+        code, report = self.run_script(blocked=1)
+        self.assertEqual(1, code, self.output)
+        self.assertIn("blocked: why", report)
+        code, report = self.run_script("--continue")
+        self.assertEqual(3, code, self.output)
+        self.assertEqual(
+            ["interactive", "work", "interactive", "work", "regular", "security"], self.calls()
+        )
+
+    def test_rejected_plan_starts_nothing(self):
+        code, _ = self.run_script(answers="n\n")
+        self.assertEqual(1, code, self.output)
+        self.assertEqual(["interactive"], self.calls())
+
+    def test_dirty_working_tree(self):
+        (self.repo / "spec.txt").write_text("changed\n")
+        code, _ = self.run_script()
+        self.assertEqual(1, code)
+        self.assertIn("not clean", self.output)
+
+    def test_application_is_started_and_checked(self):
+        script = self.repo / "tools/run-local"
+        script.write_text(
+            "#!/bin/sh\ncd \"$FAKE_ROOT\"; mkdir -p www\n"
+            "git -C repo rev-parse HEAD > www/index.html\n"
+            "python3 -m http.server 8080 -d www & echo $! > pid\n"
+        )
+        script.chmod(0o755)
+        self.commit()
+        try:
+            code, report = self.run_script()
+        finally:
+            pid = self.root / "pid"
+            if pid.exists():
+                subprocess.run(["kill", pid.read_text().strip()])
+        self.assertEqual(0, code, self.output)
+        self.assertIn("running at http://localhost:8080/", report)
+
+
+if __name__ == "__main__":
+    unittest.main()

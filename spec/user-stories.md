@@ -74,7 +74,10 @@ prüfen können. Arch. 5.1, 7.3, 8.8
 - ArchUnit prüft die Regeln aus Arch. 5.1, die zu jOOQ aus Arch. 8.3 und die zu fremden Bibliotheken
   aus ADR 4.
 - Ein frischer Build erzeugt den Code für jOOQ aus den Migrationen, mit einer leeren Datenbank.
-- GitHub Actions führt bei jedem Push denselben Befehl aus. *(von Hand)*
+- `tools/run-local start` startet den aktuellen Commit im Hintergrund, samt eigener Datenbank, und
+  ersetzt eine laufende Instanz. Die Anwendung ist auf Port 8080 über alle Netzwerkschnittstellen
+  des Devcontainers erreichbar. `tools/run-local stop` beendet sie.
+- GitHub Actions führt bei jedem Push `./gradlew check` aus. *(von Hand)*
 
 ### U2 Testsystem mit automatischem Deployment
 

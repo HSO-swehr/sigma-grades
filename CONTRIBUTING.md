@@ -15,6 +15,7 @@ requirements.
 - [spec/user-stories.md](spec/user-stories.md): What is built in which order? Contains the details
   of each feature, for example file formats, thresholds, messages, special cases and tests.
   Does not repeat rules, but links to them.
+- [spec/review.md](spec/review.md): How is a change reviewed?
 - This file: How do we work?
 
 If documents contradict each other, the requirements and the architecture take precedence over the
@@ -25,6 +26,9 @@ user stories.
 - Commit directly to `main`, without pull requests for now (as of 2026-12-22). Later, `main` will be
   protected on GitHub.
 - Tasks and their order are defined in the [user stories](spec/user-stories.md).
+- [tools/impl-review-test](tools/impl-review-test) lets agents implement a task, review it and start
+  the result locally: `tools/impl-review-test "Implement user story U5"`. The developer answers
+  questions at the start and tests at the end. `--help` explains the details.
 - The developer takes responsibility for everything a coding agent writes.
 - A version only goes to production after the developer has released it.
 
@@ -62,9 +66,10 @@ A user story is done when all points that apply to it are met.
   downloads.
 - **Documentation:** The conventions below are followed, and the documentation matches the new
   state.
-- **Review:** A second agent has reviewed the change. If it affects login, permissions, the event
-  log, migrations, the assignment to a Matrikelnummer or existing tests, the commit message says so.
-  The developer checks these commits before the release to production at the latest.
+- **Review:** The change has been reviewed according to [spec/review.md](spec/review.md). If it
+  affects login, permissions, the event log, migrations, the assignment to a Matrikelnummer or
+  existing tests, the commit message says so. The developer checks these commits before the release
+  to production at the latest.
 
 ## Language
 
