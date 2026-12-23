@@ -19,7 +19,7 @@ services:
     volumes:
       - ..:/work
       - ${HOST_CLAUDE_DIR:-${HOME}/.claude}:/home/dev/.claude
-      - ${HOST_CODEX_DIR:-${HOME}/.codex}:/home/dev/.codex
+      - ${HOST_CODEX_DIR:-${HOME}/.codex-devcontainer}:/home/dev/.codex
       - ${HOST_GITCONFIG:-${HOME}/.gitconfig}:/home/dev/.gitconfig:ro
       - ${HOST_SSH_DIR:-${HOME}/.ssh-devcontainer}:/home/dev/.ssh:ro
       - ${HOST_GH_DIR:-${HOME}/.config/gh-devcontainer}:/home/dev/.config/gh
