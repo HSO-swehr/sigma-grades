@@ -6,7 +6,6 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import com.microsoft.playwright.options.AriaRole
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import sigma.main.commit
 
 class StartseiteUiTest {
     @Test
@@ -17,10 +16,33 @@ class StartseiteUiTest {
                 page.navigate(server.url())
 
                 assertThat(page.getByRole(AriaRole.HEADING)).hasText("Startseite")
-                assertThat(page.getByRole(AriaRole.CONTENTINFO)).hasText("Version: ${commit()}")
-                assertThat(commit()).matches("[0-9a-f]{7}(-dirty)?")
+                val footer = page.getByRole(AriaRole.CONTENTINFO)
+                assertThat(footer).hasText("Version: ${expectedCommit()}")
                 assertThat(AxeBuilder(page).analyze().violations).isEmpty()
             }
         }
+    }
+
+    /** Determined independently of the build, so that a wrong or outdated commit is noticed. */
+    private fun expectedCommit(): String {
+        val fromEnvironment = System.getenv("SIGMA_COMMIT")?.trim().orEmpty()
+        val commit = fromEnvironment.ifEmpty { git("rev-parse", "HEAD") }
+        val dirty =
+            if (fromEnvironment.isEmpty()) {
+                git("status", "--porcelain").isNotEmpty()
+            } else {
+                commit.endsWith("-dirty")
+            }
+        return commit.take(7) + if (dirty) "-dirty" else ""
+    }
+
+    private fun git(vararg arguments: String): String {
+        val process =
+            ProcessBuilder("git", *arguments)
+                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .start()
+        val output = process.inputStream.bufferedReader().readText()
+        check(process.waitFor() == 0) { "git failed" }
+        return output.trim()
     }
 }

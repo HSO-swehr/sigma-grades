@@ -60,6 +60,14 @@ class ArchitectureRules(
             .allowEmptyShould(true)
     }
 
+    val portsAreInterfaces: ArchRule =
+        classes()
+            .that()
+            .resideInAPackage(inside("ports"))
+            .should()
+            .beInterfaces()
+            .allowEmptyShould(true)
+
     val jooqOnlyInPersistence: ArchRule =
         noClasses()
             .that()
@@ -78,7 +86,7 @@ class ArchitectureRules(
             .allowEmptyShould(true)
 
     fun all(): List<ArchRule> =
-        listOf(knownPackages, jooqOnlyInPersistence) +
+        listOf(knownPackages, portsAreInterfaces, jooqOnlyInPersistence) +
             ALLOWED_IMPORTS.keys.map(::imports) +
             PURE.map(::libraries)
 

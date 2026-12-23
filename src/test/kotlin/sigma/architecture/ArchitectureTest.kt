@@ -62,6 +62,13 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `ports are interfaces`() {
+        assertThat(violations(exampleRules.portsAreInterfaces))
+            .contains("examples.ports.Target")
+            .doesNotContain("examples.ports.ExamplePort", "examples.domain")
+    }
+
+    @Test
     fun `jOOQ is only allowed in the persistence adapter`() {
         assertThat(violations(exampleRules.jooqOnlyInPersistence))
             .contains("examples.main.UsesJooq", "examples.adapter.web.UsesGeneratedJooq")
