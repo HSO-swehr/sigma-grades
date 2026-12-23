@@ -1,14 +1,14 @@
 # Notenverwaltung
 
-Die Regeln für dieses Projekt stehen in der Dokumentation und werden hier nicht wiederholt.
+The rules for this project are part of the documentation (in German) and are not repeated here.
 
-- **Vor jeder Änderung lesen:** Abschnitt 2.3 "Konventionen" in
-  [spec/architecture.md](spec/architecture.md). Er gilt für Code, Kommentare, Commit-Meldungen und
-  Markdown-Dateien.
-- **Fachbegriffe:** Abschnitt 12 "Glossar" in [spec/architecture.md](spec/architecture.md)
-- **Architektur:** [spec/architecture.md](spec/architecture.md), Begründungen in
+- **Read before every change:** section 2.3 "Konventionen" in
+  [spec/architecture.md](spec/architecture.md). It applies to code, comments, commit messages, user
+  interface texts and Markdown files.
+- **Domain terms:** section 12 "Glossar" in [spec/architecture.md](spec/architecture.md)
+- **Architecture:** [spec/architecture.md](spec/architecture.md), rationale in
   [spec/ADR/](spec/ADR/)
-- **Fachliche Anforderungen:** [spec/summary.md](spec/summary.md)
-- **Aufgaben:** [spec/user-stories.md](spec/user-stories.md)
+- **Functional requirements:** [spec/summary.md](spec/summary.md)
+- **Tasks:** [spec/user-stories.md](spec/user-stories.md)
 
-Neue Regeln kommen in die Architekturdokumentation, nicht in diese Datei.
+Add new rules to the architecture documentation, not to this file.

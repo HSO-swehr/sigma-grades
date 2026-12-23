@@ -126,7 +126,7 @@ Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
   geht, den Genderstern ("Prüfer*innen"). Das gilt für alle Texte, die Benutzer sehen, auch für
   Fehlermeldungen, die Excel-Vorlage und Exporte.
 - Englisch sind technische Bezeichner, Kommentare, Namen von Tests, Logmeldungen, Ausgaben von
-  Skripten und Commit-Meldungen.
+  Skripten, Commit-Meldungen und Anweisungen für Coding Agenten (`CLAUDE.md`).
 - Fachbegriffe werden auch in englischem Text nicht übersetzt:
   `// A Bewertung may only be changed after the Abschluss.`
 - Fachbegriff ist, was auch das Prüfungsamt sagen würde. Maßgeblich ist das [Glossar](#12-glossar),
