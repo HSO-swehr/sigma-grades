@@ -8,7 +8,10 @@ import java.nio.file.Path
 import kotlin.io.path.readLines
 import kotlin.io.path.writeText
 
-/** The history of main is THIRD, SECOND, FIRST, starting with the newest commit. */
+/**
+ * The run belongs to the commit FIRST. Since then, SECOND and THIRD have been pushed to main, which
+ * git only knows after fetching.
+ */
 class MoveMainTagTest {
     private val bin = Files.createTempDirectory(Path.of("/tmp"), "sigma-main-tag-")
     private val changes = bin.resolve("changes").apply { writeText("") }
@@ -33,6 +36,14 @@ class MoveMainTagTest {
     }
 
     @Test
+    fun `finds the newest image even if many commits without an image follow`() {
+        val later = List(150) { "%040x".format(it) }
+        assertThat(moveMainTag(FIRST, history = later + FIRST)).isZero()
+        assertThat(changes.readLines())
+            .containsExactly("tag sigma:$FIRST sigma:main", "push sigma:main")
+    }
+
+    @Test
     fun `does not move the tag if no commit has an image`() {
         assertThat(moveMainTag()).isNotZero()
         assertThat(changes.readLines()).isEmpty()
@@ -47,8 +58,21 @@ class MoveMainTagTest {
     private fun moveMainTag(
         vararg published: String,
         error: String = "manifest unknown",
+        history: List<String> = listOf(THIRD, SECOND, FIRST),
     ): Int {
-        command("git", "echo '$THIRD $SECOND $FIRST' | tr ' ' '\\n'")
+        command(
+            "git",
+            """
+            if [ "$1" = fetch ]; then
+                touch '$bin/fetched'
+            elif [ -e '$bin/fetched' ] && [[ "$*" = "rev-list "*origin/main ]]; then
+                limit="$(sed -n 's/.*--max-count=\([0-9]*\).*/\1/p' <<< "$*")"
+                echo '${history.joinToString(" ")}' | tr ' ' '\n' | head -n "${'$'}{limit:-1000}"
+            else
+                echo $FIRST
+            fi
+            """.trimIndent(),
+        )
         command(
             "docker",
             """

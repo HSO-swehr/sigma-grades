@@ -88,15 +88,16 @@ jobs:
     needs: check
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     concurrency:
       group: move-main-tag
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main # the current state, not the commit of this run
-          fetch-depth: 100
+          # The script comes from the checked commit of this run. It reads the history of main,
+          # but executes nothing from later commits.
+          fetch-depth: 0
       - name: Move the tag main to the newest image
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

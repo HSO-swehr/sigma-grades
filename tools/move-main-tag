@@ -5,14 +5,17 @@
 #   tools/move-main-tag IMAGE
 #
 # The result does not depend on which run calls it: a run that finishes late moves the tag to the
-# image of the later push, not back to its own. This holds only if one call runs at a time and
-# starts by fetching main, see .github/workflows/check.yaml.
+# image of the later push, not back to its own. This holds only if one call runs at a time, see
+# .github/workflows/check.yaml. Needs a clone with the complete history.
 set -euo pipefail
 
 [ $# -eq 1 ] || { echo "Usage: $0 IMAGE" >&2; exit 2; }
 image="$1"
 
-commits="$(git rev-list --topo-order --max-count=100 HEAD)"
+# The current state of main, which may contain later commits than the one that is checked out.
+# There is no limit: any number of commits without an image may follow the newest image.
+git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main
+commits="$(git rev-list --topo-order refs/remotes/origin/main)"
 for commit in $commits; do
     if output="$(docker pull --quiet "$image:$commit" 2>&1)"; then
         docker tag "$image:$commit" "$image:main"
@@ -25,5 +28,5 @@ for commit in $commits; do
         exit 1
     fi
 done
-echo "None of the last 100 commits has an image" >&2
+echo "No commit of main has an image" >&2
 exit 1
