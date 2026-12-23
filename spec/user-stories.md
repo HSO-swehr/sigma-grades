@@ -78,7 +78,7 @@ ist entfallen.
     Person, die Datei ist danach gelöscht, und die Anwendung bleibt erreichbar.
   - Dasselbe mit einer ungültigen Zeile wiederholen, zum Beispiel mit einer unbekannten Rolle. Die
     Meldung nennt die Zeile, und die Datei bleibt erhalten.
-- [ ] U4 Testlogin, Rollen und Sitzungen. Offene Prüfungen von Hand, Pfade und Befehle wie in
+- [x] U4 Testlogin, Rollen und Sitzungen. Offene Prüfungen von Hand, Pfade und Befehle wie in
   [deploy/README.md](../deploy/README.md):
   - Vom Host pushen. Das nächste Deployment des Testsystems schlägt fehl: `/deployment` nennt die
     fehlende Einstellung `SIGMA_LOGIN`, und die bisherige Version läuft weiter.
