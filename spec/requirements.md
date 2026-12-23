@@ -74,6 +74,9 @@ Für diese Rollen gilt:
 - **Pilot:** Vor der Freigabe für alle läuft ein Pilot auf dem Produktivsystem, mit ausgewählten
   echten Prüfungen und echten Noten. Probebuchungen gibt es nicht, weil jede Änderung dauerhaft
   protokolliert wird.
+  - Der Kreis der Benutzer ist nicht eingeschränkt. Studenten sehen ihre Noten wie sonst auch direkt
+    nach dem Abschluss.
+  - Die betroffenen Studenten werden vorher informiert.
 
 ## 4. Ablauf
 
