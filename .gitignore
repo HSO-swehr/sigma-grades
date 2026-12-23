@@ -4,3 +4,6 @@
 
 # Eigene Pfade des Entwicklers für den Devcontainer, Vorlage: .devcontainer/env.example
 .devcontainer/.env
+
+# Notizen
+notes/
