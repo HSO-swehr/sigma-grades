@@ -89,7 +89,9 @@ ist entfallen.
     Mal an.
   - Mit Safari anmelden, auf dem Testsystem und an der lokalen Instanz unter
     `http://localhost:8080`. Nach der Anmeldung erscheint die Startseite mit dem Namen.
-- [ ] U5 Events speichern und lesen
+- [x] U5 Events speichern und lesen. Offene Prüfungen von Hand:
+  - Vom Host pushen. Der Workflow `check` ist auf GitHub grün, auch der Schritt "Smoke test of the
+    image".
 - [ ] U6 Prüfung anlegen
 - [ ] U7 Prüfer sieht seine Prüfungen
 - [ ] U8 Excel-Datei prüfen
