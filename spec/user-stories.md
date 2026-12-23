@@ -4,8 +4,8 @@ Aufgabenliste für die Umsetzung. Was das System tut, steht in [summary.md](summ
 gebaut wird, in [architecture.md](architecture.md) (hier kurz "Arch."). Bei Widersprüchen gelten
 diese beiden Dokumente.
 
-Kürzel: U1 bis U28 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. A1 bis A17
-sind die Festlegungen in Arch. 9.2.
+Kürzel: U1 bis U28 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. A1 bis
+A17 sind die Festlegungen in Arch. 9.2.
 
 **Für jede Story gilt zusätzlich:**
 
@@ -200,9 +200,9 @@ Als Dozent möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß
 Als Dozent möchte ich bei einer fehlerhaften Datei alle Fehler auf einmal sehen, damit ich sie in
 einem Durchgang korrigieren kann. Arch. 5.2.5, 5.2.8 · Braucht: U7
 
-- Jeder einzelne Fall der beiden Tabellen in Arch. 5.2.8 (Überschriften und Besonderheiten beim Lesen)
-  ist durch einen Test mit einer Datei abgedeckt, auch "Note" neben "Bewertung", zusätzliche Spalten
-  und ein zweites Tabellenblatt.
+- Jeder einzelne Fall der beiden Tabellen in Arch. 5.2.8 (Überschriften und Besonderheiten beim
+  Lesen) ist durch einen Test mit einer Datei abgedeckt, auch "Note" neben "Bewertung", zusätzliche
+  Spalten und ein zweites Tabellenblatt.
 - Unbekannte oder doppelte Matrikelnummern, ungültige Bewertungen, fehlende Spalten, leere
   Pflichtfelder und Dateien ohne Bewertung führen zur Ablehnung der ganzen Datei. Alle Fehler stehen
   mit Zeilennummer da, Fehler der ganzen Datei ohne.
@@ -211,8 +211,8 @@ einem Durchgang korrigieren kann. Arch. 5.2.5, 5.2.8 · Braucht: U7
 - 2000 Bewertungen plus Kopfzeile sind erlaubt, 2001 nicht.
 - Alle Werte aus [summary.md](summary.md) werden angenommen, auch `krank`, `fehlt` und `taeuschung`.
   Andere Noten wie 1,5 und Werte der falschen Art der Bewertung sind Fehler.
-- Der Namensabgleich meldet keine Abweichung bei den in Arch. 5.2.5 genannten Schreibweisen, aber bei
-  einem anderen Nachnamen und bei ganz anderen Vornamen.
+- Der Namensabgleich meldet keine Abweichung bei den in Arch. 5.2.5 genannten Schreibweisen, aber
+  bei einem anderen Nachnamen und bei ganz anderen Vornamen.
 - Für nicht mehr aktive Studierende sind Bewertungen erlaubt (A11).
 - Zip-Bomben, Makros und externe Verweise richten keinen Schaden an.
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
@@ -261,8 +261,8 @@ Arch. 5.2.4, 6.1 · Braucht: U9
 
 ### U11 Student sieht seine Noten
 
-Als Student möchte ich meine Noten sehen, sobald eine Prüfung abgeschlossen ist. Arch. 8.5 · Braucht:
-U10
+Als Student möchte ich meine Noten sehen, sobald eine Prüfung abgeschlossen ist. Arch. 8.5 ·
+Braucht: U10
 
 - Angezeigt werden nur eigene Bewertungen aus abgeschlossenen Prüfungen.
 - Zwei Studierende derselben Prüfung sehen vor dem Abschluss nichts, danach jeder genau die eigene
@@ -375,8 +375,8 @@ Arch. 5.2.9, 8.7 · Braucht: U15
 
 ### U18 Historie und gelöschte Bewertungen
 
-Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert hat. Arch. 5.2.2, 5.2.6 ·
-Braucht: U15
+Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert hat. Arch. 5.2.2, 5.2.6
+· Braucht: U15
 
 - Die Historie zeigt Zeitpunkt, Benutzer, alten und neuen Wert, Begründung und bestätigte
   abweichende Namen.
@@ -405,7 +405,8 @@ Als Prüfungsamt möchte ich den Prüfungsplan als Datei einlesen, damit ich nic
 Hand anlegen muss. Arch. 6.6 · Braucht: U19 und eine Beispieldatei des Prüfungsplans
 
 - Die Story beginnt, sobald die Beispieldatei vorliegt. U21 bis U27 warten nicht darauf.
-- Das Dateiformat ist in Arch. 6.6 festgehalten, die Beispieldatei liegt als Testdatei im Repository.
+- Das Dateiformat ist in Arch. 6.6 festgehalten, die Beispieldatei liegt als Testdatei im
+  Repository.
 - Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Dozenten und Art der Bewertung. Vorschläge
   lassen sich abwählen, die Art der Bewertung ändern (A17).
 - Das Semester ist wählbar, vorbelegt ist das aktuelle. Fehlt die Art der Bewertung im Plan, ist
@@ -476,8 +477,8 @@ Als Betrieb möchte ich nachweisen können, dass die angezeigten Daten dem Event
 
 ### U24 Backup und Wiederherstellung
 
-Als Betrieb möchte ich nach einem Ausfall höchstens eine Stunde an Änderungen verlieren. Arch. 8.10 ·
-Braucht: U21, U22
+Als Betrieb möchte ich nach einem Ausfall höchstens eine Stunde an Änderungen verlieren. Arch. 8.10
+· Braucht: U21, U22
 
 - Die Story wird auf Testrechnern mit erfundenen Daten nachgewiesen, die Einrichtung in Produktion
   gehört zu U23.
@@ -494,8 +495,8 @@ Braucht: U21, U22
 
 ### U23 Produktivsystem aufsetzen und aktualisieren
 
-Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 6.7, 7.2 · Braucht: U2, U12,
-U22, U24
+Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 6.7, 7.2 · Braucht: U2,
+U12, U22, U24
 
 - Anwendung, Postgres und Webserver laufen in getrennten Containern. Nur der Webserver ist von außen
   erreichbar, nur über HTTPS. *(von Hand)*

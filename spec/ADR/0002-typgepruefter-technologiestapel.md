@@ -4,8 +4,8 @@ Status: angenommen (22.12.2026)
 
 ## Kontext
 
-Die Entwicklung erfolgt hauptsächlich mit Coding Agenten. Sie sollen Fehler möglichst früh und selbst
-bemerken. Statische Typen sind dafür wichtig.
+Die Entwicklung erfolgt hauptsächlich mit Coding Agenten. Sie sollen Fehler möglichst früh und
+selbst bemerken. Statische Typen sind dafür wichtig.
 
 ## Entscheidung
 
@@ -13,8 +13,8 @@ bemerken. Statische Typen sind dafür wichtig.
 - jOOQ für typgeprüfte Datenbankabfragen, Flyway für Migrationen
 - JTE für typgeprüfte HTML-Vorlagen
 - JUnit für Tests, Playwright für UI-Tests, über dessen Java-Bibliothek aus Kotlin
-- Java 25 als aktuelle LTS und Postgres 18. Postgres 19 gibt es erst seit dem 19.11.2026, das ist für
-  den Produktivstart zu frisch
+- Java 25 als aktuelle LTS und Postgres 18. Postgres 19 gibt es erst seit dem 19.11.2026, das ist
+  für den Produktivstart zu frisch
 
 ## Folgen
 

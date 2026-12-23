@@ -30,9 +30,9 @@ Randbedingungen:
 Ablauf:
 
 - Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstellt.
-  - Prüfer stehen im Prüfungsplan nur mit Nachnamen. Das System schlägt Zuordnungen zu Kennungen vor,
-    das Prüfungsamt bestätigt sie zusammen mit der Art der Bewertung vor dem Import. Nicht eindeutige
-    Zuordnungen bleiben zunächst leer, das Prüfungsamt ergänzt sie danach.
+  - Prüfer stehen im Prüfungsplan nur mit Nachnamen. Das System schlägt Zuordnungen zu Kennungen
+    vor, das Prüfungsamt bestätigt sie zusammen mit der Art der Bewertung vor dem Import. Nicht
+    eindeutige Zuordnungen bleiben zunächst leer, das Prüfungsamt ergänzt sie danach.
   - Informationen pro Prüfung:
     ID, Datum, Name, verantwortliche Dozenten, Art der Bewertung, Studiengänge.
   - Diese Informationen sind durch Prüfungsamtmitarbeiter editierbar, außer ID und Semester.
@@ -97,8 +97,8 @@ Ablauf:
 
 Externe Systeme:
 
-- LDAP der Hochschule: dient nur dem Login. Ohne LDAP ist kein Login möglich. Bei Studierenden liefert
-  es beim Login auch die Matrikelnummer (überprüft am 22.12.2026).
+- LDAP der Hochschule: dient nur dem Login. Ohne LDAP ist kein Login möglich. Bei Studierenden
+  liefert es beim Login auch die Matrikelnummer (überprüft am 22.12.2026).
 - Lokale Benutzerdatenbank: enthält Kennung, Vorname, Nachname, Rolle und bei Studierenden
   Matrikelnummer und (falls vorhanden) Studiengang.
   - Sie wird regelmäßig aus einer Datei aktualisiert. Offen ist, wer die Datei liefert und ob später
@@ -107,15 +107,16 @@ Externe Systeme:
     Sonst gibt es keinen Zugang.
   - Wer in der Benutzerdatenbank fehlt, hat bis zur nächsten Aktualisierung keinen Zugang.
   - Nicht mehr aktive Studenten können ihre Noten weiter ansehen, solange das LDAP sie anmeldet.
-  - Taucht eine frühere Matrikelnummer oder Kennung bei einer anderen Person auf, bekommt diese keinen
-    Zugang, bis der Betrieb den Fall geklärt hat.
-  - Liefert die Quelle nicht, wer zum Prüfungsamt gehört, steht das in der Konfiguration auf der VM. Die
-    Personen selbst müssen trotzdem in der Benutzerdatenbank stehen.
+  - Taucht eine frühere Matrikelnummer oder Kennung bei einer anderen Person auf, bekommt diese
+    keinen Zugang, bis der Betrieb den Fall geklärt hat.
+  - Liefert die Quelle nicht, wer zum Prüfungsamt gehört, steht das in der Konfiguration auf der VM.
+    Die Personen selbst müssen trotzdem in der Benutzerdatenbank stehen.
 
 Weitere Infos:
 
 - Art der Bewertung einer Prüfung
-  - Benotet: 1,0; 1,3; 1,7; 2,0; 2,3; 2,7; 3,0; 3,3; 3,7; 4,0; 4,3; 4,7; 5,0; krank; fehlt; taeuschung
+  - Benotet: 1,0; 1,3; 1,7; 2,0; 2,3; 2,7; 3,0; 3,3; 3,7; 4,0; 4,3; 4,7; 5,0; krank; fehlt;
+    taeuschung
   - Unbenotet: bestanden; nicht bestanden; krank; fehlt; taeuschung
   - Auch Dozenten können krank eintragen.
 - Es gibt keine Prüfungsanmeldung.
@@ -133,8 +134,8 @@ Extern zu klären (noch zu tun, wird zurzeit bewusst nicht weiterverfolgt, Stand
   - Sind die Daten für alle Personen gepflegt?
   - An welchen Gruppen erkennt man Studenten, alle Dozenten (auch Lehrbeauftragte) und
     Prüfungsamtmitarbeiter?
-  - Werden Matrikelnummern oder Kennungen (auch von Beschäftigten) jemals neu vergeben? Kann sich bei
-    derselben Person eine davon ändern?
+  - Werden Matrikelnummern oder Kennungen (auch von Beschäftigten) jemals neu vergeben? Kann sich
+    bei derselben Person eine davon ändern?
   - Nach wie vielen Fehlversuchen in welcher Zeit sperrt das LDAP ein Konto?
   - Haben Matrikelnummern führende Nullen, und sind sie überall gleich geschrieben?
   - Wie lange bestehen Konten nach der Exmatrikulation?
@@ -153,5 +154,6 @@ Extern zu klären (noch zu tun, wird zurzeit bewusst nicht weiterverfolgt, Stand
   - Bei einer bestätigten Namensabweichung steht der Name aus der Datei im Eventlog.
   - Wann werden nicht mehr aktive Personen aus der Benutzerdatenbank gelöscht?
   - Müssen auch lesende Zugriffe protokolliert werden?
-- Hochschule: Texte für Datenschutzhinweise, Impressum und Erklärung zur Barrierefreiheit mit Kontakt.
+- Hochschule: Texte für Datenschutzhinweise, Impressum und Erklärung zur Barrierefreiheit mit
+  Kontakt.
 - Prüfungsamt: Gibt es die Noten 4,3 und 4,7 wirklich?

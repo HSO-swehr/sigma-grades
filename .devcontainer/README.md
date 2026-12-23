@@ -3,13 +3,15 @@
 Im Container arbeiten Coding Agenten ohne Rückfragen. Eingebunden werden vom Host
 (siehe [spec/docker-plan.md](../spec/docker-plan.md), Abschnitt 3.3):
 
-| Host (Standard) | Variable | im Container | Hinweis |
-|---|---|---|---|
-| Repository | | `/work` | |
-| `~/.claude` | `HOST_CLAUDE_DIR` | `~/.claude` | schreibbar, mit `CLAUDE_CONFIG_DIR` liegt dort auch `.claude.json` |
-| `~/.gitconfig` | `HOST_GITCONFIG` | `~/.gitconfig` | Datei, nur lesend |
-| `~/.ssh-devcontainer` | `HOST_SSH_DIR` | `~/.ssh` | nur lesend |
-| `~/.config/gh-devcontainer` | `HOST_GH_DIR` | `~/.config/gh` | schreibbar, Token für `gh` |
+| Host (Standard)             | Variable          | im Container   | Hinweis                    |
+|-----------------------------|-------------------|----------------|----------------------------|
+| Repository                  |                   | `/work`        |                            |
+| `~/.claude`                 | `HOST_CLAUDE_DIR` | `~/.claude`    | schreibbar                 |
+| `~/.gitconfig`              | `HOST_GITCONFIG`  | `~/.gitconfig` | Datei, nur lesend          |
+| `~/.ssh-devcontainer`       | `HOST_SSH_DIR`    | `~/.ssh`       | nur lesend                 |
+| `~/.config/gh-devcontainer` | `HOST_GH_DIR`     | `~/.config/gh` | schreibbar, Token für `gh` |
+
+Mit `CLAUDE_CONFIG_DIR` liegt in `~/.claude` auch `.claude.json`.
 
 Der Container ist in [compose.yaml](compose.yaml) beschrieben. Wer andere Quellen will, kopiert
 [env.example](env.example) nach `.devcontainer/.env` (nicht versioniert) und trägt dort absolute

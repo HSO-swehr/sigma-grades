@@ -10,10 +10,10 @@ Eventversion steht.
 
 ## Entscheidung
 
-- Während des Updates zeigt der Webserver eine Wartungsseite, niemand kann etwas ändern. Vorher wird ein
-  Backup erstellt. Die Seite wird erst abgeschaltet, wenn die neue Version geprüft ist.
-- Danach ist eine Rückkehr nur möglich, wenn die neue Version keine neuen Eventtypen oder Eventversionen
-  schreibt. Sonst werden Fehler mit einer weiteren neuen Version behoben.
+- Während des Updates zeigt der Webserver eine Wartungsseite, niemand kann etwas ändern. Vorher wird
+  ein Backup erstellt. Die Seite wird erst abgeschaltet, wenn die neue Version geprüft ist.
+- Danach ist eine Rückkehr nur möglich, wenn die neue Version keine neuen Eventtypen oder
+  Eventversionen schreibt. Sonst werden Fehler mit einer weiteren neuen Version behoben.
 - Die Notizen zu jedem Release sagen, welcher Fall gilt.
 
 ## Folgen

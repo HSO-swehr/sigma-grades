@@ -4,8 +4,8 @@ Status: angenommen (22.12.2026)
 
 ## Kontext
 
-Die Notenverwaltung ist eine Notfalllösung und muss am 20.1.2027 in Produktion gehen. Sie hat ca. 4500
-Benutzer. Die Wartung liegt zunächst bei einer Person.
+Die Notenverwaltung ist eine Notfalllösung und muss am 20.1.2027 in Produktion gehen. Sie hat ca.
+4500 Benutzer. Die Wartung liegt zunächst bei einer Person.
 
 ## Entscheidung
 

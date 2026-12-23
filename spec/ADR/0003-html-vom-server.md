@@ -9,8 +9,8 @@ Das System muss barrierefrei sein (Ziel WCAG 2.1 AA) und soll einfach bleiben.
 ## Entscheidung
 
 Der Server liefert fertige HTML-Seiten. Alle Seiten funktionieren als normale HTML-Seiten, auch ohne
-JavaScript. htmx ergänzt nur Suche und Filter. Einzelne Bewertungen werden in einem normalen Formular
-geändert.
+JavaScript. htmx ergänzt nur Suche und Filter. Einzelne Bewertungen werden in einem normalen
+Formular geändert.
 
 ## Folgen
 
