@@ -4,6 +4,7 @@
 import json
 import os
 import pty
+import re
 import shutil
 import subprocess
 import tempfile
@@ -14,7 +15,7 @@ SCRIPT = Path(__file__).resolve().parent / "impl-review-test"
 
 # Plays both agents. The scenario decides what the reviewers find, calls.log records the calls.
 FAKE = r'''#!/usr/bin/env python3
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
 from pathlib import Path
 args, name = sys.argv[1:], Path(sys.argv[0]).name
 root = Path(os.environ["FAKE_ROOT"])
@@ -46,6 +47,9 @@ def review(kind):
 if name == "codex":
     assert "resume" not in args or "thread-1" in args
     sys.stdin.read()
+    if count("codex") > scenario.get("codex_calls", 99):
+        print(json.dumps({"type": "error", "message": "You've hit your usage limit."}))
+        sys.exit(1)
     result = review("regular")
     print(json.dumps({"type": "thread.started", "thread_id": "thread-1"}))
     Path(value("-o")).write_text(json.dumps(result))
@@ -54,17 +58,27 @@ elif "-p" not in args:
     if "--session-id" in args:
         Path(re.search(r"^/\S*plan\.md$", args[-1], re.M)[0]).write_text("plan")
 elif value("--model") == "fable":
-    sys.stdin.read()
-    print(json.dumps(dict(structured_output=review("security"))))
+    kind = "security" if "security review, including" in sys.stdin.read() else "substitute"
+    if "--resume" in args:
+        kind = json.loads((root / "calls.log").read_text().splitlines()[-2])[0]
+    print(json.dumps(dict(type="result", structured_output=review(kind))))
 else:
     prompt = sys.stdin.read()
-    n = count("work")
+    completing = "All reviews are finished" in prompt
+    n = count("complete" if completing else "work")
+    if scenario.get("slow"):
+        event = dict(type="tool_use", name="Bash", input=dict(description="doing things"))
+        print(json.dumps(dict(type="assistant", message=dict(content=[event]))), flush=True)
+        time.sleep(2.5)
     assert subprocess.run(["git", "push", "-q", "origin", "HEAD"], capture_output=True).returncode
+    assert "--dangerously-skip-permissions" in args
     blocked = scenario.get("blocked") == n
-    if not blocked:
+    if completing:
+        commit(scenario.get("completing_changes", "spec/user-stories.md"))
+    elif not blocked:
         commit("fixed" if "check of your work failed" in prompt else "work")
     ids = re.findall(r'"id": "(\w+)"', prompt)
-    print(json.dumps(dict(structured_output=dict(
+    print(json.dumps(dict(type="result", structured_output=dict(
         status="blocked" if blocked else "done", blocked_reason="why" if blocked else "",
         summary="did it", assumptions=[], manual_checks=[],
         responses=[dict(id=i, action="fixed", explanation="e") for i in ids]))))
@@ -82,7 +96,14 @@ class Test(unittest.TestCase):
             fake = self.root / "bin" / name
             fake.write_text(FAKE)
             fake.chmod(0o755)
-        shutil.copy(SCRIPT, self.repo / "tools")
+        script = SCRIPT.read_text()
+        for name in ("STATUS_INTERVAL", "RETRY_WAIT", "LIMIT_WAIT", "CODEX_MAX_WAIT"):
+            script, n = re.subn(rf"^{name} = .*$", f"{name} = 1", script, flags=re.M)
+            self.assertEqual(1, n, name)
+        (self.repo / "tools/impl-review-test").write_text(script)
+        (self.repo / "tools/impl-review-test").chmod(0o755)
+        (self.repo / "spec").mkdir()
+        (self.repo / "spec/user-stories.md").write_text("stories\n")
         (self.repo / ".gitignore").write_text("notes/\n")
         (self.repo / "spec.txt").write_text("spec\n")
         self.git("init", "-q", "-b", "main")
@@ -120,19 +141,57 @@ class Test(unittest.TestCase):
 
     def calls(self):
         lines = (self.root / "calls.log").read_text().splitlines()
-        return [json.loads(line)[0] for line in lines]
+        return [kind for line in lines if (kind := json.loads(line)[0]) != "codex"]
 
     def test_no_findings(self):
         code, report = self.run_script()
         self.assertEqual(3, code, self.output)  # there is no tools/run-local
-        self.assertEqual(["interactive", "work", "regular", "security"], self.calls())
+        self.assertEqual(["interactive", "work", "regular", "security", "complete"], self.calls())
         self.assertIn("**Finished.**", report)
+        self.assertIn("completed: yes", report)
+
+    def test_unreviewed_changes_at_the_end_stop_the_run(self):
+        code, report = self.run_script(completing_changes="code.kt")
+        self.assertEqual(1, code, self.output)
+        self.assertIn("Unreviewed changes", report)
+        code, report = self.run_script("--continue")
+        self.assertEqual(1, code, self.output)
+
+    def test_status_messages_and_log(self):
+        self.run_script(slow=True)
+        self.assertRegex(self.output, r"implement: running for 0 min, last: Bash doing things")
+        log = next(self.repo.glob("notes/runs/*/run.log")).read_text()
+        self.assertIn('> Bash: {"description": "doing things"}', log)
+        self.assertIn("Implement the plan in", log)
+        self.assertIn("running for 0 min", log)
+
+    def test_claude_replaces_codex_at_the_usage_limit(self):
+        _, report = self.run_script(codex_calls=0, substitute=["open", "resolved"])
+        self.assertEqual(
+            ["interactive", "work", "substitute", "work", "substitute", "security", "complete"],
+            self.calls(),
+            self.output,
+        )
+        self.assertIn("Review (Claude instead of Codex): 2 rounds, 0 blocking", report)
+
+    def test_claude_takes_over_a_running_review(self):
+        _, report = self.run_script(codex_calls=1, regular=["open"], substitute=[])
+        self.assertEqual(
+            ["interactive", "work", "regular", "work", "substitute", "work", "substitute"]
+            + ["security"],
+            self.calls(),
+            self.output,
+        )
+        prompt = next(self.repo.glob("notes/runs/*/*-review-2.in")).read_text()
+        self.assertIn("Findings so far", prompt)
+        self.assertIn("Your decision", report)  # the substitute did not resolve the finding
+        self.assertIn("completed: no", report)
 
     def test_reviews_end_after_agreement(self):
         _, report = self.run_script(regular=["open", "resolved"], security=["open", "resolved"])
         self.assertEqual(
             ["interactive", "work"] + ["regular", "work"] + ["regular"]
-            + ["security", "work"] + ["security"],
+            + ["security", "work"] + ["security", "complete"],
             self.calls(),
             self.output,
         )
@@ -145,6 +204,7 @@ class Test(unittest.TestCase):
         self.assertEqual(2, self.calls().count("security"))
         self.assertEqual(1 + 2 + 1, self.calls().count("work"))
         self.assertIn("Your decision", report)
+        self.assertNotIn("complete", self.calls())
         review = next(self.repo.glob("notes/runs/*/review.md")).read_text()
         self.assertIn("**Implementer (fixed):** e", review)
 
@@ -154,7 +214,9 @@ class Test(unittest.TestCase):
         gradlew.chmod(0o755)
         self.commit()
         _, report = self.run_script()
-        self.assertEqual(["interactive", "work", "work", "regular", "security"], self.calls())
+        self.assertEqual(
+            ["interactive", "work", "work", "regular", "security", "complete"], self.calls()
+        )
         self.assertIn("check: passed", report)
 
     def test_blocked_and_continued(self):
@@ -164,7 +226,8 @@ class Test(unittest.TestCase):
         code, report = self.run_script("--continue")
         self.assertEqual(3, code, self.output)
         self.assertEqual(
-            ["interactive", "work", "interactive", "work", "regular", "security"], self.calls()
+            ["interactive", "work", "interactive", "work", "regular", "security", "complete"],
+            self.calls(),
         )
 
     def test_rejected_plan_starts_nothing(self):

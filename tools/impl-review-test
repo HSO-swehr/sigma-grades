@@ -7,10 +7,15 @@
 You plan the task with Claude and answer its questions. After that everything runs unattended:
 
   implement (Claude) -> ./gradlew check -> review (Codex, max. 3 rounds)
-  -> security review (Claude Fable, max. 2 rounds) -> tools/run-local start
+  -> security review (Claude Fable, max. 2 rounds) -> tick off the user story
+  -> tools/run-local start
+
+If Codex has reached its usage limit for 30 minutes, Claude Fable does the regular review instead.
+All agents work without asking for permission, the devcontainer is the sandbox.
 
 The review rules are in spec/review.md. Everything is committed locally, nothing is pushed. Do not
-edit the repository during a run. Plan, reviews, logs and the final report are in notes/runs/<RUN>.
+edit the repository during a run. Plan, reviews and the final report are in notes/runs/<RUN>, the
+complete output of all agents and commands in run.log there. Follow it with: tail -f
 --continue resumes an interrupted or stopped run, by default the latest one.
 
 Exit codes: 0 finished without open blocking findings, 1 stopped, 3 finished, but the developer has
@@ -41,6 +46,7 @@ APP_URL = "http://localhost:8080/"
 MAX_ROUNDS = {"review": 3, "security": 2}
 TITLES = {"review": "Review", "security": "Security review"}
 SECURITY_MODEL = "fable"
+SUBSTITUTE_MODEL = "fable"  # regular review if Codex is not available
 MAX_CHECKS = 5  # failed checks in a row before the run stops
 BLOCKING = ("must-change", "should-change")
 
@@ -49,11 +55,18 @@ AGENT_TIMEOUT = 5 * HOUR
 CHECK_TIMEOUT = 1 * HOUR
 START_TIMEOUT = 10 * 60
 RETRY_WAIT = 60
-LIMIT_WAIT = 15 * 60
-LIMIT_MAX_WAIT = 6 * HOUR  # longer than the 5-hour usage window
+STATUS_INTERVAL = 5 * 60
+LIMIT_WAIT = 10 * 60
+CLAUDE_MAX_WAIT = 6 * HOUR  # longer than the 5-hour usage window
+CODEX_MAX_WAIT = 30 * 60  # then Claude reviews instead
 LIMIT_PATTERN = re.compile(
-    r"(usage|session|weekly|hour|rate|hit your)\W+limit|overloaded|\b429\b", re.I
+    r"(usage|session|weekly|hour|rate|spend|hit your)\W+limit|quota exceeded|out of credits"
+    r"|usage not included|overloaded|\b429\b",
+    re.I,
 )
+CLAUDE = ["claude", "--dangerously-skip-permissions"]
+CODEX = ["codex", "exec"]
+CODEX_OPTIONS = ["--json", "--dangerously-bypass-approvals-and-sandbox"]
 
 
 def schema(**properties):
@@ -122,12 +135,100 @@ class Stop(Exception):
     """The run cannot go on without the developer."""
 
 
+class LimitReached(Stop):
+    """An agent has no usage left, waiting did not help."""
+
+
 def now():
     return datetime.now(ZoneInfo("Europe/Berlin"))
 
 
+log_file = None  # run.log of the current run
+
+
 def log(message):
-    print(f"[{now():%H:%M}] {message}", flush=True)
+    line = f"[{now():%H:%M}] {message}"
+    print(line, flush=True)
+    log_output(f"\n=== {line}")
+
+
+def log_output(text):
+    if log_file:
+        with log_file.open("a") as f:
+            f.write(text + "\n")
+
+
+def as_text(value):
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def readable(line):
+    """Turns a line of output into text for run.log and a short description of the activity.
+
+    Understands the events of Claude (stream-json) and Codex (--json), returns other lines as is.
+    """
+    try:
+        event = json.loads(line)
+        kind = event["type"]
+    except (ValueError, KeyError, TypeError):
+        return line, line.strip()
+    if kind in ("assistant", "user"):
+        content = event["message"]["content"]
+        texts, activity = [], ""
+        for block in [{"type": "text", "text": content}] if isinstance(content, str) else content:
+            if block["type"] == "text":
+                texts.append(block["text"])
+                activity = block["text"] if kind == "assistant" else ""
+            elif block["type"] == "tool_use":
+                details = block["input"]
+                texts.append(f"> {block['name']}: {as_text(details)}")
+                short = details.get("description") or details.get("file_path") or ""
+                activity = f"{block['name']} {short}"
+            elif block["type"] == "tool_result":
+                result = block.get("content") or ""
+                if isinstance(result, list):
+                    result = "\n".join(b.get("text", f"[{b['type']}]") for b in result)
+                texts.append(as_text(result))
+        return "\n".join(texts), activity
+    if kind in ("item.started", "item.completed"):
+        item = event["item"]
+        if item["type"] == "command_execution":
+            if kind == "item.started":
+                return f"> {item['command']}", item["command"]
+            return item.get("aggregated_output", ""), ""
+        if kind == "item.completed":
+            text = item.get("text")
+            return (text, text) if text else (as_text(item), item["type"])
+        return "", ""
+    if kind in ("system", "rate_limit_event", "thread.started", "turn.started"):
+        return "", ""
+    return line, ""
+
+
+class Follower:
+    """Copies new lines of an output file to run.log."""
+
+    def __init__(self, path):
+        self.file = path.open(errors="replace")
+        self.rest = ""
+        self.activity = ""
+
+    def update(self, final=False):
+        lines = (self.rest + self.file.read()).split("\n")
+        self.rest = "" if final else lines.pop()
+        for line in lines:
+            if not line.strip():
+                continue
+            try:
+                text, activity = readable(line)
+            except (KeyError, TypeError, AttributeError):  # unknown format, must not stop the run
+                text, activity = line, ""
+            if text:
+                log_output(text)
+            if activity:
+                self.activity = " ".join(activity.split())[:100]
+        if final:
+            self.file.close()
 
 
 def git(*args, cwd=REPO):
@@ -149,16 +250,32 @@ def agent_env():
 def execute(command, out, cwd=REPO, stdin="", timeout=AGENT_TIMEOUT):
     """Runs a command with its output in files, returns the exit code (None after a timeout).
 
+    Copies the output to run.log and reports in regular intervals what the command is doing.
     Files instead of pipes: a process left in the background would keep a pipe open forever.
     """
     prompt = out.with_suffix(".in")
     prompt.write_text(stdin)
+    log_output(f"\n--- {out.stem}: {command[0]}\n{stdin}\n---")
     with prompt.open() as i, out.open("w") as o, out.with_suffix(".err").open("w") as e:
         process = subprocess.Popen(
             command, cwd=cwd, stdin=i, stdout=o, stderr=e, env=agent_env(), start_new_session=True
         )
+        followers = [Follower(out), Follower(out.with_suffix(".err"))]
+        start = reported = time.monotonic()
         try:
-            return process.wait(timeout)
+            while True:
+                try:
+                    return process.wait(1)
+                except subprocess.TimeoutExpired:
+                    for follower in followers:
+                        follower.update()
+                    elapsed = time.monotonic() - start
+                    if elapsed > timeout:
+                        raise
+                    if time.monotonic() - reported >= STATUS_INTERVAL:
+                        reported = time.monotonic()
+                        activity = followers[0].activity or "no output yet"
+                        log(f"  {out.stem}: running for {elapsed / 60:.0f} min, last: {activity}")
         except BaseException as error:  # also Ctrl-C: the agent must not go on alone
             try:
                 os.killpg(process.pid, signal.SIGTERM)
@@ -173,11 +290,26 @@ def execute(command, out, cwd=REPO, stdin="", timeout=AGENT_TIMEOUT):
             if isinstance(error, subprocess.TimeoutExpired):
                 return None
             raise
+        finally:
+            for follower in followers:
+                follower.update(final=True)
 
 
 def session_exists(session):
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     return any(config.glob(f"projects/*/{session}.jsonl"))
+
+
+def json_lines(path):
+    result = []
+    for line in path.read_text(errors="replace").splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict):
+            result.append(event)
+    return result
 
 
 def tail(path, size=4000):
@@ -186,8 +318,10 @@ def tail(path, size=4000):
 
 class Run:
     def __init__(self, directory, state):
+        global log_file
         self.dir = directory
         self.state = state
+        log_file = directory / "run.log"
 
     @classmethod
     def create(cls, prompt):
@@ -213,8 +347,10 @@ class Run:
                 "local": "not started",
                 "local_ok": False,
                 "check": "",
+                "completed": "no",
                 "reviews": {
-                    stage: {"session": None, "rounds": [], "findings": {}} for stage in MAX_ROUNDS
+                    stage: {"reviewer": reviewer, "session": None, "rounds": [], "findings": {}}
+                    for stage, reviewer in (("review", "Codex"), ("security", "Claude"))
                 },
             },
         )
@@ -259,7 +395,7 @@ class Run:
 
     # --- Agents ---
 
-    def with_retries(self, name, attempt):
+    def with_retries(self, name, attempt, max_wait=CLAUDE_MAX_WAIT):
         """Calls attempt(out) until it returns a result. Waits when a usage limit is reached."""
         failures, waited = 0, 0
         while True:
@@ -268,28 +404,30 @@ class Run:
             if result is not None:
                 return result
             if LIMIT_PATTERN.search(error):
-                if waited >= LIMIT_MAX_WAIT:
-                    raise Stop(f"{name}: usage limit, see {out}")
-                log(f"{name}: usage limit, next attempt in {LIMIT_WAIT // 60} minutes")
+                if waited >= max_wait:
+                    raise LimitReached(f"{name}: usage limit, see {out}\n{error[-1000:]}")
+                log(f"  {name}: usage limit, next attempt in {LIMIT_WAIT // 60} min")
                 time.sleep(LIMIT_WAIT)
                 waited += LIMIT_WAIT
                 continue
             failures += 1
             if failures == 3:
                 raise Stop(f"{name}: failed three times, see {out}\n{error[-1000:]}")
-            log(f"{name}: failed, trying again")
+            log(f"  {name}: failed, trying again, see {out}")
             time.sleep(RETRY_WAIT)
 
     def claude(self, out, prompt, answer, session_args, extra=(), cwd=REPO):
-        command = ["claude", "-p", "--output-format", "json", "--json-schema", json.dumps(answer)]
-        command += ["--permission-mode", "bypassPermissions", *session_args, *extra]
+        command = [*CLAUDE, "-p", "--output-format", "stream-json", "--verbose"]
+        command += ["--json-schema", json.dumps(answer), *session_args, *extra]
         code = execute(command, out, cwd=cwd, stdin=prompt)
         if code is None:
             return None, "timeout"
-        try:
-            reply = json.loads(out.read_text())
-        except ValueError:
-            return None, tail(out) + tail(out.with_suffix(".err"))
+        replies = [event for event in json_lines(out) if event.get("type") == "result"]
+        if not replies:
+            return None, tail(out.with_suffix(".err")) or "no result"
+        reply = replies[-1]
+        if reply.get("permission_denials"):
+            log(f"  WARNING: permission denied: {as_text(reply['permission_denials'])[:300]}")
         if code != 0 or reply.get("is_error") or not reply.get("structured_output"):
             return None, str(reply.get("result")) + tail(out.with_suffix(".err"))
         return reply["structured_output"], ""
@@ -320,32 +458,31 @@ class Run:
         answer = self.dir / "review-schema.json"
         answer.write_text(json.dumps(REVIEW_SCHEMA))
         last = out.with_suffix(".json")
-        # The devcontainer is the sandbox.
-        options = ["--json", "--dangerously-bypass-approvals-and-sandbox"]
-        options += ["--output-schema", str(answer), "-o", str(last)]
-        command = ["codex", "exec", *(["resume"] if session else []), *options]
+        options = [*CODEX_OPTIONS, "--output-schema", str(answer), "-o", str(last)]
+        command = [*CODEX, *(["resume"] if session else []), *options]
         command += [session, "-"] if session else ["-"]
         code = execute(command, out, cwd=self.checkout, stdin=prompt)
         if code is None:
             return None, "timeout"
+        events = json_lines(out)
         if code == 0 and last.exists():
+            started = [e["thread_id"] for e in events if e.get("type") == "thread.started"]
             try:
-                for line in out.read_text().splitlines():
-                    if '"thread.started"' in line and not session:
-                        session = json.loads(line)["thread_id"]
-                return (json.loads(last.read_text()), session), ""
-            except ValueError:
+                return (json.loads(last.read_text()), session or started[0]), ""
+            except (ValueError, IndexError):
                 pass
-        return None, tail(out) + tail(out.with_suffix(".err"))
+        # Only real errors: the transcript itself may talk about limits.
+        errors = [as_text(e) for e in events if e.get("type") in ("error", "turn.failed")]
+        return None, "\n".join(errors) + "\n" + tail(out.with_suffix(".err"))
 
-    def ask_security(self, out, prompt, session):
+    def ask_claude(self, out, prompt, session, model):
         started = session or str(uuid.uuid4())
         result, error = self.claude(
             out,
             prompt,
             REVIEW_SCHEMA,
             ["--resume", session] if session else ["--session-id", started],
-            ["--model", SECURITY_MODEL]
+            ["--model", model]
             + ["--disallowedTools", "AskUserQuestion,Edit,Write,NotebookEdit"],
             cwd=self.checkout,
         )
@@ -371,7 +508,7 @@ change any other files. Then tell the developer to leave this session with /exit
 tools/impl-review-test starts the implementation after that.
 """
             session = self.state["session"]
-            command = ["claude", "--permission-mode", "bypassPermissions"]
+            command = list(CLAUDE)
             if session_exists(session):
                 command += ["--resume", session]
             else:
@@ -392,8 +529,8 @@ tools/impl-review-test starts the implementation after that.
         self.work(
             "implement",
             f"""Implement the plan in {self.plan} now, until the Definition of Done in
-CONTRIBUTING.md is met. The review follows afterwards. If the task is a user story, tick it off in
-the overview of spec/user-stories.md and list its open manual checks there, as part of this change.
+CONTRIBUTING.md is met. The review follows afterwards. Do not tick off a user story in the overview
+of spec/user-stories.md, that happens after all reviews.
 """,
         )
         self.save(step="check")
@@ -443,11 +580,7 @@ the overview of spec/user-stories.md and list its open manual checks there, as p
         log(title)
         head = git("rev-parse", "HEAD")
         self.create_checkout()
-        ask = self.ask_codex if stage == "review" else self.ask_security
-        prompt = self.review_prompt(stage, number, head)
-        result, session = self.with_retries(
-            f"{stage}-{number}", lambda out: ask(out, prompt, review["session"])
-        )
+        result, session = self.ask_reviewer(stage, number, head)
         if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
             raise Stop(f"The repository changed during the review. Restore commit {head}.")
 
@@ -463,10 +596,31 @@ the overview of spec/user-stories.md and list its open manual checks there, as p
         elif stage == "review":
             following = {"stage": "security", "round": 1}
         else:
-            following = {"step": "start"}
+            following = {"step": "complete"}
         self.save(**following)
         self.write_reviews()
         log(f"{title}: {len(blocking)} blocking findings open")
+
+    def ask_reviewer(self, stage, number, head):
+        review = self.state["reviews"][stage]
+        name = f"{stage}-{number}"
+        if review["reviewer"] == "Codex":
+            prompt = self.review_prompt(stage, number, head)
+            try:
+                return self.with_retries(
+                    name,
+                    lambda out: self.ask_codex(out, prompt, review["session"]),
+                    CODEX_MAX_WAIT,
+                )
+            except LimitReached:
+                log("  Codex has no usage left, Claude reviews instead from now on")
+                review.update(reviewer="Claude instead of Codex", session=None)
+                self.save()
+        model = SECURITY_MODEL if stage == "security" else SUBSTITUTE_MODEL
+        prompt = self.review_prompt(stage, number, head)
+        return self.with_retries(
+            name, lambda out: self.ask_claude(out, prompt, review["session"], model)
+        )
 
     def create_checkout(self):
         """Fresh clone: the reviewer sees only what is committed and cannot damage the original."""
@@ -479,27 +633,33 @@ the overview of spec/user-stories.md and list its open manual checks there, as p
 
     def review_prompt(self, stage, number, head):
         prefix = "R" if stage == "review" else "S"
-        if number == 1:
+        review = self.state["reviews"][stage]
+        text = ""
+        if not review["session"]:  # first round, or another agent takes over the review
             kind = (
                 "Do the regular review"
                 if stage == "review"
                 else "Do the security review, including the additional rules for it,"
             )
-            text = f"""{kind} according to spec/review.md. The directory is a separate
+            text += f"""{kind} according to spec/review.md. The directory is a separate
 checkout of the repository, you may build and run tests in it.
 
 Commits to review: git log -p {self.state["base"]}..{head}
 Plan with the answers of the developer: {self.plan}
 Task: {self.state["prompt"]}
 """
-        else:
-            responses = self.state["reviews"][stage]["rounds"][-1].get("responses", [])
-            text = f"""This is round {number} of {MAX_ROUNDS[stage]} of your review according to
-spec/review.md. The checkout now contains commit {head}.
-New commits: git log -p {self.state["reviews"][stage]["rounds"][-1]["commit"]}..{head}
+        if number > 1:
+            previous = review["rounds"][-1]
+            text += f"""
+This is round {number} of {MAX_ROUNDS[stage]} of the review according to spec/review.md. The
+checkout now contains commit {head}.
+New commits since the last round: git log -p {previous["commit"]}..{head}
 
-Answers of the implementer to your findings:
-{json.dumps(responses, indent=2, ensure_ascii=False)}
+Findings so far:
+{json.dumps(list(review["findings"].values()), indent=2, ensure_ascii=False)}
+
+Answers of the implementer to them:
+{json.dumps(previous.get("responses", []), indent=2, ensure_ascii=False)}
 """
         return f"""{text}
 Assumptions of the implementer:
@@ -527,6 +687,31 @@ reject every one of them. The Definition of Done must still be met afterwards.
         review["rounds"][-1]["responses"] = result["responses"]
         self.save(step="check", round=self.state["round"] + 1)
         self.write_reviews()
+
+    def step_complete(self):
+        """Ticks off the user story, after all reviews and only without open findings."""
+        if any(self.open_findings(stage) for stage in MAX_ROUNDS):
+            log("The task is not marked as completed: blocking findings are open")
+            self.save(step="start", completed="no, blocking findings are open")
+            return
+        log("Marking the task as completed")
+        head = self.state["reviews"]["security"]["rounds"][-1]["commit"]  # last reviewed state
+        checks = json.dumps(self.state["manual_checks"], indent=2, ensure_ascii=False)
+        self.work(
+            "complete",
+            f"""All reviews are finished. If the task was to implement a user story, tick it off in
+the overview of spec/user-stories.md now, list its open manual checks there and commit that. Do not
+change anything else. If the task was something else, change nothing.
+
+Manual checks reported so far:
+{checks}
+""",
+        )
+        changed = git("diff", "--name-only", head, "HEAD").splitlines()
+        if git("status", "--porcelain") or set(changed) - {"spec/user-stories.md"}:
+            raise Stop(f"Unreviewed changes while marking the task as completed, see {head}..")
+        completed = "yes, ticked off" if changed else "nothing to tick off, not a user story"
+        self.save(step="start", completed=completed)
 
     def step_start(self):
         script = REPO / "tools/run-local"
@@ -589,12 +774,13 @@ reject every one of them. The Definition of Done must still be met afterwards.
             lines.append(f"Resume: tools/impl-review-test --continue {self.dir.name}")
         lines += ["", f"- Application: {s['local']}"]
         lines.append(f"- ./gradlew check: {s['check'] or 'not run'}")
+        lines.append(f"- Marked as completed: {s['completed']}")
         for stage, review in s["reviews"].items():
             rounds = len(review["rounds"])
             count = len(self.open_findings(stage))
             state = f"{rounds} rounds, {count} blocking findings open" if rounds else "not done"
-            lines.append(f"- {TITLES[stage]}: {state}")
-        lines.append("- Nothing has been pushed.")
+            lines.append(f"- {TITLES[stage]} ({review['reviewer']}): {state}")
+        lines += [f"- Complete output: {self.dir / 'run.log'}", "- Nothing has been pushed."]
 
         def section(title, items):
             if items:
@@ -621,8 +807,8 @@ reject every one of them. The Definition of Done must still be met afterwards.
         """Lets the developer talk to the implementing agent after it was blocked."""
         log(f"The agent was blocked: {self.state['blocked']}")
         print("Its session opens now. Clarify the problem, then leave with /exit.")
-        command = ["claude", "--permission-mode", "bypassPermissions"]
-        subprocess.run([*command, "--resume", self.state["session"]], cwd=REPO, env=agent_env())
+        command = [*CLAUDE, "--resume", self.state["session"]]
+        subprocess.run(command, cwd=REPO, env=agent_env())
         if input("Continue the run? [Y/n] ").strip().lower() not in ("", "y", "yes", "j", "ja"):
             raise Stop(f"Still blocked: {self.state['blocked']}")
         self.save(blocked="")
@@ -680,6 +866,7 @@ def main():
                 sys.exit("The working tree is not clean. Commit or stash your changes first.")
             run = Run.create(args.prompt)
         log(f"Run: {run.dir}")
+        log(f"Complete output: tail -f {log_file}")
         return run.go()
 
 

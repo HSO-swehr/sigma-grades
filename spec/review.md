@@ -6,7 +6,8 @@ How a change is reviewed. The rules apply to every agent that implements or revi
 ## Process
 
 1. **Regular review:** An agent from a different model family than the implementer (Codex) reviews
-   the change, for at most three rounds.
+   the change, for at most three rounds. If Codex has reached its usage limit and it is not lifted
+   within 30 minutes, Claude Fable takes over the regular review.
 2. **Security review:** Afterwards Claude Fable reviews the resulting state for security only, for
    at most two rounds.
 
@@ -14,6 +15,10 @@ A round starts with a review. The implementer then answers every open finding, a
 checks the answers. A review ends as soon as no blocking finding is open, or with the review in the
 last round. Findings that are still open then are decided by the developer. Open findings of the
 regular review do not prevent the security review.
+
+A user story is ticked off only after both reviews have ended without open blocking findings. That a
+story is not ticked off yet is therefore not a finding. If the developer has decided on the findings
+that remained open, the developer ticks it off.
 
 ## Severity
 
