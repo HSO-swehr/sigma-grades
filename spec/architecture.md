@@ -108,8 +108,32 @@ Messbare Szenarien dazu stehen in Abschnitt 10.
 
 ### 2.3 Konventionen
 
-- Fachbegriffe im Code sind deutsch und ohne Umlaute (`Pruefung`, `Bewertung`), technische Begriffe
-  englisch.
+**Sprache:** Fachbegriffe sind überall deutsch, damit Hochschule, Dokumentation und Code dieselben
+Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
+
+- Deutsch sind Dokumentation, ADRs, User Stories und die Texte der Oberfläche.
+- Englisch sind technische Bezeichner, Kommentare, Namen von Tests, Logmeldungen, Ausgaben von
+  Skripten und Commit-Meldungen.
+- Fachbegriffe werden auch in englischem Text nicht übersetzt:
+  `// A Bewertung may only be changed after the Abschluss.`
+- Fachbegriff ist, was auch das Prüfungsamt sagen würde. Maßgeblich ist das [Glossar](#12-glossar),
+  neue Fachbegriffe kommen zuerst dort hinein. Heißt ein Begriff im Code anders, steht das dabei.
+- In Bezeichnern stehen Fachbegriffe ohne Umlaute und ohne Fugen-s vor einem technischen Zusatz:
+  `Pruefung`, `PruefungRepository`, `BewertungController`.
+- Namen von Events und fachlichen Befehlen sind ganz deutsch: `BewertungGeaendert`, nicht
+  `BewertungChanged`.
+
+**Markdown:** Alle Markdown-Dateien müssen auch als reiner Text gut lesbar sein, ohne Vorschau.
+
+- Zeilen sind höchstens 100 Zeichen lang. Ausnahmen sind lange Links und Codebeispiele.
+- Tabellen nur für kurze Zellen. Die Spalten sind mit Leerzeichen ausgerichtet, und auch
+  Tabellenzeilen halten die 100 Zeichen ein.
+- Passt der Inhalt nicht in eine solche Tabelle, wird er eine Liste, zum Beispiel mit dem fetten
+  Begriff am Anfang jedes Punkts.
+- Kein HTML zur Formatierung.
+
+**Sonstiges:**
+
 - Zugangsdaten liegen nur auf der VM, nie im Repository.
 - Versionen der Images und Werkzeuge stehen in [docker/versions.env](../docker/versions.env).
 
@@ -192,7 +216,7 @@ Abhängigkeiten zeigen immer nach innen.
 | Paket | Inhalt | Darf aus dem Projekt importieren |
 |---|---|---|
 | `domain` | Datenmodell, Events, fachliche Regeln als reine Funktionen | nichts |
-| `ports` | nur Interfaces, z. B. `PruefungsRepository`, `Benutzerverzeichnis` | `domain` |
+| `ports` | nur Interfaces, z. B. `PruefungRepository`, `PersonDirectory` | `domain` |
 | `application` | Anwendungsfälle: Rechte prüfen, laden, Regel aufrufen, speichern | `domain`, `ports` |
 | `adapter.persistence` | Eventlog, Tabellen mit aktuellem Stand, Benutzerdatenbank (jOOQ) | `domain`, `ports` |
 | `adapter.directory` | Login (LDAP oder Testbenutzer), Quelle für die Benutzerdatenbank (Datei) | `domain`, `ports` |
@@ -219,46 +243,46 @@ Es ist ein einziges Gradle-Projekt.
 #### 5.2.1 `domain`: Datenmodell
 
 ```kotlin
-// Benutzername fuer den Login, im LDAP das Feld uid
-@JvmInline value class BenutzerKennung(val wert: String)
-@JvmInline value class Matrikelnummer(val wert: String)
+// User name for the login, the uid attribute in LDAP
+@JvmInline value class Benutzerkennung(val value: String)
+@JvmInline value class Matrikelnummer(val value: String)
 @JvmInline value class Studiengang(val kuerzel: String)
 
 data class Semester(val jahr: Int, val art: Semesterart)            // WINTER, SOMMER
-data class PruefungsId(val semester: Semester, val nummer: String)  // (A1)
+data class PruefungId(val semester: Semester, val nummer: String)   // (A1)
 
 enum class Bewertungsart { BENOTET, UNBENOTET }
 
 sealed interface Bewertung {
-    data class Benotet(val note: Note) : Bewertung                  // Note: 1,0 bis 5,0
+    data class Benotet(val note: Note) : Bewertung                  // Note: 1.0 to 5.0
     data object Bestanden : Bewertung
     data object NichtBestanden : Bewertung
-    data object Krank : Bewertung       // wegen Krankheit nicht teilgenommen
-    data object Fehlt : Bewertung       // nicht erschienen, kein Grund bekannt
-    data object Taeuschung : Bewertung  // Taeuschungsversuch
+    data object Krank : Bewertung       // did not take part because of illness
+    data object Fehlt : Bewertung       // did not show up, no reason known
+    data object Taeuschung : Bewertung  // attempted cheating
 }
 
-// Aggregate: Pruefung und Bewertungen gehoeren zusammen, weil Regeln beides betreffen
+// Aggregate: a Pruefung includes its Bewertungen because some rules concern both
 data class Pruefung(
-    val id: PruefungsId,
+    val id: PruefungId,
     val stammdaten: PruefungStammdaten,
     val eintraege: Map<Matrikelnummer, Eintrag>,
     val abgeschlossen: Boolean,
-    val jeBewertet: Boolean,          // hatte schon einmal eine Bewertung, sperrt das Entfernen
-    val version: Int,                 // Nummer des letzten Events im Stream
+    val jeBewertet: Boolean,          // ever had a Bewertung, blocks removal
+    val version: Int,                 // number of the last event in the stream
 )
 
 data class PruefungStammdaten(
     val name: String,
     val datum: LocalDate,
-    val dozenten: Set<BenutzerKennung>,   // nach dem Import eventuell noch leer
+    val dozenten: Set<Benutzerkennung>,   // may still be empty after the import
     val bewertungsart: Bewertungsart,
     val studiengaenge: Set<Studiengang>,
 )
 
 data class Eintrag(
     val bewertung: Bewertung,
-    val letztesEvent: Int,            // erkennt gleichzeitige Aenderungen derselben Bewertung
+    val lastEvent: Int,               // detects concurrent changes of the same Bewertung
 )
 ```
 
@@ -271,7 +295,7 @@ data class Eintrag(
 - `Matrikelnummer` vereinheitlicht ihre Schreibweise ebenfalls beim Erzeugen, zunächst nur
   Leerzeichen am Rand. Falls führende Nullen vorkommen, wird das nur hier ergänzt und gilt dann für
   Upload, Login und Benutzerdatenbank gleichermaßen.
-- `BenutzerKennung` wird beim Erzeugen in Kleinbuchstaben umgewandelt, damit dieselbe Person nie in
+- `Benutzerkennung` wird beim Erzeugen in Kleinbuchstaben umgewandelt, damit dieselbe Person nie in
   zwei Schreibweisen vorkommt.
 - `Pruefung` wird mit allen Einträgen nur geladen, um eine Änderung zu prüfen. Listen, Suche und
   Übersichten lesen direkt aus den Tabellen mit dem aktuellen Stand.
@@ -319,62 +343,62 @@ Ein Befehl beschreibt, was jemand tun möchte. Er kann abgelehnt werden. Ein Eve
 passiert ist, und wird nie zurückgenommen.
 
 ```kotlin
-sealed interface Befehl {
-    data class PruefungAnlegen(val id: PruefungsId, val stammdaten: PruefungStammdaten) : Befehl
+sealed interface Command {
+    data class PruefungAnlegen(val id: PruefungId, val stammdaten: PruefungStammdaten) : Command
     data class StammdatenAendern(
-        val neu: PruefungStammdaten,
-        val geseheneVersion: Int,                    // Stand, den der Benutzer gesehen hat
-    ) : Befehl
-    data class PruefungEntfernen(val geseheneVersion: Int) : Befehl
+        val stammdaten: PruefungStammdaten,
+        val expectedVersion: Int,                    // version the user has seen
+    ) : Command
+    data class PruefungEntfernen(val expectedVersion: Int) : Command
     data class BewertungenHochladen(
-        val zeilen: Map<Matrikelnummer, UploadZeile>,
-        val geseheneVersion: Int,                    // Stand, auf dem die Vorschau beruhte
-    ) : Befehl
-    data class PruefungAbschliessen(val geseheneVersion: Int) : Befehl
+        val rows: Map<Matrikelnummer, UploadRow>,
+        val expectedVersion: Int,                    // version the preview was based on
+    ) : Command
+    data class PruefungAbschliessen(val expectedVersion: Int) : Command
     data class AbschlussAufheben(
-        val begruendung: Begruendung, val geseheneVersion: Int,
-    ) : Befehl
+        val begruendung: Begruendung, val expectedVersion: Int,
+    ) : Command
     data class BewertungHinzufuegen(
         val nummer: Matrikelnummer, val bewertung: Bewertung, val begruendung: Begruendung,
-        val geseheneVersion: Int,
-    ) : Befehl
+        val expectedVersion: Int,
+    ) : Command
     data class BewertungAendern(
-        val nummer: Matrikelnummer, val neu: Bewertung, val begruendung: Begruendung,
-        val gesehenesEvent: Int,
-    ) : Befehl
+        val nummer: Matrikelnummer, val bewertung: Bewertung, val begruendung: Begruendung,
+        val expectedEvent: Int,
+    ) : Command
     data class BewertungLoeschen(
-        val nummer: Matrikelnummer, val begruendung: Begruendung, val gesehenesEvent: Int,
-        val aufhebungAngekuendigt: Boolean,          // Dialog hat vor A13 gewarnt
-    ) : Befehl
+        val nummer: Matrikelnummer, val begruendung: Begruendung, val expectedEvent: Int,
+        val aufhebungAngekuendigt: Boolean,          // the dialog warned about A13
+    ) : Command
 }
 
-data class UploadZeile(
-    val nameInDatei: Personenname,
-    val nameImVerzeichnis: Personenname,             // aus der Benutzerdatenbank
+data class UploadRow(
+    val nameInFile: Personenname,
+    val nameInDirectory: Personenname,               // from the Benutzerdatenbank
     val abweichungBestaetigt: Boolean,
     val bewertung: Bewertung,
 )
 ```
 
-- `gesehen...` enthält jeweils den Stand, den der Benutzer beim Auslösen vor sich hatte. Hat er sich
+- `expected...` enthält jeweils den Stand, den der Benutzer beim Auslösen vor sich hatte. Hat er sich
   inzwischen geändert, wird der Befehl abgelehnt. So schließt niemand eine Prüfung ab, in die kurz
   zuvor andere Bewertungen hochgeladen wurden.
 - Die Version zählt auch nach Entfernen und Neuanlegen weiter **(A10)**. Ein altes Formular trifft
   deshalb nie eine neu angelegte Prüfung, auch wenn alle Stammdaten gleich sind. Ebenso trägt ein altes
   Formular keine Note erneut ein, die inzwischen hinzugefügt und gelöscht wurde. Tests decken beides ab.
-- Beim Upload enthält jede Zeile beide Namen. `entscheide` vergleicht sie selbst und lehnt den Upload
+- Beim Upload enthält jede Zeile beide Namen. `decide` vergleicht sie selbst und lehnt den Upload
   ab, wenn eine Abweichung nicht bestätigt ist.
 - Für welche Prüfung ein Befehl gilt und wer ihn auslöst, übergibt `application` getrennt davon.
 
 #### 5.2.4 `domain`: Fachliche Regeln
 
 ```kotlin
-fun entscheide(stand: Pruefung?, befehl: Befehl): Ergebnis<List<PruefungsEvent>>
-fun anwenden(stand: Pruefung?, event: PruefungsEvent, nr: Int): Pruefung?
+fun decide(state: Pruefung?, command: Command): Outcome<List<PruefungEvent>>
+fun evolve(state: Pruefung?, event: PruefungEvent, nr: Int): Pruefung?
 ```
 
-`entscheide` prüft die Regeln und liefert ein `Ergebnis`: entweder neue Events oder einen fachlichen
-Fehler. `anwenden` berechnet den nächsten Stand. `stand` ist `null`, solange es die Prüfung noch nicht
+`decide` prüft die Regeln und liefert ein `Outcome`: entweder neue Events oder einen fachlichen
+Fehler. `evolve` berechnet den nächsten Stand. `state` ist `null`, solange es die Prüfung noch nicht
 gibt. Beide Funktionen sind ohne Datenbank testbar.
 
 | Regel | gilt für |
@@ -383,7 +407,7 @@ gibt. Beide Funktionen sind ohne Datenbank testbar.
 | Bewertungsart ist gesperrt, solange Bewertungen vorhanden sind | Stammdaten |
 | Upload nur vor dem Abschluss und nur mit mindestens einer Bewertung | Dozent, Prüfungsamt |
 | Name in der Datei passt zur Benutzerdatenbank oder die Abweichung ist bestätigt | Upload |
-| Der gesehene Stand ist noch aktuell | alle Befehle mit `gesehen...` |
+| Der gesehene Stand ist noch aktuell | alle Befehle mit `expected...` |
 | Einzelne Bewertungen nur nach dem Abschluss hinzufügen, ändern, löschen **(A3)** | Prüfungsamt |
 | Hinzufügen nur, wenn die Matrikelnummer noch keine gültige Bewertung hat | Prüfungsamt |
 | Begründung ist Pflicht und nicht nur aus Leerzeichen (bei Upload und Abschluss automatisch) | alle Änderungen an Bewertungen |
@@ -418,7 +442,7 @@ wenig meldet, zeigt sich im Piloten an echten Dateien **(A14)**.
 
 Der Name aus der Datei wird nur bei einer bestätigten Abweichung gespeichert, im Event
 `AbweichenderNameBestaetigt`. Landet eine Note bei der falschen Person, ist er der einzige Hinweis
-darauf, wer gemeint war **(A9)**. Die Historie der Bewertung zeigt ihn an. `letztesEvent` ändert sich
+darauf, wer gemeint war **(A9)**. Die Historie der Bewertung zeigt ihn an. `lastEvent` ändert sich
 dadurch nicht. Ein Test lädt zweimal dieselbe Note hoch, beim zweiten Mal mit abweichendem Nachnamen.
 
 #### 5.2.6 `adapter.persistence`: Tabellen und Datenbankrechte
@@ -429,12 +453,12 @@ dadurch nicht. Ein Test lädt zweimal dieselbe Note hoch, beim zweiten Mal mit a
 |---|---|
 | `global_id` | `bigint`, automatisch, Primärschlüssel |
 | `stream_id`, `stream_nr` | Prüfung und Nummer des Events, gemeinsam eindeutig |
-| `event_typ`, `event_version` | Art und Formatversion des Events |
-| `zeitpunkt` | `timestamptz` |
-| `akteur`, `akteur_rolle` | Kennung und genutzte Rolle |
+| `event_type`, `event_version` | Art und Formatversion des Events |
+| `occurred_at` | `timestamptz` |
+| `actor_kennung`, `actor_rolle` | Kennung und genutzte Rolle |
 | `vorgang_id` | `uuid` |
 | `begruendung` | `text` |
-| `daten` | `jsonb` |
+| `data` | `jsonb` |
 
 Daraus abgeleitet und jederzeit neu berechenbar: `pruefung`, `pruefung_dozent`,
 `pruefung_studiengang`, `bewertung`. Gelöschte Bewertungen bleiben in `bewertung` mit einer
@@ -461,19 +485,19 @@ Das LDAP dient nur dem Login. Ohne LDAP gibt es keinen Login. Alle anderen Perso
 der lokalen Benutzerdatenbank.
 
 ```kotlin
-interface Anmeldung {                 // LDAP oder Testbenutzer
-    fun pruefe(eingabe: String, passwort: Passwort): Anmeldeergebnis
+interface Authenticator {             // LDAP or test users
+    fun authenticate(input: String, password: Password): LoginResult
 }
 
-interface Benutzerverzeichnis {       // liest nur die lokale Benutzerdatenbank
-    fun findePerson(kennung: BenutzerKennung): Person?
-    fun findeStudierende(nummern: Set<Matrikelnummer>): Map<Matrikelnummer, Person>
-    fun sucheStudierende(suchtext: String): List<Person>
-    fun sucheDozenten(suchtext: String): List<Person>
+interface PersonDirectory {           // reads only the local Benutzerdatenbank
+    fun findPerson(kennung: Benutzerkennung): Person?
+    fun findStudierende(nummern: Set<Matrikelnummer>): Map<Matrikelnummer, Person>
+    fun searchStudierende(query: String): List<Person>
+    fun searchDozenten(query: String): List<Person>
 }
 
-interface Personenquelle {            // zunaechst nur Datei
-    fun ladeAlle(): List<Person>
+interface PersonSource {              // only a file for now
+    fun loadAll(): List<Person>
 }
 ```
 
@@ -562,7 +586,7 @@ sequenceDiagram
   participant D as Datenbank
   W->>A: Befehl und Benutzer
   A->>D: Prüfung sperren, Events laden
-  A->>A: Stand berechnen, Rechte prüfen, entscheide()
+  A->>A: Stand berechnen, Rechte prüfen, decide()
   alt erlaubt
     A->>D: Events mit nächster Nummer anlegen, aktuellen Stand aktualisieren
     A->>W: gespeichert
@@ -612,12 +636,12 @@ Woran der Server erkennt, was angezeigt und bestätigt wurde:
 
 - **Prüfung:** Das Formular enthält Semester und ID. Passen sie nicht zur aufgerufenen Seite, wird
   abgelehnt.
-- **Stand der Prüfung**, also auch wegfallende Einträge: `geseheneVersion`
+- **Stand der Prüfung**, also auch wegfallende Einträge: `expectedVersion`
 - **Doppelte Matrikelnummern** werden gesucht, bevor aus den Zeilen eine `Map` entsteht, beim Lesen der
   Datei und beim Lesen des Formulars. Sonst ginge eine Zeile unbemerkt verloren.
 - **Abweichende Namen:** Das Formular enthält zu jeder angezeigten Abweichung die Matrikelnummer und den
   angezeigten Namen aus der Benutzerdatenbank. Nur wenn beides noch stimmt, setzt der Server
-  `abweichungBestaetigt`. Alle anderen Abweichungen gelten als nicht bestätigt, `entscheide` lehnt den
+  `abweichungBestaetigt`. Alle anderen Abweichungen gelten als nicht bestätigt, `decide` lehnt den
   Upload dann ab. Ein Test deckt das ab.
 
 Das Format der Datei steht in Abschnitt 5.2.8, der Verzicht auf eine Signatur ist in
@@ -1220,7 +1244,7 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
 | Adapter | Baustein, der die Anwendung mit Datenbank, LDAP, Excel oder Browser verbindet |
 | Aggregate | Prüfung mit allen ihren Bewertungen. Wird als Ganzes geprüft und gespeichert |
 | Art der Bewertung | benotet oder unbenotet |
-| Befehl | beschreibt, was jemand tun möchte. Kann abgelehnt werden |
+| Befehl | beschreibt, was jemand tun möchte. Kann abgelehnt werden. Im Code `Command` |
 | Benutzerdatenbank | lokale Kopie der Personendaten der Hochschule |
 | Benutzerkennung | Benutzername für den Login, im LDAP das Feld `uid` |
 | Betrieb | Personen, die VM und Anwendung betreuen. Wer das ist, steht noch nicht endgültig fest |

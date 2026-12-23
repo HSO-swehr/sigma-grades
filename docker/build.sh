@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Baut das Image notenverwaltung-ci oder notenverwaltung-dev mit den Versionen aus versions.env.
+# Builds the image notenverwaltung-ci or notenverwaltung-dev with the versions from versions.env.
 #
-#   docker/build.sh [ci|dev] [weitere Optionen für docker build]
+#   docker/build.sh [ci|dev] [further options for docker build]
 #
-# Beispiel: docker/build.sh ci --platform linux/amd64 -t notenverwaltung-ci:amd64
+# Example: docker/build.sh ci --platform linux/amd64 -t notenverwaltung-ci:amd64
 set -euo pipefail
 
 target="${1:-dev}"
 [ $# -gt 0 ] && shift
 case "$target" in
     ci|dev) ;;
-    *) echo "Aufruf: $0 [ci|dev] [Optionen für docker build]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [ci|dev] [options for docker build]" >&2; exit 2 ;;
 esac
 
 dir="$(cd "$(dirname "$0")" && pwd)"
@@ -18,11 +18,11 @@ dir="$(cd "$(dirname "$0")" && pwd)"
 args=()
 while IFS='=' read -r name value || [ -n "$name" ]; do
     case "$name" in ''|'#'*) continue ;; esac
-    [ -n "$value" ] || { echo "$dir/versions.env: $name hat keinen Wert" >&2; exit 1; }
+    [ -n "$value" ] || { echo "$dir/versions.env: $name has no value" >&2; exit 1; }
     args+=(--build-arg "$name=$value")
 done < "$dir/versions.env"
 
-# Eigener Name mit -t: dann bleibt notenverwaltung-$target unberührt (wichtig bei --platform).
+# Custom name via -t: leave notenverwaltung-$target untouched (important with --platform).
 tag=(--tag "notenverwaltung-$target")
 for opt in "$@"; do
     case "$opt" in -t|--tag|--tag=*) tag=() ;; esac

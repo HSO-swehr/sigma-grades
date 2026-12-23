@@ -1,12 +1,12 @@
-# Devcontainer der Notenverwaltung. Gestartet von VS Code über devcontainer.json.
+# Devcontainer of the Notenverwaltung. Started by VS Code via devcontainer.json.
 #
-# Was vom Host eingebunden wird, kann jeder Entwickler in .devcontainer/.env überschreiben
-# (Vorlage: env.example). Ohne Angabe gelten die Standardwerte unten.
+# Each developer can override what is mounted from the host in .devcontainer/.env
+# (template: env.example). Otherwise the defaults below apply.
 name: notenverwaltung-devcontainer
 
 services:
   dev:
-    # Gebaut von initialize.sh mit docker/build.sh dev, nicht von Compose.
+    # Built by initialize.sh with docker/build.sh dev, not by Compose.
     image: notenverwaltung-dev
     pull_policy: never
     user: dev

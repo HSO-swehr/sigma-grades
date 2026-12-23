@@ -1,9 +1,9 @@
-# Claude Code: lokale Einstellungen und Protokoll der Eingaben
+# Claude Code: local settings and prompt log
 .claude/settings.local.json
 .claude/prompts.txt
 
-# Eigene Pfade des Entwicklers für den Devcontainer, Vorlage: .devcontainer/env.example
+# Developer's own paths for the devcontainer, template: .devcontainer/env.example
 .devcontainer/.env
 
-# Notizen
+# Notes
 notes/

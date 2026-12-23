@@ -1,16 +1,16 @@
 {
   "name": "notenverwaltung",
-  // Container, Einbindungen und Umgebung stehen in compose.yaml. Die Quellen auf dem Host kann
-  // jeder Entwickler in .devcontainer/.env überschreiben, siehe README.md.
+  // Container, mounts and environment are defined in compose.yaml. Each developer can override the
+  // sources on the host in .devcontainer/.env, see README.md.
   "dockerComposeFile": "compose.yaml",
   "service": "dev",
-  // Legt fehlende Quellen der Einbindungen an und baut das Image.
+  // Creates missing mount sources and builds the image.
   "initializeCommand": ".devcontainer/initialize.sh",
   "workspaceFolder": "/work",
   "remoteUser": "dev",
   "updateRemoteUserUID": false,
-  // VS Code reicht den SSH-Agenten des Hosts in den Container. Das nimmt nur die Variable weg, der
-  // Socket bleibt unter /tmp erreichbar. Kein Schutz, siehe README.md.
+  // VS Code forwards the host's SSH agent into the container. This only removes the variable, the
+  // socket stays reachable under /tmp. Not a protection, see README.md.
   "remoteEnv": {
     "SSH_AUTH_SOCK": ""
   },

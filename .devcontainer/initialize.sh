@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Läuft auf dem Host vor jedem Start des Devcontainers (initializeCommand).
-# Legt fehlende Quellen der Einbindungen an und baut das Image. Siehe README.md.
+# Runs on the host before each start of the devcontainer (initializeCommand).
+# Creates missing mount sources and builds the image. See README.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Compose würde eine fehlende Quelle als Verzeichnis anlegen, auch die Datei .gitconfig. Deshalb
-# hier anlegen, mit denselben Pfaden, die Compose aus .devcontainer/.env und compose.yaml bestimmt.
+# Compose would create a missing source as a directory, even the file .gitconfig. So create them
+# here, with the same paths that Compose derives from .devcontainer/.env and compose.yaml.
 docker compose -f .devcontainer/compose.yaml config \
 | awk '/^ *- type:/  { type = $3 }
        /^ *source:/  { sub(/^ *source: /, ""); source = $0 }
@@ -16,11 +16,11 @@ docker compose -f .devcontainer/compose.yaml config \
         /home/dev/.gitconfig) mkdir -p "$(dirname "$source")" && touch "$source" ;;
         *) mkdir -p "$source" ;;
     esac
-    echo "angelegt: $source"
+    echo "created: $source"
 done
 
-# Ohne Netz schlägt der Bau fehl. Ein vorhandenes Image genügt dann.
+# Without network access the build fails. An existing image is sufficient then.
 if ! docker/build.sh dev; then
     docker image inspect notenverwaltung-dev > /dev/null
-    echo "WARNUNG: Bau fehlgeschlagen, das vorhandene Image notenverwaltung-dev wird benutzt." >&2
+    echo "WARNING: build failed, using the existing image notenverwaltung-dev." >&2
 fi

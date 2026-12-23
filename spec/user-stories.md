@@ -231,7 +231,7 @@ Arch. 5.2.2 bis 5.2.4, 6.1, 6.2 · Braucht: U8
 - Gespeichert wird ein Event pro neuer, geänderter oder gelöschter Bewertung, alle mit derselben
   Vorgangs-ID und automatischer Begründung.
 - Jede bestätigte Abweichung erzeugt `AbweichenderNameBestaetigt`, auch bei gleicher Bewertung (A9).
-  Bei gleicher Bewertung entsteht nur dieses Event, `letztesEvent` bleibt unverändert.
+  Bei gleicher Bewertung entsteht nur dieses Event, `lastEvent` bleibt unverändert.
 - Ein Test lädt eine Datei mit neuem, geändertem, wegfallendem und gleichem Eintrag hoch. Schlägt
   der letzte Schreibschritt fehl, bleibt alles unverändert.
 - Hat sich die Prüfung oder ein angezeigter Name seit der Vorschau geändert, wird nichts
