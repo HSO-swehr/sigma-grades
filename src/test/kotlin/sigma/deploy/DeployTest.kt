@@ -5,6 +5,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.attribute.PosixFilePermission.OWNER_READ
 import java.nio.file.attribute.PosixFilePermission.OWNER_WRITE
 import kotlin.io.path.appendText
@@ -16,6 +17,8 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 private const val IMAGE = "ghcr.io/hso-swehr/sigma"
+private const val PASSWORDS =
+    "compose exec -T db psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --username postgres"
 private const val STOP = "compose stop app"
 private const val MIGRATE = "compose run --rm --no-deps -T wartung migrate"
 private const val RESET = "compose run --rm --no-deps -T wartung reset-test-data"
@@ -48,6 +51,7 @@ class DeployTest {
                 STOP,
                 "compose up --detach --no-deps --force-recreate web",
                 "compose up --detach --no-deps --wait --wait-timeout 180 db",
+                PASSWORDS,
                 MIGRATE,
                 START,
             )
@@ -71,6 +75,7 @@ class DeployTest {
         "'compose stop app', Anwendung anhalten",
         "'force-recreate web', Webserver starten",
         "'wait-timeout 180 db', Datenbank starten",
+        "'exec -T db', Passwörter der Datenbank setzen",
         "'wartung migrate', Datenbank migrieren",
         "'no-deps app', Neue Version starten",
         "'wget', Neue Version starten",
@@ -140,6 +145,24 @@ class DeployTest {
 
         assertThat(sigma.calls()).doesNotContain(STOP)
         assertThat(sigma.page.readText()).contains("Deployment erfolgreich", FIRST.take(7))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["^pull .*:main", "^pull .*:1111", "compose pull"])
+    fun `a failed redeployment of the same version is repeated by the next run`(call: String) {
+        sigma.setUp()
+        sigma.failAt(call)
+        assertThat(sigma.run("setup")).isNotZero()
+        assertThat(sigma.run("update")).isNotZero()
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen")
+        sigma.failAt(null)
+        sigma.calls()
+
+        assertThat(sigma.run("update")).isZero()
+
+        assertThat(sigma.calls()).contains(STOP, MIGRATE, START)
+        sigma.run("update")
+        assertThat(sigma.calls()).doesNotContain(STOP)
     }
 
     @Test
@@ -319,6 +342,17 @@ class DeployTest {
 
         assertThat(sigma.settings.readText()).isEqualTo(settings)
         assertThat(sigma.calls()).contains(MIGRATE, START)
+    }
+
+    @Test
+    fun `simultaneous runs of setup create every setting once`() {
+        // Enlarges the time between checking and adding a password.
+        sigma.command("od", "sleep 0.2; exec /usr/bin/od \"\$@\"")
+
+        val runs = List(2) { sigma.start("setup", input = "sigma.example.org\n") }
+
+        assertThat(runs.map { it.waitFor() }).containsOnly(0)
+        assertThat(sigma.settings.readLines().filterNot { it.startsWith("#") }).hasSize(4)
     }
 
     @Test

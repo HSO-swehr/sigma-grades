@@ -74,8 +74,33 @@ jobs:
       - name: Publish the image of the application
         if: github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          tools/publish-image "$APP" "$GITHUB_SHA"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$APP:$GITHUB_SHA"
+          docker logout ghcr.io
+
+  # Tells the test system which image is the newest. Runs may finish in a different order than their
+  # pushes, so only one of these jobs runs at a time, and each determines the newest image itself.
+  # GitHub cancels a waiting job if another one starts to wait. That is harmless: the later one also
+  # sees the image of the cancelled run.
+  move-main-tag:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: move-main-tag
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # the current state, not the commit of this run
+          fetch-depth: 100
+      - name: Move the tag main to the newest image
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          tools/move-main-tag "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma"
           docker logout ghcr.io

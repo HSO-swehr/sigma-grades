@@ -53,8 +53,8 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 
 - **`SIGMA_HOST`:** host name under which browsers reach the VM
 - **`SIGMA_DB_ADMIN_PASSWORD`, `SIGMA_DB_MIGRATION_PASSWORD`, `SIGMA_DB_APP_PASSWORD`:** passwords
-  of the database users. They are only used when the database is created. A later change here does not
-  change them in the database
+  of the database users. Every deployment sets them in the database. To renew one, delete its line
+  and run `setup`
 - **`SIGMA_TLS`** (optional): certificate and key. Put both files into `certs/` and enter
   `SIGMA_TLS=/certs/FILE.pem /certs/KEY.pem`. Without this setting, Caddy creates a certificate of
   its own, and browsers show a warning

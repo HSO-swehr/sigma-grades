@@ -17,6 +17,7 @@ lock "$@"
 image="$(image)"
 
 report_failures
+[ "${1:-}" != --again ] || touch "$state/pending"
 begin "Neue Version suchen" "Looking for the newest version of $image"
 docker pull --quiet "$image:main"
 label="$(docker image inspect \
@@ -24,10 +25,10 @@ label="$(docker image inspect \
 [[ "$label" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid commit in the image: $label" >&2; exit 1; }
 commit="$label"
 
-if [ "${1:-}" != --again ] && [ "$commit" = "$(read_state current)" ] &&
+if [ "$commit" = "$(read_state current)" ] && [ ! -e "$state/pending" ] &&
     [ ! -e "$state/incomplete" ]; then
     echo "$commit is already running"
-    # An earlier run may have failed before it stopped the application.
+    # An earlier run may have failed to look for a new version.
     [ "$(read_state status)" = ok ] || write_page ok
     exit 0
 fi

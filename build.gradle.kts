@@ -215,13 +215,13 @@ tasks.bootJar {
 
 tasks.test {
     useJUnitPlatform()
-    // Used by RunLocalTest, TestDatabase, DeployTest and PublishImageTest.
+    // Used by RunLocalTest, TestDatabase, DeployTest and MoveMainTagTest.
     val jar = tasks.bootJar.flatMap { it.archiveFile }
     inputs.file(jar).withPathSensitivity(PathSensitivity.NONE)
     inputs.files(
         "tools/run-local",
         "tools/temp-postgres",
-        "tools/publish-image",
+        "tools/move-main-tag",
         "docker/versions.env",
     )
     inputs.dir("deploy")

@@ -15,6 +15,8 @@ case "$*" in
     --no-timer) timer=false ;;
     *) echo "Usage: $0 [--no-timer]" >&2; exit 2 ;;
 esac
+# Also held while update runs at the end.
+lock "$@"
 docker compose version > /dev/null || { echo "Docker with Compose is missing" >&2; exit 1; }
 if [ "$timer" = true ] && ! systemctl show-environment > /dev/null 2>&1; then
     echo "systemd is not available: new versions are only deployed by running $dir/update"
@@ -33,6 +35,7 @@ add_setting() {
     echo "$1=$2" >> "$settings"
 }
 
+touch "$state/pending"
 if [ ! -e "$settings" ]; then
     (umask 077 && echo "# Settings of this installation, explained in README.md." > "$settings")
 fi

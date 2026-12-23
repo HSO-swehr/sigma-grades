@@ -5,6 +5,8 @@
 #   current       last commit that was deployed successfully
 #   previous      the one before, its image is kept
 #   incomplete    exists from stopping the application until the new version runs
+#   pending       exists from the start of a deployment, or a change of the settings, until a
+#                 deployment has succeeded: the next update must not skip it
 #   status        running, ok or failed: what the page shows
 #   deployment/   the page that the web server shows at /deployment
 

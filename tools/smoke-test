@@ -139,6 +139,12 @@ expect / "Version: ${second:0:7}" 200
 [ "$(sql "SELECT installed_on FROM flyway_schema_history WHERE version = '1'")" = "$migrated" ] ||
     fail "The database was created again"
 
+echo "=== A lost password is replaced"
+sed -i '/^SIGMA_DB_MIGRATION_PASSWORD=/d' "$dir/settings.env"
+"$dir/setup" --no-timer
+expect / "Version: ${second:0:7}" 200
+[ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
+
 echo "=== A failed migration is visible"
 derive sigma-smoke-test-broken "$broken" db/migration/V9999__broken.sql
 publish sigma-smoke-test-broken

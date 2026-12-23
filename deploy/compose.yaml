@@ -54,7 +54,7 @@ services:
       # The same encoding and sorting as in tools/temp-postgres.
       POSTGRES_INITDB_ARGS: >-
         --encoding=UTF8 --locale=C.UTF-8 --locale-provider=icu --icu-locale=de-DE
-      # Only used by init-db.sh.
+      # Only used by passwords.sql.
       SIGMA_DB_APP_PASSWORD: ${SIGMA_DB_APP_PASSWORD:?}
       SIGMA_DB_MIGRATION_PASSWORD: ${SIGMA_DB_MIGRATION_PASSWORD:?}
     volumes:

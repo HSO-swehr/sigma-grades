@@ -105,7 +105,11 @@ class TestInstallation : AutoCloseable {
     }
 
     private companion object {
-        /** `running` contains the commit that the simulated application shows. */
+        /**
+         * `running` contains the commit that the simulated application shows, `passwords` the
+         * passwords that the simulated database knows. As in reality, they do not follow the
+         * settings on their own.
+         */
         const val DOCKER = $$"""
 if [ "$1" = compose ]; then
     shift
@@ -114,6 +118,16 @@ if [ "$1" = compose ]; then
 fi
 echo "$*" >> "$root/calls"
 if [ -f "$root/failure" ] && [[ "$*" =~ $(cat "$root/failure") ]]; then exit 1; fi
+passwords() { grep PASSWORD "$root/sigma/settings.env"; }
+case "$*" in
+    "compose up"*" db") [ -f "$root/passwords" ] || passwords > "$root/passwords" ;;
+    "compose exec -T db psql"*) passwords > "$root/passwords" ;;
+    "compose run"*|"compose up"*" app")
+        if [ "$(passwords)" != "$(cat "$root/passwords")" ]; then
+            echo "password authentication failed" >&2
+            exit 1
+        fi ;;
+esac
 case "$*" in
     "image inspect"*) cat "$root/newest" ;;
     "create "*) echo container ;;
