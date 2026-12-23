@@ -110,7 +110,12 @@ internal class EventLog(
 
     private fun vorgang(record: EventsRecord) =
         Vorgang(
-            kennung = checkNotNull(record.kennung?.let(Benutzerkennung::of)) { "Invalid Kennung" },
+            kennung =
+                exact(
+                    checkNotNull(record.kennung),
+                    Benutzerkennung::of,
+                    Benutzerkennung::value,
+                ),
             rolle =
                 when (record.rolle) {
                     PRUEFER -> Rolle.Pruefer

@@ -400,6 +400,9 @@ class JooqPruefungRepositoryTest {
             "Event 2 (BewertungEingetragen) does not fit",
             """UPDATE events SET daten = daten || '{"bewertung": "bestanden"}'""",
         )
+        assertFailure("case", "Different notation", "UPDATE events SET kennung = 'AMT'")
+        assertFailure("spaces", "Different notation", "UPDATE events SET kennung = ' amt '")
+        assertFailure("kennung", "Invalid value", "UPDATE events SET kennung = 'a b'")
         assertFailure("begruendung", "The Begründung", "UPDATE events SET begruendung = ' '")
     }
 

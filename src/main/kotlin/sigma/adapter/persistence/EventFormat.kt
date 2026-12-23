@@ -240,11 +240,13 @@ private fun pruefungId(
 private fun matrikelnummer(text: String) = exact(text, Matrikelnummer::of, Matrikelnummer::value)
 
 /** Stored values already have the uniform notation, a different one means that they are damaged. */
-private fun <T : Any> exact(
+internal fun <T : Any> exact(
     text: String,
     parse: (String) -> T?,
     value: (T) -> String,
-): T = checkNotNull(parse(text)).also { check(value(it) == text) { "Different notation" } }
+): T =
+    checkNotNull(parse(text)) { "Invalid value" }
+        .also { check(value(it) == text) { "Different notation" } }
 
 private fun bewertung(name: String): Bewertung = BEWERTUNGEN.getValue(name)
 
