@@ -30,12 +30,11 @@ Geschlechter.
 
 Für diese Rollen gilt:
 
-- Ein Benutzer kann mehrere Rollen haben.
+- Ein Benutzer hat höchstens eine Rolle. Wer mehrere braucht, hat dafür getrennte Benutzer, zum
+  Beispiel wenn jemand an der Hochschule arbeitet und studiert. Das System kann deshalb nicht
+  erkennen, wenn jemand seine eigene Bewertung ändert. Nachvollziehbar bleibt es über das Eventlog.
 - Es gibt keine Rolle Admin. Das aktuelle Semester ist eine Einstellung auf der VM.
 - In der Anwendung lassen sich keine Rollen vergeben.
-- Wer an der Hochschule arbeitet und studiert, hat dafür getrennte Benutzer. Das System kann deshalb
-  nicht erkennen, wenn jemand seine eigene Bewertung ändert. Nachvollziehbar bleibt es über das
-  Eventlog.
 
 ### 2.2 Rechte
 
@@ -221,6 +220,10 @@ vorhanden) Studiengang.
   Person auf, bekommt diese keinen Zugang, bis der Betrieb den Fall geklärt hat.
 - **Prüfungsamt:** Liefert die Quelle nicht, wer zum Prüfungsamt gehört, steht das in der
   Konfiguration auf der VM. Die Personen selbst müssen trotzdem in der Benutzerdatenbank stehen.
+  - Die Konfiguration gibt die Rolle nur Benutzern ohne Rolle.
+  - Hat ein Benutzer schon die Rolle Student oder Prüfer, behält er sie, und der Eintrag wird als
+    Fehler gemeldet.
+  - Bei einem Benutzer, der schon zum Prüfungsamt gehört, hat der Eintrag keine Wirkung.
 
 ## 7. Extern zu klären
 

@@ -101,7 +101,7 @@ Arbeitsweise, Definition of Done, Sprache und Regeln für Markdown stehen in
   - Eingabe in das System: Ergebnis der Anmeldung, Kennung, bei Studenten die Matrikelnummer
   - Ausgabe des Systems: Kennung und Passwort beim Login
 - **Quelle der Personendaten**
-  - Eingabe in das System: Kennung, Name, Rollen, Matrikelnummer, Studiengang
+  - Eingabe in das System: Kennung, Name, Rolle, Matrikelnummer, Studiengang
   - Ausgabe des Systems: keine
 - **Betrieb**
   - Eingabe in das System: Einstellungen auf der VM, Wartungsbefehle
@@ -176,7 +176,7 @@ ist ein einziges Gradle-Projekt.
 
 - **`domain`:** Datenmodell, Events und die Regeln der Hochschule über Prüfungen und Noten.
   Importiert nichts aus dem Projekt.
-- **`ports`:** nur Interfaces, z. B. `PruefungRepository`, `PersonDirectory`. Importiert `domain`.
+- **`ports`:** nur Interfaces, z. B. `PruefungRepository`, `BenutzerDirectory`. Importiert `domain`.
 - **`application`:** Anwendungsfälle, also die Schritte einer Aktion: Rechte prüfen, laden, Regel
   aufrufen, speichern. Importiert `domain` und `ports`.
 - **`adapter.persistence`:** Eventlog, abgeleitete Tabellen, Benutzerdatenbank (jOOQ). Importiert
@@ -225,9 +225,6 @@ Jedes Event enthält außerdem: globale ID, Stream und Nummer im Stream, Zeitpun
 Kennung und Rolle des Benutzers, Begründung und eine Vorgangs-ID. Alle Events einer Aktion haben
 dieselbe Vorgangs-ID.
 
-Hat ein Benutzer die Rollen Prüfer und Prüfungsamt, steht im Event Prüfer, wenn er der Prüfung
-zugeordnet ist und die Aktion als Prüfer ausführen darf, sonst Prüfungsamt.
-
 #### 5.2.3 `domain`: Befehle und Regeln
 
 ```kotlin
@@ -260,9 +257,9 @@ Die Zugriffsrechte in der Datenbank regelt [ADR 13](ADR/0013-zwei-datenbankbenut
 Vier Ports trennen die Aufgaben ([ADR 8](ADR/0008-ldap-nur-fuer-login.md)):
 
 - **`Authenticator`** prüft Kennung und Passwort, mit dem LDAP oder mit Testbenutzern.
-- **`PersonDirectory`** liest Personen, nur aus der lokalen Benutzerdatenbank.
-- **`PersonSource`** liefert die Personen für die Aktualisierung.
-- **`PersonRepository`** schreibt sie in die Benutzerdatenbank. Implementiert in
+- **`BenutzerDirectory`** liest Benutzer, nur aus der lokalen Benutzerdatenbank.
+- **`BenutzerSource`** liefert die Benutzer für die Aktualisierung.
+- **`BenutzerRepository`** schreibt sie in die Benutzerdatenbank. Implementiert in
   `adapter.persistence`.
 
 #### 5.2.6 `adapter.excel` und `adapter.web`
@@ -551,6 +548,7 @@ Bewusst zurückgestellt sind:
 - **Aggregate:** Prüfung mit allen ihren Bewertungen. Wird als Ganzes geprüft und gespeichert
 - **Art der Bewertung:** benotet oder unbenotet
 - **Befehl:** beschreibt, was jemand tun möchte. Kann abgelehnt werden. Im Code `Command`
+- **Benutzer:** Eintrag in der Benutzerdatenbank, mit Kennung, Name und höchstens einer Rolle
 - **Benutzerdatenbank:** lokale Kopie der Personendaten der Hochschule
 - **Benutzerkennung:** Benutzername für den Login, im LDAP das Feld `uid`
 - **Betrieb:** Personen, die VM und Anwendung betreuen. Wer das ist, steht noch nicht endgültig fest
@@ -563,7 +561,6 @@ Bewusst zurückgestellt sind:
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
   ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))
-- **Person:** Eintrag in der Benutzerdatenbank, mit Kennung, Name und Rollen
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
 - **Prüfer:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
 - **Prüfungsamt:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte). Bezeichnet auch die

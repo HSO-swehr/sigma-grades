@@ -69,7 +69,7 @@ ist entfallen.
 
     ```
     docker exec sigma-db-1 psql -U sigma_migration -d sigma \
-        -c 'SELECT kennung, rollen FROM benutzer'
+        -c 'SELECT kennung, rolle FROM benutzer'
     ```
 
   - Auf dem Testsystem in `settings.env` die Zeile
@@ -153,11 +153,12 @@ Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · Braucht: U1
 
 - Ein Wartungsbefehl liest die Datei und übernimmt alles oder nichts. Ihr Pfad ist eine Einstellung.
 - Das Format ist CSV in UTF-8 mit Semikolon, auch mit Byte Order Mark. Die erste Zeile enthält die
-  Spaltennamen `kennung`, `vorname`, `nachname`, `rollen`, `matrikelnummer`, `studiengang`.
+  Spaltennamen `kennung`, `vorname`, `nachname`, `rolle`, `matrikelnummer`, `studiengang`.
   - Pflicht sind Kennung, Vor- und Nachname. Der Studiengang darf fehlen.
-  - Rollen sind `student`, `pruefer` und `pruefungsamt`, mehrere durch Komma getrennt.
-- Abgelehnt werden doppelte Kennungen und Matrikelnummern, leere Pflichtfelder, unbekannte Rollen,
-  eine fehlende Matrikelnummer bei Rolle `student` und eine vorhandene ohne diese Rolle.
+  - Die Rolle ist `student`, `pruefer` oder `pruefungsamt`.
+- Abgelehnt werden doppelte Kennungen und Matrikelnummern, leere Pflichtfelder, unbekannte oder
+  mehrere Rollen, eine fehlende Matrikelnummer bei Rolle `student` sowie eine Matrikelnummer oder
+  ein Studiengang ohne diese Rolle.
 - Kennungen in verschiedener Groß- und Kleinschreibung gelten als gleich.
   Leerzeichen am Rand von Matrikelnummern werden entfernt.
 - Matrikelnummern bestehen aus Ziffern ohne führende Null, die Länge ist beliebig. Das ist
@@ -167,10 +168,10 @@ Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · Braucht: U1
   Kennung, die nicht in der Datei steht, wird die ganze Datei abgelehnt.
 - Nach der Übernahme wird die Datei gelöscht, weil sie die Daten aller Personen enthält, außer es
   sind die Testdaten.
-- Ein leeres Rollenfeld ist erlaubt. Die Person hat dann ohne Eintrag in der Konfiguration keine
-  Rolle.
-- Die Testdaten enthalten alle Rollen, eine Person mit Prüfer und Prüfungsamt, zwei Prüfer mit
-  gleichem Nachnamen sowie Namen mit Umlaut, Akzent, Bindestrich und mehreren Vornamen.
+- Ein leeres Feld für die Rolle ist erlaubt. Der Benutzer hat dann ohne Eintrag in der Konfiguration
+  keine Rolle.
+- Die Testdaten enthalten alle Rollen, einen Benutzer ohne Rolle, zwei Prüfer mit gleichem
+  Nachnamen sowie Namen mit Umlaut, Akzent, Bindestrich und mehreren Vornamen.
 
 ### U4 Testlogin, Rollen und Sitzungen
 
@@ -183,11 +184,11 @@ Arch. 8.4, 8.5 · Braucht: U3
   dazu oder fehlt die Markierung, startet die Anwendung nicht, und das Zurücksetzen wird verweigert.
 - Wer in der Benutzerdatenbank fehlt oder keine Rolle hat, bekommt keinen Zugang und eine Meldung,
   die das sagt.
-- Tests belegen die Regeln für das Prüfungsamt aus der Konfiguration (Req. 6.2). Auch eine inaktive
-  Person bekommt die Rolle nicht.
-- Tests belegen ADR 10: Wird einer angemeldeten Person die einzige Rolle entzogen, endet ihre
-  Sitzung bei der nächsten Anfrage. Verliert eine Person mit zwei Rollen nur das Prüfungsamt, bleibt
-  sie angemeldet und behält die Rechte als Prüfer.
+- Tests belegen die Regeln für das Prüfungsamt aus der Konfiguration (Req. 6.2): für Benutzer ohne
+  Rolle und mit jeder der drei Rollen. Auch eine inaktive Person bekommt die Rolle nicht.
+- Tests belegen ADR 10: Wird einem angemeldeten Benutzer die Rolle entzogen, endet seine Sitzung bei
+  der nächsten Anfrage. Wechselt seine Rolle vom Prüfungsamt zum Prüfer, bleibt er angemeldet und
+  hat nur noch die Rechte als Prüfer.
 - Weicht die Matrikelnummer in der Benutzerdatenbank von der in der Sitzung ab, endet die Sitzung.
 - Sitzungen enden nach 30 Minuten ohne Aktivität und spätestens nach 8 Stunden. Vorher erscheint ein
   Hinweis, bei Inaktivität mit einem Knopf zum Verlängern.
@@ -357,7 +358,7 @@ ADR 8 · Braucht: U4
 - Leere Passwörter werden abgelehnt, ohne das LDAP zu fragen. Sonderzeichen in der Kennung verändern
   den Suchfilter nicht. Kein oder mehr als ein Treffer führt zur Ablehnung.
 - Ein falsches Passwort ergibt auch bei eindeutigem Treffer keine Sitzung.
-- Rollen, Matrikelnummer und Sitzung richten sich nach der `uid` aus dem LDAP-Eintrag, nicht nach
+- Rolle, Matrikelnummer und Sitzung richten sich nach der `uid` aus dem LDAP-Eintrag, nicht nach
   der Eingabe. Fehlt diese Kennung in der Benutzerdatenbank, entsteht weder Sitzung noch Benutzer.
 - Ein ungültiges Zertifikat verhindert die Verbindung.
 - Bei Studenten wird abgelehnt, wenn das LDAP keine, eine ungültige, mehrere oder eine andere
@@ -483,7 +484,8 @@ Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U19 und eine Beispieldatei 
 Als Betrieb möchte ich die Personendaten regelmäßig aktualisieren, ohne dass jemand fremde Noten
 oder Rechte bekommt. Req. 6.2 · Arch. 5.2.5 · ADR 9 · Braucht: U12, U15
 
-- Wer in der Datei fehlt, wird inaktiv, behält seinen Namen und verliert alle Rollen außer Student.
+- Wer in der Datei fehlt, wird inaktiv und behält seinen Namen. Die Rolle Student behält er, jede
+  andere verliert er.
 - Fallen mehr als 5 % der aktiven Personen weg, bricht die Aktualisierung ab und nichts ändert sich.
   Genau 5 % sind erlaubt, die Schwelle ist eine Einstellung. Nach Prüfung von Hand erlaubt ein
   Schalter die Aktualisierung trotzdem, zum Beispiel zum Semesterwechsel. Die Konfliktprüfung hebt

@@ -182,7 +182,7 @@ expect / "Version: ${repaired:0:7}" 200
 echo "=== Update of the Benutzerdatenbank"
 people="$work/personen.csv"
 echo "SIGMA_BENUTZERDATENBANK_FILE=$people" >> "$dir/settings.env"
-header="kennung;vorname;nachname;rollen;matrikelnummer;studiengang"
+header="kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
 (umask 077 && printf '%s\n' "$header" "smoke;Sina;Test;student;0;" > "$people")
 ! "$dir/update-benutzerdatenbank" || fail "The file should have been rejected"
 [ -e "$people" ] || fail "The rejected file was deleted"

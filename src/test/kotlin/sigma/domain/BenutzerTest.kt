@@ -7,7 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 
-class PersonTest {
+class BenutzerTest {
     @Test
     fun `Kennungen ignore upper case and spaces around them`() {
         assertThat(Benutzerkennung.of(" AMüller\t")).isEqualTo(Benutzerkennung.of("amüller"))
@@ -48,34 +48,30 @@ class PersonTest {
     }
 
     @Test
-    fun `a student needs a Matrikelnummer and nobody else may have one`() {
-        assertThatIllegalArgumentException().isThrownBy { person(setOf(Rolle.STUDENT), null) }
-        assertThatIllegalArgumentException().isThrownBy { person(setOf(Rolle.PRUEFER), "1") }
-        assertThatIllegalArgumentException().isThrownBy { person(emptySet(), "1") }
-    }
-
-    @Test
     fun `names must not be empty`() {
-        val person = person(emptySet(), null)
-        assertThatIllegalArgumentException().isThrownBy { person.copy(vorname = " ") }
-        assertThatIllegalArgumentException().isThrownBy { person.copy(nachname = "") }
-        assertThatIllegalArgumentException().isThrownBy { person.copy(studiengang = "") }
+        val benutzer = benutzer(null)
+        assertThatIllegalArgumentException().isThrownBy { benutzer.copy(vorname = " ") }
+        assertThatIllegalArgumentException().isThrownBy { benutzer.copy(nachname = "") }
     }
 
     @Test
-    fun `the text for logs contains only the Kennung`() {
-        assertThat(person(setOf(Rolle.STUDENT), "123456").toString()).isEqualTo("Person(kennung)")
+    fun `a Studiengang may be missing but not empty`() {
+        assertThat(student(null).studiengang).isNull()
+        assertThatIllegalArgumentException().isThrownBy { student("") }
+        assertThatIllegalArgumentException().isThrownBy { student(" ") }
     }
 
-    private fun person(
-        rollen: Set<Rolle>,
-        nummer: String?,
-    ) = Person(
-        Benutzerkennung.of("kennung")!!,
-        "Vera",
-        "Beispiel",
-        rollen,
-        nummer?.let(Matrikelnummer::of),
-        null,
-    )
+    @Test
+    fun `the texts for logs contain no personal data except the Kennung`() {
+        val student = student("Informatik")
+
+        assertThat(student.toString()).isEqualTo("Student")
+        assertThat(benutzer(student).toString()).isEqualTo("Benutzer(kennung)")
+    }
+
+    private fun student(studiengang: String?) =
+        Rolle.Student(Matrikelnummer.of("123456")!!, studiengang)
+
+    private fun benutzer(rolle: Rolle?) =
+        Benutzer(Benutzerkennung.of("kennung")!!, "Vera", "Beispiel", rolle)
 }

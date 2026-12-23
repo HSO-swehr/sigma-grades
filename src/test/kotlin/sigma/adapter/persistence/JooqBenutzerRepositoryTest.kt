@@ -8,38 +8,36 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.postgresql.util.PSQLException
 import sigma.TestDatabase
 import sigma.benutzer
+import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
 import sigma.domain.MatrikelnummerTaken
-import sigma.domain.Person
 import sigma.domain.Rolle
 import sigma.execute
 
-class JooqPersonRepositoryTest {
+class JooqBenutzerRepositoryTest {
     private val database = TestDatabase().migrated()
     private val repository =
-        JooqPersonRepository(maintenanceDataSource(database.url, TestDatabase.MIGRATION, ""))
+        JooqBenutzerRepository(maintenanceDataSource(database.url, TestDatabase.MIGRATION, ""))
 
     @Test
     fun `adds people with all their data`() {
-        val pruefer =
-            Person(
-                kennung("pm"),
-                "Paul",
-                "Müster",
-                setOf(Rolle.PRUEFUNGSAMT, Rolle.PRUEFER),
-                null,
-                null,
+        val taken =
+            repository.addOrUpdate(
+                listOf(
+                    student("vb", "123"),
+                    Benutzer(kennung("pm"), "Paul", "Müster", Rolle.Pruefer),
+                    Benutzer(kennung("amt"), "Anton", "Amtmann", Rolle.Pruefungsamt),
+                    Benutzer(kennung("nora"), "Nora", "Niemand", null),
+                ),
             )
-        val niemand = Person(kennung("nora"), "Nora", "Niemand", emptySet(), null, null)
-
-        val taken = repository.addOrUpdate(listOf(student("vb", "123"), pruefer, niemand))
 
         assertThat(taken).isEmpty()
         assertThat(rows()).containsExactly(
-            "nora|Nora|Niemand|{}|null|null",
-            "pm|Paul|Müster|{pruefer,pruefungsamt}|null|null",
-            "vb|Vera|Beispiel|{student}|123|Informatik",
+            "amt|Anton|Amtmann|pruefungsamt|null|null",
+            "nora|Nora|Niemand|null|null|null",
+            "pm|Paul|Müster|pruefer|null|null",
+            "vb|Vera|Beispiel|student|123|Informatik",
         )
     }
 
@@ -49,15 +47,15 @@ class JooqPersonRepositoryTest {
 
         repository.addOrUpdate(
             listOf(
-                Person(kennung("a"), "Neu", "Name", setOf(Rolle.PRUEFER), null, null),
+                Benutzer(kennung("a"), "Neu", "Name", Rolle.Pruefer),
                 student("c", "3"),
             ),
         )
 
         assertThat(rows()).containsExactly(
-            "a|Neu|Name|{pruefer}|null|null",
-            "b|Vera|Beispiel|{student}|2|Informatik",
-            "c|Vera|Beispiel|{student}|3|Informatik",
+            "a|Neu|Name|pruefer|null|null",
+            "b|Vera|Beispiel|student|2|Informatik",
+            "c|Vera|Beispiel|student|3|Informatik",
         )
     }
 
@@ -67,7 +65,7 @@ class JooqPersonRepositoryTest {
 
         repository.addOrUpdate(listOf(student("οσ", "2")))
 
-        assertThat(rows()).containsExactly("οσ|Vera|Beispiel|{student}|2|Informatik")
+        assertThat(rows()).containsExactly("οσ|Vera|Beispiel|student|2|Informatik")
     }
 
     @Test
@@ -78,8 +76,8 @@ class JooqPersonRepositoryTest {
 
         assertThat(taken).isEmpty()
         assertThat(rows()).containsExactly(
-            "a|Vera|Beispiel|{student}|2|Informatik",
-            "b|Vera|Beispiel|{student}|1|Informatik",
+            "a|Vera|Beispiel|student|2|Informatik",
+            "b|Vera|Beispiel|student|1|Informatik",
         )
     }
 
@@ -119,7 +117,7 @@ class JooqPersonRepositoryTest {
     fun `the application may read and write people but not empty or change the table`() {
         val application = database.asApplication()
         listOf(
-            "INSERT INTO benutzer VALUES ('x', 'X', 'Y', '{}', NULL, NULL)",
+            "INSERT INTO benutzer VALUES ('x', 'X', 'Y', NULL, NULL, NULL)",
             "UPDATE benutzer SET vorname = 'Z' WHERE kennung = 'x'",
             "DELETE FROM benutzer WHERE kennung = 'x' AND vorname = 'Z'",
         ).forEach { execute(application, it) }
@@ -132,16 +130,19 @@ class JooqPersonRepositoryTest {
     @ParameterizedTest
     @ValueSource(
         strings = [
-            "'Upper', 'X', 'Y', '{}', NULL, NULL",
-            "'', 'X', 'Y', '{}', NULL, NULL",
-            "'x', '', 'Y', '{}', NULL, NULL",
-            "'x', 'X', '', '{}', NULL, NULL",
-            "'x', 'X', 'Y', '{admin}', NULL, NULL",
-            "'x', 'X', 'Y', '{NULL}', NULL, NULL",
-            "'x', 'X', 'Y', '{student}', NULL, NULL",
-            "'x', 'X', 'Y', '{pruefer}', '1', NULL",
-            "'x', 'X', 'Y', '{student}', '01', NULL",
-            "'x', 'X', 'Y', '{}', NULL, ''",
+            "'Upper', 'X', 'Y', NULL, NULL, NULL",
+            "'', 'X', 'Y', NULL, NULL, NULL",
+            "'x', '', 'Y', NULL, NULL, NULL",
+            "'x', 'X', '', NULL, NULL, NULL",
+            "'x', 'X', 'Y', 'admin', NULL, NULL",
+            "'x', 'X', 'Y', '', NULL, NULL",
+            "'x', 'X', 'Y', 'student', NULL, NULL",
+            "'x', 'X', 'Y', 'pruefer', '1', NULL",
+            "'x', 'X', 'Y', NULL, '1', NULL",
+            "'x', 'X', 'Y', 'student', '01', NULL",
+            "'x', 'X', 'Y', 'student', '1', ''",
+            "'x', 'X', 'Y', 'pruefungsamt', NULL, 'Informatik'",
+            "'x', 'X', 'Y', NULL, NULL, 'Informatik'",
         ],
     )
     fun `the database rejects invalid people`(values: String) {
@@ -152,11 +153,11 @@ class JooqPersonRepositoryTest {
     fun `the database rejects a Matrikelnummer that is used twice`() {
         execute(
             database.asApplication(),
-            "INSERT INTO benutzer VALUES ('a', 'X', 'Y', '{student}', '1', NULL)",
+            "INSERT INTO benutzer VALUES ('a', 'X', 'Y', 'student', '1', NULL)",
         )
         assertSqlState(
             "23505", // unique_violation
-            "INSERT INTO benutzer VALUES ('b', 'X', 'Y', '{student}', '1', NULL)",
+            "INSERT INTO benutzer VALUES ('b', 'X', 'Y', 'student', '1', NULL)",
         )
     }
 
@@ -177,12 +178,10 @@ class JooqPersonRepositoryTest {
     private fun student(
         kennung: String,
         nummer: String,
-    ) = Person(
+    ) = Benutzer(
         kennung(kennung),
         "Vera",
         "Beispiel",
-        setOf(Rolle.STUDENT),
-        Matrikelnummer.of(nummer),
-        "Informatik",
+        Rolle.Student(Matrikelnummer.of(nummer)!!, "Informatik"),
     )
 }

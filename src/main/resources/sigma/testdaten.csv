@@ -1,4 +1,4 @@
-kennung;vorname;nachname;rollen;matrikelnummer;studiengang
+kennung;vorname;nachname;rolle;matrikelnummer;studiengang
 amueller;Anna;Müller;student;100001;Angewandte Informatik
 rlefevre;René;Lefèvre;student;100002;Angewandte Informatik
 ksschulz;Karl-Heinz;Schmidt-Schulz;student;100003;Angewandte Informatik
@@ -20,7 +20,7 @@ sfischer;Sabine;Fischer;pruefer;;
 bkoenig;Björn;König;pruefer;;
 cdupont;Chloé;Dupont-Lang;pruefer;;
 gwagner;Günter;Wagner;pruefer;;
-uhoffmann;Ute;Hoffmann;pruefer,pruefungsamt;;
+uhoffmann;Ute;Hoffmann;pruefungsamt;;
 irichter;Ingrid;Richter;pruefungsamt;;
 mklein;Michael;Klein;pruefungsamt;;
 orollenlos;Olaf;Rollenlos;;;

@@ -2,14 +2,14 @@ package sigma.adapter.directory
 
 import org.apache.commons.csv.CSVFormat
 import org.apache.commons.csv.CSVParser
+import sigma.domain.Benutzer
+import sigma.domain.BenutzerSourceResult
+import sigma.domain.BenutzerSourceResult.Invalid
+import sigma.domain.BenutzerSourceResult.Valid
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Person
-import sigma.domain.PersonSourceResult
-import sigma.domain.PersonSourceResult.Invalid
-import sigma.domain.PersonSourceResult.Valid
 import sigma.domain.Rolle
-import sigma.ports.PersonSource
+import sigma.ports.BenutzerSource
 import java.io.InputStream
 import java.io.UncheckedIOException
 import java.nio.ByteBuffer
@@ -18,19 +18,12 @@ import java.nio.charset.CharacterCodingException
 private const val KENNUNG = "kennung"
 private const val VORNAME = "vorname"
 private const val NACHNAME = "nachname"
-private const val ROLLEN = "rollen"
+private const val ROLLE = "rolle"
 private const val MATRIKELNUMMER = "matrikelnummer"
 private const val STUDIENGANG = "studiengang"
 
-private val REQUIRED_COLUMNS = listOf(KENNUNG, VORNAME, NACHNAME, ROLLEN, MATRIKELNUMMER)
+private val REQUIRED_COLUMNS = listOf(KENNUNG, VORNAME, NACHNAME, ROLLE, MATRIKELNUMMER)
 private val COLUMNS = REQUIRED_COLUMNS + STUDIENGANG
-
-private val ROLLEN_BY_NAME =
-    mapOf(
-        "student" to Rolle.STUDENT,
-        "pruefer" to Rolle.PRUEFER,
-        "pruefungsamt" to Rolle.PRUEFUNGSAMT,
-    )
 
 private val FORMAT =
     CSVFormat.DEFAULT
@@ -40,16 +33,16 @@ private val FORMAT =
         .get()
 
 /**
- * Reads people from a CSV file, whose format is described in user story U3. The errors never quote
- * the file, because they end up in logs, which must not contain names or Matrikelnummern.
+ * Reads Benutzer from a CSV file, whose format is described in user story U3. The errors never
+ * quote the file, because they end up in logs, which must not contain names or Matrikelnummern.
  */
-class CsvPersonSource(
+class CsvBenutzerSource(
     private val open: () -> InputStream,
-) : PersonSource {
-    override fun read(): PersonSourceResult {
+) : BenutzerSource {
+    override fun read(): BenutzerSourceResult {
         val bytes = open().use { it.readBytes() }
         val text = decode(bytes) ?: return Invalid(listOf("The file is not encoded in UTF-8"))
-        return CsvPeople(text).read()
+        return CsvContent(text).read()
     }
 
     private fun decode(bytes: ByteArray): String? =
@@ -70,19 +63,19 @@ private class Line(
 )
 
 /** Reads a single file and collects all its errors. */
-private class CsvPeople(
+private class CsvContent(
     private val text: String,
 ) {
     private val errors = mutableListOf<String>()
     private val linesByKennung = mutableMapOf<Benutzerkennung, Long>()
     private val linesByMatrikelnummer = mutableMapOf<Matrikelnummer, Long>()
 
-    fun read(): PersonSourceResult {
+    fun read(): BenutzerSourceResult {
         val (lines, quoteError) = parse()
         val columns = lines.firstOrNull()?.let(::columns)
-        val people =
+        val benutzer =
             if (columns != null && errors.isEmpty()) {
-                lines.drop(1).mapNotNull { person(it, columns) }
+                lines.drop(1).mapNotNull { benutzer(it, columns) }
             } else {
                 emptyList()
             }
@@ -91,7 +84,7 @@ private class CsvPeople(
             lines.isEmpty() -> errors += "The file is empty"
             lines.size == 1 -> errors += "The file contains no people"
         }
-        return if (errors.isEmpty()) Valid(people) else Invalid(errors)
+        return if (errors.isEmpty()) Valid(benutzer) else Invalid(errors)
     }
 
     /** Returns all lines up to the first one with invalid quotes, and the error for that one. */
@@ -125,10 +118,10 @@ private class CsvPeople(
         return names
     }
 
-    private fun person(
+    private fun benutzer(
         line: Line,
         columns: List<String>,
-    ): Person? {
+    ): Benutzer? {
         if (line.fields.size != columns.size) {
             errors += "Line ${line.number}: ${line.fields.size} instead of ${columns.size} fields"
             return null
@@ -169,37 +162,46 @@ private class CsvPeople(
         kennung?.let { unique(KENNUNG, it, linesByKennung) }
         val vorname = required(VORNAME)
         val nachname = required(NACHNAME)
-        val rollen =
-            values
-                .getValue(ROLLEN)
-                .takeIf { it.isNotEmpty() }
-                ?.split(",")
-                .orEmpty()
-                .map { ROLLEN_BY_NAME[it.trim()] }
-        if (null in rollen) error(ROLLEN, "contains an unknown Rolle")
         val nummer = values.getValue(MATRIKELNUMMER)
         val matrikelnummer = Matrikelnummer.of(nummer)
-        when {
-            nummer.isEmpty() ->
-                if (Rolle.STUDENT in rollen) error(MATRIKELNUMMER, "is missing for a student")
-            matrikelnummer == null ->
-                error(MATRIKELNUMMER, "must consist of digits without a leading zero")
-            else -> unique(MATRIKELNUMMER, matrikelnummer, linesByMatrikelnummer)
-        }
-        // With an unknown Rolle it is not clear whether the person is a student.
-        if (nummer.isNotEmpty() && Rolle.STUDENT !in rollen && null !in rollen) {
-            error(MATRIKELNUMMER, "is only allowed for a student")
+        if (matrikelnummer != null) {
+            unique(MATRIKELNUMMER, matrikelnummer, linesByMatrikelnummer)
+        } else if (nummer.isNotEmpty()) {
+            error(MATRIKELNUMMER, "must consist of digits without a leading zero")
         }
         val studiengang = text(STUDIENGANG)
 
+        fun student(): Rolle? {
+            if (nummer.isEmpty()) error(MATRIKELNUMMER, "is missing for a student")
+            return matrikelnummer?.let { Rolle.Student(it, studiengang) }
+        }
+
+        fun notStudent(rolle: Rolle?): Rolle? {
+            if (nummer.isNotEmpty()) error(MATRIKELNUMMER, "is only allowed for a student")
+            if (studiengang != null) error(STUDIENGANG, "is only allowed for a student")
+            return rolle
+        }
+
+        val rolleText = values.getValue(ROLLE)
+        val rolle =
+            when (rolleText) {
+                "" -> notStudent(null)
+                "student" -> student()
+                "pruefer" -> notStudent(Rolle.Pruefer)
+                "pruefungsamt" -> notStudent(Rolle.Pruefungsamt)
+                else -> {
+                    // It is not clear whether this is a student, so nothing else is checked.
+                    error(ROLLE, if (',' in rolleText) "contains several Rollen" else "is unknown")
+                    null
+                }
+            }
+
         if (errors.size > errorsBefore) return null
-        return Person(
+        return Benutzer(
             kennung = checkNotNull(kennung),
             vorname = checkNotNull(vorname),
             nachname = checkNotNull(nachname),
-            rollen = rollen.filterNotNull().toSet(),
-            matrikelnummer = matrikelnummer,
-            studiengang = studiengang,
+            rolle = rolle,
         )
     }
 }

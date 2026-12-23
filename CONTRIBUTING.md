@@ -52,7 +52,7 @@ A user story is done when all points that apply to it are met.
   ([requirements, section 2.2](spec/requirements.md#22-rechte)) and have tests for all roles,
   including the forbidden ones.
 - **Writing actions:** A test checks the resulting events completely: type, old and new values,
-  user, role used (also for users with two roles), Begründung and number.
+  user, role used, Begründung and number.
 - **Rejected actions:** A test checks that no event is created and that the stored data stays the
   same.
 - **Event formats:** For each combination of event type and version, the repository contains an

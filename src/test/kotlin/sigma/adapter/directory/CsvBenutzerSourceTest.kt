@@ -5,33 +5,35 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import sigma.domain.Benutzer
+import sigma.domain.BenutzerSourceResult
+import sigma.domain.BenutzerSourceResult.Invalid
+import sigma.domain.BenutzerSourceResult.Valid
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Person
-import sigma.domain.PersonSourceResult
-import sigma.domain.PersonSourceResult.Invalid
-import sigma.domain.PersonSourceResult.Valid
 import sigma.domain.Rolle
 
-private const val HEADER = "kennung;vorname;nachname;rollen;matrikelnummer;studiengang"
+private const val HEADER = "kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
 
-class CsvPersonSourceTest {
+class CsvBenutzerSourceTest {
     // ---------- Valid files ----------
 
     @Test
     fun `reads all columns`() {
-        val people =
-            people(
+        val benutzer =
+            readValid(
                 HEADER,
                 "vbeispiel;Vera;Beispiel;student;123456;Informatik",
-                "pmuster;Paul;Müster;pruefer,pruefungsamt;;",
+                "pmuster;Paul;Müster;pruefer;;",
+                "amt;Anton;Amtmann;pruefungsamt;;",
                 "nora;Nora;Niemand;;;",
             )
 
-        assertThat(people).containsExactly(
-            person("vbeispiel", "Vera", "Beispiel", setOf(Rolle.STUDENT), "123456", "Informatik"),
-            person("pmuster", "Paul", "Müster", setOf(Rolle.PRUEFER, Rolle.PRUEFUNGSAMT)),
-            person("nora", "Nora", "Niemand", emptySet()),
+        assertThat(benutzer).containsExactly(
+            benutzer("vbeispiel", "Vera", "Beispiel", student("123456", "Informatik")),
+            benutzer("pmuster", "Paul", "Müster", Rolle.Pruefer),
+            benutzer("amt", "Anton", "Amtmann", Rolle.Pruefungsamt),
+            benutzer("nora", "Nora", "Niemand", null),
         )
     }
 
@@ -40,34 +42,31 @@ class CsvPersonSourceTest {
         val text = "\uFEFF$HEADER\r\n\r\nnora;Nora;Niemand;;;\r\n\r\n"
 
         assertThat(read(text.toByteArray()))
-            .isEqualTo(Valid(listOf(person("nora", "Nora", "Niemand", emptySet()))))
+            .isEqualTo(Valid(listOf(benutzer("nora", "Nora", "Niemand", null))))
     }
 
     @Test
     fun `finds the columns by name and does not need the Studiengang`() {
         assertThat(
-            people("matrikelnummer;rollen;nachname;vorname;kennung", "7;student;Beispiel;Vera;vb"),
-        ).containsExactly(person("vb", "Vera", "Beispiel", setOf(Rolle.STUDENT), "7"))
+            readValid(
+                "matrikelnummer;rolle;nachname;vorname;kennung",
+                "7;student;Beispiel;Vera;vb",
+            ),
+        ).containsExactly(benutzer("vb", "Vera", "Beispiel", student("7")))
     }
 
     @Test
     fun `removes spaces around values and converts the Kennung to lower case`() {
-        assertThat(people(HEADER, " VBeispiel ; Vera ; Beispiel ; student , pruefer ; 123456 ; "))
+        assertThat(readValid(HEADER, " VBeispiel ; Vera ; Beispiel ; student ; 123456 ; "))
             .containsExactly(
-                person(
-                    "vbeispiel",
-                    "Vera",
-                    "Beispiel",
-                    setOf(Rolle.STUDENT, Rolle.PRUEFER),
-                    "123456",
-                ),
+                benutzer("vbeispiel", "Vera", "Beispiel", student("123456")),
             )
     }
 
     @Test
     fun `quotes may contain semicolons and quotes`() {
-        assertThat(people(HEADER, "nora;\"Nora \"\"No\"\"\";\"Nie;mand\";;;").single())
-            .isEqualTo(person("nora", "Nora \"No\"", "Nie;mand", emptySet()))
+        assertThat(readValid(HEADER, "nora;\"Nora \"\"No\"\"\";\"Nie;mand\";;;").single())
+            .isEqualTo(benutzer("nora", "Nora \"No\"", "Nie;mand", null))
     }
 
     // ---------- Rejected lines ----------
@@ -80,12 +79,19 @@ class CsvPersonSourceTest {
             "a b;Vera;Beispiel;;;       | kennung: is invalid",
             "vb;;Beispiel;;;            | vorname: is empty",
             "vb;Vera;' ';;;             | nachname: is empty",
-            "vb;Vera;Beispiel;admin;;   | rollen: contains an unknown Rolle",
-            "vb;Vera;Beispiel;Student;; | rollen: contains an unknown Rolle",
-            "vb;Vera;Beispiel;pruefer,;;| rollen: contains an unknown Rolle",
+            "vb;Vera;Beispiel;admin;;   | rolle: is unknown",
+            "vb;Vera;Beispiel;Student;; | rolle: is unknown",
+            "vb;Vera;Beispiel;admin;12345;Informatik | rolle: is unknown",
+            "vb;Vera;Beispiel;pruefer,pruefungsamt;; | rolle: contains several Rollen",
+            "vb;Vera;Beispiel;student,pruefer;12345;Informatik " +
+                "| rolle: contains several Rollen",
             "vb;Vera;Beispiel;student;; | matrikelnummer: is missing for a student",
             "vb;Vera;Beispiel;pruefer;12345; | matrikelnummer: is only allowed for a student",
             "vb;Vera;Beispiel;;12345;   | matrikelnummer: is only allowed for a student",
+            "vb;Vera;Beispiel;pruefer;;Informatik | studiengang: is only allowed for a student",
+            "vb;Vera;Beispiel;pruefungsamt;;Informatik " +
+                "| studiengang: is only allowed for a student",
+            "vb;Vera;Beispiel;;;Informatik | studiengang: is only allowed for a student",
             "vb;Vera;Beispiel;student;012345; " +
                 "| matrikelnummer: must consist of digits without a leading zero",
             "vb;Vera;Beispiel;student;12a; " +
@@ -103,7 +109,7 @@ class CsvPersonSourceTest {
 
     @Test
     fun `rejects control characters`() {
-        assertThat(errors(HEADER, "vb;\"Ve\nra\";\"Bei\u0000spiel\";;;\"a\tb\""))
+        assertThat(errors(HEADER, "vb;\"Ve\nra\";\"Bei\u0000spiel\";student;1;\"a\tb\""))
             .containsExactly(
                 "Line 3, vorname: contains control characters",
                 "Line 3, nachname: contains control characters",
@@ -158,7 +164,7 @@ class CsvPersonSourceTest {
             "Line 2, matrikelnummer: must consist of digits without a leading zero",
             "Line 5, kennung: is invalid",
             "Line 5, nachname: is empty",
-            "Line 5, rollen: contains an unknown Rolle",
+            "Line 5, rolle: is unknown",
             "Line 6: 2 instead of 6 fields",
         )
         assertThat(errors).noneMatch { "geheim" in it.lowercase() || "999" in it }
@@ -175,7 +181,7 @@ class CsvPersonSourceTest {
 
     @Test
     fun `rejects missing, duplicate and unknown columns`() {
-        assertThat(errors("kennung;vorname;vorname;Geheim;rollen", "a;b;c;d;e"))
+        assertThat(errors("kennung;vorname;vorname;Geheim;rolle", "a;b;c;d;e"))
             .containsExactly(
                 "The name of column 4 is unknown",
                 "The column vorname exists more than once",
@@ -205,9 +211,9 @@ class CsvPersonSourceTest {
             )
     }
 
-    private fun people(vararg lines: String): List<Person> {
+    private fun readValid(vararg lines: String): List<Benutzer> {
         val result = read(lines.joinToString("\n").toByteArray())
-        return (result as? Valid)?.people ?: throw AssertionError(result)
+        return (result as? Valid)?.benutzer ?: throw AssertionError(result)
     }
 
     private fun errors(vararg lines: String): List<String> {
@@ -215,22 +221,18 @@ class CsvPersonSourceTest {
         return (result as? Invalid)?.errors ?: throw AssertionError(result)
     }
 
-    private fun read(bytes: ByteArray): PersonSourceResult =
-        CsvPersonSource { bytes.inputStream() }.read()
+    private fun read(bytes: ByteArray): BenutzerSourceResult =
+        CsvBenutzerSource { bytes.inputStream() }.read()
 
-    private fun person(
+    private fun benutzer(
         kennung: String,
         vorname: String,
         nachname: String,
-        rollen: Set<Rolle>,
-        matrikelnummer: String? = null,
+        rolle: Rolle?,
+    ) = Benutzer(Benutzerkennung.of(kennung)!!, vorname, nachname, rolle)
+
+    private fun student(
+        matrikelnummer: String,
         studiengang: String? = null,
-    ) = Person(
-        Benutzerkennung.of(kennung)!!,
-        vorname,
-        nachname,
-        rollen,
-        matrikelnummer?.let(Matrikelnummer::of),
-        studiengang,
-    )
+    ) = Rolle.Student(Matrikelnummer.of(matrikelnummer)!!, studiengang)
 }

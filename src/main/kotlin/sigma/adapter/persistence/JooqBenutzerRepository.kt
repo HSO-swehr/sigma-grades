@@ -6,32 +6,32 @@ import org.jooq.impl.DSL
 import org.springframework.jdbc.datasource.DriverManagerDataSource
 import sigma.adapter.persistence.jooq.tables.records.BenutzerRecord
 import sigma.adapter.persistence.jooq.tables.references.BENUTZER
+import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.MatrikelnummerTaken
-import sigma.domain.Person
 import sigma.domain.Rolle
-import sigma.ports.PersonRepository
+import sigma.ports.BenutzerRepository
 import java.util.Properties
 import javax.sql.DataSource
 
-class JooqPersonRepository(
+class JooqBenutzerRepository(
     dataSource: DataSource,
-) : PersonRepository {
+) : BenutzerRepository {
     private val db = DSL.using(dataSource, SQLDialect.POSTGRES)
 
-    override fun addOrUpdate(people: List<Person>): List<MatrikelnummerTaken> =
+    override fun addOrUpdate(benutzer: List<Benutzer>): List<MatrikelnummerTaken> =
         db.transactionResult { transaction ->
             val db = transaction.dsl()
             // Nobody else may write between the check and the changes. Reading is still possible.
             db.execute("LOCK TABLE benutzer IN SHARE ROW EXCLUSIVE MODE")
-            taken(db, people).also { if (it.isEmpty()) write(db, people) }
+            taken(db, benutzer).also { if (it.isEmpty()) write(db, benutzer) }
         }
 
     private fun taken(
         db: DSLContext,
-        people: List<Person>,
+        benutzer: List<Benutzer>,
     ): List<MatrikelnummerTaken> {
-        val kennungen = people.map { it.kennung.value }.toSet()
+        val kennungen = benutzer.map { it.kennung.value }.toSet()
         val owners =
             db
                 .select(BENUTZER.MATRIKELNUMMER, BENUTZER.KENNUNG)
@@ -40,22 +40,22 @@ class JooqPersonRepository(
                 .fetch { (nummer, kennung) -> checkNotNull(nummer) to checkNotNull(kennung) }
                 .filter { (_, kennung) -> kennung !in kennungen }
                 .toMap()
-        return people.mapNotNull { person ->
-            owners[person.matrikelnummer?.value]?.let {
-                MatrikelnummerTaken(person.kennung, checkNotNull(Benutzerkennung.of(it)))
+        return benutzer.mapNotNull { new ->
+            owners[new.student?.matrikelnummer?.value]?.let {
+                MatrikelnummerTaken(new.kennung, checkNotNull(Benutzerkennung.of(it)))
             }
         }
     }
 
     private fun write(
         db: DSLContext,
-        people: List<Person>,
+        benutzer: List<Benutzer>,
     ) {
-        // Two people may swap their Matrikelnummern.
+        // Two Benutzer may swap their Matrikelnummern.
         db.execute("SET CONSTRAINTS benutzer_matrikelnummer_key DEFERRED")
         // Not as a batch of queries: jOOQ would write the values into the SQL text, which Postgres
         // logs in case of an error.
-        people.forEach {
+        benutzer.forEach {
             db
                 .insertInto(BENUTZER)
                 .set(record(it))
@@ -66,25 +66,23 @@ class JooqPersonRepository(
         }
     }
 
-    private fun record(person: Person) =
+    private fun record(benutzer: Benutzer) =
         BenutzerRecord(
-            kennung = person.kennung.value,
-            vorname = person.vorname,
-            nachname = person.nachname,
-            rollen =
-                person.rollen
-                    .sorted()
-                    .map(::name)
-                    .toTypedArray(),
-            matrikelnummer = person.matrikelnummer?.value,
-            studiengang = person.studiengang,
+            kennung = benutzer.kennung.value,
+            vorname = benutzer.vorname,
+            nachname = benutzer.nachname,
+            rolle = benutzer.rolle?.let(::name),
+            matrikelnummer = benutzer.student?.matrikelnummer?.value,
+            studiengang = benutzer.student?.studiengang,
         )
+
+    private val Benutzer.student get() = rolle as? Rolle.Student
 
     private fun name(rolle: Rolle): String =
         when (rolle) {
-            Rolle.STUDENT -> "student"
-            Rolle.PRUEFER -> "pruefer"
-            Rolle.PRUEFUNGSAMT -> "pruefungsamt"
+            is Rolle.Student -> "student"
+            Rolle.Pruefer -> "pruefer"
+            Rolle.Pruefungsamt -> "pruefungsamt"
         }
 }
 

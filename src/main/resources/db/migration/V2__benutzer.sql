@@ -3,13 +3,16 @@ CREATE TABLE benutzer (
     kennung        text PRIMARY KEY CHECK (kennung <> '' AND kennung = lower(kennung)),
     vorname        text NOT NULL CHECK (vorname <> ''),
     nachname       text NOT NULL CHECK (nachname <> ''),
-    rollen         text[] NOT NULL CHECK (rollen <@ ARRAY['student', 'pruefer', 'pruefungsamt']),
+    rolle          text CHECK (rolle IN ('student', 'pruefer', 'pruefungsamt')),
     matrikelnummer text CHECK (matrikelnummer ~ '^[1-9][0-9]*$'),
     studiengang    text CHECK (studiengang <> ''),
-    -- Deferrable, so that two people can swap their numbers in one transaction.
+    -- Deferrable, so that two Benutzer can swap their numbers in one transaction.
     CONSTRAINT benutzer_matrikelnummer_key UNIQUE (matrikelnummer) DEFERRABLE,
-    CONSTRAINT benutzer_student_check
-        CHECK (('student' = ANY (rollen)) = (matrikelnummer IS NOT NULL))
+    -- Not "=", because its result is NULL without a Rolle, and a check accepts NULL.
+    CONSTRAINT benutzer_matrikelnummer_student_check
+        CHECK ((rolle IS NOT DISTINCT FROM 'student') = (matrikelnummer IS NOT NULL)),
+    CONSTRAINT benutzer_studiengang_student_check
+        CHECK (rolle IS NOT DISTINCT FROM 'student' OR studiengang IS NULL)
 );
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON benutzer TO sigma_app;

@@ -9,7 +9,7 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.writeText
 
-private const val HEADER = "kennung;vorname;nachname;rollen;matrikelnummer;studiengang"
+private const val HEADER = "kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
 
 /** Runs the commands like the container `wartung`, with the jar that Gradle has just built. */
 class MaintenanceCommandTest {
@@ -29,7 +29,7 @@ class MaintenanceCommandTest {
         assertThat(run("update-benutzerdatenbank").code).isZero()
         assertThat(database.benutzer())
             .hasSize(initial.size + 1)
-            .contains("amueller|Neu|Name|{}|null|null", "extra|Eva|Extra|{student}|4711|null")
+            .contains("amueller|Neu|Name|null|null|null", "extra|Eva|Extra|student|4711|null")
 
         assertThat(run("reset-test-data").code).isZero()
 

@@ -1,21 +1,21 @@
 package sigma.application
 
-import sigma.domain.PersonSourceResult
-import sigma.ports.PersonRepository
-import sigma.ports.PersonSource
+import sigma.domain.BenutzerSourceResult
+import sigma.ports.BenutzerRepository
+import sigma.ports.BenutzerSource
 
-/** Takes over all people from the source, or none of them if there is an error. */
+/** Takes over all Benutzer from the source, or none of them if there is an error. */
 class UpdateBenutzerdatenbank(
-    private val source: PersonSource,
-    private val repository: PersonRepository,
+    private val source: BenutzerSource,
+    private val repository: BenutzerRepository,
 ) {
     fun run(): Result =
         when (val delivered = source.read()) {
-            is PersonSourceResult.Invalid -> Result.Rejected(delivered.errors)
-            is PersonSourceResult.Valid -> {
-                val taken = repository.addOrUpdate(delivered.people)
+            is BenutzerSourceResult.Invalid -> Result.Rejected(delivered.errors)
+            is BenutzerSourceResult.Valid -> {
+                val taken = repository.addOrUpdate(delivered.benutzer)
                 if (taken.isEmpty()) {
-                    Result.Updated(delivered.people.size)
+                    Result.Updated(delivered.benutzer.size)
                 } else {
                     Result.Rejected(
                         taken.map {
