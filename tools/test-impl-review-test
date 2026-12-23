@@ -70,8 +70,9 @@ elif "key_parts" in value("--json-schema"):
     count("describe")
     if scenario.get("describe_fails"):
         sys.exit("failed")
-    print(json.dumps(dict(type="result",
-                          structured_output=dict(key_parts=scenario.get("key_parts", [])))))
+    print(json.dumps(dict(type="result", structured_output=dict(
+        headline="Now it works.", test_cases=scenario.get("test_cases", []),
+        key_parts=scenario.get("key_parts", [])))))
 else:
     prompt = sys.stdin.read()
     completing = "All reviews are finished" in prompt
@@ -191,11 +192,22 @@ class Test(unittest.TestCase):
         self.assertTrue((directory / "../../../src/Note.kt").exists())
         self.assertIn(f"- Note {self.repo.resolve()}/src/Note.kt:4: About Note.", self.output)
 
-    def test_run_goes_on_without_key_parts(self):
+    def test_summary_and_test_cases(self):
+        case = dict(title="Log in", steps=["Open the page.", "Enter x."], expected="A greeting.")
+        _, report = self.run_script(test_cases=[case] * 4)
+        self.assertTrue(report.startswith("# Implement: U5\n\nNow it works.\n\n**Finished.**"))
+        self.assertIn(
+            "### 1. Log in\n\n1. Open the page.\n2. Enter x.\n\n**Expected:** A greeting.", report
+        )
+        self.assertIn("### 3. Log in", report)
+        self.assertNotIn("### 4. Log in", report)
+
+    def test_run_goes_on_without_description(self):
         _, report = self.run_script(describe_fails=True)
         self.assertIn("**Finished.**", report)
         self.assertIn("completed: yes", report)
         self.assertNotIn("Key parts", report)
+        self.assertNotIn("Try it out", report)
 
     def test_unreviewed_changes_at_the_end_stop_the_run(self):
         code, report = self.run_script(completing_changes="code.kt")

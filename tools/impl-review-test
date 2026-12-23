@@ -9,7 +9,7 @@ You plan the task with Claude and answer its questions. After that everything ru
   implement (Claude) -> ./gradlew check -> review (Codex, max. 3 rounds)
   -> security review (Claude Fable, max. 2 rounds)
   -> final review (Codex, 1 round, only if the security review led to changes)
-  -> list the key parts for the report -> tick off the user story -> tools/run-local start
+  -> describe the result for the report -> tick off the user story -> tools/run-local start
 
 If Codex has reached its usage limit for 30 minutes, Claude Fable reviews instead.
 All agents work without asking for permission, the devcontainer is the sandbox.
@@ -116,7 +116,9 @@ REVIEW_SCHEMA = schema(
     ),
 )
 
-KEY_PARTS_SCHEMA = schema(
+DESCRIPTION_SCHEMA = schema(
+    headline=TEXT,
+    test_cases=array(schema(title=TEXT, steps=array(TEXT), expected=TEXT)),
     key_parts=array(schema(name=TEXT, file=TEXT, line={"type": "integer"}, description=TEXT)),
 )
 
@@ -387,6 +389,8 @@ class Run:
                 "check": "",
                 "completed": "no",
                 "reviewed": "",  # commit after all reviews and answers
+                "headline": "",
+                "test_cases": [],
                 "key_parts": [],
                 "reviews": {
                     stage: {"reviewer": reviewer, "session": None, "rounds": [], "findings": {}}
@@ -753,14 +757,32 @@ reject every one of them. The Definition of Done must still be met afterwards.
         self.write_reviews()
 
     def step_describe(self):
-        """Collects the key parts of the implementation. The run goes on if that fails."""
-        log("Listing the key parts of the implementation")
+        """Collects a description of the result for the report. The run goes on if that fails."""
+        log("Describing the result for the report")
         base, head = self.state["base"], self.state["reviewed"]
-        prompt = f"""All reviews are finished. The developer now wants to read the most important
-code of this change (git diff {base}..{head}). List its key parts, the most important first and at
-most 10: core data structures, central functions and rules, interfaces, entry points, database
-schema. Only parts that this change added or substantially changed, no trivial ones. An empty list
-is fine if there are none, for example because only documentation changed.
+        manual_checks = json.dumps(self.state["manual_checks"], indent=2, ensure_ascii=False)
+        prompt = f"""All reviews are finished. Describe the result of this change
+(git diff {base}..{head}) for the developer, in English.
+
+headline: one short sentence that says what is possible or different now. No details of the code.
+
+test_cases: 1 to 3 things the developer should try out, the most important first. Choose what shows
+best whether the change does what was asked for, including a case that must be rejected if there is
+one. Each takes a few minutes at most. The developer finds the application already running at
+{APP_URL}, freshly started with tools/run-local (look up which data and users it has
+then). If the change is not visible there, use commands in the devcontainer. Check in the code or by
+trying it out that the steps work and the result is right. Do not mention commit hashes, another
+commit follows. Do not repeat these manual checks, which are listed separately:
+{manual_checks}
+- title: what is tried out, a few words
+- steps: exact instructions, one action each, with the values to enter, without numbers in front
+- expected: what the developer should see at the end
+An empty list is fine only if there is nothing to try out, for example after a change of documents.
+
+key_parts: the code the developer should read, the most important first and at most 10: core data
+structures, central functions and rules, interfaces, entry points, database schema. Only parts that
+this change added or substantially changed, no trivial ones. An empty list is fine if there are
+none.
 - name: the identifier exactly as in the source code, for a script or configuration the file name
 - file: path relative to the root of the repository
 - line: line of the definition in the current state, look it up
@@ -769,19 +791,23 @@ Do not change anything.
 """
         args = ["--resume", self.state["session"]]
         extra = ["--disallowedTools", "AskUserQuestion,Edit,Write,NotebookEdit"]
-        parts = []
+        description = {}
         try:
             result = self.with_retries(
-                "key-parts",
-                lambda out: self.claude(out, prompt, KEY_PARTS_SCHEMA, args, extra),
+                "describe",
+                lambda out: self.claude(out, prompt, DESCRIPTION_SCHEMA, args, extra),
                 max_wait=0,
             )
-            parts = [p for part in result["key_parts"] if (p := locate(part))]
+            description = {
+                "headline": result["headline"],
+                "test_cases": result["test_cases"][:3],
+                "key_parts": [p for part in result["key_parts"][:10] if (p := locate(part))],
+            }
         except Stop as stop:
-            log(f"  The report will not contain the key parts: {stop}")
+            log(f"  The report will not contain a description: {stop}")
         if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
-            raise Stop(f"Unreviewed changes while listing the key parts. Restore commit {head}.")
-        self.save(step="complete", key_parts=parts)
+            raise Stop(f"Unreviewed changes while describing the result. Restore commit {head}.")
+        self.save(step="complete", **description)
 
     def step_complete(self):
         """Ticks off the user story, after all reviews and only without open findings."""
@@ -862,6 +888,9 @@ Manual checks reported so far:
     def write_report(self):
         s = self.state
         lines = [f"# {s['prompt'].splitlines()[0]}", ""]
+        # get: runs of older versions do not have the description.
+        if s.get("headline"):
+            lines += [s["headline"], ""]
         if s["step"] == "done":
             lines.append("**Finished.**")
         else:
@@ -882,6 +911,13 @@ Manual checks reported so far:
         def section(title, items):
             if items:
                 lines.extend(["", f"## {title}", "", *(f"- {item}" for item in items)])
+
+        if s.get("test_cases"):
+            lines.extend(["", "## Try it out"])
+        for number, case in enumerate(s.get("test_cases", []), 1):
+            lines.extend(["", f"### {number}. {case['title']}", ""])
+            lines.extend(f"{n}. {step}" for n, step in enumerate(case["steps"], 1))
+            lines.extend(["", f"**Expected:** {case['expected']}"])
 
         for severities, title in ((BLOCKING, "Your decision"), (("nice-to-have",), "Optional")):
             section(
@@ -907,7 +943,7 @@ Manual checks reported so far:
             "Key parts of the implementation",
             [
                 f"{source_link(p)}: {p['description']}"
-                for p in s.get("key_parts", [])  # missing in runs of older versions
+                for p in s.get("key_parts", [])
             ],
         )
         section("Commits", git("log", "--reverse", "--format=%h %s", f"{s['base']}..").splitlines())
