@@ -46,11 +46,11 @@ def review(kind):
 
 if name == "codex":
     assert "resume" not in args or "thread-1" in args
-    sys.stdin.read()
+    final = "Do the final review" in sys.stdin.read()
     if count("codex") > scenario.get("codex_calls", 99):
         print(json.dumps({"type": "error", "message": "You've hit your usage limit."}))
         sys.exit(1)
-    result = review("regular")
+    result = review("final" if final else "regular")
     print(json.dumps({"type": "thread.started", "thread_id": "thread-1"}))
     Path(value("-o")).write_text(json.dumps(result))
 elif "-p" not in args:
@@ -81,7 +81,8 @@ else:
     print(json.dumps(dict(type="result", structured_output=dict(
         status="blocked" if blocked else "done", blocked_reason="why" if blocked else "",
         summary="did it", assumptions=[], manual_checks=[],
-        responses=[dict(id=i, action="fixed", explanation="e") for i in ids]))))
+        responses=[dict(id=i, action=scenario.get("action", "fixed"), explanation="e")
+                   for i in ids]))))
 '''
 
 
@@ -149,6 +150,7 @@ class Test(unittest.TestCase):
         self.assertEqual(["interactive", "work", "regular", "security", "complete"], self.calls())
         self.assertIn("**Finished.**", report)
         self.assertIn("completed: yes", report)
+        self.assertIn("Final review (Codex): not necessary", report)
 
     def test_unreviewed_changes_at_the_end_stop_the_run(self):
         code, report = self.run_script(completing_changes="code.kt")
@@ -191,11 +193,32 @@ class Test(unittest.TestCase):
         _, report = self.run_script(regular=["open", "resolved"], security=["open", "resolved"])
         self.assertEqual(
             ["interactive", "work"] + ["regular", "work"] + ["regular"]
-            + ["security", "work"] + ["security", "complete"],
+            + ["security", "work"] + ["security", "final", "complete"],
             self.calls(),
             self.output,
         )
         self.assertNotIn("Your decision", report)
+
+    def test_final_review_with_fixes(self):
+        _, report = self.run_script(security=["open", "resolved"], final=["open"])
+        self.assertEqual(
+            ["security", "work", "security", "final", "work", "complete"], self.calls()[3:]
+        )
+        self.assertIn("Fixed after the final review, not reviewed again", report)
+        self.assertNotIn("Your decision", report)
+        prompt = next(self.repo.glob("notes/runs/*/*-final-1.in")).read_text()
+        commits = re.search(r"git log -p (\w+)\.\.(\w+)", prompt).groups()
+        count = ["git", "rev-list", "--count", "..".join(commits)]
+        self.assertEqual("1", subprocess.check_output(count, cwd=self.repo, text=True).strip())
+
+    def test_final_review_with_rejected_finding(self):
+        code, report = self.run_script(
+            security=["open", "resolved"], final=["open"], action="rejected"
+        )
+        self.assertEqual(3, code, self.output)
+        self.assertEqual(["final", "work"], self.calls()[-2:])
+        self.assertIn("Your decision", report)
+        self.assertIn("completed: no", report)
 
     def test_maximum_rounds(self):
         code, report = self.run_script(regular=["open"] * 9, security=["open"] * 9)

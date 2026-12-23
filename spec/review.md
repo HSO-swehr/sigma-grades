@@ -10,13 +10,17 @@ How a change is reviewed. The rules apply to every agent that implements or revi
    within 30 minutes, Claude Fable takes over the regular review.
 2. **Security review:** Afterwards Claude Fable reviews the resulting state for security only, for
    at most two rounds.
+3. **Final review:** If the security review led to new commits, Codex reviews these commits in a
+   single round, with the same substitute as in the regular review. The implementer answers the
+   findings once. Fixes are not reviewed again but listed in the report. Rejected blocking findings
+   are open and decided by the developer.
 
-A round starts with a review. The implementer then answers every open finding, and the next round
-checks the answers. A review ends as soon as no blocking finding is open, or with the review in the
-last round. Findings that are still open then are decided by the developer. Open findings of the
-regular review do not prevent the security review.
+In the first two reviews, a round starts with a review. The implementer then answers every open
+finding, and the next round checks the answers. Such a review ends as soon as no blocking finding is
+open, or with the review in the last round. Findings that are still open then are decided by the
+developer. Open findings of the regular review do not prevent the security review.
 
-A user story is ticked off only after both reviews have ended without open blocking findings. That a
+A user story is ticked off only after all reviews have ended without open blocking findings. That a
 story is not ticked off yet is therefore not a finding. If the developer has decided on the findings
 that remained open, the developer ticks it off.
 

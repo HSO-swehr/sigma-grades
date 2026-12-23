@@ -7,10 +7,11 @@
 You plan the task with Claude and answer its questions. After that everything runs unattended:
 
   implement (Claude) -> ./gradlew check -> review (Codex, max. 3 rounds)
-  -> security review (Claude Fable, max. 2 rounds) -> tick off the user story
-  -> tools/run-local start
+  -> security review (Claude Fable, max. 2 rounds)
+  -> final review (Codex, 1 round, only if the security review led to changes)
+  -> tick off the user story -> tools/run-local start
 
-If Codex has reached its usage limit for 30 minutes, Claude Fable does the regular review instead.
+If Codex has reached its usage limit for 30 minutes, Claude Fable reviews instead.
 All agents work without asking for permission, the devcontainer is the sandbox.
 
 The review rules are in spec/review.md. Everything is committed locally, nothing is pushed. Do not
@@ -43,8 +44,9 @@ RUNS = REPO / "notes/runs"
 CHECKOUTS = Path("/tmp/impl-review-test")
 APP_URL = "http://localhost:8080/"
 
-MAX_ROUNDS = {"review": 3, "security": 2}
-TITLES = {"review": "Review", "security": "Security review"}
+MAX_ROUNDS = {"review": 3, "security": 2, "final": 1}
+TITLES = {"review": "Review", "security": "Security review", "final": "Final review"}
+ID_PREFIXES = {"review": "R", "security": "S", "final": "F"}
 SECURITY_MODEL = "fable"
 SUBSTITUTE_MODEL = "fable"  # regular review if Codex is not available
 MAX_CHECKS = 5  # failed checks in a row before the run stops
@@ -348,9 +350,10 @@ class Run:
                 "local_ok": False,
                 "check": "",
                 "completed": "no",
+                "reviewed": "",  # commit after all reviews and answers
                 "reviews": {
                     stage: {"reviewer": reviewer, "session": None, "rounds": [], "findings": {}}
-                    for stage, reviewer in (("review", "Codex"), ("security", "Claude"))
+                    for stage, reviewer in zip(MAX_ROUNDS, ("Codex", "Claude", "Codex"))
                 },
             },
         )
@@ -538,7 +541,11 @@ of spec/user-stories.md, that happens after all reviews.
     def step_check(self):
         problem = self.check_problem()
         if problem is None:
-            self.save(step="review", failed_checks=0)
+            self.save(failed_checks=0)
+            if self.state["stage"] == "final":  # has only one round
+                self.save(step="complete", reviewed=git("rev-parse", "HEAD"))
+            else:
+                self.save(step="review")
             return
         failed = self.state["failed_checks"] + 1
         if failed >= MAX_CHECKS:
@@ -591,12 +598,15 @@ of spec/user-stories.md, that happens after all reviews.
             {"commit": head, "summary": result["summary"], "findings": result["findings"]}
         )
         blocking = self.open_findings(stage)
-        if blocking and number < MAX_ROUNDS[stage]:
+        reviews = self.state["reviews"]
+        if blocking and (number < MAX_ROUNDS[stage] or stage == "final"):
             following = {"step": "respond"}
         elif stage == "review":
             following = {"stage": "security", "round": 1}
+        elif stage == "security" and head != reviews["review"]["rounds"][-1]["commit"]:
+            following = {"stage": "final", "round": 1}
         else:
-            following = {"step": "complete"}
+            following = {"step": "complete", "reviewed": head}
         self.save(**following)
         self.write_reviews()
         log(f"{title}: {len(blocking)} blocking findings open")
@@ -632,21 +642,34 @@ of spec/user-stories.md, that happens after all reviews.
         (self.checkout / ".claude").mkdir(exist_ok=True)
 
     def review_prompt(self, stage, number, head):
-        prefix = "R" if stage == "review" else "S"
+        prefix = ID_PREFIXES[stage]
+        base = self.state["base"]
         review = self.state["reviews"][stage]
+        if stage == "final":
+            base = self.state["reviews"]["review"]["rounds"][-1]["commit"]
         text = ""
         if not review["session"]:  # first round, or another agent takes over the review
-            kind = (
-                "Do the regular review"
-                if stage == "review"
-                else "Do the security review, including the additional rules for it,"
-            )
+            kind = {
+                "review": "Do the regular review",
+                "security": "Do the security review, including the additional rules for it,",
+                "final": "Do the final review",
+            }[stage]
             text += f"""{kind} according to spec/review.md. The directory is a separate
 checkout of the repository, you may build and run tests in it.
 
-Commits to review: git log -p {self.state["base"]}..{head}
+Commits to review: git log -p {base}..{head}
 Plan with the answers of the developer: {self.plan}
 Task: {self.state["prompt"]}
+"""
+        if stage == "final":
+            reviews = self.state["reviews"]
+            findings = json.dumps(
+                list(reviews["security"]["findings"].values()), indent=2, ensure_ascii=False
+            )
+            text += f"""
+The earlier commits have already been reviewed. The commits to review were made to fix these
+findings of the security review:
+{findings}
 """
         if number > 1:
             previous = review["rounds"][-1]
@@ -685,6 +708,10 @@ reject every one of them. The Definition of Done must still be met afterwards.
 """,
         )
         review["rounds"][-1]["responses"] = result["responses"]
+        if stage == "final":  # nobody checks the fixes, the report lists them
+            for response in result["responses"]:
+                if response["action"] == "fixed" and response["id"] in review["findings"]:
+                    review["findings"][response["id"]]["status"] = "fixed"
         self.save(step="check", round=self.state["round"] + 1)
         self.write_reviews()
 
@@ -695,7 +722,7 @@ reject every one of them. The Definition of Done must still be met afterwards.
             self.save(step="start", completed="no, blocking findings are open")
             return
         log("Marking the task as completed")
-        head = self.state["reviews"]["security"]["rounds"][-1]["commit"]  # last reviewed state
+        head = self.state["reviewed"]
         checks = json.dumps(self.state["manual_checks"], indent=2, ensure_ascii=False)
         self.work(
             "complete",
@@ -779,6 +806,8 @@ Manual checks reported so far:
             rounds = len(review["rounds"])
             count = len(self.open_findings(stage))
             state = f"{rounds} rounds, {count} blocking findings open" if rounds else "not done"
+            if stage == "final" and not rounds and s["reviewed"]:
+                state = "not necessary, no changes after the regular review"
             lines.append(f"- {TITLES[stage]} ({review['reviewer']}): {state}")
         lines += [f"- Complete output: {self.dir / 'run.log'}", "- Nothing has been pushed."]
 
@@ -795,6 +824,14 @@ Manual checks reported so far:
                     for f in self.open_findings(stage, severities)
                 ],
             )
+        section(
+            "Fixed after the final review, not reviewed again",
+            [
+                f"{f['id']} ({f['severity']}) {f['title']} · {f['location']}, see final.md"
+                for f in s["reviews"]["final"]["findings"].values()
+                if f["status"] == "fixed"
+            ],
+        )
         section("Assumptions", s["assumptions"])
         section("Checks by hand", s["manual_checks"])
         section("What was done", s["summaries"])
