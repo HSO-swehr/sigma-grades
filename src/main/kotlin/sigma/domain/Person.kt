@@ -7,10 +7,14 @@ enum class Rolle {
 }
 
 /** An entry of the Benutzerdatenbank. */
+// Person should be called Benutzer
 data class Person(
-    val kennung: Benutzerkennung,
+    val kennung: Benutzerkennung, // Benutzerkennung should be called BenutzerId
     val vorname: String,
     val nachname: String,
+    // (a) It's not possible that a user has several roles
+    // (b) Ensure that illegal states are not representable. If it's a student, there is
+    //     a matrikelnummer and an optional studiengang. Otherwise, there is no
     val rollen: Set<Rolle>,
     val matrikelnummer: Matrikelnummer?,
     val studiengang: String?,
