@@ -120,13 +120,15 @@ Rollen und ihre Erwartungen:
 **Sprache:** Fachbegriffe sind überall deutsch, damit Hochschule, Dokumentation und Code dieselben
 Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
 
-- Deutsch sind Dokumentation, ADRs, User Stories und die Texte der Oberfläche.
+- Deutsch sind fachliche Anforderungen, Architekturdokumentation, ADRs, User Stories und die Texte
+  der Oberfläche.
 - Personenbezeichnungen stehen in der internen Dokumentation und im Code in der männlichen Form.
 - Die Oberfläche verwendet dagegen geschlechtsneutrale Begriffe ("Studierende") und, wo das nicht
   geht, den Genderstern ("Prüfer*innen"). Das gilt für alle Texte, die Benutzer sehen, auch für
   Fehlermeldungen, die Excel-Vorlage und Exporte.
 - Englisch sind technische Bezeichner, Kommentare, Namen von Tests, Logmeldungen, Ausgaben von
-  Skripten, Commit-Meldungen und Anweisungen für Coding Agenten (`CLAUDE.md`).
+  Skripten, Commit-Meldungen, technische Dokumentation wie READMEs und Anweisungen für Coding
+  Agenten (`CLAUDE.md`).
 - Fachbegriffe werden auch in englischem Text nicht übersetzt:
   `// A Bewertung may only be changed after the Abschluss.`
 - Fachbegriff ist, was auch das Prüfungsamt sagen würde. Maßgeblich ist das [Glossar](#12-glossar),

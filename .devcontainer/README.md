@@ -1,44 +1,45 @@
-# Devcontainer der Notenverwaltung
+# Devcontainer of the Notenverwaltung
 
-Im Container arbeiten Coding Agenten ohne Rückfragen. Eingebunden werden vom Host
-(siehe [spec/docker-plan.md](../spec/docker-plan.md), Abschnitt 3.3):
+Coding agents work in this container without asking for permission. The following is mounted from
+the host:
 
-| Host (Standard)             | Variable          | im Container   | Hinweis                    |
-|-----------------------------|-------------------|----------------|----------------------------|
-| Repository                  |                   | `/work`        |                            |
-| `~/.claude`                 | `HOST_CLAUDE_DIR` | `~/.claude`    | schreibbar                 |
-| `~/.gitconfig`              | `HOST_GITCONFIG`  | `~/.gitconfig` | Datei, nur lesend          |
-| `~/.ssh-devcontainer`       | `HOST_SSH_DIR`    | `~/.ssh`       | nur lesend                 |
-| `~/.config/gh-devcontainer` | `HOST_GH_DIR`     | `~/.config/gh` | schreibbar, Token für `gh` |
+| Host (default)              | Variable          | In the container | Note                     |
+|-----------------------------|-------------------|------------------|--------------------------|
+| Repository                  |                   | `/work`          |                          |
+| `~/.claude`                 | `HOST_CLAUDE_DIR` | `~/.claude`      | writable                 |
+| `~/.gitconfig`              | `HOST_GITCONFIG`  | `~/.gitconfig`   | file, read-only          |
+| `~/.ssh-devcontainer`       | `HOST_SSH_DIR`    | `~/.ssh`         | read-only                |
+| `~/.config/gh-devcontainer` | `HOST_GH_DIR`     | `~/.config/gh`   | writable, token for `gh` |
 
-Mit `CLAUDE_CONFIG_DIR` liegt in `~/.claude` auch `.claude.json`.
+Because of `CLAUDE_CONFIG_DIR`, `~/.claude` also contains `.claude.json`.
 
-Der Container ist in [compose.yaml](compose.yaml) beschrieben. Wer andere Quellen will, kopiert
-[env.example](env.example) nach `.devcontainer/.env` (nicht versioniert) und trägt dort absolute
-Pfade ein. Die Änderung wirkt nach einem Rebuild des Containers. Fehlende Quellen legt
-[initialize.sh](initialize.sh) leer an.
+The container is defined in [compose.yaml](compose.yaml). To use other sources, copy
+[env.example](env.example) to `.devcontainer/.env` (not versioned) and enter absolute paths there.
+The change takes effect after a rebuild of the container. [initialize.sh](initialize.sh) creates
+missing sources as empty files or directories.
 
-## Zugangsdaten
+## Credentials
 
-Alles, was in diesen Verzeichnissen liegt, können die Agenten im Container benutzen. Dazu reicht
-VS Code von sich aus zwei Dinge hinein:
+The agents in the container can use everything in these directories. In addition, VS Code passes two
+things into the container on its own:
 
-- **Git-Zugangsdaten des Hosts.** Abschalten in den Benutzereinstellungen von VS Code auf dem Host:
-  `"dev.containers.gitCredentialHelperConfigLocation": "none"`.
-- **Den SSH-Agenten des Hosts.** `devcontainer.json` leert nur `SSH_AUTH_SOCK`, der Socket bleibt
-  unter `/tmp` erreichbar.
+- **Git credentials of the host.** To turn this off, set
+  `"dev.containers.gitCredentialHelperConfigLocation": "none"` in the VS Code user settings on the
+  host.
+- **The SSH agent of the host.** `devcontainer.json` only clears `SSH_AUTH_SOCK`, the socket stays
+  reachable under `/tmp`.
 
-Deshalb:
+Therefore:
 
-- Für Test- und Produktiv-VM gibt es einen eigenen Schlüssel mit Passphrase, der nicht in
-  `~/.ssh-devcontainer` liegt und nie per `ssh-add` geladen wird (`IdentitiesOnly yes` und
-  `AddKeysToAgent no` für diese Hosts in `~/.ssh/config`), oder einen Hardware-Schlüssel, der jede
-  Nutzung bestätigen lässt.
-- Zugriff auf die VMs nur aus einem Terminal außerhalb des Devcontainers.
-- Das Token in `gh-devcontainer` hat weder `workflow` noch `write:packages`: Workflows pusht der
-  Entwickler vom Host, Images legt nur die CI ab.
+- The test and production VMs have a separate key. Either it has a passphrase, is not stored in
+  `~/.ssh-devcontainer` and is never loaded with `ssh-add` (`IdentitiesOnly yes` and
+  `AddKeysToAgent no` for these hosts in `~/.ssh/config`), or it is a hardware key that requires
+  confirmation for each use.
+- Access the VMs only from a terminal outside the devcontainer.
+- The token in `gh-devcontainer` has neither `workflow` nor `write:packages`: the developer pushes
+  workflows from the host, and only the CI publishes images.
 
 ## Image
 
-`docker/build.sh dev` baut das Image, die Versionen stehen in `docker/versions.env`. Im Container
-gibt es kein `sudo`. Fehlt ein Werkzeug, kommt es ins Dockerfile.
+`docker/build.sh dev` builds the image, the versions are defined in `docker/versions.env`. There is
+no `sudo` in the container. If a tool is missing, add it to the Dockerfile.
