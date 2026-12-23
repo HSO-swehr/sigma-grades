@@ -62,6 +62,15 @@ class JooqPersonRepositoryTest {
     }
 
     @Test
+    fun `finds known people by their Kennung in any case`() {
+        repository.addOrUpdate(listOf(student("ΟΣ", "1")))
+
+        repository.addOrUpdate(listOf(student("οσ", "2")))
+
+        assertThat(rows()).containsExactly("οσ|Vera|Beispiel|{student}|2|Informatik")
+    }
+
+    @Test
     fun `people in the file can swap their Matrikelnummern`() {
         repository.addOrUpdate(listOf(student("a", "1"), student("b", "2")))
 

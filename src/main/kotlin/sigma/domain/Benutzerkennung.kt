@@ -11,7 +11,19 @@ value class Benutzerkennung private constructor(
             text
                 .trim()
                 .takeIf { it.isNotEmpty() && it.none(::isSpaceOrInvisible) }
-                ?.let { Benutzerkennung(it.lowercase()) }
+                ?.let { Benutzerkennung(foldCase(it)) }
+
+        /**
+         * Converts every letter on its own. `lowercase()` depends on the position: it converts the
+         * same Greek letter differently at the end of a word. The upper case comes first, because
+         * several lower case letters can have the same one.
+         */
+        private fun foldCase(text: String): String =
+            buildString {
+                text.codePoints().forEach {
+                    appendCodePoint(Character.toLowerCase(Character.toUpperCase(it)))
+                }
+            }
 
         private fun isSpaceOrInvisible(char: Char) =
             char.isWhitespace() || char.isISOControl() || char.category == CharCategory.FORMAT

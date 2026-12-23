@@ -2,6 +2,9 @@
 # Adds and updates people in the Benutzerdatenbank from the CSV file that the setting
 # SIGMA_BENUTZERDATENBANK_FILE names, everything or nothing. Afterwards the file is deleted, because
 # it contains the data of all people. A rejected file stays. The application keeps running.
+#
+# During the import, the file has the additional suffix ".importing", so that a new file can arrive
+# under the original name without being deleted.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 . "$dir/lib.sh"
@@ -15,25 +18,54 @@ file="$(setting SIGMA_BENUTZERDATENBANK_FILE)"
     echo "$settings: SIGMA_BENUTZERDATENBANK_FILE must be an absolute path" >&2
     exit 1
 }
-[ -f "$file" ] || { echo "There is no file $file" >&2; exit 1; }
-# Otherwise only a symbolic link would be deleted.
-file="$(realpath "$file")"
+# Otherwise only a symbolic link would be renamed and deleted.
+file="$(realpath -m "$file")"
+[[ "$file" != "$(realpath "$state")"/* ]] || {
+    echo "$settings: SIGMA_BENUTZERDATENBANK_FILE must not be in $state" >&2
+    exit 1
+}
+claimed="$file.importing"
+if [ -e "$claimed" ] && [ -e "$file" ]; then
+    echo "$claimed is left from an earlier run, and there is a new file $file." >&2
+    echo "Delete the one that is not needed. Nothing has changed" >&2
+    exit 1
+fi
+# After an interrupted run it is not known whether the import has succeeded. Repeating it is safe.
+[ -e "$claimed" ] || [ -f "$file" ] || { echo "There is no file $file" >&2; exit 1; }
+
+copies="$state/import"
+finish_import() {
+    local code=$?
+    trap - EXIT
+    rm -rf "$copies"
+    if [ -e "$claimed" ]; then
+        # Never replaces a new file.
+        mv -n "$claimed" "$file" || true
+        [ ! -e "$claimed" ] || echo "$claimed stays, it could not be renamed to $file" >&2
+    fi
+    exit "$code"
+}
+trap finish_import EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+[ -e "$claimed" ] || mv "$file" "$claimed"
 
 # The container has a user of its own, who may not be able to read the original. On this computer,
 # the directory protects the copy. An interrupted run may have left one.
-rm -rf "$state"/benutzerdatenbank.*
-trap 'rm -rf "$state"/benutzerdatenbank.*' EXIT
-trap 'exit 143' TERM
-trap 'exit 130' INT
-copy="$(mktemp -d "$state/benutzerdatenbank.XXXXXX")/personen.csv"
-install -m 644 "$file" "$copy"
+rm -rf "$copies"
+mkdir -m 700 "$copies"
+copy="$copies/personen.csv"
+install -m 644 "$claimed" "$copy"
 
 compose run --rm --no-deps -T --volume "$copy:/personen.csv:ro" \
     --env SIGMA_BENUTZERDATENBANK_FILE=/personen.csv wartung update-benutzerdatenbank < /dev/null
 
-if ! cmp -s "$copy" "$file"; then
-    echo "$file has changed in the meantime and was not deleted. Run $0 again" >&2
+if ! cmp -s "$copy" "$claimed"; then
+    echo "The people were imported, but $file has changed since then. Run $0 again" >&2
     exit 1
 fi
-rm -f "$file"
+rm -f "$claimed" || {
+    echo "The people were imported, but the file could not be deleted. Delete it by hand" >&2
+    exit 1
+}
 echo "Deleted $file"

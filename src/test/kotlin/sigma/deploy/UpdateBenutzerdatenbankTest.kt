@@ -3,16 +3,19 @@ package sigma.deploy
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermission.OTHERS_READ
 import java.nio.file.attribute.PosixFilePermission.OWNER_READ
 import java.nio.file.attribute.PosixFilePermission.OWNER_WRITE
 import kotlin.io.path.appendText
 import kotlin.io.path.createDirectory
+import kotlin.io.path.createParentDirectories
 import kotlin.io.path.createSymbolicLinkPointingTo
 import kotlin.io.path.exists
 import kotlin.io.path.getPosixFilePermissions
-import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.moveTo
 import kotlin.io.path.setPosixFilePermissions
 import kotlin.io.path.writeText
 
@@ -22,6 +25,7 @@ private const val CONTENT = "invented people"
 class UpdateBenutzerdatenbankTest {
     private val sigma = TestInstallation()
     private val file: Path = sigma.directory.parent.resolve("people of today.csv")
+    private val claimed = Path.of("$file.importing")
 
     @AfterEach
     fun close() = sigma.close()
@@ -57,15 +61,43 @@ class UpdateBenutzerdatenbankTest {
     }
 
     @Test
-    fun `deletes copies of an interrupted run`() {
+    fun `an interrupted run is repeated with the same file`() {
         setUp()
-        val old = sigma.directory.resolve("state/benutzerdatenbank.old").createDirectory()
+        file.moveTo(claimed)
+        val old = sigma.directory.resolve("state/import").createDirectory()
         old.resolve("personen.csv").writeText("old")
 
         assertThat(sigma.run(SCRIPT)).isZero()
 
         assertThat(sigma.imported).hasContent(CONTENT)
+        assertThat(claimed.exists()).isFalse()
         assertNoCopy()
+    }
+
+    @Test
+    fun `does not choose between an interrupted run and a new file`() {
+        setUp()
+        claimed.writeText("old")
+
+        assertThat(sigma.run(SCRIPT)).isNotZero()
+
+        assertThat(sigma.calls()).isEmpty()
+        assertThat(file).hasContent(CONTENT)
+        assertThat(claimed).hasContent("old")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["benutzerdatenbank.csv", "import/personen.csv"])
+    fun `rejects and keeps a file in the directory of the scripts`(name: String) {
+        setUp()
+        val inState = sigma.directory.resolve("state/$name")
+        inState.createParentDirectories().writeText(CONTENT)
+        sigma.settings.appendText("SIGMA_BENUTZERDATENBANK_FILE=$inState\n")
+
+        assertThat(sigma.run(SCRIPT)).isNotZero()
+
+        assertThat(sigma.calls()).isEmpty()
+        assertThat(inState).hasContent(CONTENT)
     }
 
     @Test
@@ -80,15 +112,47 @@ class UpdateBenutzerdatenbankTest {
         assertThat(file.exists()).isFalse()
     }
 
-    @Test
-    fun `keeps a file that was replaced during the update`() {
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "echo new > \"\$new\"; exec /usr/bin/cmp \"\$@\"",
+            "/usr/bin/cmp \"\$@\" || exit 1; echo new > \"\$new\"",
+        ],
+    )
+    fun `keeps a new file that arrives before or after the comparison`(cmp: String) {
         setUp()
-        // The script compares the files after the update.
-        sigma.command("cmp", "echo new > '$file'; exec /usr/bin/cmp \"\$@\"")
+        sigma.command("cmp", "new='$file'; $cmp")
+
+        assertThat(sigma.run(SCRIPT)).isZero()
+
+        assertThat(sigma.imported).hasContent(CONTENT)
+        assertThat(file).hasContent("new")
+        assertThat(claimed.exists()).isFalse()
+        assertNoCopy()
+    }
+
+    @Test
+    fun `keeps both files if a new one arrives while the old one is rejected`() {
+        setUp()
+        sigma.failAt(SCRIPT)
+        sigma.command("install", "echo new > '$file'; exec /usr/bin/install \"\$@\"")
 
         assertThat(sigma.run(SCRIPT)).isNotZero()
 
         assertThat(file).hasContent("new")
+        assertThat(claimed).hasContent(CONTENT)
+        assertThat(sigma.output).contains("$claimed stays")
+    }
+
+    @Test
+    fun `keeps a file that is still being written after the import`() {
+        setUp()
+        sigma.command("cmp", "echo more >> '$claimed'; exec /usr/bin/cmp \"\$@\"")
+
+        assertThat(sigma.run(SCRIPT)).isNotZero()
+
+        assertThat(file).content().startsWith(CONTENT).contains("more")
+        assertThat(sigma.output).contains("The people were imported, but")
         assertNoCopy()
     }
 
@@ -122,7 +186,6 @@ class UpdateBenutzerdatenbankTest {
     }
 
     private fun assertNoCopy() {
-        assertThat(sigma.directory.resolve("state").listDirectoryEntries("benutzerdatenbank.*"))
-            .isEmpty()
+        assertThat(sigma.directory.resolve("state/import").exists()).isFalse()
     }
 }

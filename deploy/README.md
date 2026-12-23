@@ -51,8 +51,21 @@ It can be repeated: existing settings are kept and only missing ones are added. 
   setting `SIGMA_BENUTZERDATENBANK_FILE` and run `/opt/sigma/update-benutzerdatenbank`. The
   application keeps running.
   - People who are missing in the file stay unchanged.
-  - After success, the file is deleted. If there is an error, nothing changes, the file stays and
-    the output lists all errors with their line numbers.
+  - **Success:** the output says "Added or updated ... people", and the file is deleted.
+  - **The file was rejected:** the output says so. The database is unchanged, and the file stays.
+    All errors of the file are listed with their line numbers. If a Matrikelnummer already belongs
+    to somebody who is not in the file, the output names both Kennungen instead.
+  - **An error after the import:** the output says "Added or updated ... people" and "The people
+    were imported, but ...". The database **has changed**, only deleting the file has failed. Follow
+    the message, otherwise the data of all people stays on the VM.
+  - **Any other error,** for example an interrupted run: if the output does not say "Added or
+    updated ... people", it is not certain whether the database has changed. Repeating the import
+    is safe.
+  - During the import, the file has the additional suffix `.importing`. If it still exists
+    afterwards, a new file has arrived in the meantime. The next run then asks you to delete one of
+    the two.
+  - Write a new file under a different name first and then rename it, so that no incomplete file is
+    imported.
 
 ## Settings
 
@@ -68,7 +81,8 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 - **`SIGMA_PORT`** (optional): port under which browsers reach the VM, 443 by default. To use
   another one from the start, create `settings.env` with this line before the first run of `setup`
 - **`SIGMA_BENUTZERDATENBANK_FILE`** (optional): absolute path of the CSV file for
-  `update-benutzerdatenbank`. Only this script reads it, so `setup` is not necessary afterwards
+  `update-benutzerdatenbank`, not in `state/`. Only this script reads it, so `setup` is
+  not necessary afterwards
 - **`SIGMA_IMAGE`** (optional): a different image, only used by `tools/smoke-test`
 
 ## Repair

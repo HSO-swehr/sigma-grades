@@ -127,6 +127,12 @@ class CsvPersonSourceTest {
     }
 
     @Test
+    fun `rejects duplicate Kennungen whose lower case depends on the position of a letter`() {
+        assertThat(errors(HEADER, "ΟΣ;Vera;Beispiel;;;", "οσ;Nora;Niemand;;;"))
+            .containsExactly("Line 3, kennung: is the same as in line 2")
+    }
+
+    @Test
     fun `rejects a wrong number of fields`() {
         assertThat(errors(HEADER, "vb;Vera;Beispiel;;", "nora;Nora;Niemand;;;;"))
             .containsExactly(

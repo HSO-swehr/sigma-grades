@@ -4,6 +4,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 
 class PersonTest {
@@ -11,6 +12,21 @@ class PersonTest {
     fun `Kennungen ignore upper case and spaces around them`() {
         assertThat(Benutzerkennung.of(" AMüller\t")).isEqualTo(Benutzerkennung.of("amüller"))
         assertThat(Benutzerkennung.of(" AMüller\t")?.value).isEqualTo("amüller")
+    }
+
+    @ParameterizedTest
+    @CsvSource("ΟΣ, οσ", "ΟΣ, ος", "STRAẞE, straße", "𐐀, 𐐨", "İX, ix")
+    fun `Kennungen that only differ in case are equal`(
+        first: String,
+        second: String,
+    ) {
+        assertThat(Benutzerkennung.of(first)).isEqualTo(Benutzerkennung.of(second))
+    }
+
+    @Test
+    fun `Kennungen with different letters are different`() {
+        assertThat(Benutzerkennung.of("straße")).isNotEqualTo(Benutzerkennung.of("strasse"))
+        assertThat(Benutzerkennung.of("müller")).isNotEqualTo(Benutzerkennung.of("muller"))
     }
 
     @ParameterizedTest
