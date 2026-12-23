@@ -72,7 +72,7 @@ USER root
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-        git gh openssh-client less ripgrep fish xz-utils jq unzip zip file make \
+        git gh openssh-client less vim ripgrep fish xz-utils jq unzip zip file make \
  && rm -rf /var/lib/apt/lists/*
 
 # Node, only for the agents. The checksums of the official archive are in versions.env.
