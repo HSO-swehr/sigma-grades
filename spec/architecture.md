@@ -225,6 +225,9 @@ Jedes Event enthält außerdem: globale ID, Stream und Nummer im Stream, Zeitpun
 Kennung und Rolle des Benutzers, Begründung und eine Vorgangs-ID. Alle Events einer Aktion haben
 dieselbe Vorgangs-ID.
 
+Hat ein Benutzer die Rollen Prüfer und Prüfungsamt, steht im Event Prüfer, wenn er der Prüfung
+zugeordnet ist und die Aktion als Prüfer ausführen darf, sonst Prüfungsamt.
+
 #### 5.2.3 `domain`: Befehle und Regeln
 
 ```kotlin
@@ -237,7 +240,8 @@ fun evolve(state: Pruefung?, event: PruefungEvent, nr: Int): Pruefung?
 - `decide` prüft alle Regeln und liefert neue Events oder einen fachlichen Fehler. `evolve`
   berechnet den nächsten Stand. `state` ist `null`, solange es die Prüfung noch nicht gibt.
 - Regeln, die die Benutzerdatenbank brauchen, prüft `application` vorher: Zugeordnete Personen haben
-  die Rolle Prüfer, und Matrikelnummern sind bekannt.
+  die Rolle Prüfer, und Bewertungen werden nur für bekannte Matrikelnummern eingetragen. Löschen
+  geht auch bei abgelösten.
 - Welche Regeln gelten, steht in [requirements.md](requirements.md).
 
 #### 5.2.4 `adapter.persistence`: Tabellen
@@ -398,7 +402,8 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
 - **Neu vergebene Kennung oder Matrikelnummer:**
   [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md)
 - **Erraten von Passwörtern:** Kontosperre des LDAP (Abschnitt 2.1)
-- **Testbenutzer in Produktion:** [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)
+- **Testbenutzer in Produktion:** [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md),
+  Markierung der Datenbank (U4)
 - **Fremde Seiten lösen Aktionen aus (CSRF):** U4
 - **Eingeschleuste Skripte (XSS):** JTE maskiert Ausgaben, dazu eine Content Security Policy
   ([ADR 3](ADR/0003-html-vom-server.md))
@@ -437,7 +442,7 @@ Welche Tests eine User Story braucht, steht in der Definition of Done in
 
 Wartungsbefehle laufen im Container `wartung` (Abschnitt 7.2). Einzelheiten stehen in den Stories:
 
-- Migration (U3)
+- Migration (U2)
 - Aktualisierung der Benutzerdatenbank (U3, U21) und Auflösen eines Konflikts (U21)
 - Neuberechnung der abgeleiteten Tabellen und Vergleich mit dem Eventlog (U22)
 - Zurücksetzen der Testdaten (U2)
@@ -496,6 +501,10 @@ Prüfbare Szenarien sind die Kriterien der [User Stories](user-stories.md). Die 
     ([requirements.md, Abschnitt 7.1](requirements.md#71-rechenzentrum-ldap))
 - Matrikelnummern oder Kennungen werden neu vergeben
   - Umgang damit: [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md)
+  - Lücke: Bekommt ein Beschäftigter die Kennung eines früheren mit gleichem Vor- oder Nachnamen,
+    fällt das nicht auf, und er erhält dessen Prüfungen. Ob Kennungen neu vergeben werden, muss
+    deshalb vor dem Piloten geklärt sein
+    ([requirements.md, Abschnitt 7.1](requirements.md#71-rechenzentrum-ldap))
 - Beim Namensabgleich sieht ein Prüfer zu einer Matrikelnummer den Namen aus der Benutzerdatenbank.
   Er könnte so Namen zu beliebigen Nummern abfragen
   - Umgang damit: bekanntes Restrisiko

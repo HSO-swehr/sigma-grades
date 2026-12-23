@@ -17,6 +17,7 @@ ist entfallen.
   Vorgänger.
 - Wartet eine Story auf etwas Externes, geht es mit der nächsten weiter, deren Vorgänger fertig
   sind.
+- Offene Prüfungen von Hand halten nachfolgende Stories nicht auf, außer den Piloten (U27).
 
 ## Übersicht
 
@@ -78,11 +79,11 @@ prüfen können. Arch. 5.1, 7.3, 8.8
 ### U2 Testsystem mit automatischem Deployment
 
 Als Entwickler möchte ich den aktuellen Stand immer im Browser sehen, damit ich Fehler früh bemerke.
-Arch. 7.1, 7.2, ADR 14 · Braucht: U1
+Arch. 7.1, 7.2, 8.9 · ADR 13, ADR 14 · Braucht: U1
 
 - Images und Deployment des Testsystems funktionieren wie in ADR 14. *(von Hand)*
 - Schlägt eine Prüfung in der CI fehl, entsteht kein Image. *(von Hand)*
-- Vor dem Start einer neuen Version laufen die Migrationen. *(von Hand)*
+- Vor dem Start einer neuen Version laufen die Migrationen wie in ADR 13. *(von Hand)*
 - Ein fehlgeschlagenes Deployment ist sichtbar. *(von Hand)*
 - Die Daten bleiben beim Deployment erhalten. *(von Hand)* Ein Befehl setzt sie auf die
   Ausgangsdaten zurück. Zunächst genügt dafür ein kleiner Testbestand, ab U3 kommen die Personen aus
@@ -93,7 +94,7 @@ Arch. 7.1, 7.2, ADR 14 · Braucht: U1
 ### U3 Benutzerdatenbank aus Datei füllen
 
 Als Betrieb möchte ich Personen aus einer CSV-Datei übernehmen, damit das System Namen, Rollen und
-Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · ADR 13 · Braucht: U1
+Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · Braucht: U1
 
 - Ein Wartungsbefehl liest die Datei und übernimmt alles oder nichts. Ihr Pfad ist eine Einstellung.
 - Das Format ist CSV in UTF-8 mit Semikolon, auch mit Byte Order Mark. Die erste Zeile enthält die
@@ -108,7 +109,6 @@ Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · ADR 13 · Braucht: U1
   sind die Testdaten.
 - Ein leeres Rollenfeld ist erlaubt. Die Person hat dann ohne Eintrag in der Konfiguration keine
   Rolle.
-- Migrationen laufen wie in ADR 13.
 - Die Testdaten enthalten alle Rollen, eine Person mit Prüfer und Prüfungsamt, zwei Prüfer mit
   gleichem Nachnamen sowie Namen mit Umlaut, Akzent, Bindestrich und mehreren Vornamen.
 
@@ -119,6 +119,8 @@ Arch. 8.4, 8.5 · Braucht: U3
 
 - Login und Kennzeichnung des Testsystems hängen an dem Schalter aus ADR 14. Steht er auf LDAP,
   verweigert auch der Befehl zum Zurücksetzen der Daten aus U2 die Ausführung.
+- Die Datenbank wird bei der Einrichtung als Test oder Produktion markiert. Passt der Schalter nicht
+  dazu oder fehlt die Markierung, startet die Anwendung nicht, und das Zurücksetzen wird verweigert.
 - Wer in der Benutzerdatenbank fehlt oder keine Rolle hat, bekommt keinen Zugang und eine Meldung,
   die das sagt.
 - Tests belegen die Regeln für das Prüfungsamt aus der Konfiguration (Req. 6.2). Auch eine inaktive
@@ -495,7 +497,8 @@ Braucht: U2, U12, U22, U24
   2. Backup, Migration, neue Version starten
   3. Prüfen: Vergleich mit dem Eventlog, Login, Anzeige einer Prüfung
   4. Freigabe: Wartungsseite abschalten
-- Solange die Wartungsseite aktiv ist, kann niemand etwas ändern. *(von Hand)*
+- Solange die Wartungsseite aktiv ist, kann niemand etwas ändern. Für Schritt 3 erreicht nur der
+  Betrieb die Anwendung, über einen Zugang auf der VM. *(von Hand)*
 - Bei der Erstinstallation gibt es noch keine Prüfung. Statt ihrer Anzeige wird die leere Liste
   geprüft, ohne etwas anzulegen. *(von Hand)*
 - Zwei Fälle sind auf dem Testsystem geprobt *(von Hand)*:

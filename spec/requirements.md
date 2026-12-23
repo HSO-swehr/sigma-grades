@@ -61,7 +61,8 @@ Für diese Rollen gilt:
     änderndem Benutzer sowie einer Begründung gesichert. Gelöschte Einträge werden als gelöscht
     markiert.
   - Als Änderung zählt: neu anlegen, aktualisieren, abschließen, Abschluss aufheben, löschen.
-  - Bei Uploads und beim Abschließen wird die Begründung automatisch erzeugt.
+  - Bei Uploads, beim Abschließen und bei Änderungen am Prüfungskatalog wird die Begründung
+    automatisch erzeugt.
   - Änderungen am Prüfungskatalog werden ebenfalls protokolliert.
 - **Datenschutz, Sicherheit und Korrektheit** sind sehr wichtig, denn es handelt sich um sensible
   Daten. Wer was sehen darf, steht in Abschnitt 2.2. Der Datenschutzbeauftragte wird eingebunden.
@@ -139,7 +140,7 @@ wird nach einer Bestätigung gefragt. Bei fehlenden Datensätzen wird eine extra
 
 Der Prüfer kann die Eingabe der Daten für eine Prüfung "abschließen".
 
-- Das geht nur mit mindestens einer Bewertung.
+- Das geht nur mit mindestens einer Bewertung und nur, solange die Prüfung nicht abgeschlossen ist.
 - Danach sind durch Prüfer keine Änderungen mehr möglich und durch niemanden mehr Uploads.
 - Erst nach Abschluss sehen Studenten die Bewertung.
 - Der Prüfer und das Prüfungsamt sehen die Bewertungen weiterhin, der Prüfer kann sie
@@ -147,7 +148,8 @@ Der Prüfer kann die Eingabe der Daten für eine Prüfung "abschließen".
 
 ### 4.5 Ansicht für Prüfer
 
-- Der Prüfer sieht in seiner Liste alle Prüfungen des aktuellen Semesters mit ihrem Zustand.
+- Der Prüfer sieht in seiner Liste alle ihm zugeordneten Prüfungen des gewählten Semesters mit ihrem
+  Zustand.
 - Prüfer können zwischen dem aktuellen, dem vorigen und dem kommenden Semester auswählen. Default
   ist das aktuelle Semester.
 - Das begrenzt nur die Liste: Über einen gespeicherten Link erreichen sie auch ihre älteren
