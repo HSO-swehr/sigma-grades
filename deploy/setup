@@ -57,6 +57,11 @@ if [ "$(setting SIGMA_LOGIN)" = test ] && [ -z "$(setting SIGMA_TEST_PASSWORD)" 
     # Shorter than the others, because people type it.
     add_setting SIGMA_TEST_PASSWORD "$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n')"
 fi
+if [ -z "$(setting SIGMA_SEMESTER)" ]; then
+    read -r -p "Current semester, for example 2026-WS or 2027-SS: " semester
+    [[ "$semester" =~ $semester_format ]] || { echo "Invalid semester" >&2; exit 1; }
+    add_setting SIGMA_SEMESTER "$semester"
+fi
 for name in SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PASSWORD; do
     if [ -z "$(setting "$name")" ]; then
         add_setting "$name" "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"

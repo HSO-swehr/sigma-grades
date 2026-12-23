@@ -68,7 +68,7 @@ start() {
 
     # There is no HTTPS here, and Safari ignores secure cookies without it, even on localhost.
     SIGMA_DB_USER=sigma_app SIGMA_TEST_PASSWORD="$test_password" SIGMA_COOKIE_SECURE=false \
-        SERVER_PORT="$port" SERVER_ADDRESS=0.0.0.0 \
+        SIGMA_SEMESTER=2026-WS SERVER_PORT="$port" SERVER_ADDRESS=0.0.0.0 \
         setsid java -jar "$jar" >> "$log" 2>&1 < /dev/null &
     echo $! > "$dir/pid"
     for _ in $(seq 120); do

@@ -24,10 +24,10 @@ docker rm sigma-setup
 /opt/sigma/setup
 ```
 
-`setup` asks for the host name and for the kind of login (`test` on the test system), creates
-`settings.env` with random passwords, installs the timer and deploys the newest version. It also
-marks the database as test or production, which cannot be changed afterwards. With `--no-timer` it
-installs no timer.
+`setup` asks for the host name, the kind of login (`test` on the test system) and the current
+semester, creates `settings.env` with random passwords, installs the timer and deploys the newest
+version. It also marks the database as test or production, which cannot be changed afterwards. With
+`--no-timer` it installs no timer.
 
 It can be repeated: existing settings are kept and only missing ones are added. Run it again if
 
@@ -91,6 +91,8 @@ It can be repeated: existing settings are kept and only missing ones are added. 
   database is marked differently
 - **`SIGMA_TEST_PASSWORD`:** password of all test users, only with `SIGMA_LOGIN=test`. Pass it on to
   those who test. To renew it, delete its line and run `setup`
+- **`SIGMA_SEMESTER`:** the current semester, written `2026-WS` or `2027-SS`. A winter semester has
+  the year in which it begins. At the start of each semester, change the line and run `setup`
 - **`SIGMA_PRUEFUNGSAMT`** (optional): Kennungen separated by commas that get the Rolle Prüfungsamt
   if the Benutzerdatenbank contains no Rolle for them. Run `setup` after a change. The log of the
   application names entries without effect

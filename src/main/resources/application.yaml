@@ -30,3 +30,4 @@ sigma:
   login: ${SIGMA_LOGIN:}
   test-password: ${SIGMA_TEST_PASSWORD:}
   pruefungsamt: ${SIGMA_PRUEFUNGSAMT:}
+  semester: ${SIGMA_SEMESTER:}

@@ -398,7 +398,7 @@ class DeployTest {
 
     @Test
     fun `needs no password for test users with LDAP`() {
-        assertThat(sigma.run("setup", input = "sigma.example.org\nldap\n")).isZero()
+        assertThat(sigma.run("setup", input = "sigma.example.org\nldap\n2026-WS\n")).isZero()
 
         assertThat(sigma.settings.readText())
             .contains("SIGMA_LOGIN=ldap")
@@ -417,8 +417,10 @@ class DeployTest {
         "SIGMA_LOGIN=, SIGMA_LOGIN fehlt",
         "SIGMA_LOGIN=other, SIGMA_LOGIN ist ungültig",
         "SIGMA_TEST_PASSWORD=, SIGMA_TEST_PASSWORD fehlt",
+        "SIGMA_SEMESTER=, SIGMA_SEMESTER fehlt",
+        "SIGMA_SEMESTER=WS 2026, SIGMA_SEMESTER ist ungültig",
     )
-    fun `an invalid login setting is reported before the application is stopped`(
+    fun `an invalid setting is reported before the application is stopped`(
         setting: String,
         message: String,
     ) {
@@ -434,14 +436,27 @@ class DeployTest {
     }
 
     @Test
+    fun `rejects an invalid Semester and asks for it again`() {
+        assertThat(sigma.run("setup", input = "sigma.example.org\ntest\nWS 2026\n")).isNotZero()
+        assertThat(sigma.settings.readText()).doesNotContain("SIGMA_SEMESTER")
+        assertThat(sigma.calls()).noneMatch { it.startsWith("compose up") }
+
+        assertThat(sigma.run("setup", input = "2027-SS\n")).isZero()
+        assertThat(sigma.settings.readText()).contains("SIGMA_SEMESTER=2027-SS")
+    }
+
+    @Test
     fun `creates settings with different passwords, readable only by the owner`() {
         sigma.setUp()
 
         val settings = sigma.settings.readLines().filterNot { it.startsWith("#") }
         assertThat(settings)
-            .hasSize(6)
-            .contains("SIGMA_HOST=sigma.example.org", "SIGMA_LOGIN=test")
-            .anyMatch { it.matches(Regex("SIGMA_TEST_PASSWORD=[0-9a-f]{10}")) }
+            .hasSize(7)
+            .contains(
+                "SIGMA_HOST=sigma.example.org",
+                "SIGMA_LOGIN=test",
+                "SIGMA_SEMESTER=2026-WS",
+            ).anyMatch { it.matches(Regex("SIGMA_TEST_PASSWORD=[0-9a-f]{10}")) }
         val passwords = settings.filter { "SIGMA_DB" in it }.map { it.substringAfter("=") }
         assertThat(passwords).hasSize(3).doesNotHaveDuplicates().allMatch {
             it.matches(Regex("[0-9a-f]{48}"))
@@ -472,7 +487,7 @@ class DeployTest {
         val runs = List(2) { sigma.start("setup", input = SETUP_INPUT) }
 
         assertThat(runs.map { it.waitFor() }).containsOnly(0)
-        assertThat(sigma.settings.readLines().filterNot { it.startsWith("#") }).hasSize(6)
+        assertThat(sigma.settings.readLines().filterNot { it.startsWith("#") }).hasSize(7)
     }
 
     @Test

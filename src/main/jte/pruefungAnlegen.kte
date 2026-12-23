@@ -1,0 +1,147 @@
+@import sigma.adapter.web.FieldError
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.PruefungForm
+@import sigma.adapter.web.text
+@import sigma.application.KatalogChoices
+@import sigma.domain.BewertungArt
+
+@param page: Page
+@param form: PruefungForm
+@param choices: KatalogChoices
+@param errors: List<FieldError>
+
+!{val describedBy = { field: String -> if (errors.any { it.field == field }) "$field-fehler" else null }}
+!{val invalid = { field: String -> if (errors.any { it.field == field }) "true" else null }}
+!{val semester = choices.semesters.find { it.toString() == form.semester } ?: choices.currentSemester}
+
+@template.layout(title = "Prüfung anlegen", page = page, content = @`
+    @if(errors.isNotEmpty())
+        <div role="alert">
+            <p>Die Prüfung wurde nicht angelegt. Bitte korrigieren Sie diese Angaben:</p>
+            <ul>
+                @for(error in errors)
+                    <li><a href="#${error.field}">${error.text}</a></li>
+                @endfor
+            </ul>
+        </div>
+    @endif
+    <p>Prüfer*innen und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht.</p>
+    <%-- Without the validation of the browser, which only shows one error at a time. --%>
+    <form method="post" action="/pruefung/anlegen" novalidate>
+        @template.csrf(page = page)
+        <p>
+            <label for="semester">Semester</label>
+            <select id="semester" name="semester" required
+                aria-invalid="${invalid("semester")}" aria-describedby="${describedBy("semester")}">
+                @for(choice in choices.semesters)
+                    <option value="${choice.toString()}" selected="${choice == semester}">${choice.text}</option>
+                @endfor
+            </select>
+        </p>
+        @template.pruefungFehler(form = form, errors = errors, field = "semester")
+        <p>
+            <label for="id">ID</label>
+            <input id="id" name="id" value="${form.id}" required
+                aria-invalid="${invalid("id")}" aria-describedby="${describedBy("id")}">
+        </p>
+        @template.pruefungFehler(form = form, errors = errors, field = "id")
+        <p>
+            <label for="name">Name</label>
+            <input id="name" name="name" value="${form.name}" required
+                aria-invalid="${invalid("name")}" aria-describedby="${describedBy("name")}">
+        </p>
+        @template.pruefungFehler(form = form, errors = errors, field = "name")
+        <p>
+            <label for="datum">Datum</label>
+            <input id="datum" name="datum" type="date" value="${form.datum}" required
+                aria-invalid="${invalid("datum")}" aria-describedby="${describedBy("datum")}">
+        </p>
+        @template.pruefungFehler(form = form, errors = errors, field = "datum")
+        <fieldset id="art" tabindex="-1" aria-describedby="${describedBy("art")}">
+            <legend>Art der Bewertung</legend>
+            @for(art in BewertungArt.entries)
+                <label>
+                    <input type="radio" name="art" value="${art.text}" checked="${art.text == form.art}" required>
+                    ${art.text}
+                </label>
+            @endfor
+            @template.pruefungFehler(form = form, errors = errors, field = "art")
+        </fieldset>
+
+        <%-- The Enter key uses the first button of the form, so that must be a search. --%>
+        <fieldset id="pruefer" tabindex="-1" aria-describedby="${describedBy("pruefer")}">
+            <legend>Prüfer*innen</legend>
+            @template.pruefungFehler(form = form, errors = errors, field = "pruefer")
+            @if(choices.selectedPruefer.isNotEmpty())
+                <p>Ausgewählt:</p>
+                <ul>
+                    @for(selected in choices.selectedPruefer)
+                        <li><label>
+                            <input type="checkbox" name="pruefer" value="${selected.kennung}" checked>
+                            ${selected.benutzer?.text ?: "${selected.kennung} (kann nicht zugeordnet werden)"}
+                        </label></li>
+                    @endfor
+                </ul>
+            @endif
+            <p>
+                <label for="prueferSuche">Name oder Kennung</label>
+                <input id="prueferSuche" name="prueferSuche" value="${form.prueferSearch}">
+                <button name="aktion" value="suchen" formaction="/pruefung/anlegen#pruefer">Prüfer*innen suchen</button>
+            </p>
+            @if(form.searchesNothing)
+                <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. Die Prüfung ist noch nicht angelegt.</p>
+            @endif
+            @if(choices.pruefer != null)
+                @template.suchergebnis(count = choices.pruefer.found.size, hasMore = choices.pruefer.hasMore)
+                <ul>
+                    @for(found in choices.pruefer.found)
+                        <li><label>
+                            <input type="checkbox" name="pruefer" value="${found.kennung.value}">
+                            ${found.text}
+                        </label></li>
+                    @endfor
+                </ul>
+            @endif
+        </fieldset>
+
+        <fieldset id="studiengaenge" tabindex="-1" aria-describedby="${describedBy("studiengaenge")}">
+            <legend>Studiengänge</legend>
+            @template.pruefungFehler(form = form, errors = errors, field = "studiengaenge")
+            @if(form.studiengaenge.isNotEmpty())
+                <p>Ausgewählt:</p>
+                <ul>
+                    @for(selected in form.studiengaenge)
+                        <li><label>
+                            <input type="checkbox" name="studiengang" value="${selected}" checked>
+                            ${selected}
+                        </label></li>
+                    @endfor
+                </ul>
+            @endif
+            <p>
+                <label for="studiengangSuche">Bekannter Studiengang</label>
+                <input id="studiengangSuche" name="studiengangSuche" value="${form.studiengangSearch}">
+                <button name="aktion" value="suchen" formaction="/pruefung/anlegen#studiengaenge">Studiengänge suchen</button>
+            </p>
+            @if(form.searchesNothing)
+                <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. Die Prüfung ist noch nicht angelegt.</p>
+            @endif
+            @if(choices.studiengaenge != null)
+                @template.suchergebnis(count = choices.studiengaenge.found.size, hasMore = choices.studiengaenge.hasMore)
+                <ul>
+                    @for(found in choices.studiengaenge.found)
+                        <li><label>
+                            <input type="checkbox" name="studiengang" value="${found}">
+                            ${found}
+                        </label></li>
+                    @endfor
+                </ul>
+            @endif
+            <p>
+                <label for="weitereStudiengaenge">Weitere Studiengänge, einer pro Zeile</label>
+                <textarea id="weitereStudiengaenge" name="weitereStudiengaenge" rows="3">${"\n" + form.otherStudiengaenge}</textarea>
+            </p>
+        </fieldset>
+        <p><button name="aktion" value="anlegen">Prüfung anlegen</button></p>
+    </form>
+`)

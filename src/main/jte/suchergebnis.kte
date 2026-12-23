@@ -1,0 +1,10 @@
+@param count: Int
+@param hasMore: Boolean
+
+@if(count == 0)
+    <p>Keine weiteren Treffer.</p>
+@elseif(hasMore)
+    <p>Die ersten ${count} Treffer, es gibt noch mehr. Bitte geben Sie weitere Suchbegriffe ein:</p>
+@else
+    <p>Treffer zum Auswählen:</p>
+@endif

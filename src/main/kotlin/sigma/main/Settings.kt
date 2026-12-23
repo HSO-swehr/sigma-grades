@@ -2,6 +2,7 @@ package sigma.main
 
 import org.springframework.core.env.Environment
 import sigma.domain.Benutzerkennung
+import sigma.domain.Semester
 import sigma.domain.Umgebung
 
 /** The switch of ADR 14. */
@@ -27,6 +28,8 @@ class ServerSettings(
     /** Only with [LoginMode.TEST]. */
     val testPassword: String?,
     val pruefungsamt: Set<Benutzerkennung>,
+    /** The current one. */
+    val semester: Semester,
 ) {
     companion object {
         fun of(environment: Environment): ServerSettings {
@@ -47,7 +50,11 @@ class ServerSettings(
                 "SIGMA_COOKIE_SECURE=false is only allowed for test users"
             }
             val pruefungsamt = kennungen(environment.getRequiredProperty("sigma.pruefungsamt"))
-            return ServerSettings(login, testPassword, pruefungsamt)
+            val semester =
+                checkNotNull(Semester.of(environment.getRequiredProperty("sigma.semester"))) {
+                    "SIGMA_SEMESTER must look like 2026-SS or 2026-WS"
+                }
+            return ServerSettings(login, testPassword, pruefungsamt, semester)
         }
 
         private fun kennungen(text: String): Set<Benutzerkennung> =

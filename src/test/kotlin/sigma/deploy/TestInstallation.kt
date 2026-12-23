@@ -16,7 +16,7 @@ const val SECOND = "2222222222222222222222222222222222222222"
 const val THIRD = "3333333333333333333333333333333333333333"
 
 /** The answers to the questions of setup. */
-const val SETUP_INPUT = "sigma.example.org\ntest\n"
+const val SETUP_INPUT = "sigma.example.org\ntest\n2026-WS\n"
 
 /**
  * The scripts of deploy/ in a directory of their own, with a simulated `docker` that records its

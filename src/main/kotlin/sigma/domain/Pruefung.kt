@@ -12,8 +12,23 @@ data class Pruefung(
     val hatteBewertungen: Boolean = false,
     val abgeschlossen: Boolean = false,
 ) {
+    val zustand: Zustand
+        get() =
+            when {
+                abgeschlossen -> Zustand.ABGESCHLOSSEN
+                bewertungen.isNotEmpty() -> Zustand.BEWERTUNGEN_EINGETRAGEN
+                else -> Zustand.OHNE_BEWERTUNGEN
+            }
+
     /** Without the data, because logs must not contain Bewertungen or Matrikelnummern. */
     override fun toString() = "Pruefung($id, version $version)"
+}
+
+/** See requirements, section 4.2. */
+enum class Zustand {
+    OHNE_BEWERTUNGEN,
+    BEWERTUNGEN_EINGETRAGEN,
+    ABGESCHLOSSEN,
 }
 
 data class GueltigeBewertung(

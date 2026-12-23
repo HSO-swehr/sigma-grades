@@ -136,7 +136,7 @@ docker create --name sigma-smoke-test-copy "$image:main" > /dev/null
 docker cp sigma-smoke-test-copy:/app/deploy "$dir"
 docker rm sigma-smoke-test-copy > /dev/null
 echo "SIGMA_IMAGE=$image" > "$dir/settings.env"
-printf 'localhost\ntest\n' | "$dir/setup" --no-timer
+printf 'localhost\ntest\n2026-WS\n' | "$dir/setup" --no-timer
 expect /login "Version: ${first:0:7}" TESTSYSTEM 200
 expect /deployment "Deployment erfolgreich" "${first:0:7}" 200
 

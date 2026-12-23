@@ -22,31 +22,31 @@ class JooqBenutzerDirectory(
             .where(BENUTZER.KENNUNG.eq(kennung.value))
             .fetchOne()
             ?.let(::benutzer)
-
-    /** The messages do not contain the values, because logs must not contain personal data. */
-    private fun benutzer(record: BenutzerRecord) =
-        Benutzer(
-            kennung = checkNotNull(record.kennung?.let(Benutzerkennung::of)) { "Invalid Kennung" },
-            vorname = checkNotNull(record.vorname),
-            nachname = checkNotNull(record.nachname),
-            rolle = record.rolle?.let { rolle(it, record) },
-            aktiv = checkNotNull(record.aktiv),
-        )
-
-    private fun rolle(
-        name: String,
-        record: BenutzerRecord,
-    ): Rolle =
-        when (name) {
-            STUDENT -> {
-                val nummer = record.matrikelnummer?.let(Matrikelnummer::of)
-                Rolle.Student(
-                    checkNotNull(nummer) { "Invalid Matrikelnummer" },
-                    record.studiengang,
-                )
-            }
-            PRUEFER -> Rolle.Pruefer
-            PRUEFUNGSAMT -> Rolle.Pruefungsamt
-            else -> error("Unknown Rolle in the Benutzerdatenbank")
-        }
 }
+
+/** The messages do not contain the values, because logs must not contain personal data. */
+internal fun benutzer(record: BenutzerRecord) =
+    Benutzer(
+        kennung = checkNotNull(record.kennung?.let(Benutzerkennung::of)) { "Invalid Kennung" },
+        vorname = checkNotNull(record.vorname),
+        nachname = checkNotNull(record.nachname),
+        rolle = record.rolle?.let { rolle(it, record) },
+        aktiv = checkNotNull(record.aktiv),
+    )
+
+private fun rolle(
+    name: String,
+    record: BenutzerRecord,
+): Rolle =
+    when (name) {
+        STUDENT -> {
+            val nummer = record.matrikelnummer?.let(Matrikelnummer::of)
+            Rolle.Student(
+                checkNotNull(nummer) { "Invalid Matrikelnummer" },
+                record.studiengang,
+            )
+        }
+        PRUEFER -> Rolle.Pruefer
+        PRUEFUNGSAMT -> Rolle.Pruefungsamt
+        else -> error("Unknown Rolle in the Benutzerdatenbank")
+    }

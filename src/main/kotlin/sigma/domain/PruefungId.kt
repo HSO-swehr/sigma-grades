@@ -17,6 +17,20 @@ data class Semester(
         require(jahr in YEARS) { "The year must have four digits" }
     }
 
+    val previous: Semester
+        get() =
+            when (art) {
+                Semesterart.SOMMERSEMESTER -> Semester(jahr - 1, Semesterart.WINTERSEMESTER)
+                Semesterart.WINTERSEMESTER -> Semester(jahr, Semesterart.SOMMERSEMESTER)
+            }
+
+    val next: Semester
+        get() =
+            when (art) {
+                Semesterart.SOMMERSEMESTER -> Semester(jahr, Semesterart.WINTERSEMESTER)
+                Semesterart.WINTERSEMESTER -> Semester(jahr + 1, Semesterart.SOMMERSEMESTER)
+            }
+
     override fun compareTo(other: Semester) = compareValuesBy(this, other, { it.jahr }, { it.art })
 
     /** The notation that [of] reads, for example `2026-WS`. Its text sorts by time, too. */

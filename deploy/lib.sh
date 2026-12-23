@@ -15,6 +15,7 @@
 state="$dir/state"
 settings="$dir/settings.env"
 page="$state/deployment/index.html"
+semester_format='^[1-9][0-9]{3}-(SS|WS)$'
 
 commit=""  # that is being deployed
 step=""    # current step, in German for the page

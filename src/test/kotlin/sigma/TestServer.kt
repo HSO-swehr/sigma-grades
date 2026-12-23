@@ -15,7 +15,12 @@ import java.util.function.Supplier
 
 const val TEST_PASSWORD = "invented password"
 
-private val DEFAULTS = mapOf("sigma.login" to "test", "sigma.test-password" to TEST_PASSWORD)
+private val DEFAULTS =
+    mapOf(
+        "sigma.login" to "test",
+        "sigma.test-password" to TEST_PASSWORD,
+        "sigma.semester" to "2026-WS",
+    )
 
 /**
  * Starts the complete server on a free port, as the database user of the application. The clock and

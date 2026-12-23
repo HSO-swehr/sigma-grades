@@ -48,6 +48,9 @@ class ServerSettingsTest {
             "sigma.test-password=",
             "sigma.pruefungsamt=a b",
             "sigma.pruefungsamt=a,,b",
+            "sigma.semester=",
+            "sigma.semester=2026",
+            "sigma.semester=WS 2026",
         ],
     )
     fun `the server does not start with an invalid setting`(setting: String) {

@@ -234,8 +234,17 @@ Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
 
 - Eingegeben werden das Semester und alle Informationen aus Req. 4.1. Das aktuelle Semester ist
   vorbelegt.
+- Zur Wahl stehen das vorige, das aktuelle und das kommende Semester, andere werden abgelehnt.
 - Prüfer werden über eine Suche gewählt. Inaktive Personen und solche ohne Rolle Prüfer werden
   abgelehnt, auch bei verändertem Formular.
+- Studiengänge werden ebenfalls über eine Suche gewählt, unter denen aus der Benutzerdatenbank und
+  aus vorhandenen Prüfungen. Andere lassen sich als Text eingeben, einer pro Zeile.
+- Prüfer und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht. Die Seite der Prüfung
+  sagt deutlich, wenn kein Prüfer zugeordnet ist.
+- ID, Name und Studiengang haben höchstens 200 Zeichen und keine unsichtbaren.
+- Eine Suche zeigt höchstens 20 Treffer und weist darauf hin, wenn es mehr gibt. Jedes Wort muss
+  vorkommen, Groß- und Kleinschreibung zählen nicht.
+- Alle Fehler stehen gleichzeitig da, die Eingaben bleiben erhalten.
 - Tests belegen, dass die ID nur innerhalb eines Semesters eindeutig sein muss.
 - Die neue Prüfung hat den Zustand *ohne Bewertungen*.
 

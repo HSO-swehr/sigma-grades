@@ -31,6 +31,7 @@ services:
       SIGMA_LOGIN: &login ${SIGMA_LOGIN:?}
       SIGMA_TEST_PASSWORD: ${SIGMA_TEST_PASSWORD:-}
       SIGMA_PRUEFUNGSAMT: ${SIGMA_PRUEFUNGSAMT:-}
+      SIGMA_SEMESTER: ${SIGMA_SEMESTER:?}
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

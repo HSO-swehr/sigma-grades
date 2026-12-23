@@ -584,3 +584,5 @@ Bewusst zurückgestellt sind:
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird
+- **Zustand einer Prüfung:** ohne Bewertungen, Bewertungen eingetragen oder abgeschlossen
+  ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-einer-prüfung))

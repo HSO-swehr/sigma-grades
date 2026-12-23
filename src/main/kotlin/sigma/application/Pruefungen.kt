@@ -1,0 +1,42 @@
+package sigma.application
+
+import sigma.domain.Benutzer
+import sigma.domain.Benutzerkennung
+import sigma.domain.PruefungId
+import sigma.domain.Stammdaten
+import sigma.domain.Zustand
+import sigma.ports.BenutzerDirectory
+import sigma.ports.PruefungRepository
+
+/** Shows Pruefungen with their Zustand. */
+class Pruefungen(
+    private val repository: PruefungRepository,
+    private val directory: BenutzerDirectory,
+) {
+    /**
+     * Returns `null` if the Pruefung does not exist or the Benutzer must not see it. Nobody can tell
+     * the difference (architecture, section 8.5).
+     */
+    fun find(
+        benutzer: AngemeldeterBenutzer,
+        id: PruefungId,
+    ): PruefungAnsicht? {
+        val pruefung = repository.find(id) ?: return null
+        val stammdaten = pruefung.stammdaten
+        if (!Rechte.darf(benutzer, Aktion.PRUEFUNGEN_SEHEN, stammdaten.pruefer)) return null
+        return PruefungAnsicht(
+            id,
+            stammdaten,
+            pruefung.zustand,
+            stammdaten.pruefer.associateWith(directory::find),
+        )
+    }
+}
+
+class PruefungAnsicht(
+    val id: PruefungId,
+    val stammdaten: Stammdaten,
+    val zustand: Zustand,
+    /** With `null` for those who are missing in the Benutzerdatenbank. */
+    val pruefer: Map<Benutzerkennung, Benutzer?>,
+)

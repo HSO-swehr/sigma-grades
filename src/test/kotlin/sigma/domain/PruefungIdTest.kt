@@ -3,6 +3,7 @@ package sigma.domain
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 
 class PruefungIdTest {
@@ -42,5 +43,15 @@ class PruefungIdTest {
     @ValueSource(strings = ["", "  ", "a\nb", "a\u0000b", "a\u200Bb"])
     fun `rejects an invalid Pruefungsnummer`(text: String) {
         assertThat(Pruefungsnummer.of(text)?.value).isNull()
+    }
+
+    @ParameterizedTest
+    @CsvSource("2026-WS, 2027-SS", "2027-SS, 2027-WS")
+    fun `knows the next and the previous Semester`(
+        earlier: String,
+        later: String,
+    ) {
+        assertThat(Semester.of(earlier)!!.next).isEqualTo(Semester.of(later))
+        assertThat(Semester.of(later)!!.previous).isEqualTo(Semester.of(earlier))
     }
 }
