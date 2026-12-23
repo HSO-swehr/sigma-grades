@@ -143,6 +143,11 @@ Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · Braucht: U1
   eine fehlende Matrikelnummer bei Rolle `student` und eine vorhandene ohne diese Rolle.
 - Kennungen in verschiedener Groß- und Kleinschreibung gelten als gleich.
   Leerzeichen am Rand von Matrikelnummern werden entfernt.
+- Matrikelnummern bestehen aus Ziffern ohne führende Null, die Länge ist beliebig. Das ist
+  vorläufig, bis die Frage aus Req. 7.1 beantwortet ist.
+- Personen, die schon in der Benutzerdatenbank stehen, werden anhand der Kennung aktualisiert. Wer
+  in der Datei fehlt, bleibt bis U21 unverändert. Gehört eine Matrikelnummer schon zu einer
+  Kennung, die nicht in der Datei steht, wird die ganze Datei abgelehnt.
 - Nach der Übernahme wird die Datei gelöscht, weil sie die Daten aller Personen enthält, außer es
   sind die Testdaten.
 - Ein leeres Rollenfeld ist erlaubt. Die Person hat dann ohne Eintrag in der Konfiguration keine

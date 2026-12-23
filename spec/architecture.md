@@ -257,11 +257,13 @@ Die Zugriffsrechte in der Datenbank regelt [ADR 13](ADR/0013-zwei-datenbankbenut
 
 #### 5.2.5 `adapter.directory`: Login und Benutzerdatenbank
 
-Drei Ports trennen die Aufgaben ([ADR 8](ADR/0008-ldap-nur-fuer-login.md)):
+Vier Ports trennen die Aufgaben ([ADR 8](ADR/0008-ldap-nur-fuer-login.md)):
 
 - **`Authenticator`** prüft Kennung und Passwort, mit dem LDAP oder mit Testbenutzern.
 - **`PersonDirectory`** liest Personen, nur aus der lokalen Benutzerdatenbank.
 - **`PersonSource`** liefert die Personen für die Aktualisierung.
+- **`PersonRepository`** schreibt sie in die Benutzerdatenbank. Implementiert in
+  `adapter.persistence`.
 
 #### 5.2.6 `adapter.excel` und `adapter.web`
 
@@ -561,6 +563,7 @@ Bewusst zurückgestellt sind:
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
   ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))
+- **Person:** Eintrag in der Benutzerdatenbank, mit Kennung, Name und Rollen
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
 - **Prüfer:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
 - **Prüfungsamt:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte). Bezeichnet auch die

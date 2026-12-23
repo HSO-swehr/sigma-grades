@@ -21,6 +21,12 @@ class StartCommandTest {
     }
 
     @Test
+    fun `updates the Benutzerdatenbank`() {
+        assertThat(StartCommand.parse(listOf("update-benutzerdatenbank")))
+            .isEqualTo(StartCommand.UPDATE_BENUTZERDATENBANK)
+    }
+
+    @Test
     fun `rejects unknown and additional arguments`() {
         assertThat(StartCommand.parse(listOf("server"))).isNull()
         assertThat(StartCommand.parse(listOf("migrate", "now"))).isNull()

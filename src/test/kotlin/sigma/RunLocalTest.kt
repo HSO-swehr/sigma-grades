@@ -13,6 +13,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
+import java.sql.DriverManager
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
@@ -49,6 +50,7 @@ class RunLocalTest {
         val first = pid()
         val firstDatabase = databasePid()
         assertThat(status()).isEqualTo(200)
+        assertThat(people()).isGreaterThan(20)
 
         build("exit 1")
         assertThat(runLocal("start")).isNotZero()
@@ -109,6 +111,18 @@ class RunLocalTest {
             .lines()
             .first()
             .toLong()
+
+    /** The number of people that the application can read. */
+    private fun people(): Int {
+        val port = directory.resolve("postgres/port").readText().trim()
+        val url = "jdbc:postgresql://127.0.0.1:$port/sigma"
+        return DriverManager.getConnection(url, TestDatabase.APPLICATION, "").use { connection ->
+            connection.createStatement().executeQuery("SELECT count(*) FROM benutzer").use {
+                it.next()
+                it.getInt(1)
+            }
+        }
+    }
 
     private fun isRunning(pid: Long) = ProcessHandle.of(pid).map { it.isAlive }.orElse(false)
 

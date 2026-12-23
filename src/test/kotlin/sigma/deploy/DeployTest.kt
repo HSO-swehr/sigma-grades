@@ -279,6 +279,7 @@ class DeployTest {
         assertThat(sigma.run("update", FIRST)).isEqualTo(2)
         assertThat(sigma.run("setup", "--timer")).isEqualTo(2)
         assertThat(sigma.run("reset-test-data", "now")).isEqualTo(2)
+        assertThat(sigma.run("update-benutzerdatenbank", "file")).isEqualTo(2)
         assertThat(sigma.calls()).isEmpty()
     }
 

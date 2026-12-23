@@ -1,0 +1,26 @@
+kennung;vorname;nachname;rollen;matrikelnummer;studiengang
+amueller;Anna;Müller;student;100001;Angewandte Informatik
+rlefevre;René;Lefèvre;student;100002;Angewandte Informatik
+ksschulz;Karl-Heinz;Schmidt-Schulz;student;100003;Angewandte Informatik
+mlweber;Maria Luisa;Weber;student;100004;Angewandte Informatik
+jgross;Jörg;Groß;student;100005;Angewandte Informatik
+ayildiz;Ayşe;Yıldız;student;100006;Wirtschaftsinformatik
+tnguyen;Thi Mai;Nguyen;student;100007;Wirtschaftsinformatik
+lvdberg;Lars;van den Berg;student;100008;Wirtschaftsinformatik
+sobrien;Sean;O'Brien;student;100009;Wirtschaftsinformatik
+pkowalski;Paweł;Kowalski;student;100010;Maschinenbau
+emaier;Emma;Maier;student;100011;Maschinenbau
+emeier;Emma;Meier;student;100012;Maschinenbau
+fbecker;Felix Johannes Maximilian;Becker;student;100013;Maschinenbau
+hvogel;Hannah;Vogel;student;100014;Elektrotechnik
+dkaiser;David;Kaiser;student;100015;Elektrotechnik
+nohnefach;Nina;Ohnefach;student;100016;
+tfischer;Thomas;Fischer;pruefer;;
+sfischer;Sabine;Fischer;pruefer;;
+bkoenig;Björn;König;pruefer;;
+cdupont;Chloé;Dupont-Lang;pruefer;;
+gwagner;Günter;Wagner;pruefer;;
+uhoffmann;Ute;Hoffmann;pruefer,pruefungsamt;;
+irichter;Ingrid;Richter;pruefungsamt;;
+mklein;Michael;Klein;pruefungsamt;;
+orollenlos;Olaf;Rollenlos;;;

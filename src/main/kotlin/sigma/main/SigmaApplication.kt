@@ -6,9 +6,10 @@ import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import sigma.adapter.persistence.SchemaCheck
 import sigma.adapter.persistence.migrate
-import sigma.adapter.persistence.resetTestData
 import sigma.adapter.web.StartseiteController
 import sigma.adapter.web.templates.StaticTemplates
+import sigma.application.UpdateBenutzerdatenbank.Result
+import java.nio.file.Path
 import java.util.Properties
 import javax.sql.DataSource
 import kotlin.system.exitProcess
@@ -41,9 +42,19 @@ fun commit(): String {
 fun main(arguments: Array<String>) {
     when (StartCommand.parse(arguments.toList())) {
         StartCommand.SERVER -> runApplication<SigmaApplication>()
-        StartCommand.MIGRATE -> migrate(setting("URL"), setting("USER"), setting("PASSWORD"))
-        StartCommand.RESET_TEST_DATA ->
-            resetTestData(setting("URL"), setting("USER"), setting("PASSWORD"))
+        StartCommand.MIGRATE -> database().run { migrate(url, user, password) }
+        StartCommand.RESET_TEST_DATA -> resetToTestdaten(database())
+        StartCommand.UPDATE_BENUTZERDATENBANK -> {
+            val file = Path.of(setting("SIGMA_BENUTZERDATENBANK_FILE"))
+            when (val result = updateBenutzerdatenbank(file, database())) {
+                is Result.Updated -> println("Added or updated ${result.people} people")
+                is Result.Rejected -> {
+                    System.err.println("The file was rejected, nothing has changed:")
+                    result.errors.forEach(System.err::println)
+                    exitProcess(1)
+                }
+            }
+        }
         null -> {
             System.err.println(StartCommand.USAGE)
             exitProcess(2)
@@ -51,5 +62,11 @@ fun main(arguments: Array<String>) {
     }
 }
 
-private fun setting(name: String): String =
-    checkNotNull(System.getenv("SIGMA_DB_$name")) { "SIGMA_DB_$name is not set" }
+private fun database() =
+    MaintenanceDatabase(
+        url = setting("SIGMA_DB_URL"),
+        user = setting("SIGMA_DB_USER"),
+        password = setting("SIGMA_DB_PASSWORD"),
+    )
+
+private fun setting(name: String): String = checkNotNull(System.getenv(name)) { "$name is not set" }

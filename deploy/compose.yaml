@@ -49,6 +49,8 @@ services:
   db:
     image: postgres:${POSTGRES_MAJOR:?}@${POSTGRES_IMAGE_DIGEST:?}
     restart: unless-stopped
+    # Otherwise the log would contain the affected rows, for example names, after an error.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_PASSWORD: ${SIGMA_DB_ADMIN_PASSWORD:?}
       # The same encoding and sorting as in tools/temp-postgres.

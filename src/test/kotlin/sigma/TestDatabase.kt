@@ -70,3 +70,13 @@ fun execute(
 ) {
     dataSource.connection.use { connection -> connection.createStatement().use { it.execute(sql) } }
 }
+
+/** All rows of the Benutzerdatenbank, with the values separated by "|". */
+fun TestDatabase.benutzer(): List<String> =
+    asApplication().connection.use { connection ->
+        connection.createStatement().executeQuery("SELECT * FROM benutzer ORDER BY kennung").use {
+            generateSequence {
+                if (it.next()) (1..6).joinToString("|") { i -> "${it.getString(i)}" } else null
+            }.toList()
+        }
+    }

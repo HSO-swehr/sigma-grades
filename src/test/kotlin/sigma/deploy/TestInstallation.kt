@@ -33,6 +33,9 @@ class TestInstallation : AutoCloseable {
     val settings: Path = directory.resolve("settings.env")
     val page: Path = directory.resolve("state/deployment/index.html")
 
+    /** The file that the last update of the Benutzerdatenbank has passed to the container. */
+    val imported: Path = root.resolve("imported")
+
     var newest: String
         get() = root.resolve("newest").readText()
         set(value) = root.resolve("newest").writeText(value)
@@ -98,9 +101,11 @@ class TestInstallation : AutoCloseable {
             ?.readText()
             ?.trim()
 
+    val output: String get() = log.readText()
+
     /** Prints the output of the scripts, so that it is part of the test report. */
     override fun close() {
-        println(log.readText())
+        println(output)
         root.toFile().deleteRecursively()
     }
 
@@ -137,6 +142,7 @@ case "$*" in
             2222222222222222222222222222222222222222 3333333333333333333333333333333333333333; do
             echo "ghcr.io/hso-swehr/sigma:$tag"
         done ;;
+    "compose run"*update-benutzerdatenbank) cp -p "${7%%:*}" "$root/imported" ;;
     "compose stop app") sleep 0.3; rm -f "$root/running" ;;
     "compose up --detach --no-deps app") echo "$SIGMA_COMMIT" > "$root/running" ;;
     "compose exec -T web wget"*)

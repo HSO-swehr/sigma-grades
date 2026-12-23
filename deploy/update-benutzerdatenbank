@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Adds and updates people in the Benutzerdatenbank from the CSV file that the setting
+# SIGMA_BENUTZERDATENBANK_FILE names, everything or nothing. Afterwards the file is deleted, because
+# it contains the data of all people. A rejected file stays. The application keeps running.
+set -euo pipefail
+dir="$(cd "$(dirname "$0")" && pwd)"
+. "$dir/lib.sh"
+
+[ $# -eq 0 ] || { echo "Usage: $0" >&2; exit 2; }
+lock "$@"
+commit="$(read_state current)"
+[ -n "$commit" ] || { echo "No version has been deployed yet" >&2; exit 1; }
+file="$(setting SIGMA_BENUTZERDATENBANK_FILE)"
+[[ "$file" = /* ]] || {
+    echo "$settings: SIGMA_BENUTZERDATENBANK_FILE must be an absolute path" >&2
+    exit 1
+}
+[ -f "$file" ] || { echo "There is no file $file" >&2; exit 1; }
+# Otherwise only a symbolic link would be deleted.
+file="$(realpath "$file")"
+
+# The container has a user of its own, who may not be able to read the original. On this computer,
+# the directory protects the copy. An interrupted run may have left one.
+rm -rf "$state"/benutzerdatenbank.*
+trap 'rm -rf "$state"/benutzerdatenbank.*' EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+copy="$(mktemp -d "$state/benutzerdatenbank.XXXXXX")/personen.csv"
+install -m 644 "$file" "$copy"
+
+compose run --rm --no-deps -T --volume "$copy:/personen.csv:ro" \
+    --env SIGMA_BENUTZERDATENBANK_FILE=/personen.csv wartung update-benutzerdatenbank < /dev/null
+
+if ! cmp -s "$copy" "$file"; then
+    echo "$file has changed in the meantime and was not deleted. Run $0 again" >&2
+    exit 1
+fi
+rm -f "$file"
+echo "Deleted $file"

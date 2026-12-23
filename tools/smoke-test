@@ -172,5 +172,22 @@ echo "=== Reset"
 "$dir/reset-test-data"
 expect / "Version: ${repaired:0:7}" 200
 [ -z "$(sql "SELECT to_regclass('smoke_test')")" ] || fail "The data was not deleted"
+[ "$(sql "SELECT count(*) FROM benutzer")" -gt 20 ] ||
+    fail "The people of the test data are missing"
+[ "$(sql "SHOW log_error_verbosity")" = terse ] || fail "The log of Postgres may contain names"
+
+echo "=== Update of the Benutzerdatenbank"
+people="$work/personen.csv"
+echo "SIGMA_BENUTZERDATENBANK_FILE=$people" >> "$dir/settings.env"
+header="kennung;vorname;nachname;rollen;matrikelnummer;studiengang"
+(umask 077 && printf '%s\n' "$header" "smoke;Sina;Test;student;0;" > "$people")
+! "$dir/update-benutzerdatenbank" || fail "The file should have been rejected"
+[ -e "$people" ] || fail "The rejected file was deleted"
+(umask 077 && printf '%s\n' "$header" "smoke;Sina;Test;student;987654;" > "$people")
+"$dir/update-benutzerdatenbank"
+[ "$(sql "SELECT matrikelnummer FROM benutzer WHERE kennung = 'smoke'")" = 987654 ] ||
+    fail "The person is missing"
+[ ! -e "$people" ] || fail "The file was not deleted"
+expect / "Version: ${repaired:0:7}" 200
 
 echo "=== The smoke test succeeded"

@@ -42,8 +42,17 @@ It can be repeated: existing settings are kept and only missing ones are added. 
   again. There is no automatic return to the previous version.
 - **Reason of a failure:** `journalctl -u sigma-update`, or the output of `update`
 - **Logs of the containers:** `docker compose -p sigma logs`
-- **Reset the test data:** `/opt/sigma/reset-test-data` deletes **all** data and runs the migrations
-  again. The version stays the same.
+- **Reset the test data:** `/opt/sigma/reset-test-data` deletes **all** data, runs the migrations
+  again and loads the invented people from
+  [testdaten.csv](../src/main/resources/sigma/testdaten.csv). The version stays the same. A
+  deployment never loads test data, so run this once after the setup.
+- **Add or update people:** put a CSV file in the format of
+  [user story U3](../spec/user-stories.md#u3-benutzerdatenbank-aus-datei-füllen) at the path of the
+  setting `SIGMA_BENUTZERDATENBANK_FILE` and run `/opt/sigma/update-benutzerdatenbank`. The
+  application keeps running.
+  - People who are missing in the file stay unchanged.
+  - After success, the file is deleted. If there is an error, nothing changes, the file stays and
+    the output lists all errors with their line numbers.
 
 ## Settings
 
@@ -58,6 +67,8 @@ It can be repeated: existing settings are kept and only missing ones are added. 
   its own, and browsers show a warning
 - **`SIGMA_PORT`** (optional): port under which browsers reach the VM, 443 by default. To use
   another one from the start, create `settings.env` with this line before the first run of `setup`
+- **`SIGMA_BENUTZERDATENBANK_FILE`** (optional): absolute path of the CSV file for
+  `update-benutzerdatenbank`. Only this script reads it, so `setup` is not necessary afterwards
 - **`SIGMA_IMAGE`** (optional): a different image, only used by `tools/smoke-test`
 
 ## Repair

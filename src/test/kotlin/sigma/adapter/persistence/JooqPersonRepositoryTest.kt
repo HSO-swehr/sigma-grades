@@ -1,0 +1,179 @@
+package sigma.adapter.persistence
+
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import org.postgresql.util.PSQLException
+import sigma.TestDatabase
+import sigma.benutzer
+import sigma.domain.Benutzerkennung
+import sigma.domain.Matrikelnummer
+import sigma.domain.MatrikelnummerTaken
+import sigma.domain.Person
+import sigma.domain.Rolle
+import sigma.execute
+
+class JooqPersonRepositoryTest {
+    private val database = TestDatabase().migrated()
+    private val repository =
+        JooqPersonRepository(maintenanceDataSource(database.url, TestDatabase.MIGRATION, ""))
+
+    @Test
+    fun `adds people with all their data`() {
+        val pruefer =
+            Person(
+                kennung("pm"),
+                "Paul",
+                "Müster",
+                setOf(Rolle.PRUEFUNGSAMT, Rolle.PRUEFER),
+                null,
+                null,
+            )
+        val niemand = Person(kennung("nora"), "Nora", "Niemand", emptySet(), null, null)
+
+        val taken = repository.addOrUpdate(listOf(student("vb", "123"), pruefer, niemand))
+
+        assertThat(taken).isEmpty()
+        assertThat(rows()).containsExactly(
+            "nora|Nora|Niemand|{}|null|null",
+            "pm|Paul|Müster|{pruefer,pruefungsamt}|null|null",
+            "vb|Vera|Beispiel|{student}|123|Informatik",
+        )
+    }
+
+    @Test
+    fun `updates known people and leaves the others unchanged`() {
+        repository.addOrUpdate(listOf(student("a", "1"), student("b", "2")))
+
+        repository.addOrUpdate(
+            listOf(
+                Person(kennung("a"), "Neu", "Name", setOf(Rolle.PRUEFER), null, null),
+                student("c", "3"),
+            ),
+        )
+
+        assertThat(rows()).containsExactly(
+            "a|Neu|Name|{pruefer}|null|null",
+            "b|Vera|Beispiel|{student}|2|Informatik",
+            "c|Vera|Beispiel|{student}|3|Informatik",
+        )
+    }
+
+    @Test
+    fun `people in the file can swap their Matrikelnummern`() {
+        repository.addOrUpdate(listOf(student("a", "1"), student("b", "2")))
+
+        val taken = repository.addOrUpdate(listOf(student("a", "2"), student("b", "1")))
+
+        assertThat(taken).isEmpty()
+        assertThat(rows()).containsExactly(
+            "a|Vera|Beispiel|{student}|2|Informatik",
+            "b|Vera|Beispiel|{student}|1|Informatik",
+        )
+    }
+
+    @Test
+    fun `changes nothing if a Matrikelnummer belongs to somebody else`() {
+        repository.addOrUpdate(listOf(student("a", "1"), student("b", "2")))
+        val before = rows()
+
+        val taken = repository.addOrUpdate(listOf(student("c", "3"), student("d", "2")))
+
+        assertThat(taken).containsExactly(MatrikelnummerTaken(kennung("d"), kennung("b")))
+        assertThat(rows()).isEqualTo(before)
+    }
+
+    @Test
+    fun `a failure in the middle changes nothing and does not reveal personal data`() {
+        repository.addOrUpdate(listOf(student("a", "1")))
+        val before = rows()
+        execute(
+            database.asMigration(),
+            "ALTER TABLE benutzer ADD CONSTRAINT failure CHECK (kennung <> 'broken')",
+        )
+        val broken = student("broken", "987654").copy(nachname = "Geheim")
+
+        assertThatThrownBy {
+            repository.addOrUpdate(
+                listOf(student("a", "5"), student("b", "2"), broken, student("c", "3")),
+            )
+        }.hasStackTraceContaining("\"failure\"").satisfies({
+            assertThat(it.stackTraceToString()).doesNotContain("Geheim", "987654")
+        })
+
+        assertThat(rows()).isEqualTo(before)
+    }
+
+    @Test
+    fun `the application may read and write people but not empty or change the table`() {
+        val application = database.asApplication()
+        listOf(
+            "INSERT INTO benutzer VALUES ('x', 'X', 'Y', '{}', NULL, NULL)",
+            "UPDATE benutzer SET vorname = 'Z' WHERE kennung = 'x'",
+            "DELETE FROM benutzer WHERE kennung = 'x' AND vorname = 'Z'",
+        ).forEach { execute(application, it) }
+        assertThat(rows()).isEmpty()
+
+        assertSqlState("42501", "ALTER TABLE benutzer ADD COLUMN extra int") // no privilege
+        assertSqlState("42501", "TRUNCATE benutzer")
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "'Upper', 'X', 'Y', '{}', NULL, NULL",
+            "'', 'X', 'Y', '{}', NULL, NULL",
+            "'x', '', 'Y', '{}', NULL, NULL",
+            "'x', 'X', '', '{}', NULL, NULL",
+            "'x', 'X', 'Y', '{admin}', NULL, NULL",
+            "'x', 'X', 'Y', '{NULL}', NULL, NULL",
+            "'x', 'X', 'Y', '{student}', NULL, NULL",
+            "'x', 'X', 'Y', '{pruefer}', '1', NULL",
+            "'x', 'X', 'Y', '{student}', '01', NULL",
+            "'x', 'X', 'Y', '{}', NULL, ''",
+        ],
+    )
+    fun `the database rejects invalid people`(values: String) {
+        assertSqlState("23514", "INSERT INTO benutzer VALUES ($values)") // check_violation
+    }
+
+    @Test
+    fun `the database rejects a Matrikelnummer that is used twice`() {
+        execute(
+            database.asApplication(),
+            "INSERT INTO benutzer VALUES ('a', 'X', 'Y', '{student}', '1', NULL)",
+        )
+        assertSqlState(
+            "23505", // unique_violation
+            "INSERT INTO benutzer VALUES ('b', 'X', 'Y', '{student}', '1', NULL)",
+        )
+    }
+
+    private fun assertSqlState(
+        state: String,
+        sql: String,
+    ) {
+        assertThatThrownBy { execute(database.asApplication(), sql) }
+            .isInstanceOfSatisfying(PSQLException::class.java) {
+                assertThat(it.sqlState).isEqualTo(state)
+            }
+    }
+
+    private fun rows() = database.benutzer()
+
+    private fun kennung(text: String) = Benutzerkennung.of(text)!!
+
+    private fun student(
+        kennung: String,
+        nummer: String,
+    ) = Person(
+        kennung(kennung),
+        "Vera",
+        "Beispiel",
+        setOf(Rolle.STUDENT),
+        Matrikelnummer.of(nummer),
+        "Informatik",
+    )
+}

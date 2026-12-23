@@ -36,6 +36,7 @@ val versions =
     }
 val jteVersion = "3.2.5"
 val archunitVersion = "1.5.1"
+val commonsCsvVersion = "1.14.1"
 val axeVersion = "4.14.1"
 val playwrightVersion: String = versions.getProperty("PLAYWRIGHT_VERSION")
 
@@ -51,6 +52,7 @@ dependencies {
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("gg.jte:jte-kotlin:$jteVersion")
     implementation("gg.jte:jte-models-runtime:$jteVersion")
+    implementation("org.apache.commons:commons-csv:$commonsCsvVersion")
     runtimeOnly("org.postgresql:postgresql")
 
     jteGenerate("gg.jte:jte-models:$jteVersion")
@@ -215,7 +217,7 @@ tasks.bootJar {
 
 tasks.test {
     useJUnitPlatform()
-    // Used by RunLocalTest, TestDatabase, DeployTest and MoveMainTagTest.
+    // Used by RunLocalTest, MaintenanceCommandTest, TestDatabase, DeployTest and MoveMainTagTest.
     val jar = tasks.bootJar.flatMap { it.archiveFile }
     inputs.file(jar).withPathSensitivity(PathSensitivity.NONE)
     inputs.files(
