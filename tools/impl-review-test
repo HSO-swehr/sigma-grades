@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Implements a task with coding agents, has it reviewed and starts the result locally.
+"""Implements goals with coding agents, has them reviewed and starts the result locally.
 
-  tools/impl-review-test "Implement user story U5"
+  tools/impl-review-test "Implement user story U5" ["Implement user story U6" ...]
   tools/impl-review-test --continue [RUN]
 
-You plan the task with Claude and answer its questions. After that everything runs unattended:
+You plan all goals with Claude, one after the other, and answer its questions. After that everything
+runs unattended. For each goal:
 
   implement (Claude) -> ./gradlew check -> review (Codex, max. 3 rounds)
   -> security review (Claude Fable, max. 2 rounds)
@@ -14,13 +15,20 @@ You plan the task with Claude and answer its questions. After that everything ru
 If Codex has reached its usage limit for 30 minutes, Claude Fable reviews instead.
 All agents work without asking for permission, the devcontainer is the sandbox.
 
+Every goal is a run of its own and builds on the result of the previous one. If a goal needs the
+developer (the run stopped, blocking findings are open, or the application did not start), the next
+goals are not started. The reports of all goals are shown at the end.
+
 The review rules are in spec/review.md. Everything is committed locally, nothing is pushed. Do not
 edit the repository during a run. Plan, reviews and the final report are in notes/runs/<RUN>, the
 complete output of all agents and commands in run.log there. Follow it with: tail -f
---continue resumes an interrupted or stopped run, by default the latest one.
+--continue resumes an interrupted or stopped run, by default the latest one, and then the goals
+after it. A finished goal is not repeated: after open findings, resolve and commit what you want to
+change, then --continue goes on with the next goal.
 
-Exit codes: 0 finished without open blocking findings, 1 stopped, 3 finished, but the developer has
-to look at something (open findings, or the application did not start).
+Exit codes: 0 all goals finished without open blocking findings, 1 a goal stopped, 3 a goal
+finished, but the developer has to look at something (open findings, or the application did not
+start).
 """
 
 import argparse
@@ -361,18 +369,29 @@ class Run:
         global log_file
         self.dir = directory
         self.state = state
-        log_file = directory / "run.log"
 
     @classmethod
-    def create(cls, prompt):
-        slug = re.sub(r"[^a-z0-9]+", "-", prompt.lower()).strip("-")[:40].strip("-")
-        directory = RUNS / f"{now():%Y%m%d-%H%M%S}-{slug}"
+    def create_all(cls, prompts):
+        """Creates one run per goal. Each one knows the names of all of them, in their order."""
+        time_stamp = f"{now():%Y%m%d-%H%M%S}"
+        names = []
+        for number, prompt in enumerate(prompts, 1):
+            slug = re.sub(r"[^a-z0-9]+", "-", prompt.lower()).strip("-")[:40].strip("-")
+            position = f"{number:02}-" if len(prompts) > 1 else ""
+            names.append(f"{time_stamp}-{position}{slug}")
+        return [cls.create(name, prompt, names) for name, prompt in zip(names, prompts)]
+
+    @classmethod
+    def create(cls, name, prompt, goals):
+        directory = RUNS / name
         directory.mkdir(parents=True)
         run = cls(
             directory,
             {
                 "prompt": prompt,
-                "base": git("rev-parse", "HEAD"),
+                "goals": goals,
+                "planned": "",  # commit for which the plan was made
+                "base": "",  # commit on which the implementation started
                 "session": str(uuid.uuid4()),
                 "step": "plan",
                 "stage": "review",
@@ -400,6 +419,13 @@ class Run:
         )
         run.save()
         return run
+
+    @classmethod
+    def load_all(cls, name):
+        """Loads a run and all others that were started together with it."""
+        run = cls.load(name)
+        # get: runs of older versions have a single goal.
+        return [cls.load(goal) for goal in run.state.get("goals", [run.dir.name])]
 
     @classmethod
     def load(cls, name):
@@ -432,6 +458,20 @@ class Run:
     def checkout(self):
         # The same path in all rounds: Claude finds a session only in its original directory.
         return CHECKOUTS / self.dir.name
+
+    @property
+    def report(self):
+        return self.dir / "report.md"
+
+    @property
+    def done(self):
+        return self.state["step"] == "done"
+
+    @property
+    def successful(self):
+        """Finished, and there is nothing that the developer has to look at."""
+        findings = any(self.open_findings(stage) for stage in MAX_ROUNDS)
+        return self.done and self.state["local_ok"] and not findings
 
     def open_findings(self, stage, severities=BLOCKING):
         findings = self.state["reviews"][stage]["findings"].values()
@@ -539,8 +579,16 @@ class Run:
             question = "Start the implementation with this plan?"
         else:
             question = None
+            goals = self.state.get("goals", [])
+            earlier = [Run.load(name) for name in goals[: goals.index(self.dir.name)]]
+            context = ""
+            if earlier:
+                context = """
+Other goals will be implemented before this one, in this order. Read their plans and assume that
+their results exist when the implementation of this goal starts:
+""" + "".join(f"- {run.state['prompt']}\n  Plan: {run.plan}\n" for run in earlier)
             prompt = f"""{self.state["prompt"]}
-
+{context}
 Do not implement this yet. First make a plan. Afterwards you will work alone, without any way to ask
 the developer. So read the relevant documents and code now, and ask all questions whose answer would
 change the result. Do not ask what the documents already answer.
@@ -566,16 +614,28 @@ tools/impl-review-test starts the implementation after that.
         if input(f"{question} [Y/n] ").strip().lower() not in ("", "y", "yes", "j", "ja"):
             self.plan.rename(self.plan.with_suffix(".rejected.md"))
             raise Stop("Not started. --continue opens the planning session again.")
-        self.save(step="implement")
+        self.save(step="implement", planned=git("rev-parse", "HEAD"))
 
     def step_implement(self):
+        if not self.state["base"]:
+            if git("status", "--porcelain"):
+                raise Stop("The working tree is not clean. Commit or stash your changes first.")
+            self.save(base=git("rev-parse", "HEAD"))
         log("Implementing")
+        base, planned = self.state["base"], self.state.get("planned")
+        changes = ""
+        if planned and planned != base:
+            changes = f"""The repository has changed since the plan was made, for example because
+other goals were implemented: git log -p {planned}..{base}
+Check the plan against the current state first. Adapt details where necessary and report that as an
+assumption.
+"""
         self.work(
             "implement",
             f"""Implement the plan in {self.plan} now, until the Definition of Done in
 CONTRIBUTING.md is met. The review follows afterwards. Do not tick off a user story in the overview
 of spec/user-stories.md, that happens after all reviews.
-""",
+{changes}""",
         )
         self.save(step="check")
 
@@ -946,11 +1006,31 @@ Manual checks reported so far:
                 for p in s.get("key_parts", [])
             ],
         )
-        section("Commits", git("log", "--reverse", "--format=%h %s", f"{s['base']}..").splitlines())
-        report = self.dir / "report.md"
-        report.write_text("\n".join(lines) + "\n")
-        text = SOURCE_LINK.sub(terminal_link, report.read_text())
-        print(f"\a\n{text}\nReport: {report}", flush=True)
+        if s["base"]:
+            commits = git("log", "--reverse", "--format=%h %s", f"{s['base']}..")
+            section("Commits", commits.splitlines())
+        self.report.write_text("\n".join(lines) + "\n")
+
+    def print_report(self):
+        if not self.report.exists():  # killed right after the last step
+            self.write_report()
+        text = SOURCE_LINK.sub(terminal_link, self.report.read_text())
+        print(f"\n{text}\nReport: {self.report}", flush=True)
+
+    @property
+    def result(self):
+        """One line for the overview of all goals."""
+        if self.successful:
+            return "finished"
+        if self.done:
+            count = sum(len(self.open_findings(stage)) for stage in MAX_ROUNDS)
+            return f"finished, but look at it: {count} blocking findings open, " + (
+                f"application {self.state['local']}"
+            )
+        if self.state["problem"]:
+            problem = self.state["problem"].splitlines()[0]
+            return f"stopped at step \"{self.state['step']}\": {problem}"
+        return "not started"
 
     def unblock(self):
         """Lets the developer talk to the implementing agent after it was blocked."""
@@ -962,23 +1042,67 @@ Manual checks reported so far:
             raise Stop(f"Still blocked: {self.state['blocked']}")
         self.save(blocked="")
 
-    def go(self):
+    def advance(self, only_plan=False):
+        """Executes the open steps. Returns whether the next goal may follow."""
+        global log_file
+        log_file = self.dir / "run.log"
+        log(f"Run: {self.dir}")
+        if not only_plan:
+            log(f"Complete output: tail -f {log_file}")
         self.save(problem="")
         try:
             if self.state["blocked"]:
                 self.unblock()
-            while self.state["step"] != "done":
+            while not self.done:
                 getattr(self, f"step_{self.state['step']}")()
+                if only_plan:
+                    return True
         except Stop as stop:
             self.save(problem=str(stop))
         except (KeyboardInterrupt, EOFError):
             self.save(problem="interrupted")
         self.write_report()
-        if self.state["step"] != "done":
-            return 1
-        shutil.rmtree(self.checkout, ignore_errors=True)
-        findings = any(self.open_findings(stage) for stage in MAX_ROUNDS)
-        return 0 if self.state["local_ok"] and not findings else 3
+        if self.done:
+            shutil.rmtree(self.checkout, ignore_errors=True)
+        return self.successful
+
+
+def pursue(runs):
+    """Plans all goals, then implements them one by one. Ends at the first one with a problem."""
+
+    def announce(activity, run):
+        if len(runs) > 1:
+            prompt = run.state["prompt"].splitlines()[0]
+            print(f"\n{activity} goal {runs.index(run) + 1}/{len(runs)}: {prompt}", flush=True)
+
+    for run in runs:
+        if run.state["step"] == "plan":
+            announce("Planning", run)
+            if not run.advance(only_plan=True):
+                return
+    for run in runs:
+        if not run.done:
+            announce("Starting", run)
+            if not run.advance():
+                return
+
+
+def print_result(runs):
+    print("\a", end="")
+    for run in runs:
+        if run.done or run.state["problem"]:
+            run.print_report()
+    if len(runs) == 1:
+        return
+    print("\n# All goals\n")
+    for number, run in enumerate(runs, 1):
+        print(f"{number}. {run.state['prompt'].splitlines()[0]}\n   {run.result}")
+        if run.state["headline"]:
+            print(f"   {run.state['headline']}")
+    if not all(run.done for run in runs):
+        command = f"tools/impl-review-test --continue {runs[0].dir.name}"
+        print(f"\nContinue with the open goals: {command}")
+    sys.stdout.flush()
 
 
 def check_prerequisites():
@@ -995,11 +1119,15 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("prompt", nargs="?", help="the task, or with --continue the run")
+    parser.add_argument(
+        "goals", nargs="*", metavar="GOAL", help="what to implement, or with --continue the run"
+    )
     parser.add_argument("--continue", dest="resume", action="store_true", help="resume a run")
     args = parser.parse_args()
-    if not args.resume and not (args.prompt or "").strip():
-        parser.error("a prompt is required")
+    if args.resume and len(args.goals) > 1:
+        parser.error("--continue accepts only one run")
+    if not args.resume and not (args.goals and all(goal.strip() for goal in args.goals)):
+        parser.error("at least one goal is required, and none may be empty")
 
     check_prerequisites()
     RUNS.mkdir(parents=True, exist_ok=True)
@@ -1009,14 +1137,16 @@ def main():
         except BlockingIOError:
             sys.exit("Another run is active.")
         if args.resume:
-            run = Run.load(args.prompt)
+            runs = Run.load_all(args.goals[0] if args.goals else None)
         else:
             if git("status", "--porcelain"):
                 sys.exit("The working tree is not clean. Commit or stash your changes first.")
-            run = Run.create(args.prompt)
-        log(f"Run: {run.dir}")
-        log(f"Complete output: tail -f {log_file}")
-        return run.go()
+            runs = Run.create_all(args.goals)
+        pursue(runs)
+        print_result(runs)
+        if all(run.successful for run in runs):
+            return 0
+        return 1 if any(run.state["problem"] for run in runs) else 3
 
 
 if __name__ == "__main__":

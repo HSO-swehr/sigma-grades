@@ -117,6 +117,9 @@ class Test(unittest.TestCase):
             self.port = s.getsockname()[1]
         self.assertIn("localhost:8080", script)
         script = script.replace("localhost:8080", f"localhost:{self.port}")
+        # Parallel tests may have runs with the same name.
+        self.assertIn('"/tmp/impl-review-test"', script)
+        script = script.replace('"/tmp/impl-review-test"', f'"{self.root}/checkouts"')
         (self.repo / "tools/impl-review-test").write_text(script)
         (self.repo / "tools/impl-review-test").chmod(0o755)
         (self.repo / "spec").mkdir()
@@ -321,23 +324,98 @@ class Test(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertIn("not clean", self.output)
 
-    def test_application_is_started_and_checked(self):
+    def add_application(self):
         script = self.repo / "tools/run-local"
         script.write_text(
             "#!/bin/sh\ncd \"$FAKE_ROOT\"; mkdir -p www\n"
             "git -C repo rev-parse HEAD > www/index.html\n"
-            f"python3 -m http.server {self.port} -d www & echo $! > pid\n"
+            f"test -e pid || {{ python3 -m http.server {self.port} -d www & echo $! > pid; }}\n"
         )
         script.chmod(0o755)
         self.commit()
-        try:
-            code, report = self.run_script()
-        finally:
-            pid = self.root / "pid"
-            if pid.exists():
-                subprocess.run(["kill", pid.read_text().strip()])
+        self.addCleanup(self.stop_application)
+
+    def stop_application(self):
+        pid = self.root / "pid"
+        if pid.exists():
+            subprocess.run(["kill", pid.read_text().strip()])
+
+    def reports(self):
+        return [p.read_text() for p in sorted(self.repo.glob("notes/runs/*/report.md"))]
+
+    def test_application_is_started_and_checked(self):
+        self.add_application()
+        code, report = self.run_script()
         self.assertEqual(0, code, self.output)
         self.assertIn(f"running at http://localhost:{self.port}/", report)
+
+    def test_goals_are_planned_first_and_then_implemented_one_by_one(self):
+        self.add_application()
+        code, _ = self.run_script("Goal A", "Goal B", answers="\n\n")
+        self.assertEqual(0, code, self.output)
+        goal = ["work", "regular", "security", *END]
+        self.assertEqual(["interactive"] * 2 + goal * 2, self.calls())
+
+        first, second = self.reports()
+        self.assertEqual(2, first.split("## Commits")[1].count("\n- "), first)
+        self.assertEqual(2, second.split("## Commits")[1].count("\n- "), second)
+        overview = self.output.split("# All goals")[1]
+        self.assertIn("1. Goal A\n   finished\n   Now it works.\n2. Goal B\n   finished", overview)
+        self.assertNotIn("--continue", overview)
+        self.assertLess(self.output.index("# Goal A\n"), self.output.index("# Goal B\n"))
+
+        interactive = [
+            json.loads(line)[1][-1]
+            for line in (self.root / "calls.log").read_text().splitlines()
+            if json.loads(line)[0] == "interactive"
+        ]
+        self.assertNotIn("Other goals", interactive[0])
+        self.assertRegex(interactive[1], r"- Goal A\n  Plan: /\S+goal-a/plan\.md\n")
+        prompts = sorted(self.repo.glob("notes/runs/*/*-implement.in"))
+        self.assertNotIn("has changed since the plan", prompts[0].read_text())
+        self.assertIn("has changed since the plan", prompts[1].read_text())
+
+    def test_open_findings_prevent_the_next_goal_until_continued(self):
+        self.add_application()
+        findings = dict(regular=["open"] * 3)
+        code, _ = self.run_script("Goal A", "Goal B", answers="\n\n", **findings)
+        self.assertEqual(3, code, self.output)
+        self.assertEqual(1, len(self.reports()))
+        overview = self.output.split("# All goals")[1]
+        self.assertIn("1 blocking findings open", overview)
+        self.assertIn("2. Goal B\n   not started", overview)
+        self.assertIn("--continue", overview)
+
+        # The developer decides on the findings, commits a change and continues.
+        (self.repo / "spec.txt").write_text("decided\n")
+        self.commit()
+        calls = len(self.calls())
+        self.run_script("--continue", **findings)
+        self.assertEqual(["work", "regular", "security", *END], self.calls()[calls:], self.output)
+        self.assertEqual(2, len(self.reports()))
+        self.assertIn("2. Goal B\n   finished\n", self.output)
+
+    def test_stopped_goal_is_continued_before_the_next_one(self):
+        self.add_application()
+        code, _ = self.run_script("Goal A", "Goal B", answers="\n\n", blocked=1)
+        self.assertEqual(1, code, self.output)
+        self.assertEqual(["interactive", "interactive", "work"], self.calls())
+        self.assertIn("2. Goal B\n   not started", self.output)
+        code, _ = self.run_script("--continue")
+        self.assertEqual(0, code, self.output)
+        goal = ["work", "regular", "security", *END]
+        self.assertEqual(["interactive", *goal, *goal], self.calls()[3:])
+
+    def test_rejected_plan_of_a_later_goal_starts_nothing(self):
+        code, _ = self.run_script("Goal A", "Goal B", answers="\nn\n")
+        self.assertEqual(1, code, self.output)
+        self.assertEqual(["interactive"] * 2, self.calls())
+        self.assertIn("1. Goal A\n   not started\n2. Goal B\n   stopped", self.output)
+
+    def test_wrong_arguments(self):
+        for args in (["Goal A", " "], ["--continue", "a", "b"]):
+            code, _ = self.run_script(*args)
+            self.assertEqual(2, code, self.output)
 
 
 if __name__ == "__main__":
