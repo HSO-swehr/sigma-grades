@@ -12,7 +12,7 @@ war.
 ## Entscheidung
 
 Bei einer bestätigten Abweichung wird der Name aus der Datei in einem eigenen Event
-`AbweichenderNameBestaetigt` gespeichert, auch wenn die Bewertung gleich bleibt (A9). Das ist die
+`AbweichenderNameBestaetigt` gespeichert, auch wenn die Bewertung gleich bleibt. Das ist die
 einzige Ausnahme von der Regel, keine Namen zu speichern.
 
 ## Folgen

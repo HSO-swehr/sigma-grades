@@ -26,7 +26,11 @@ Geschlechter.
 - **Prüfungsamt** (ca. 50 Personen): kann alle Noten einsehen und verändern, erhält pro Student
   eine Übersicht aller in einem Semester abgelegten Noten
 
-Es gibt keine Rolle Admin. Das aktuelle Semester ist eine Einstellung auf der VM.
+- Es gibt keine Rolle Admin. Das aktuelle Semester ist eine Einstellung auf der VM.
+- In der Anwendung lassen sich keine Rollen vergeben.
+- Wer an der Hochschule arbeitet und studiert, hat dafür getrennte Benutzer. Das System kann deshalb
+  nicht erkennen, wenn jemand seine eigene Bewertung ändert. Nachvollziehbar bleibt es über das
+  Eventlog.
 
 ## 3. Randbedingungen
 
@@ -45,6 +49,9 @@ Es gibt keine Rolle Admin. Das aktuelle Semester ist eine Einstellung auf der VM
 - **Alte Noten** (aus zurückliegenden Semestern) werden nicht übernommen. Für die Rückkehr zum
   Hauptsystem gibt es einen vollständigen Export.
 - **Prüfungsanmeldung:** Es gibt keine.
+- **Pilot:** Vor der Freigabe für alle läuft ein Pilot auf dem Produktivsystem, mit ausgewählten
+  echten Prüfungen und echten Noten. Probebuchungen gibt es nicht, weil jede Änderung dauerhaft
+  protokolliert wird.
 
 ## 4. Ablauf
 
@@ -54,6 +61,8 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
 
 - **Informationen pro Prüfung:** ID, Datum, Name, verantwortliche Prüfer, Art der Bewertung,
   Studiengänge.
+- **ID:** Sie ist nur innerhalb eines Semesters eindeutig. Eine Prüfung wird deshalb durch Semester
+  und ID bestimmt.
 - **Zuordnung beim Import:** Prüfer stehen im Prüfungsplan nur mit Nachnamen. Das System schlägt
   Zuordnungen zu Kennungen vor, das Prüfungsamt bestätigt sie zusammen mit der Art der Bewertung vor
   dem Import. Nicht eindeutige Zuordnungen bleiben zunächst leer, das Prüfungsamt ergänzt sie
@@ -64,7 +73,7 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
   Semester. Wenn für eine Prüfung bereits Daten eingetragen sind, kann die Art der Bewertung nicht
   mehr geändert werden.
 - **Entfernen:** Eine irrtümlich angelegte Prüfung kann das Prüfungsamt entfernen, wenn sie
-  nie Bewertungen hatte.
+  nie Bewertungen hatte. Danach kann eine Prüfung mit derselben ID neu angelegt werden.
 
 ### 4.2 Zustände einer Prüfung
 
@@ -98,7 +107,7 @@ Matrikelnummer und Bewertung. Weitere Spalten dürfen enthalten sein.
 
 **Warnung:** Wenn Vorname oder Nachname nicht zur Matrikelnummer passen, wird eine Warnung
 angezeigt. In diesem Fall werden die Daten aus der Datei und die aus der Benutzerdatenbank zusammen
-angezeigt, und der Prüfer muss bestätigen.
+angezeigt, und der Prüfer muss bestätigen. Der Name aus der Datei wird dann mit protokolliert.
 
 **Anzeige der Daten:** Nach dem Hochladen werden die erfassten Daten dem Prüfer angezeigt, auch
 die Anzahl der Einträge zur Bestätigung.
@@ -181,6 +190,7 @@ vorhanden) Studiengang.
 - **Fehlende Personen:** Wer in der Benutzerdatenbank fehlt, hat bis zur nächsten Aktualisierung
   keinen Zugang.
 - **Nicht mehr aktive Studenten** können ihre Noten weiter ansehen, solange das LDAP sie anmeldet.
+  Auch Bewertungen können für sie weiterhin eingetragen werden.
 - **Neu vergebene Nummern:** Taucht eine frühere Matrikelnummer oder Kennung bei einer anderen
   Person auf, bekommt diese keinen Zugang, bis der Betrieb den Fall geklärt hat.
 - **Prüfungsamt:** Liefert die Quelle nicht, wer zum Prüfungsamt gehört, steht das in der

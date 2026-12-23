@@ -13,7 +13,7 @@ nicht geklärt.
 Jede Aktualisierung der Benutzerdatenbank wird mit allen bekannten Personen verglichen, auch mit
 inaktiven und mit abgelösten Kennungen und Matrikelnummern. Bei einem Konflikt werden die neuen
 Daten dieser Person nicht übernommen, und eine bestehende Kennung wird gesperrt, bis der Betrieb den
-Fall auflöst (A16).
+Fall auflöst.
 
 **Nicht gewählt:** eine dauerhafte Personenreferenz, die unabhängig von Kennung und Matrikelnummer
 ist. Sie kommt nur, falls die Hochschule Kennungen oder Nummern tatsächlich neu vergibt.

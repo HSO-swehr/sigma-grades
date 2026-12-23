@@ -14,8 +14,8 @@ jemandem eine Rolle entzogen, soll das nicht erst nach dem nächsten Login wirke
 - Die Sitzung enthält nur die Kennung und die beim Login geprüfte Matrikelnummer. Rollen,
   Aktivstatus, Sperre und die Zuordnung zur Prüfung werden bei jeder Anfrage gelesen.
 - In der Anwendung lassen sich keine Rollen vergeben. Sie kommen aus der Benutzerdatenbank, die
-  Rolle Prüfungsamt notfalls aus der Konfiguration auf der VM (A6).
-- Es gibt keine Rolle Admin. Technische Einstellungen werden auf der VM vorgenommen (A7).
+  Rolle Prüfungsamt notfalls aus der Konfiguration auf der VM.
+- Es gibt keine Rolle Admin. Technische Einstellungen werden auf der VM vorgenommen.
 
 **Nicht gewählt:** eine Version der Berechtigungen in der Sitzung. Sie ist nicht nötig, weil ohnehin
 bei jeder Anfrage gelesen wird.

@@ -27,4 +27,4 @@ nur eine Kopie fremder Daten.
   eingeschränkt ([ADR 15](0015-update-hinter-wartungsseite.md)).
 - Das Löschen personenbezogener Daten nach Ablauf der Fristen braucht ein eigenes Verfahren. Es ist
   noch offen.
-- Probebuchungen im Produktivsystem gibt es nicht, weil Events dauerhaft sind (A14).
+- Probebuchungen im Produktivsystem gibt es nicht, weil Events dauerhaft sind.

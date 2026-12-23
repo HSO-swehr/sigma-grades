@@ -8,8 +8,6 @@ Stand: 23.12.2026. Gegliedert nach [arc42](https://arc42.org)
 - [user-stories.md](user-stories.md): Aufgaben in der Reihenfolge der Umsetzung, mit allen Details
   zu einzelnen Funktionen
 
-Mit **(A1)** usw. markierte Stellen verweisen auf die Festlegungen in Abschnitt 9.2.
-
 **Inhalt:** [1 Einführung und Ziele](#1-einführung-und-ziele) ·
 [2 Randbedingungen](#2-randbedingungen) ·
 [3 Kontextabgrenzung](#3-kontextabgrenzung) ·
@@ -66,7 +64,6 @@ Rollen und ihre Erwartungen:
 - **Prüfer (ca. 400):** Bewertungen mit wenig Aufwand hochladen
 - **Prüfungsamt (ca. 50):** alle Bewertungen einsehen und korrigieren, Änderungen nachvollziehen
 - **Entwickler:** übernimmt zunächst auch die Wartung, gibt Versionen für die Produktion frei
-- **Vertretung des Entwicklers (noch zu benennen):** System neu starten und ein Backup einspielen
 - **Campus IT:** übernimmt später möglicherweise die Wartung, braucht eine Betriebsanleitung
 - **Rechenzentrum:** klare Anforderungen an LDAP, Personendaten, VM und Netz
 - **Datenschutzbeauftragter:** wird eingebunden, legt Aufbewahrungs- und Löschfristen fest
@@ -79,8 +76,8 @@ Rollen und ihre Erwartungen:
 - **Betrieb auf einer x86-VM der Hochschule:** erreichbar nur über das VPN der Hochschule (mit 2FA)
 - **LDAP der Hochschule für den Login:** ein normales Konto kann damit nur den Login prüfen, keine
   Personenlisten lesen
-- **LDAP sperrt Konten nach mehreren Fehlversuchen:** die Anwendung muss Fehlversuche selbst
-  begrenzen (Abschnitt 6.3)
+- **LDAP sperrt Konten nach mehreren Fehlversuchen:** das gilt auch für den Login der
+  Notenverwaltung. Sie zählt Fehlversuche nicht selbst
 - **Prüfer liefern Bewertungen als Excel-Datei:** mit Name, Matrikelnummer und Bewertung
 - **Prüfungsplan nennt Prüfer nur mit Nachnamen:** Zuordnung zu Kennungen muss bestätigt werden
   (Abschnitt 6.2)
@@ -91,7 +88,7 @@ Rollen und ihre Erwartungen:
 ### 2.2 Organisatorische Randbedingungen
 
 - **Produktivbetrieb ab 20.1.2027:** Der Funktionsumfang soll so früh wie möglich fertig sein,
-  danach folgt ein Pilot mit Prüfungsamt und einigen Prüfern **(A14)**
+  danach folgt ein Pilot mit Prüfungsamt und einigen Prüfern
 - **Entwicklung hauptsächlich mit Coding Agenten:** Der Workflow ist darauf optimiert: ein Befehl
   für alle Prüfungen, Tests auch für Datenbank und Oberfläche
 - **Coding Agenten haben keinen Zugriff auf das Produktivsystem, dessen Daten und Zugangsdaten:**
@@ -103,16 +100,11 @@ Rollen und ihre Erwartungen:
 
 **Zusammenarbeit im Repository:**
 
-- Das Repository liegt auf GitHub. Bis auf weiteres wird direkt auf `main` committet, ohne Pull
+- Das Repository liegt auf GitHub. Initial wird direkt auf `main` committet, ohne Pull
   Requests (Stand 22.12.2026). Auf die Produktion kommt ein Stand nur nach Freigabe durch den
   Entwickler.
-- Später soll `main` in GitHub geschützt werden (kein direkter Push, Prüfungen müssen bestehen). Der
-  aktuelle Tarif der Organisation erlaubt das für private Repositories nicht. Noch zu tun, wird
-  zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
-- Der Entwickler prüft selbst, spätestens vor der Freigabe für die Produktion: Login, Rechte,
-  Eventlog, Migrationen, Zuordnung von Login zu Matrikelnummer sowie Änderungen an bestehenden
-  Tests. Für alles andere genügen die automatischen Prüfungen, ein Review durch einen zweiten
-  Agenten und Stichproben.
+- Später soll `main` in GitHub geschützt werden (kein direkter Push, Prüfungen müssen bestehen).
+- Der Entwickler übernimmt Verantwortung für alles, was ein Coding Agent schreibt.
 
 ### 2.3 Konventionen
 
@@ -213,7 +205,7 @@ HTML-Seiten aus. Es läuft genau eine Instanz, für ca. 4500 Benutzer genügt da
     Sperren werden bei jeder Anfrage gelesen. Mehr dazu: 8.4, 8.5,
     [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)
   - Das LDAP dient nur dem Login. Alle anderen Personendaten kommen aus einer lokalen
-    Benutzerdatenbank, die regelmäßig aktualisiert wird. Mehr dazu: 5.2.5, 6.4,
+    Benutzerdatenbank, die regelmäßig aktualisiert wird. Mehr dazu: 5.2.5,
     [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
 - **Korrektheit**
   - Die Fachlogik besteht aus reinen Funktionen ohne Datenbank, Web und LDAP. Formulare und
@@ -277,7 +269,7 @@ Tests fehlschlagen.
 #### 5.2.1 `domain`: Datenmodell
 
 - **Pruefung** ist das Aggregate: Id, Stammdaten, Bewertungen, Abschluss und Version. Die Id besteht
-  aus Semester und Nummer **(A1)**, die Version ist die Nummer des letzten Events.
+  aus Semester und Nummer, die Version ist die Nummer des letzten Events.
 - Pro Matrikelnummer gibt es höchstens eine gültige **Bewertung**. Die möglichen Werte sind als
   geschlossener Typ modelliert.
 - Der Zustand einer Prüfung wird berechnet: *abgeschlossen*, sonst *Bewertungen eingetragen*
@@ -294,17 +286,17 @@ Tests fehlschlagen.
 Jede Prüfung hat genau einen Stream, andere Streams gibt es nicht
 ([ADR 6](ADR/0006-eine-pruefung-ein-stream.md)).
 
-| Event                         | Daten                                       |
-|-------------------------------|---------------------------------------------|
-| `PruefungAngelegt`            | ID, alle Stammdaten                         |
-| `PruefungStammdatenGeaendert` | alte und neue Stammdaten                    |
-| `PruefungEntfernt`            | alte Stammdaten **(A2)**                    |
-| `BewertungEingetragen`        | Matrikelnummer, Bewertung                   |
-| `BewertungGeaendert`          | Matrikelnummer, alte und neue Bewertung     |
-| `BewertungGeloescht`          | Matrikelnummer, alte Bewertung              |
-| `AbweichenderNameBestaetigt`  | Matrikelnummer, Name aus der Datei **(A9)** |
-| `PruefungAbgeschlossen`       | Anzahl der Bewertungen                      |
-| `PruefungAbschlussAufgehoben` | keine weiteren **(A8)**                     |
+| Event                         | Daten                                   |
+|-------------------------------|-----------------------------------------|
+| `PruefungAngelegt`            | ID, alle Stammdaten                     |
+| `PruefungStammdatenGeaendert` | alte und neue Stammdaten                |
+| `PruefungEntfernt`            | alte Stammdaten                         |
+| `BewertungEingetragen`        | Matrikelnummer, Bewertung               |
+| `BewertungGeaendert`          | Matrikelnummer, alte und neue Bewertung |
+| `BewertungGeloescht`          | Matrikelnummer, alte Bewertung          |
+| `AbweichenderNameBestaetigt`  | Matrikelnummer, Name aus der Datei      |
+| `PruefungAbgeschlossen`       | Anzahl der Bewertungen                  |
+| `PruefungAbschlussAufgehoben` | keine weiteren                          |
 
 Jedes Event enthält außerdem: globale ID, Stream und Nummer im Stream, Zeitpunkt (vom Server),
 Kennung und Rolle des Benutzers, Begründung und eine Vorgangs-ID. Alle Events einer Aktion haben
@@ -323,7 +315,7 @@ fun evolve(state: Pruefung?, event: PruefungEvent, nr: Int): Pruefung?
   berechnet den nächsten Stand. `state` ist `null`, solange es die Prüfung noch nicht gibt.
 - Regeln, die die Benutzerdatenbank brauchen, prüft `application` vorher: Zugeordnete Personen haben
   die Rolle Prüfer, und Matrikelnummern sind bekannt.
-- Welche Regeln gelten, steht in Abschnitt 9.2 und bei den jeweiligen
+- Welche Regeln gelten, steht in [summary.md](summary.md) und bei den jeweiligen
   [User Stories](user-stories.md).
 
 #### 5.2.4 `adapter.persistence`: Tabellen und Datenbankrechte
@@ -395,55 +387,19 @@ Der Upload von Bewertungen und der Import des Prüfungsplans laufen gleich ab:
 
 Beim Upload schützt ein Namensabgleich vor falschen Matrikelnummern: Passt der Name in der Datei
 nicht zur Benutzerdatenbank, muss der Benutzer das ausdrücklich bestätigen. Beim Import bestätigt
-das Prüfungsamt vorgeschlagene Prüfer, bevor sie Rechte bekommen **(A17)**.
-
-### 6.3 Login
-
-1. Ist die Kennung wegen zu vieler Fehlversuche vorübergehend gesperrt, wird das LDAP nicht gefragt.
-   Die Grenze liegt unter der Kontosperre der Hochschule.
-2. Die Anwendung sucht im LDAP den Eintrag zur Kennung und meldet sich mit dessen DN und dem
-   Passwort an. Es gilt die Kennung aus dem Eintrag, nicht die Eingabe.
-3. Die Person muss in der Benutzerdatenbank stehen und eine Rolle haben. Der Login legt nie Einträge
-   an.
-4. Bei Studenten muss die Matrikelnummer aus dem LDAP mit der aus der Benutzerdatenbank
-   übereinstimmen. Erst dann entsteht eine Sitzung.
-
-### 6.4 Benutzerdatenbank aktualisieren
-
-Ein Wartungsbefehl liest alle Personen aus der Quelle und übernimmt sie in einer Transaktion:
-
-1. Ist die Quelle in sich fehlerhaft oder fallen ungewöhnlich viele Personen weg, bricht er ab.
-2. Er vergleicht mit allen bekannten Personen, auch inaktiven und abgelösten. Bei einem Konflikt
-   bleibt die betroffene Person gesperrt, bis der Betrieb ihn auflöst **(A16)**. Die Gründe stehen
-   in [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md).
-3. Wer in der Quelle fehlt, wird als inaktiv markiert, nicht gelöscht. Von seinen Rollen bleibt nur
-   Student **(A12)**.
-
-### 6.5 Produktion aktualisieren und zurückkehren
-
-Updates der Produktion laufen außerhalb der Arbeitszeit, weil sie alle abmelden.
-
-1. Der Webserver zeigt eine Wartungsseite, niemand kann etwas ändern.
-2. Backup, Migration, neue Version starten.
-3. Prüfen: Vergleich mit dem Eventlog, Login, Anzeige einer Prüfung. Schlägt etwas fehl, wird das
-   Backup eingespielt und die vorige Version gestartet. Dabei geht nichts verloren.
-4. Wartungsseite abschalten.
-
-Danach ist eine Rückkehr nur möglich, wenn die neue Version keine neuen Eventtypen oder
-Eventversionen schreibt ([ADR 15](ADR/0015-update-hinter-wartungsseite.md)). Migrationen bleiben mit
-der vorigen Version verträglich.
+das Prüfungsamt vorgeschlagene Prüfer, bevor sie Rechte bekommen.
 
 ## 7. Verteilungssicht
 
 ### 7.1 Umgebungen
 
-|                        | Entwicklung      | Testsystem           | Produktion              |
-|------------------------|------------------|----------------------|-------------------------|
-| Ort                    | Devcontainer     | eigene x86-VM        | Produktiv-VM            |
-| Login                  | Testbenutzer     | Testbenutzer         | LDAP                    |
-| Daten                  | erfunden         | erfunden, dauerhaft  | echt                    |
-| Neue Version           | Arbeitsstand     | automatisch          | von Hand, nach Freigabe |
-| Zugriff für Agenten    | ja               | nur im Browser       | nein                    |
+|                     | Entwicklung  | Testsystem          | Produktion              |
+|---------------------|--------------|---------------------|-------------------------|
+| Ort                 | Devcontainer | eigene x86-VM       | Produktiv-VM            |
+| Login               | Testbenutzer | Testbenutzer        | LDAP                    |
+| Daten               | erfunden     | erfunden, dauerhaft | echt                    |
+| Neue Version        | Arbeitsstand | automatisch         | von Hand, nach Freigabe |
+| Zugriff für Agenten | ja           | nur im Browser      | nein                    |
 
 - Testsystem und Produktion sind gleich aufgebaut, aber getrennt, mit eigener Datenbank und eigenen
   Zugangsdaten. Ein eigenes Stagingsystem gibt es nicht.
@@ -488,16 +444,6 @@ Browser für die UI-Tests. Coding Agenten arbeiten dort ohne Rückfragen. Einric
 vom Host und Regeln für Zugangsdaten stehen in
 [.devcontainer/README.md](../.devcontainer/README.md).
 
-### 7.5 Vom Commit zur Produktion
-
-1. Jeder Push auf `main` durchläuft in GitHub Actions alle Prüfungen.
-2. Sind sie erfolgreich, baut die CI ein Image für x86 und legt es, benannt nach dem Commit, in der
-   GitHub Container Registry ab.
-3. Die Test-VM holt neue Images selbst, führt die Migrationen aus und startet sie. Die Daten bleiben
-   erhalten, damit Migrationen und alte Events mitgetestet werden.
-4. Produktion erhält nur Versionen, die auf dem Testsystem liefen, und nur nach Freigabe von Hand
-   (Abschnitt 6.5).
-
 ## 8. Querschnittliche Konzepte
 
 ### 8.1 Event Sourcing
@@ -521,7 +467,7 @@ Benutzer gesehen hat. Hat er sich geändert, wird abgelehnt und der neue Stand g
 - Beim Ändern und Löschen einer Bewertung ist das die Nummer ihres letzten Events. Änderungen an
   verschiedenen Bewertungen stören sich dadurch nicht.
 - Bei allen anderen Befehlen ist es die Version der Prüfung. Sie zählt auch nach Entfernen und
-  Neuanlegen weiter **(A10)**.
+  Neuanlegen weiter.
 
 ### 8.3 Konvertierung und Eventversionen
 
@@ -536,8 +482,8 @@ Benutzer gesehen hat. Hat er sich geändert, wird abgelehnt und der neue Stand g
 ### 8.4 Rollen und Sitzungen
 
 - Es gibt Student, Prüfer und Prüfungsamt. Ein Benutzer kann mehrere Rollen haben.
-- Rollen kommen aus der Benutzerdatenbank, das Prüfungsamt notfalls aus der Konfiguration auf der VM
-  **(A6)**. Eine Rolle Admin gibt es nicht **(A7)**.
+- Rollen kommen aus der Benutzerdatenbank, das Prüfungsamt notfalls aus der Konfiguration auf der
+  VM. Eine Rolle Admin gibt es nicht.
 - **Rechteentzug wirkt sofort:** Die Sitzung enthält nur die Kennung und die beim Login geprüfte
   Matrikelnummer. Alles andere liest die Anwendung bei jeder Anfrage
   ([ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)).
@@ -576,9 +522,7 @@ Gefahren und die Maßnahmen dagegen:
 - **Weiterarbeiten nach Rechteentzug:** Rollen und Sperren werden bei jeder Anfrage gelesen
 - **Neu vergebene Kennung oder Matrikelnummer:** Konfliktprüfung bei der Aktualisierung der
   Benutzerdatenbank, Sperre bis zur Klärung
-- **Erraten von Passwörtern, Sperren fremder Hochschulkonten:** Begrenzung der Fehlversuche pro
-  Kennung, strenger als die Kontosperre des LDAP. Keine Grenze pro IP-Adresse, weil sich VPN-Nutzer
-  Adressen teilen können
+- **Erraten von Passwörtern:** Kontosperre des LDAP, keine eigene Begrenzung
 - **Testbenutzer in Produktion:** ein Schalter für Login und Kennzeichnung "TESTSYSTEM"
 - **Fremde Seiten lösen Aktionen aus (CSRF):** Token in jedem Formular, sichere Cookies
 - **Eingeschleuste Skripte (XSS):** JTE maskiert Ausgaben, strenge Content Security Policy, htmx
@@ -598,10 +542,10 @@ Gefahren und die Maßnahmen dagegen:
 - Namen, Matrikelnummern und Suchbegriffe stehen nie in der URL, damit sie nicht in Logdateien
   landen. Sie werden per POST übertragen.
 
-### 8.8 Tests
+### 8.8 Tests und Definition of Done
 
-`./gradlew check` führt alles aus, lokal und in der CI gleich. Coding Agenten sollen damit
-weitestgehend selbstständig arbeiten können.
+`./gradlew check` führt alle automatischen Prüfungen aus, lokal und in der CI gleich. Coding Agenten
+sollen damit weitestgehend selbstständig arbeiten können.
 
 - **Unit-Tests** prüfen vor allem Regeln, Events, Rechte und Excel, ohne weitere Voraussetzungen.
 - **Datenbanktests** starten selbst eine leere Postgres-Instanz und spielen alle Migrationen ein.
@@ -612,6 +556,31 @@ weitestgehend selbstständig arbeiten können.
 
 axe findet nur einen Teil der Probleme. Vor dem Piloten wird die Barrierefreiheit deshalb zusätzlich
 von Hand geprüft.
+
+**Definition of Done:** Eine User Story ist fertig, wenn alle Punkte erfüllt sind, die auf sie
+zutreffen.
+
+- **Kriterien:** Jedes Akzeptanzkriterium ist erfüllt und hat mindestens einen automatischen Test,
+  außer es ist mit *(von Hand)* markiert. Offene Prüfungen von Hand stehen in der Übersicht der User
+  Stories hinter der Story.
+- **Prüfbefehl:** `./gradlew check` ist erfolgreich.
+- **Rechte:** Neue Aktionen stehen in der Rechtetabelle (Abschnitt 8.5), mit Tests für alle Rollen,
+  auch die verbotenen.
+- **Schreibende Aktionen:** Ein Test prüft die entstandenen Events vollständig: Typ, alte und neue
+  Werte, Benutzer, genutzte Rolle (auch bei zwei Rollen), Begründung und Nummer.
+- **Abgelehnte Aktionen:** Ein Test prüft, dass kein Event entsteht und die Anzeige gleich bleibt.
+- **Eventformate:** Für jede Kombination aus Eventtyp und Version liegt ein Beispiel als Datei im
+  Repository, das nie geändert oder gelöscht wird. Ein Test liest alle Beispiele und vergleicht sie
+  mit dem erwarteten Objekt.
+- **Oberfläche:** Neue Seiten bestehen die Prüfung mit axe und sind mit der Tastatur bedienbar.
+- **Datenschutz:** Tests und Testdaten enthalten nur erfundene Personen. Logs enthalten keine Noten,
+  Namen oder Matrikelnummern, auch nicht im Fehlerfall. Für URLs gilt Abschnitt 8.7, auch bei
+  Weiterleitungen und Downloads.
+- **Dokumentation:** Die Konventionen aus Abschnitt 2.3 sind eingehalten, und die Dokumentation
+  passt zum neuen Stand.
+- **Review:** Ein zweiter Agent hat die Änderung geprüft. Betrifft sie Login, Rechte, Eventlog,
+  Migrationen, die Zuordnung zur Matrikelnummer oder bestehende Tests, steht das in der
+  Commit-Meldung. Der Entwickler prüft diese Commits spätestens vor der Freigabe für die Produktion.
 
 ### 8.9 Wartungsbefehle
 
@@ -637,84 +606,9 @@ Konflikts, vollständiger Export und Zurücksetzen der Testdaten.
 
 ## 9. Architekturentscheidungen
 
-### 9.1 ADRs
-
 Jede Entscheidung mit Wirkung auf die Architektur steht in einer eigenen Datei in [ADR/](ADR/). Eine
 angenommene Entscheidung wird nicht umgeschrieben. Ändert sie sich, entsteht ein neues ADR, und das
 alte verweist darauf.
-
-- [ADR 1](ADR/0001-eine-anwendung-mit-postgres.md): Eine einzige Anwendung mit Postgres (angenommen)
-- [ADR 2](ADR/0002-typgepruefter-technologiestapel.md): Kotlin, Spring Boot, jOOQ, Flyway und JTE
-  (angenommen)
-- [ADR 3](ADR/0003-html-vom-server.md): Fertige HTML-Seiten vom Server, htmx nur als Ergänzung
-  (angenommen)
-- [ADR 4](ADR/0004-hexagonale-architektur.md): Hexagonale Architektur mit reiner Fachlogik
-  (angenommen)
-- [ADR 5](ADR/0005-event-sourcing.md): Event Sourcing für alle fachlichen Daten (angenommen)
-- [ADR 6](ADR/0006-eine-pruefung-ein-stream.md): Eine Prüfung ist ein Stream, ein Event pro
-  geänderter Bewertung (angenommen)
-- [ADR 7](ADR/0007-gleichzeitige-aenderungen.md): Sperre pro Prüfung und Vergleich mit dem gesehenen
-  Stand (angenommen)
-- [ADR 8](ADR/0008-ldap-nur-fuer-login.md): LDAP nur für den Login, Personendaten aus einer lokalen
-  Benutzerdatenbank (angenommen)
-- [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md): Bei neu vergebenen Kennungen oder
-  Matrikelnummern sperren (angenommen)
-- [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md): Rechte an einer Stelle prüfen und bei jeder
-  Anfrage lesen (angenommen)
-- [ADR 11](ADR/0011-vorschau-im-formular.md): Vorschau vollständig im Formular, ohne Signatur
-  (angenommen)
-- [ADR 12](ADR/0012-name-aus-datei-im-eventlog.md): Name aus der Datei bei bestätigter Abweichung im
-  Eventlog (angenommen)
-- [ADR 13](ADR/0013-zwei-datenbankbenutzer.md): Zwei Datenbankbenutzer, Migrationen nur per
-  Wartungsbefehl (angenommen)
-- [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md): Ein Image für Testsystem und Produktion
-  (angenommen)
-- [ADR 15](ADR/0015-update-hinter-wartungsseite.md): Update hinter einer Wartungsseite, danach
-  eingeschränkte Rückkehr (angenommen)
-
-### 9.2 Festlegungen A1 bis A17
-
-Überwiegend fachliche Regeln. Die Kürzel werden in diesem Dokument und in den
-[User Stories](user-stories.md) verwendet. Hat eine Festlegung Wirkung auf die Architektur, steht
-die Begründung im genannten ADR: A6 und A7 in [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md),
-A9 in [ADR 12](ADR/0012-name-aus-datei-im-eventlog.md), A10 in
-[ADR 6](ADR/0006-eine-pruefung-ein-stream.md), A16 in
-[ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md).
-
-Alle sind am 22.12.2026 bestätigt.
-
-- **A1:** Die ID aus dem Prüfungsplan ist nur innerhalb eines Semesters eindeutig. Eine Prüfung wird
-  deshalb durch Semester und ID bestimmt, beides ist nachträglich nicht änderbar.
-- **A2:** Eine irrtümlich angelegte Prüfung kann entfernt werden, solange sie nie eine
-  Bewertung hatte. Die Events bleiben erhalten.
-- **A3:** Das Prüfungsamt ändert, ergänzt und löscht einzelne Bewertungen erst nach dem Abschluss.
-  Es kann die Prüfung dafür auch selbst abschließen.
-- **A4:** Eine Prüfung ohne Bewertungen kann nicht abgeschlossen werden. Eine Prüfung ohne
-  Teilnehmer bleibt "ohne Bewertungen".
-- **A5:** Wer an der Hochschule arbeitet und studiert, hat dafür getrennte Benutzer. Das System kann
-  deshalb nicht erkennen, wenn jemand seine eigene Bewertung ändert. Nachvollziehbar bleibt es über
-  das Eventlog.
-- **A6:** Rollen kommen aus der lokalen Benutzerdatenbank. Liefert deren Quelle das Prüfungsamt
-  nicht, stehen die Kennungen seiner Mitarbeiter in der Konfiguration auf der VM. Sie vergibt nur
-  die Rolle, die Person muss trotzdem in der Benutzerdatenbank stehen und aktiv sein. In der
-  Anwendung lassen sich keine Rollen vergeben.
-- **A7:** Die Rolle Admin entfällt. Das aktuelle Semester ist eine Einstellung auf der VM.
-- **A8:** Das Prüfungsamt kann einen Abschluss mit Begründung aufheben.
-- **A9:** Bei einer bestätigten Namensabweichung wird der Name aus der Datei in einem
-  eigenen Event gespeichert, auch wenn die Bewertung gleich bleibt.
-- **A10:** Nach dem Entfernen (A2) kann eine Prüfung mit derselben ID neu angelegt werden. Ihre
-  Events setzen den bisherigen Stream fort.
-- **A11:** Für nicht mehr aktive Studenten können weiterhin Bewertungen eingetragen werden.
-- **A12:** Nicht mehr aktive Studenten können ihre Noten weiter ansehen, solange das LDAP sie
-  anmeldet und die Matrikelnummer übereinstimmt.
-- **A13:** Das Löschen der letzten Bewertung hebt den Abschluss auf. Uploads ohne Bewertungen werden
-  abgelehnt.
-- **A14:** Der Pilot läuft auf dem Produktivsystem mit ausgewählten echten Prüfungen und echten
-  Noten. Probebuchungen gibt es dort nicht, weil Events dauerhaft sind.
-- **A15:** Das Semesterfenster begrenzt nur die Listen der Prüfer, nicht ihre Rechte.
-- **A16:** Bei einem Konflikt mit einer früheren Kennung oder Matrikelnummer bleibt die Person
-  gesperrt, bis der Betrieb ihn auflöst.
-- **A17:** Das Prüfungsamt bestätigt Zuordnungen und Bewertungsarten vor dem Katalogimport.
 
 ## 10. Qualitätsanforderungen
 
@@ -759,25 +653,26 @@ Je Qualitätsziel die wichtigsten Szenarien. Alle prüfbaren Kriterien stehen in
 
 ### 11.1 Risiken
 
-- VS Code reicht den SSH-Agenten des Hosts in den Devcontainer, das lässt sich dort nicht
-  abschalten. Coding Agenten könnten jeden geladenen Schlüssel benutzen
-  - Umgang damit: Schlüssel für die VMs werden nie in den Agenten geladen, siehe
-    [.devcontainer/README.md](../.devcontainer/README.md)
 - Es steht nicht fest, wer die Datei für die Benutzerdatenbank liefert. Ohne sie gibt es keinen
   Produktivbetrieb
   - Umgang damit: extern offen (11.2)
 - Matrikelnummern oder Kennungen werden neu vergeben
-  - Umgang damit: Die neue Person bleibt gesperrt **(A16)**. Eine Lösung fehlt bewusst, solange
+  - Umgang damit: Die neue Person bleibt gesperrt. Eine Lösung fehlt bewusst, solange
     unklar ist, ob das vorkommt
 - Beim Namensabgleich sieht ein Prüfer zu einer Matrikelnummer den Namen aus der Benutzerdatenbank.
   Er könnte so Namen zu beliebigen Nummern abfragen
   - Umgang damit: bekanntes Restrisiko
-- Das System kann nicht erkennen, wenn jemand seine eigene Bewertung ändert **(A5)**
+- Das System kann nicht erkennen, wenn jemand seine eigene Bewertung ändert
   - Umgang damit: über das Eventlog nachvollziehbar
+  - Ist nur möglich, wenn jemand gleichzeitig Student und Prüfer oder Mitarbeiter im Prüfungsamt
+    ist.
+- Wer im VPN ist, kann mit falschen Passwörtern ein fremdes Hochschulkonto sperren lassen
+  - Umgang damit: bewusst in Kauf genommen, damit das System einfach bleibt
 - Nach einem Update mit neuen Eventformaten ist keine Rückkehr zur vorigen Version möglich
-  - Umgang damit: Prüfung hinter der Wartungsseite, Angabe pro Release (6.5)
+  - Umgang damit: Prüfung hinter der Wartungsseite, Angabe pro Release
+    ([ADR 15](ADR/0015-update-hinter-wartungsseite.md))
 - Der Namensabgleich meldet zu viel oder zu wenig
-  - Umgang damit: wird im Piloten an echten Dateien geprüft **(A14)**
+  - Umgang damit: wird im Piloten an echten Dateien geprüft
 - Es gibt nur eine Instanz und zunächst nur eine Person für die Wartung
   - Umgang damit: Vertretung benennen (11.2), Betriebsanleitung, geprobte Wiederherstellung
 
@@ -789,14 +684,12 @@ Betrieb.
 
 - Wer liefert die Datei für die Benutzerdatenbank und wie oft, oder gibt es ein Dienstkonto?
   - Auswirkung: Aktualisierung, und wie schnell neue Personen bekannt sind
-- Schwelle und Zeitfenster der Kontosperre im LDAP
-  - Auswirkung: Begrenzung der Loginversuche
 - Werden Matrikelnummern oder Kennungen (auch von Beschäftigten) jemals neu vergeben?
   - Auswirkung: Falls ja, braucht es eine dauerhafte Personenreferenz. Bis dahin bleibt die neue
-    Person gesperrt (A16)
+    Person gesperrt
 - Wann werden nicht mehr aktive Personen gelöscht?
   - Auswirkung: danach zeigt das System nur noch die Matrikelnummer
-- Name aus der Datei im Eventlog (A9) zulässig?
+- Name aus der Datei im Eventlog zulässig?
   - Auswirkung: Inhalt der Events
 - Schreibweise der Matrikelnummern, z. B. führende Nullen
   - Auswirkung: Vergleich beim Upload
@@ -842,7 +735,8 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
 - **Gesperrt:** Person mit ungeklärtem Konflikt: kein Login, keine Rechte
 - **Inaktiv:** Person, die in der Quelle der Benutzerdatenbank fehlt
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
-- **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen (Abschnitt 6.4)
+- **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
+  ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
 - **Prüfer:** Rolle. Trägt Bewertungen für die ihm zugeordneten Prüfungen ein und schließt sie ab
 - **Prüfungsamt:** Rolle. Pflegt den Katalog, sieht alle Bewertungen und korrigiert sie. Bezeichnet

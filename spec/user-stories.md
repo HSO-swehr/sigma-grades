@@ -4,35 +4,19 @@ Aufgabenliste für die Umsetzung, mit allen Details zu einzelnen Funktionen. Was
 steht in [summary.md](summary.md), wie es gebaut wird, in [architecture.md](architecture.md) (hier
 kurz "Arch."). Bei Widersprüchen gelten diese beiden Dokumente.
 
-Kürzel: U1 bis U28 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. A1 bis
-A17 sind die Festlegungen in Arch. 9.2.
+Kürzel: U1 bis U28 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
+ist entfallen.
 
-**Für jede Story gilt zusätzlich:**
+**Für jede Story gilt:**
 
+- Sie ist fertig, wenn sie die Definition of Done erfüllt (Arch. 8.8). Dann wird sie in der
+  Übersicht abgehakt.
 - Sie wird allein umgesetzt, in der Reihenfolge der Übersicht. "Braucht" nennt die nötigen
   Vorgänger.
 - Wartet eine Story auf etwas Externes, geht es mit der nächsten weiter, deren Vorgänger fertig
   sind. Offene Prüfungen von Hand stehen in der Übersicht hinter der Story, bis sie erledigt sind.
-- Zu jedem Kriterium gibt es mindestens einen automatischen Test, außer es ist mit *(von Hand)*
-  markiert.
-- `./gradlew check` ist erfolgreich.
-- Neue Aktionen stehen in der Rechtetabelle (Arch. 8.5), mit Tests für alle Rollen, auch die
-  verbotenen.
-- Neue Seiten bestehen die Prüfung mit axe und sind mit der Tastatur bedienbar.
-- Für jede Kombination aus Eventtyp und Version liegt ein Beispiel als Datei im Repository. Es wird
-  nie geändert oder gelöscht. Ein Test liest alle Beispiele und vergleicht mit dem erwarteten
-  Objekt.
-- Schreibende Aktionen haben einen Test, der die entstandenen Events vollständig prüft: Typ, alte
-  und neue Werte, Benutzer, genutzte Rolle (auch bei zwei Rollen), Begründung und Nummer.
-- Abgelehnte Aktionen haben einen Test, dass kein Event entsteht und die Anzeige gleich bleibt.
-- Tests und Testdaten enthalten nur erfundene Personen. Logs enthalten keine Noten, Namen oder
-  Matrikelnummern, auch nicht im Fehlerfall. In URLs stehen keine Namen, Matrikelnummern oder
-  Suchbegriffe, auch nicht in Weiterleitungen und Downloads.
-- Ein zweiter Agent hat die Änderung geprüft. Betrifft sie Login, Rechte, Eventlog, Migrationen, die
-  Zuordnung zur Matrikelnummer oder bestehende Tests, steht das in der Commit-Nachricht. Der
-  Entwickler prüft diese Commits spätestens vor der Freigabe für die Produktion. *(von Hand)*
+- Kriterien ohne automatischen Test sind mit *(von Hand)* markiert.
 - Schritte auf der Produktiv-VM führt nur der Entwickler oder der Betrieb aus, nie ein Agent.
-- Ist die Story fertig, wird sie in der Übersicht abgehakt.
 
 ## Übersicht
 
@@ -50,7 +34,6 @@ A17 sind die Festlegungen in Arch. 9.2.
 - [ ] U10 Prüfung abschließen
 - [ ] U11 Student sieht seine Noten
 - [ ] U12 Login über LDAP
-- [ ] U13 Fehlversuche beim Login begrenzen
 - [ ] U14 Prüfungsamt findet Prüfungen
 - [ ] U15 Einzelne Bewertungen ändern
 - [ ] U16 Abschluss aufheben
@@ -97,7 +80,7 @@ prüfen können. Arch. 5.1, 7.3, 7.4, 8.8
 ### U2 Testsystem mit automatischem Deployment
 
 Als Entwickler möchte ich den aktuellen Stand immer im Browser sehen, damit ich Fehler früh bemerke.
-Arch. 7.1, 7.2, 7.5 · Braucht: U1
+Arch. 7.1, 7.2, [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md) · Braucht: U1
 
 - Nach einem erfolgreichen Lauf auf `main` liegt ein x86-Image, benannt nach dem Commit, in der
   GitHub Container Registry. Schlägt eine Prüfung fehl, entsteht keines. *(von Hand)*
@@ -199,7 +182,7 @@ Als Prüfer möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich wei�
   und kommendes Semester, vorbelegt ist das aktuelle.
 - Jede Prüfung zeigt einen der drei Zustände.
 - Eine fremde und eine nicht vorhandene Prüfung liefern dieselbe Antwort, bei jeder Aktion.
-- Eine eigene Prüfung außerhalb der drei Semester bleibt über ihren Link lesbar (A15).
+- Eine eigene Prüfung außerhalb der drei Semester bleibt über ihren Link lesbar.
 
 ### U8 Excel-Datei prüfen
 
@@ -257,7 +240,7 @@ einem Durchgang korrigieren kann. Arch. 5.2.6, 6.2 · Braucht: U7
     Leerzeichen, Umlaute und Akzente (Müller und Mueller, René und Rene), nur ein Teil der
     Vornamen, wenn mindestens einer übereinstimmt, vertauschter Vor- und Nachname
   - Abweichung: ein anderer Nachname, ganz andere Vornamen
-- Für nicht mehr aktive Studenten sind Bewertungen erlaubt (A11).
+- Für nicht mehr aktive Studenten sind Bewertungen erlaubt.
 - Zip-Bomben, Makros und externe Verweise richten keinen Schaden an.
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
   Ausgefüllt wird sie ohne Fehler angenommen.
@@ -275,7 +258,7 @@ Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · Braucht: U8
 - Der Upload ersetzt den bisherigen Stand: Neue Zeilen werden eingetragen, abweichende geändert,
   fehlende gelöscht, gleiche ignoriert. Gespeichert wird ein Event pro geänderter Bewertung, alle
   mit derselben Vorgangs-ID und automatischer Begründung.
-- Jede bestätigte Abweichung erzeugt `AbweichenderNameBestaetigt`, auch bei gleicher Bewertung (A9).
+- Jede bestätigte Abweichung erzeugt `AbweichenderNameBestaetigt`, auch bei gleicher Bewertung.
   Bei gleicher Bewertung entsteht nur dieses Event, `lastEvent` bleibt unverändert.
 - Ein Test lädt eine Datei mit neuem, geändertem, wegfallendem und gleichem Eintrag hoch. Schlägt
   der letzte Schreibschritt fehl, bleibt alles unverändert.
@@ -299,7 +282,7 @@ Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · Braucht: U8
 Als Prüfer möchte ich eine Prüfung abschließen, damit Studenten ihre Noten sehen.
 Arch. 5.2.3, 6.1, 8.2 · Braucht: U9
 
-- Abschließen geht nur mit mindestens einer Bewertung (A4) und nur, solange die Prüfung nicht
+- Abschließen geht nur mit mindestens einer Bewertung und nur, solange die Prüfung nicht
   abgeschlossen ist.
 - Hat sich die Prüfung seit der Anzeige geändert, auch nur in den Stammdaten, wird der Abschluss
   abgelehnt und der neue Stand gezeigt.
@@ -307,7 +290,7 @@ Arch. 5.2.3, 6.1, 8.2 · Braucht: U9
 - Der Prüfer sieht die Bewertungen weiterhin.
 - Auch das Prüfungsamt kann abschließen.
 - Ein zugeordneter Prüfer kann auch eine Prüfung außerhalb der drei Semester über ihren Link
-  hochladen und abschließen (A15).
+  hochladen und abschließen.
 
 ### U11 Student sieht seine Noten
 
@@ -319,14 +302,14 @@ Braucht: U10
   Note.
 - Die Matrikelnummer kommt aus der Sitzung. Ein Wert in der Anfrage hat keine Wirkung.
 - Gelöschte Bewertungen erscheinen nicht.
-- Nicht mehr aktive Studenten sehen ihre Noten weiterhin (A12).
+- Nicht mehr aktive Studenten sehen ihre Noten weiterhin.
 - Ein UI-Test spielt den ganzen Ablauf durch: anlegen, hochladen, abschließen, Note ansehen.
 
 ## Login
 
 ### U12 Login über LDAP
 
-Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6.3 · Braucht: U4
+Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 5.2.5, 8.4 · Braucht: U4
 
 - Der Ablauf ist wie bei Praktomat: DN zur Kennung suchen, genau ein Treffer, dann mit DN und
   Passwort anmelden.
@@ -338,7 +321,7 @@ Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6.3 ·
   der Eingabe. Fehlt diese Kennung in der Benutzerdatenbank, entsteht weder Sitzung noch Benutzer.
 - Ein ungültiges Zertifikat verhindert die Verbindung.
 - Bei Studenten wird abgelehnt, wenn das LDAP keine, eine ungültige, mehrere oder eine andere
-  Matrikelnummer liefert als die Benutzerdatenbank. Inaktive Studenten mit passender Nummer (A12)
+  Matrikelnummer liefert als die Benutzerdatenbank. Inaktive Studenten mit passender Nummer
   und Beschäftigte ohne Matrikelnummer können sich anmelden.
 - Ist das LDAP nicht erreichbar, lautet die Meldung "Anmeldung zurzeit nicht möglich" und nicht
   "Kennung oder Passwort falsch".
@@ -346,21 +329,6 @@ Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6.3 ·
   Hand)* Das braucht VM, Netzfreigabe, CA-Zertifikat und einen Eintrag in der Benutzerdatenbank,
   aber noch keine fertige Produktivinstallation. Es soll früh geschehen, hält andere Stories nicht
   auf und muss vor dem Piloten erledigt sein.
-
-### U13 Fehlversuche beim Login begrenzen
-
-Als Benutzer möchte ich nicht aus allen Hochschuldiensten ausgesperrt werden, weil jemand meine
-Kennung ausprobiert. Arch. 6.3 · Braucht: U12
-
-- Nach der eingestellten Zahl von Fehlversuchen wird das LDAP für diese Kennung nicht mehr gefragt,
-  voreingestellt sind drei in 15 Minuten. Die Wartezeit wächst bis höchstens 15 Minuten, danach ist
-  der Login wieder möglich. Eine dauerhafte Sperre gibt es nicht. Die Tests steuern die Uhr und
-  zählen die Anfragen an das LDAP.
-- Verschiedene Schreibweisen derselben Kennung zählen zusammen.
-- Alle Schwellen sind Einstellungen. Ein Test verwendet andere Werte als die voreingestellten.
-- Drei Sperren einer Kennung an einem Tag und mehr als 200 Fehlversuche pro Stunde insgesamt werden
-  als Auffälligkeit gemeldet. Sie sperren keine weiteren Konten. Bis U25 genügt dafür das Log.
-- Vor dem Piloten sind die Werte mit der Kontosperre der Hochschule abgeglichen. *(von Hand)*
 
 ## Prüfungsamt
 
@@ -381,17 +349,16 @@ Arch. 8.5, 8.7 · Braucht: U7
 Als Prüfungsamt möchte ich nach dem Abschluss einzelne Bewertungen hinzufügen, ändern und löschen,
 damit Fehler korrigiert werden können. Arch. 5.2.3, 6.1, 8.2 · Braucht: U10
 
-- Alle drei Aktionen gehen nur nach dem Abschluss (A3) und nur mit Begründung. Nur Leerzeichen
+- Alle drei Aktionen gehen nur nach dem Abschluss und nur mit Begründung. Nur Leerzeichen
   genügen nicht. Vor dem Abschluss korrigiert auch das Prüfungsamt per Upload, weil der nächste
   Upload des Prüfers Einzeländerungen unbemerkt überschreiben würde.
 - Eine unbekannte Matrikelnummer, eine schon vorhandene gültige Bewertung beim Hinzufügen und ein
-  Wert, der nicht zur Art der Bewertung passt, werden abgelehnt. Inaktive Studenten sind erlaubt
-  (A11).
+  Wert, der nicht zur Art der Bewertung passt, werden abgelehnt. Inaktive Studenten sind erlaubt.
 - Haben zwei Personen dieselbe Bewertung offen, wird die zweite Änderung abgelehnt und der neue Wert
   gezeigt. Änderungen an verschiedenen Bewertungen stören sich nicht.
 - Beim Hinzufügen wird abgelehnt, wenn sich die Prüfung seit der Anzeige geändert hat. Die Eingaben
   bleiben erhalten.
-- Wird die letzte Bewertung gelöscht, hebt das den Abschluss im selben Vorgang auf (A13), mit
+- Wird die letzte Bewertung gelöscht, hebt das den Abschluss im selben Vorgang auf, mit
   derselben Begründung. Der Dialog kündigt das an. Die Prüfung ist danach *ohne Bewertungen*, und
   die Neuberechnung aus den Events ergibt denselben Stand.
 - Zwei Personen löschen gleichzeitig verschiedene Bewertungen. Gibt es genau zwei, wird die zweite
@@ -408,12 +375,12 @@ damit Fehler korrigiert werden können. Arch. 5.2.3, 6.1, 8.2 · Braucht: U10
 Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der Prüfer neu hochladen
 kann. Arch. 5.2.3, 8.2 · Braucht: U15
 
-- Aufheben geht nur bei abgeschlossenen Prüfungen und nur mit Begründung (A8).
+- Aufheben geht nur bei abgeschlossenen Prüfungen und nur mit Begründung.
 - Danach sehen Studenten die Bewertungen nicht mehr, und ein neuer Upload ist möglich.
 - Ein Test spielt den ganzen Ablauf durch: abschließen (Note sichtbar), aufheben (unsichtbar), neu
   hochladen (weiter unsichtbar), erneut abschließen (neuer Wert sichtbar). Ein vor dem Aufheben
   geöffneter Dialog zum Aufheben wird danach abgelehnt, die Noten bleiben sichtbar.
-- Auch nach dem Löschen der letzten Bewertung (A13) kann neu hochgeladen und abgeschlossen werden.
+- Auch nach dem Löschen der letzten Bewertung kann neu hochgeladen und abgeschlossen werden.
 - Prüfer können den Abschluss nicht aufheben.
 
 ### U17 Studenten suchen, Übersicht pro Person
@@ -446,12 +413,13 @@ Arch. 5.2.2, 5.2.4 · Braucht: U15
 Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Arch. 5.2.3, 8.2 · Braucht: U15
 
 - Alle Angaben außer ID und Semester sind änderbar. Die Art der Bewertung ist gesperrt, solange
-  Bewertungen vorhanden sind. Nach dem Löschen der letzten (A13) ist sie wieder änderbar.
+  Bewertungen vorhanden sind. Nach dem Löschen der letzten ist sie wieder änderbar.
 - Ändern zwei Personen gleichzeitig, wird die zweite Änderung abgelehnt. Ihre Eingaben bleiben
   erhalten.
 - Eine neue Zuordnung gibt einem Prüfer sofort Zugriff, eine entfernte entzieht ihn sofort.
-- Entfernen geht nur, wenn die Prüfung nie eine Bewertung hatte (A2), auch nicht nach A13.
-- Eine entfernte Prüfung kann mit derselben ID neu angelegt werden (A10). Ein vorher geöffnetes
+- Entfernen geht nur, wenn die Prüfung nie eine Bewertung hatte, auch nicht, wenn
+  die letzte wieder gelöscht wurde.
+- Eine entfernte Prüfung kann mit derselben ID neu angelegt werden. Ein vorher geöffnetes
   Formular zum Ändern oder Entfernen wird dann abgelehnt, auch bei gleichen Angaben.
 
 ### U20 Prüfungsplan importieren
@@ -467,7 +435,7 @@ Hand anlegen muss. Arch. 6.2 · Braucht: U19 und eine Beispieldatei des Prüfung
   Prüfer, mit derselben Vereinheitlichung wie beim Namensabgleich (U8). Genau ein Treffer wird
   vorgeschlagen.
 - Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung) und Art
-  der Bewertung. Vorschläge lassen sich abwählen, die Art der Bewertung ändern (A17). Ein Vorschlag
+  der Bewertung. Vorschläge lassen sich abwählen, die Art der Bewertung ändern. Ein Vorschlag
   kann falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist.
 - Das Semester ist wählbar, vorbelegt ist das aktuelle. Fehlt die Art der Bewertung im Plan, ist
   "benotet" vorbelegt und ein Hinweis erscheint.
@@ -480,7 +448,7 @@ Hand anlegen muss. Arch. 6.2 · Braucht: U19 und eine Beispieldatei des Prüfung
   Das gilt auch, wenn nur einer von mehreren Prüfern offen ist.
 - Existiert eine ID im Semester schon oder steht sie doppelt im Plan, wird nichts importiert.
   Dasselbe gilt bei einem Fehler in der letzten Zeile und wenn die ID erst nach der Vorschau
-  vergeben wurde. Eine früher entfernte ID ist erlaubt (A10).
+  vergeben wurde. Eine früher entfernte ID ist erlaubt.
 - Sind einzelne Prüfungen schon von Hand angelegt und bewertet, lässt sich der um sie gekürzte Plan
   importieren. Die vorhandenen Prüfungen ändern sich dadurch nicht.
 - Ein Plan mit doppelt so vielen Prüfungen wie in einem echten Semester lässt sich in einem Schritt
@@ -492,10 +460,11 @@ Hand anlegen muss. Arch. 6.2 · Braucht: U19 und eine Beispieldatei des Prüfung
 ### U21 Benutzerdatenbank sicher aktualisieren
 
 Als Betrieb möchte ich die Personendaten regelmäßig aktualisieren, ohne dass jemand fremde Noten
-oder Rechte bekommt. Arch. 6.4 · Braucht: U12, U15
+oder Rechte bekommt. Arch. 5.2.5,
+[ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md) · Braucht: U12, U15
 
 - Wer in der Datei fehlt, wird inaktiv, behält seinen Namen und verliert alle Rollen außer Student.
-  Bewertungen für ihn können weiter eingetragen werden (A11).
+  Bewertungen für ihn können weiter eingetragen werden.
 - Fallen mehr als 5 % der aktiven Personen weg, bricht die Aktualisierung ab und nichts ändert sich.
   Genau 5 % sind erlaubt, die Schwelle ist eine Einstellung. Nach Prüfung von Hand erlaubt ein
   Schalter die Aktualisierung trotzdem, zum Beispiel zum Semesterwechsel. Die Konfliktprüfung hebt
@@ -507,7 +476,7 @@ oder Rechte bekommt. Arch. 6.4 · Braucht: U12, U15
   - bei einer Kennung Vor- und Nachname beide anders sind (Vereinheitlichung wie in U8),
   - eine Kennung oder Matrikelnummer bereits abgelöst ist.
 - Jeder dieser Konflikte wird erkannt. Die Daten der betroffenen Person werden nicht übernommen,
-  alle anderen schon (A16).
+  alle anderen schon.
 - Taucht die Matrikelnummer einer früheren Person bei einer neuen auf, sieht die neue deren Noten
   nicht, mit und ohne Schalter. Dasselbe gilt für Prüfungen bei einer neu vergebenen
   Prüferkennung.
@@ -566,14 +535,17 @@ Als Betrieb möchte ich nach einem Ausfall höchstens eine Stunde an Änderungen
 
 ### U23 Produktivsystem aufsetzen und aktualisieren
 
-Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 6.5, 7.2 · Braucht: U2,
-U12, U22, U24
+Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 7.2,
+[ADR 15](ADR/0015-update-hinter-wartungsseite.md) · Braucht: U2, U12, U22, U24
 
 - Anwendung, Postgres und Webserver laufen in getrennten Containern. Nur der Webserver ist von außen
   erreichbar, nur über HTTPS. *(von Hand)*
-- Ein Update läuft in der Reihenfolge aus Arch. 6.5: Wartungsseite, Backup, Migration, Prüfung,
-  Freigabe. Es startet nur von Hand, nur mit einem vom Entwickler freigegebenen Image, das auf dem
-  Testsystem lief. *(von Hand)*
+- Ein Update startet nur von Hand, außerhalb der Arbeitszeit, und nur mit einem vom Entwickler
+  freigegebenen Image, das auf dem Testsystem lief. *(von Hand)* Der Ablauf:
+  1. Wartungsseite einschalten
+  2. Backup, Migration, neue Version starten
+  3. Prüfen: Vergleich mit dem Eventlog, Login, Anzeige einer Prüfung
+  4. Freigabe: Wartungsseite abschalten
 - Solange die Wartungsseite aktiv ist, kann niemand etwas ändern. *(von Hand)*
 - Bei der Erstinstallation gibt es noch keine Prüfung. Statt ihrer Anzeige wird die leere Liste
   geprüft, ohne etwas anzulegen. *(von Hand)*
@@ -596,11 +568,11 @@ U12, U22, U24
 ### U25 Überwachung und Benachrichtigung
 
 Als Betrieb möchte ich Probleme erfahren, bevor Benutzer sie melden. Arch. 8.11 ·
-Braucht: U13, U21 bis U24
+Braucht: U12, U21 bis U24
 
 - Benachrichtigt wird bei: voller Festplatte, fehlendem oder altem Backup, ablaufendem Zertifikat,
   veralteter Benutzerdatenbank, Konflikten darin, Abweichung vom Eventlog, abgelehntem Login wegen
-  der Matrikelnummer, Auffälligkeiten beim Login, abgebrochener Aktualisierung der Benutzerdatenbank
+  der Matrikelnummer, abgebrochener Aktualisierung der Benutzerdatenbank
   und fehlgeschlagenem Deployment des Testsystems.
 - Vorläufige Grenzen, alle einstellbar:
 
@@ -632,7 +604,7 @@ Arch. 8.7, 8.8 · Braucht: alle Stories mit Oberfläche, die im Piloten genutzt 
 ### U27 Pilot
 
 Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungen erproben, bevor es alle nutzen.
-Arch. 9.2 (A14) · Braucht: U1 bis U19, U21 bis U26 und die dort noch offenen Prüfungen von Hand
+Braucht: U1 bis U19, U21 bis U26 und die dort noch offenen Prüfungen von Hand
 
 - Der Pilot läuft auf dem Produktivsystem mit ausgewählten echten Prüfungen. Es gibt keine
   Probebuchungen. *(von Hand)*

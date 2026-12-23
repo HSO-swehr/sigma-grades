@@ -15,7 +15,7 @@ pro Bewertung angezeigt.
 - Ein Upload erzeugt ein Event pro geänderter Bewertung, nicht eines für die ganze Datei. Alle
   Events eines Uploads haben dieselbe Vorgangs-ID.
 - Wird eine entfernte Prüfung mit derselben ID neu angelegt, setzen ihre Events den bisherigen
-  Stream fort (A10).
+  Stream fort.
 
 ## Folgen
 
