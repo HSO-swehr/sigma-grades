@@ -9,7 +9,7 @@ You plan the task with Claude and answer its questions. After that everything ru
   implement (Claude) -> ./gradlew check -> review (Codex, max. 3 rounds)
   -> security review (Claude Fable, max. 2 rounds)
   -> final review (Codex, 1 round, only if the security review led to changes)
-  -> tick off the user story -> tools/run-local start
+  -> list the key parts for the report -> tick off the user story -> tools/run-local start
 
 If Codex has reached its usage limit for 30 minutes, Claude Fable reviews instead.
 All agents work without asking for permission, the devcontainer is the sandbox.
@@ -33,6 +33,7 @@ import signal
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime
@@ -113,6 +114,10 @@ REVIEW_SCHEMA = schema(
             comment=TEXT,
         )
     ),
+)
+
+KEY_PARTS_SCHEMA = schema(
+    key_parts=array(schema(name=TEXT, file=TEXT, line={"type": "integer"}, description=TEXT)),
 )
 
 WORK_RESULT = """
@@ -318,6 +323,37 @@ def tail(path, size=4000):
     return path.read_text(errors="replace")[-size:] if path.exists() else ""
 
 
+def locate(part):
+    """Checks file and line of a key part. Agents are often a few lines off."""
+    path = (REPO / part["file"]).resolve()
+    if not path.is_relative_to(REPO) or not path.is_file():
+        log(f"  Key part {part['name']} left out, there is no file {part['file']}")
+        return None
+    lines = path.read_text(errors="replace").splitlines()
+    identifier = re.split(r"[.#:]", part["name"].removesuffix("()"))[-1]
+    word = re.compile(rf"(?<!\w){re.escape(identifier)}(?!\w)")
+    matches = [n for n, line in enumerate(lines, 1) if identifier and word.search(line)]
+    line = min(matches, key=lambda n: abs(n - part["line"]), default=part["line"])
+    if not 1 <= line <= len(lines):
+        line = 1
+    return {**part, "file": str(path.relative_to(REPO)), "line": line}
+
+
+# Links in report.md are relative to notes/runs/<RUN>, so they work in every checkout. A terminal
+# recognizes only path:line.
+SOURCE_LINK = re.compile(r"\[([^\]\n]+)\]\(\.\./\.\./\.\./([^)\s]+)#L(\d+)\)")
+
+
+def source_link(part):
+    name = part["name"].replace("[", "(").replace("]", ")")
+    return f"[{name}](../../../{urllib.parse.quote(part['file'])}#L{part['line']})"
+
+
+def terminal_link(match):
+    name, file, line = match.groups()
+    return f"{name} {REPO / urllib.parse.unquote(file)}:{line}"
+
+
 class Run:
     def __init__(self, directory, state):
         global log_file
@@ -351,6 +387,7 @@ class Run:
                 "check": "",
                 "completed": "no",
                 "reviewed": "",  # commit after all reviews and answers
+                "key_parts": [],
                 "reviews": {
                     stage: {"reviewer": reviewer, "session": None, "rounds": [], "findings": {}}
                     for stage, reviewer in zip(MAX_ROUNDS, ("Codex", "Claude", "Codex"))
@@ -543,7 +580,7 @@ of spec/user-stories.md, that happens after all reviews.
         if problem is None:
             self.save(failed_checks=0)
             if self.state["stage"] == "final":  # has only one round
-                self.save(step="complete", reviewed=git("rev-parse", "HEAD"))
+                self.save(step="describe", reviewed=git("rev-parse", "HEAD"))
             else:
                 self.save(step="review")
             return
@@ -606,7 +643,7 @@ of spec/user-stories.md, that happens after all reviews.
         elif stage == "security" and head != reviews["review"]["rounds"][-1]["commit"]:
             following = {"stage": "final", "round": 1}
         else:
-            following = {"step": "complete", "reviewed": head}
+            following = {"step": "describe", "reviewed": head}
         self.save(**following)
         self.write_reviews()
         log(f"{title}: {len(blocking)} blocking findings open")
@@ -714,6 +751,37 @@ reject every one of them. The Definition of Done must still be met afterwards.
                     review["findings"][response["id"]]["status"] = "fixed"
         self.save(step="check", round=self.state["round"] + 1)
         self.write_reviews()
+
+    def step_describe(self):
+        """Collects the key parts of the implementation. The run goes on if that fails."""
+        log("Listing the key parts of the implementation")
+        base, head = self.state["base"], self.state["reviewed"]
+        prompt = f"""All reviews are finished. The developer now wants to read the most important
+code of this change (git diff {base}..{head}). List its key parts, the most important first and at
+most 10: core data structures, central functions and rules, interfaces, entry points, database
+schema. Only parts that this change added or substantially changed, no trivial ones. An empty list
+is fine if there are none, for example because only documentation changed.
+- name: the identifier exactly as in the source code, for a script or configuration the file name
+- file: path relative to the root of the repository
+- line: line of the definition in the current state, look it up
+- description: one short sentence in English that says what it is for, without repeating the name
+Do not change anything.
+"""
+        args = ["--resume", self.state["session"]]
+        extra = ["--disallowedTools", "AskUserQuestion,Edit,Write,NotebookEdit"]
+        parts = []
+        try:
+            result = self.with_retries(
+                "key-parts",
+                lambda out: self.claude(out, prompt, KEY_PARTS_SCHEMA, args, extra),
+                max_wait=0,
+            )
+            parts = [p for part in result["key_parts"] if (p := locate(part))]
+        except Stop as stop:
+            log(f"  The report will not contain the key parts: {stop}")
+        if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
+            raise Stop(f"Unreviewed changes while listing the key parts. Restore commit {head}.")
+        self.save(step="complete", key_parts=parts)
 
     def step_complete(self):
         """Ticks off the user story, after all reviews and only without open findings."""
@@ -835,10 +903,18 @@ Manual checks reported so far:
         section("Assumptions", s["assumptions"])
         section("Checks by hand", s["manual_checks"])
         section("What was done", s["summaries"])
+        section(
+            "Key parts of the implementation",
+            [
+                f"{source_link(p)}: {p['description']}"
+                for p in s.get("key_parts", [])  # missing in runs of older versions
+            ],
+        )
         section("Commits", git("log", "--reverse", "--format=%h %s", f"{s['base']}..").splitlines())
         report = self.dir / "report.md"
         report.write_text("\n".join(lines) + "\n")
-        print(f"\a\n{report.read_text()}\nReport: {report}", flush=True)
+        text = SOURCE_LINK.sub(terminal_link, report.read_text())
+        print(f"\a\n{text}\nReport: {report}", flush=True)
 
     def unblock(self):
         """Lets the developer talk to the implementing agent after it was blocked."""
