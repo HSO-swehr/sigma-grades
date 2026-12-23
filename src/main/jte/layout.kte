@@ -16,7 +16,7 @@
 </head>
 <body>
 @if(page.benutzer != null)
-    <section id="sitzung" aria-label="Sitzung">
+    <section id="sitzung" data-id="${page.sitzungId}" aria-label="Sitzung">
         <p id="sitzung-hinweis" role="alert" tabindex="-1"></p>
         <form id="sitzung-verlaengern" method="post" action="/sitzung/verlaengern" hidden>
             @template.csrf(page = page)

@@ -330,6 +330,42 @@ class DeployTest {
         assertThat(sigma.page.readText()).isEqualTo(page)
     }
 
+    /** The version that is still running may be too old to check the marking of the database. */
+    @Test
+    fun `resets nothing after a failed upgrade from a version without the login setting`() {
+        sigma.setUp()
+        val old = sigma.settings.readLines().filterNot { "LOGIN" in it || "TEST" in it }
+        sigma.settings.writeText(old.joinToString("\n", postfix = "\n"))
+        sigma.newest = SECOND
+        sigma.failAt("^pull .*:2222")
+        assertThat(sigma.run("setup", input = "test\n")).isNotZero()
+        assertThat(sigma.settings.readText()).contains("SIGMA_LOGIN=test")
+        assertThat(sigma.state("current")).isEqualTo(FIRST)
+        sigma.failAt(null)
+        sigma.calls()
+
+        assertThat(sigma.run("reset-test-data")).isNotZero()
+
+        assertThat(sigma.calls()).isEmpty()
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen")
+        assertThat(sigma.run("update")).isZero()
+        assertThat(sigma.run("reset-test-data")).isZero()
+        assertThat(sigma.calls()).contains(RESET)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["pending", "incomplete", "mark"])
+    fun `resets nothing while a deployment is unfinished`(state: String) {
+        sigma.setUp()
+        sigma.calls()
+        sigma.directory.resolve("state/$state").writeText("")
+
+        assertThat(sigma.run("reset-test-data")).isNotZero()
+
+        assertThat(sigma.calls()).isEmpty()
+        assertThat(sigma.output).contains("setup")
+    }
+
     // ---------- marking the database ----------
 
     @Test

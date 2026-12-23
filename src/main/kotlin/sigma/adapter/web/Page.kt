@@ -13,6 +13,8 @@ class Page(
     val commit: String,
     val testsystem: Boolean,
     val benutzer: AngemeldeterBenutzer?,
+    /** See [Sitzung.id]. */
+    val sitzungId: String?,
     private val token: CsrfToken?,
 ) {
     /** Every form contains it. */
@@ -35,6 +37,8 @@ class PageFactory(
     fun page(request: HttpServletRequest): Page {
         val token = request.getAttribute(CsrfToken::class.java.name) as CsrfToken?
         // Without a token, an error has occurred before the page could know the Benutzer.
-        return Page(commit, testsystem, request.benutzer.takeIf { token != null }, token)
+        val benutzer = request.benutzer.takeIf { token != null }
+        val sitzungId = request.getSession(false)?.sitzung?.id
+        return Page(commit, testsystem, benutzer, sitzungId, token)
     }
 }

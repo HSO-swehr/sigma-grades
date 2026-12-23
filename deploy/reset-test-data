@@ -12,6 +12,13 @@ commit="$(read_state current)"
     echo "$settings: the data can only be reset with SIGMA_LOGIN=test" >&2
     exit 1
 }
+# The version of the last successful deployment may be too old to check the marking of the database.
+for name in pending incomplete mark; do
+    [ ! -e "$state/$name" ] || {
+        echo "The last deployment is unfinished, nothing was reset. Run $dir/setup first" >&2
+        exit 1
+    }
+done
 
 report_failures
 write_page running

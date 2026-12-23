@@ -4,12 +4,14 @@
     const hint = document.getElementById("sitzung-hinweis");
     const form = document.getElementById("sitzung-verlaengern");
     if (!hint || !form) return;
+    const sitzungId = document.getElementById("sitzung").dataset.id;
 
     const MAX_SECONDS = 60; // Activity in another tab changes the end.
     let timer;
     let focusedBefore = null;
 
-    // Returns null if the Sitzung has ended: then the server redirects to the login page.
+    // Returns null and leaves the page if its Sitzung has ended: either the server redirects to the
+    // login page, or somebody has logged in again in another tab.
     async function request(url, options) {
         const response = await fetch(url, options);
         if (response.redirected) {
@@ -17,7 +19,12 @@
             return null;
         }
         if (!response.ok) throw new Error(`Status ${response.status}`);
-        return response.json();
+        const status = await response.json();
+        if (status.id !== sitzungId) {
+            location.replace("/");
+            return null;
+        }
+        return status;
     }
 
     function askAgainIn(seconds) {

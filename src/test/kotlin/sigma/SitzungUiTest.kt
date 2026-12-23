@@ -136,6 +136,26 @@ class SitzungUiTest {
     }
 
     @Test
+    fun `a tab does not keep showing the Benutzer of an earlier Sitzung`() {
+        page.clock().install()
+        page.navigate(server.url())
+        logIn("uhoffmann")
+        val other = page.context().newPage()
+        other.navigate(server.url())
+        button(other, "Abmelden").click()
+        other.getByLabel("Kennung").fill("amueller")
+        other.getByLabel("Passwort").fill(TEST_PASSWORD)
+        button(other, "Anmelden").click()
+        assertThat(other.getByRole(AriaRole.BANNER)).containsText("Anna Müller")
+        assertThat(page.getByRole(AriaRole.BANNER)).containsText("Ute Hoffmann")
+
+        advance(Duration.ofMinutes(1))
+
+        assertThat(page.getByRole(AriaRole.BANNER)).containsText("Anna Müller")
+        assertThat(page.getByText("Ute Hoffmann")).hasCount(0)
+    }
+
+    @Test
     fun `there is a hint without a button before the end after 8 hours`() {
         page.clock().install()
         page.navigate(server.url())
@@ -181,6 +201,11 @@ class SitzungUiTest {
         }
         assertThat(target).isFocused()
     }
+
+    private fun button(
+        page: Page,
+        name: String,
+    ) = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName(name))
 
     private fun heading() = page.getByRole(AriaRole.HEADING)
 

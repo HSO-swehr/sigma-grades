@@ -8,6 +8,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 private val MAX_INACTIVITY = Duration.ofMinutes(30)
 private val MAX_DURATION = Duration.ofHours(8)
@@ -25,11 +26,13 @@ class Sitzung(
     val matrikelnummer: Matrikelnummer?,
     private val login: Instant,
     private val lastActivity: Instant = login,
+    /** Tells pages to which Sitzung they belong. Unlike the ID in the cookie, it is no secret. */
+    val id: String = UUID.randomUUID().toString(),
 ) {
     private val endOfInactivity get() = lastActivity + MAX_INACTIVITY
     private val endOfDuration get() = login + MAX_DURATION
 
-    fun active(now: Instant) = Sitzung(kennung, matrikelnummer, login, now)
+    fun active(now: Instant) = Sitzung(kennung, matrikelnummer, login, now, id)
 
     /** Why the Sitzung has ended, `null` if it has not. */
     fun ended(now: Instant): Meldung? =
@@ -61,12 +64,13 @@ class Sitzung(
             }
         // Rounded up, so that the next question does not come too early.
         val seconds = Duration.between(now, nextChange).plusMillis(999).toSeconds()
-        return SitzungStatus(hint, canExtend, seconds)
+        return SitzungStatus(id, hint, canExtend, seconds)
     }
 }
 
 /** For the script in the browser. The [hint] is empty if there is none. */
 data class SitzungStatus(
+    val id: String,
     val hint: String,
     val canExtend: Boolean,
     val secondsUntilNextChange: Long,

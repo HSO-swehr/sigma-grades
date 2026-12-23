@@ -29,9 +29,9 @@ class SitzungTest {
 
     @Test
     fun `there is a hint 5 minutes before the end of inactivity`() {
-        assertThat(sitzung().status(at())).isEqualTo(SitzungStatus("", false, 25 * 60))
+        assertThat(sitzung().status(at())).isEqualTo(SitzungStatus("id", "", false, 25 * 60))
         assertThat(sitzung().status(at(minutes = 25).minusMillis(1)))
-            .isEqualTo(SitzungStatus("", false, 1))
+            .isEqualTo(SitzungStatus("id", "", false, 1))
 
         val status = sitzung().status(at(minutes = 25))
 
@@ -44,7 +44,7 @@ class SitzungTest {
     fun `there is a hint 15 minutes before the end after 8 hours`() {
         val active = sitzung().active(at(hours = 7, minutes = 40))
         assertThat(active.status(at(hours = 7, minutes = 44)))
-            .isEqualTo(SitzungStatus("", false, 60))
+            .isEqualTo(SitzungStatus("id", "", false, 60))
 
         val status = active.status(at(hours = 7, minutes = 45))
 
@@ -69,7 +69,16 @@ class SitzungTest {
         assertThat(extended.secondsUntilNextChange).isEqualTo(9 * 60)
     }
 
-    private fun sitzung() = Sitzung(Benutzerkennung.of("kennung")!!, null, login)
+    @Test
+    fun `every Sitzung has a different id, which activity does not change`() {
+        val kennung = Benutzerkennung.of("kennung")!!
+        val first = Sitzung(kennung, null, login)
+
+        assertThat(first.active(at(minutes = 1)).id).isEqualTo(first.id)
+        assertThat(Sitzung(kennung, null, login).id).isNotEqualTo(first.id)
+    }
+
+    private fun sitzung() = Sitzung(Benutzerkennung.of("kennung")!!, null, login, id = "id")
 
     private fun at(
         hours: Long = 0,

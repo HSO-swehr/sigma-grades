@@ -51,8 +51,8 @@ It can be repeated: existing settings are kept and only missing ones are added. 
   again and loads the invented people from
   [testdaten.csv](../src/main/resources/sigma/testdaten.csv). The version stays the same. A
   deployment never loads test data, so run this once after the setup. It refuses if the login or
-  the marking of the database is not the one for tests. If it was interrupted, run `setup` and
-  repeat it.
+  the marking of the database is not the one for tests. It also refuses
+  after a failed deployment or an interrupted reset. Then run `setup` first.
 - **Add or update people:** put a CSV file in the format of
   [user story U3](../spec/user-stories.md#u3-benutzerdatenbank-aus-datei-füllen) at the path of the
   setting `SIGMA_BENUTZERDATENBANK_FILE` and run `/opt/sigma/update-benutzerdatenbank`. The
