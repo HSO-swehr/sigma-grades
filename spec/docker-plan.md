@@ -5,12 +5,12 @@ Stand: 22.12.2026. Dieser Plan ist ein Auftrag an einen Coding Agenten, der **au
 
 Hintergrund steht in [technical_summary.md](technical_summary.md) (Abschnitte Entwicklung und
 Betrieb), [architecture.md](architecture.md) (Abschnitt 11) und [user-stories.md](user-stories.md)
-(N1, N2, N23, N24). Bei Widersprüchen gelten diese Dokumente; den Widerspruch bitte melden.
+(U1, U2, U23, U24). Bei Widersprüchen gelten diese Dokumente; den Widerspruch bitte melden.
 
 ## 1. Ausgangslage
 
 - Das Repository enthält bisher nur `spec/`. Die Anwendung (Kotlin, Spring Boot, Gradle) entsteht erst
-  mit N1. Der Devcontainer muss vorher fertig sein, denn N1 verlangt: "Im neu gebauten Devcontainer
+  mit U1. Der Devcontainer muss vorher fertig sein, denn U1 verlangt: "Im neu gebauten Devcontainer
   läuft `./gradlew check` ohne weitere Einrichtung durch."
 - `.devcontainer/devcontainer.json` verweist zurzeit auf ein allgemeines Image des Entwicklers
   (`skogsbaer-devimage`). Es wird durch einen eigenen Devcontainer nur für dieses Projekt ersetzt.
@@ -29,7 +29,7 @@ eclipse-temurin:<JAVA>-jre-noble
 └── notenverwaltung         die Anwendung mit Wartungsbefehlen (CI baut es pro Commit)
 
 postgres:<PG>               unverändert als Datenbank auf den VMs
-└── notenverwaltung-backup    zusätzlich age und das Backup-Skript (erst mit N24)
+└── notenverwaltung-backup    zusätzlich age und das Backup-Skript (erst mit U24)
 
 caddy:2                     unverändert als Webserver, Konfiguration wird eingebunden
 ```
@@ -122,7 +122,7 @@ Alle Befehle laufen als `dev` in einem frischen Container, ohne Netz, wo es nich
 - `/work` eingebunden: `dev` kann dort Dateien anlegen.
 - Bericht: Größe von `ci` und `dev` und die größten Schichten (`docker history`).
 
-## 4. Stufe 2: Image der Anwendung und CI (mit N1 und N2)
+## 4. Stufe 2: Image der Anwendung und CI (mit U1 und U2)
 
 Erst prüfbar, wenn das Projektgerüst existiert. Der Aufbau steht aber fest:
 
@@ -151,7 +151,7 @@ Erst prüfbar, wenn das Projektgerüst existiert. Der Aufbau steht aber fest:
 Abgelegt wird ausschließlich aus der CI mit deren `GITHUB_TOKEN`. Lokal wird nichts in die Registry
 geschoben.
 
-## 5. Stufe 3: Container auf den VMs (mit N2, N23, N24)
+## 5. Stufe 3: Container auf den VMs (mit U2, U23, U24)
 
 Ein `deploy/compose.yaml` für Testsystem und Produktion. Sie unterscheiden sich nur durch eine
 `.env`-Datei auf der VM, die nicht im Repository liegt.
@@ -162,7 +162,7 @@ Ein `deploy/compose.yaml` für Testsystem und Produktion. Sie unterscheiden sich
 | `app` | `notenverwaltung:<commit>` | nur intern | Datenbankbenutzer der Anwendung |
 | `db` | `postgres:<PG>` | nur intern | Daten in einem benannten Volume |
 | `wartung` | `notenverwaltung:<commit>` | nicht | läuft nur auf Aufruf (`docker compose run --rm`), Datenbankbenutzer für Migrationen, den `app` nicht kennt |
-| `backup` | `notenverwaltung-backup` | nicht | erst mit N24 |
+| `backup` | `notenverwaltung-backup` | nicht | erst mit U24 |
 
 - Die Skripte für Deployment und Update liegen in `deploy/` und sind für beide Systeme dieselben.
 - Auf der VM bleiben nur die letzten Images liegen, ältere räumt das Deployment-Skript ab. Das

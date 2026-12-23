@@ -2,7 +2,10 @@
 
 Aufgabenliste für die Umsetzung. Was das System tut, steht in [summary.md](summary.md), wie es
 gebaut wird, in [architecture.md](architecture.md) (hier kurz "Arch."). Bei Widersprüchen gelten
-diese beiden Dokumente. Kürzel wie A13 verweisen auf die Festlegungen in Arch. 12.
+diese beiden Dokumente.
+
+Kürzel: U1 bis U28 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. A1 bis A17
+sind die Festlegungen in Arch. 12.
 
 **Für jede Story gilt zusätzlich:**
 
@@ -35,34 +38,34 @@ diese beiden Dokumente. Kürzel wie A13 verweisen auf die Festlegungen in Arch. 
 
 **Bis 20.1.2027**
 
-- [ ] N1 Projektgerüst mit einem Prüfbefehl
-- [ ] N2 Testsystem mit automatischem Deployment
-- [ ] N3 Benutzerdatenbank aus Datei füllen
-- [ ] N4 Testlogin, Rollen und Sitzungen
-- [ ] N5 Events speichern und lesen
-- [ ] N6 Prüfung anlegen
-- [ ] N7 Dozent sieht seine Prüfungen
-- [ ] N8 Excel-Datei prüfen
-- [ ] N9 Vorschau bestätigen und Bewertungen speichern
-- [ ] N10 Prüfung abschließen
-- [ ] N11 Student sieht seine Noten
-- [ ] N12 Login über LDAP
-- [ ] N13 Fehlversuche beim Login begrenzen
-- [ ] N14 Prüfungsamt findet Prüfungen
-- [ ] N15 Einzelne Bewertungen ändern
-- [ ] N16 Abschluss aufheben
-- [ ] N17 Studierende suchen, Übersicht pro Person
-- [ ] N18 Historie und gelöschte Bewertungen
-- [ ] N19 Prüfung ändern und entfernen
-- [ ] N20 Prüfungsplan importieren (wartet auf die Beispieldatei, blockiert N21 bis N27 nicht)
-- [ ] N21 Benutzerdatenbank sicher aktualisieren
-- [ ] N22 Abgeleitete Tabellen prüfen und neu berechnen
-- [ ] N24 Backup und Wiederherstellung
-- [ ] N23 Produktivsystem aufsetzen und aktualisieren
-- [ ] N25 Überwachung und Benachrichtigung
-- [ ] N26 Pflichtseiten und Barrierefreiheit
-- [ ] N27 Pilot
-- [ ] N28 Für alle freigeben
+- [ ] U1 Projektgerüst mit einem Prüfbefehl
+- [ ] U2 Testsystem mit automatischem Deployment
+- [ ] U3 Benutzerdatenbank aus Datei füllen
+- [ ] U4 Testlogin, Rollen und Sitzungen
+- [ ] U5 Events speichern und lesen
+- [ ] U6 Prüfung anlegen
+- [ ] U7 Dozent sieht seine Prüfungen
+- [ ] U8 Excel-Datei prüfen
+- [ ] U9 Vorschau bestätigen und Bewertungen speichern
+- [ ] U10 Prüfung abschließen
+- [ ] U11 Student sieht seine Noten
+- [ ] U12 Login über LDAP
+- [ ] U13 Fehlversuche beim Login begrenzen
+- [ ] U14 Prüfungsamt findet Prüfungen
+- [ ] U15 Einzelne Bewertungen ändern
+- [ ] U16 Abschluss aufheben
+- [ ] U17 Studierende suchen, Übersicht pro Person
+- [ ] U18 Historie und gelöschte Bewertungen
+- [ ] U19 Prüfung ändern und entfernen
+- [ ] U20 Prüfungsplan importieren (wartet auf die Beispieldatei, blockiert U21 bis U27 nicht)
+- [ ] U21 Benutzerdatenbank sicher aktualisieren
+- [ ] U22 Abgeleitete Tabellen prüfen und neu berechnen
+- [ ] U24 Backup und Wiederherstellung
+- [ ] U23 Produktivsystem aufsetzen und aktualisieren
+- [ ] U25 Überwachung und Benachrichtigung
+- [ ] U26 Pflichtseiten und Barrierefreiheit
+- [ ] U27 Pilot
+- [ ] U28 Für alle freigeben
 
 **Später**
 
@@ -75,7 +78,7 @@ diese beiden Dokumente. Kürzel wie A13 verweisen auf die Festlegungen in Arch. 
 
 ## Gerüst
 
-### N1 Projektgerüst mit einem Prüfbefehl
+### U1 Projektgerüst mit einem Prüfbefehl
 
 Als Entwickler möchte ich ein leeres, lauffähiges Projekt, damit Coding Agenten ihre Arbeit selbst
 prüfen können. Arch. 2, 11
@@ -91,10 +94,10 @@ prüfen können. Arch. 2, 11
   für jOOQ.
 - GitHub Actions führt bei jedem Push denselben Befehl aus. *(von Hand)*
 
-### N2 Testsystem mit automatischem Deployment
+### U2 Testsystem mit automatischem Deployment
 
 Als Entwickler möchte ich den aktuellen Stand immer im Browser sehen, damit ich Fehler früh bemerke.
-Arch. 11 · Braucht: N1
+Arch. 11 · Braucht: U1
 
 - Nach einem erfolgreichen Lauf auf `main` liegt ein x86-Image, benannt nach dem Commit, in der
   GitHub Container Registry. Schlägt eine Prüfung fehl, entsteht keines. *(von Hand)*
@@ -103,15 +106,15 @@ Arch. 11 · Braucht: N1
 - Schlägt das Deployment fehl, ist das sichtbar, und es wird nicht automatisch zurückgewechselt.
   *(von Hand)*
 - Die Daten bleiben beim Deployment erhalten. *(von Hand)* Ein Befehl setzt sie auf die
-  Ausgangsdaten zurück. Zunächst genügt dafür ein kleiner Testbestand, ab N3 kommen die Personen aus
+  Ausgangsdaten zurück. Zunächst genügt dafür ein kleiner Testbestand, ab U3 kommen die Personen aus
   der Testdatei.
 - Jede Seite zeigt den Commit. *(von Hand)*
 - Bis die Test-VM bereitsteht, laufen dieselben Skripte auf einem anderen Rechner mit Docker.
 
-### N3 Benutzerdatenbank aus Datei füllen
+### U3 Benutzerdatenbank aus Datei füllen
 
 Als Betrieb möchte ich Personen aus einer CSV-Datei übernehmen, damit das System Namen, Rollen und
-Matrikelnummern kennt. Arch. 5 (Zugriffsrechte), 6 · Braucht: N1
+Matrikelnummern kennt. Arch. 5 (Zugriffsrechte), 6 · Braucht: U1
 
 - Ein Wartungsbefehl liest das Format aus Arch. 6, auch mit Byte Order Mark, und übernimmt alles
   oder nichts.
@@ -126,13 +129,13 @@ Matrikelnummern kennt. Arch. 5 (Zugriffsrechte), 6 · Braucht: N1
 - Die Testdaten enthalten alle Rollen, eine Person mit Dozent und Prüfungsamt, zwei Dozenten mit
   gleichem Nachnamen sowie Namen mit Umlaut, Akzent, Bindestrich und mehreren Vornamen.
 
-### N4 Testlogin, Rollen und Sitzungen
+### U4 Testlogin, Rollen und Sitzungen
 
 Als Benutzer möchte ich mich anmelden und nur sehen, was zu meiner Rolle passt. Arch. 6, 7 ·
-Braucht: N3
+Braucht: U3
 
 - Mit Testbenutzern zeigt jede Seite "TESTSYSTEM" und den Commit. Mit der Einstellung LDAP gibt es
-  keine Testbenutzer, und der Befehl zum Zurücksetzen der Daten aus N2 verweigert die Ausführung.
+  keine Testbenutzer, und der Befehl zum Zurücksetzen der Daten aus U2 verweigert die Ausführung.
 - Wer in der Benutzerdatenbank fehlt oder keine Rolle hat, bekommt keinen Zugang und eine Meldung,
   die das sagt.
 - Das Prüfungsamt lässt sich über die Konfiguration festlegen. Eine dort genannte Person, die in der
@@ -146,16 +149,16 @@ Braucht: N3
 - Formulare ohne gültiges CSRF-Token werden abgelehnt. Cookies sind `SameSite`, `Secure` und
   `HttpOnly`.
 - Die Content Security Policy erlaubt nur eigene Skripte, htmx wird selbst ausgeliefert. Namen mit
-  HTML werden als Text angezeigt. Dasselbe wird später für Dateiinhalte (N8) und Begründungen (N15)
+  HTML werden als Text angezeigt. Dasselbe wird später für Dateiinhalte (U8) und Begründungen (U15)
   geprüft.
 - Die Rechtetabelle steht an einer Stelle in `application`.
 
 ## Durchstich
 
-### N5 Events speichern und lesen
+### U5 Events speichern und lesen
 
 Als Prüfungsamt möchte ich, dass jede Änderung unveränderlich festgehalten wird, damit Noten
-revisionssicher sind. Arch. 4, 5 · Braucht: N3
+revisionssicher sind. Arch. 4, 5 · Braucht: U3
 
 - Jedes Event enthält globale ID, Stream und Nummer, Zeitpunkt vom Server, Benutzer mit Rolle,
   Vorgangs-ID und Begründung.
@@ -169,10 +172,10 @@ revisionssicher sind. Arch. 4, 5 · Braucht: N3
 - Das Repository listet alle Eventtypen und ihre Versionen. Kommt etwas hinzu, verlangt der Test
   einen Eintrag in den Notizen zum Release, dass eine Rückkehr zur vorigen Version nicht mehr geht.
 
-### N6 Prüfung anlegen
+### U6 Prüfung anlegen
 
 Als Prüfungsamt möchte ich eine einzelne Prüfung anlegen, damit Dozenten Bewertungen hochladen
-können. Arch. 3, 4, 9 · Braucht: N4, N5
+können. Arch. 3, 4, 9 · Braucht: U4, U5
 
 - Eingegeben werden Semester, ID, Name, Datum, Dozenten, Art der Bewertung und Studiengänge. Das
   aktuelle Semester ist vorbelegt und kommt aus der Einstellung auf der VM.
@@ -181,10 +184,10 @@ können. Arch. 3, 4, 9 · Braucht: N4, N5
 - Dieselbe ID im selben Semester wird abgelehnt, in einem anderen Semester ist sie erlaubt.
 - Die neue Prüfung hat den Zustand *ohne Bewertungen*.
 
-### N7 Dozent sieht seine Prüfungen
+### U7 Dozent sieht seine Prüfungen
 
 Als Dozent möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß, was noch fehlt. Arch.
-7, 9 · Braucht: N6
+7, 9 · Braucht: U6
 
 - Die Liste zeigt nur zugeordnete Prüfungen des gewählten Semesters. Wählbar sind voriges, aktuelles
   und kommendes Semester, vorbelegt ist das aktuelle.
@@ -192,10 +195,10 @@ Als Dozent möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß
 - Eine fremde und eine nicht vorhandene Prüfung liefern dieselbe Antwort, bei jeder Aktion.
 - Eine eigene Prüfung außerhalb der drei Semester bleibt über ihren Link lesbar (A15).
 
-### N8 Excel-Datei prüfen
+### U8 Excel-Datei prüfen
 
 Als Dozent möchte ich bei einer fehlerhaften Datei alle Fehler auf einmal sehen, damit ich sie in
-einem Durchgang korrigieren kann. Arch. 4 (Namensabgleich), 8 · Braucht: N7
+einem Durchgang korrigieren kann. Arch. 4 (Namensabgleich), 8 · Braucht: U7
 
 - Jeder einzelne Fall der beiden Tabellen in Arch. 8 (Überschriften und Besonderheiten beim Lesen)
   ist durch einen Test mit einer Datei abgedeckt, auch "Note" neben "Bewertung", zusätzliche Spalten
@@ -215,10 +218,10 @@ einem Durchgang korrigieren kann. Arch. 4 (Namensabgleich), 8 · Braucht: N7
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
   Ausgefüllt wird sie ohne Fehler angenommen.
 
-### N9 Vorschau bestätigen und Bewertungen speichern
+### U9 Vorschau bestätigen und Bewertungen speichern
 
 Als Dozent möchte ich vor dem Speichern sehen, was sich ändert, damit ich Verwechslungen bemerke.
-Arch. 4, 5, 8 · Braucht: N8
+Arch. 4, 5, 8 · Braucht: U8
 
 - Die Vorschau zeigt Name, ID und Datum der Prüfung, die Anzahl der Einträge, alle Bewertungen,
   neue, geänderte und wegfallende Einträge sowie abweichende Namen im Vergleich.
@@ -241,10 +244,10 @@ Arch. 4, 5, 8 · Braucht: N8
 - Nach dem Speichern sieht der Dozent alle Bewertungen der Prüfung.
 - Auch das Prüfungsamt kann hochladen, für jede Prüfung.
 
-### N10 Prüfung abschließen
+### U10 Prüfung abschließen
 
 Als Dozent möchte ich eine Prüfung abschließen, damit Studierende ihre Noten sehen. Arch. 4 ·
-Braucht: N9
+Braucht: U9
 
 - Abschließen geht nur mit mindestens einer Bewertung (A4) und nur, solange die Prüfung nicht
   abgeschlossen ist.
@@ -256,10 +259,10 @@ Braucht: N9
 - Ein zugeordneter Dozent kann auch eine Prüfung außerhalb der drei Semester über ihren Link
   hochladen und abschließen (A15).
 
-### N11 Student sieht seine Noten
+### U11 Student sieht seine Noten
 
 Als Student möchte ich meine Noten sehen, sobald eine Prüfung abgeschlossen ist. Arch. 7 · Braucht:
-N10
+U10
 
 - Angezeigt werden nur eigene Bewertungen aus abgeschlossenen Prüfungen.
 - Zwei Studierende derselben Prüfung sehen vor dem Abschluss nichts, danach jeder genau die eigene
@@ -271,9 +274,9 @@ N10
 
 ## Login
 
-### N12 Login über LDAP
+### U12 Login über LDAP
 
-Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6 · Braucht: N4
+Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6 · Braucht: U4
 
 - Getestet wird gegen einen LDAP-Server im Testprozess.
 - Leere Passwörter werden abgelehnt, ohne das LDAP zu fragen. Sonderzeichen in der Kennung verändern
@@ -291,10 +294,10 @@ Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6 · B
   aber noch keine fertige Produktivinstallation. Es soll früh geschehen, hält andere Stories nicht
   auf und muss vor dem Piloten erledigt sein.
 
-### N13 Fehlversuche beim Login begrenzen
+### U13 Fehlversuche beim Login begrenzen
 
 Als Benutzer möchte ich nicht aus allen Hochschuldiensten ausgesperrt werden, weil jemand meine
-Kennung ausprobiert. Arch. 6 · Braucht: N12
+Kennung ausprobiert. Arch. 6 · Braucht: U12
 
 - Nach der eingestellten Zahl von Fehlversuchen wird das LDAP für diese Kennung nicht mehr gefragt,
   voreingestellt sind drei in 15 Minuten. Die Wartezeit wächst bis höchstens 15 Minuten, danach ist
@@ -302,15 +305,15 @@ Kennung ausprobiert. Arch. 6 · Braucht: N12
 - Verschiedene Schreibweisen derselben Kennung zählen zusammen.
 - Alle Schwellen sind Einstellungen. Ein Test verwendet andere Werte als die voreingestellten.
 - Drei Sperren einer Kennung an einem Tag und mehr als 200 Fehlversuche pro Stunde insgesamt werden
-  als Auffälligkeit gemeldet. Sie sperren keine weiteren Konten. Bis N25 genügt dafür das Log.
+  als Auffälligkeit gemeldet. Sie sperren keine weiteren Konten. Bis U25 genügt dafür das Log.
 - Vor dem Piloten sind die Werte mit der Kontosperre der Hochschule abgeglichen. *(von Hand)*
 
 ## Prüfungsamt
 
-### N14 Prüfungsamt findet Prüfungen
+### U14 Prüfungsamt findet Prüfungen
 
 Als Prüfungsamt möchte ich alle Prüfungen filtern und durchsuchen, damit ich den Stand überblicke.
-Arch. 9 · Braucht: N7
+Arch. 9 · Braucht: U7
 
 - Wählbar sind voriges, aktuelles, kommendes und alle Semester, vorbelegt ist das aktuelle.
 - Jede Prüfung zeigt ihren Zustand.
@@ -319,10 +322,10 @@ Arch. 9 · Braucht: N7
 - Filter und Suche funktionieren auch ohne JavaScript.
 - Suchbegriffe stehen nicht in der URL.
 
-### N15 Einzelne Bewertungen ändern
+### U15 Einzelne Bewertungen ändern
 
 Als Prüfungsamt möchte ich nach dem Abschluss einzelne Bewertungen hinzufügen, ändern und löschen,
-damit Fehler korrigiert werden können. Arch. 4, 5 · Braucht: N10
+damit Fehler korrigiert werden können. Arch. 4, 5 · Braucht: U10
 
 - Alle drei Aktionen gehen nur nach dem Abschluss (A3) und nur mit Begründung. Nur Leerzeichen
   genügen nicht.
@@ -345,10 +348,10 @@ damit Fehler korrigiert werden können. Arch. 4, 5 · Braucht: N10
 - Wird der Person die Rolle Prüfungsamt entzogen, während ein Formular offen ist, entsteht beim
   Absenden kein Event.
 
-### N16 Abschluss aufheben
+### U16 Abschluss aufheben
 
 Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der Dozent neu hochladen
-kann. Arch. 4 · Braucht: N15
+kann. Arch. 4 · Braucht: U15
 
 - Aufheben geht nur bei abgeschlossenen Prüfungen und nur mit Begründung (A8).
 - Danach sehen Studierende die Bewertungen nicht mehr, und ein neuer Upload ist möglich.
@@ -358,10 +361,10 @@ kann. Arch. 4 · Braucht: N15
 - Auch nach dem Löschen der letzten Bewertung (A13) kann neu hochgeladen und abgeschlossen werden.
 - Dozenten können den Abschluss nicht aufheben.
 
-### N17 Studierende suchen, Übersicht pro Person
+### U17 Studierende suchen, Übersicht pro Person
 
 Als Prüfungsamt möchte ich zu einer Person alle Bewertungen sehen, damit ich Auskunft geben kann.
-Arch. 9 · Braucht: N15
+Arch. 9 · Braucht: U15
 
 - Gesucht wird nach Vorname, Nachname und Matrikelnummer.
 - Die Übersicht zeigt alle Bewertungen der Person nach Semester, mit dem Zustand der Prüfung.
@@ -370,10 +373,10 @@ Arch. 9 · Braucht: N15
 - Auch nicht mehr aktive Personen werden gefunden und sind als solche erkennbar.
 - Namen, Matrikelnummern und Suchbegriffe stehen nicht in der URL.
 
-### N18 Historie und gelöschte Bewertungen
+### U18 Historie und gelöschte Bewertungen
 
 Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert hat. Arch. 4, 5 ·
-Braucht: N15
+Braucht: U15
 
 - Die Historie zeigt Zeitpunkt, Benutzer, alten und neuen Wert, Begründung und bestätigte
   abweichende Namen.
@@ -383,9 +386,9 @@ Braucht: N15
 
 ## Katalog
 
-### N19 Prüfung ändern und entfernen
+### U19 Prüfung ändern und entfernen
 
-Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Arch. 4, 5 · Braucht: N15
+Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Arch. 4, 5 · Braucht: U15
 
 - Alle Angaben außer ID und Semester sind änderbar. Die Art der Bewertung ist gesperrt, solange
   Bewertungen vorhanden sind. Nach dem Löschen der letzten (A13) ist sie wieder änderbar.
@@ -396,12 +399,12 @@ Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Arch. 4, 5 
 - Eine entfernte Prüfung kann mit derselben ID neu angelegt werden (A10). Ein vorher geöffnetes
   Formular zum Ändern oder Entfernen wird dann abgelehnt, auch bei gleichen Angaben.
 
-### N20 Prüfungsplan importieren
+### U20 Prüfungsplan importieren
 
 Als Prüfungsamt möchte ich den Prüfungsplan als Datei einlesen, damit ich nicht jede Prüfung von
-Hand anlegen muss. Arch. 9 · Braucht: N19 und eine Beispieldatei des Prüfungsplans
+Hand anlegen muss. Arch. 9 · Braucht: U19 und eine Beispieldatei des Prüfungsplans
 
-- Die Story beginnt, sobald die Beispieldatei vorliegt. N21 bis N27 warten nicht darauf.
+- Die Story beginnt, sobald die Beispieldatei vorliegt. U21 bis U27 warten nicht darauf.
 - Das Dateiformat ist in Arch. 9 festgehalten, die Beispieldatei liegt als Testdatei im Repository.
 - Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Dozenten und Art der Bewertung. Vorschläge
   lassen sich abwählen, die Art der Bewertung ändern (A17).
@@ -421,14 +424,14 @@ Hand anlegen muss. Arch. 9 · Braucht: N19 und eine Beispieldatei des Prüfungsp
   importieren. Die vorhandenen Prüfungen ändern sich dadurch nicht.
 - Ein Plan mit doppelt so vielen Prüfungen wie in einem echten Semester lässt sich in einem Schritt
   bestätigen. Die Zahl wird mit der Beispieldatei festgelegt.
-- Tastatur und Screenreader sind geprüft, falls N26 schon abgeschlossen ist. *(von Hand)*
+- Tastatur und Screenreader sind geprüft, falls U26 schon abgeschlossen ist. *(von Hand)*
 
 ## Betrieb
 
-### N21 Benutzerdatenbank sicher aktualisieren
+### U21 Benutzerdatenbank sicher aktualisieren
 
 Als Betrieb möchte ich die Personendaten regelmäßig aktualisieren, ohne dass jemand fremde Noten
-oder Rechte bekommt. Arch. 6 · Braucht: N12, N15
+oder Rechte bekommt. Arch. 6 · Braucht: U12, U15
 
 - Wer in der Datei fehlt, wird inaktiv, behält seinen Namen und verliert alle Rollen außer Student.
 - Fallen mehr als 5 % der aktiven Personen weg, bricht die Aktualisierung ab und nichts ändert sich.
@@ -444,7 +447,7 @@ oder Rechte bekommt. Arch. 6 · Braucht: N12, N15
 - Ändert sich bei einer bestehenden Kennung die Matrikelnummer oder der ganze Name, wird sie
   gesperrt: kein Login, laufende Sitzungen enden, die bisherigen Daten bleiben. Eine spätere
   Aktualisierung hebt die Sperre nicht auf.
-- Doppelte Nummern innerhalb der Datei verwerfen dagegen die ganze Datei (N3).
+- Doppelte Nummern innerhalb der Datei verwerfen dagegen die ganze Datei (U3).
 - Ein Wartungsbefehl löst einen Konflikt für eine einzelne Person auf. Die alte Kennung oder
   Matrikelnummer wird danach nie wieder angenommen. Er kann auch eine Sperre aufheben, wenn die
   Lieferung falsch war.
@@ -458,10 +461,10 @@ oder Rechte bekommt. Arch. 6 · Braucht: N12, N15
 - In Produktion läuft die Aktualisierung zeitgesteuert, sobald die Quelle feststeht. Das hält andere
   Stories nicht auf, muss aber vor dem Piloten einmal erfolgreich gelaufen sein. *(von Hand)*
 
-### N22 Abgeleitete Tabellen prüfen und neu berechnen
+### U22 Abgeleitete Tabellen prüfen und neu berechnen
 
 Als Betrieb möchte ich nachweisen können, dass die angezeigten Daten dem Eventlog entsprechen. Arch.
-5 · Braucht: N10
+5 · Braucht: U10
 
 - Ein Befehl berechnet alle vier abgeleiteten Tabellen neu. Bei intaktem Stand ändert sich dadurch
   nichts.
@@ -471,13 +474,13 @@ Als Betrieb möchte ich nachweisen können, dass die angezeigten Daten dem Event
   sauber.
 - Der Vergleich läuft jede Nacht und nach jedem Update. *(von Hand)*
 
-### N24 Backup und Wiederherstellung
+### U24 Backup und Wiederherstellung
 
 Als Betrieb möchte ich nach einem Ausfall höchstens eine Stunde an Änderungen verlieren. Technische
-Vorgaben, Abschnitt Betrieb · Braucht: N21, N22
+Vorgaben, Abschnitt Betrieb · Braucht: U21, U22
 
 - Die Story wird auf Testrechnern mit erfundenen Daten nachgewiesen, die Einrichtung in Produktion
-  gehört zu N23.
+  gehört zu U23.
 - Alle 30 Minuten entsteht ein Backup, verschlüsselt mit einem öffentlichen Schlüssel, auf einem
   anderen System. Die VM kann alte Backups dort nicht löschen. *(von Hand)*
 - Der private Schlüssel liegt nicht auf der VM. *(von Hand)*
@@ -489,10 +492,10 @@ Vorgaben, Abschnitt Betrieb · Braucht: N21, N22
 - Die Vertretung hat den privaten Schlüssel und kann damit ein Backup öffnen. Die zweite Kopie liegt
   an einem sicheren Ort. *(von Hand)*
 
-### N23 Produktivsystem aufsetzen und aktualisieren
+### U23 Produktivsystem aufsetzen und aktualisieren
 
-Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 11 · Braucht: N2, N12,
-N22, N24
+Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 11 · Braucht: U2, U12,
+U22, U24
 
 - Anwendung, Postgres und Webserver laufen in getrennten Containern. Nur der Webserver ist von außen
   erreichbar, nur über HTTPS. *(von Hand)*
@@ -507,16 +510,16 @@ N22, N24
   - Ein Fehler nach der Freigabe und einer neuen Eingabe: Die Eingabe bleibt erhalten, entweder mit
     der vorigen Version oder mit einer korrigierten neuen.
 - Die Notizen zu jedem Release sagen, ob nach der Freigabe eine Rückkehr möglich ist.
-- Das Backup aus N24 läuft auf der Produktiv-VM, der erste Lauf ist geprüft. *(von Hand)*
+- Das Backup aus U24 läuft auf der Produktiv-VM, der erste Lauf ist geprüft. *(von Hand)*
 - Zugangsdaten liegen nur auf der VM und sind andere als im Testsystem. Die laufende Anwendung kennt
   die des Migrationsbenutzers nicht. *(von Hand)*
 - Die Betriebsanleitung beschreibt alle Punkte aus [technical_summary.md](technical_summary.md),
   Abschnitt Wartung.
 
-### N25 Überwachung und Benachrichtigung
+### U25 Überwachung und Benachrichtigung
 
 Als Betrieb möchte ich Probleme erfahren, bevor Benutzer sie melden. Technische Vorgaben, Abschnitt
-Betrieb · Braucht: N13, N21 bis N24
+Betrieb · Braucht: U13, U21 bis U24
 
 - Benachrichtigt wird bei: voller Festplatte, fehlendem oder altem Backup, ablaufendem Zertifikat,
   veralteter Benutzerdatenbank, Konflikten darin, Abweichung vom Eventlog, abgelehntem Login wegen
@@ -528,7 +531,7 @@ Betrieb · Braucht: N13, N21 bis N24
 - Ein anderes System meldet den Ausfall der VM. *(von Hand)*
 - Jede Benachrichtigung ist einmal ausgelöst und angekommen. *(von Hand)*
 
-### N26 Pflichtseiten und Barrierefreiheit
+### U26 Pflichtseiten und Barrierefreiheit
 
 Als Benutzer möchte ich das System unabhängig von einer Behinderung nutzen können. Arch. 9, 11 ·
 Braucht: alle Stories mit Oberfläche, die im Piloten genutzt werden
@@ -541,10 +544,10 @@ Braucht: alle Stories mit Oberfläche, die im Piloten genutzt werden
   vollständig möglich. Probleme dabei werden vor dem Piloten behoben. Andere Probleme sind behoben
   oder in der Erklärung genannt. *(von Hand)*
 
-### N27 Pilot
+### U27 Pilot
 
 Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungen erproben, bevor es alle nutzen.
-Arch. 12 (A14) · Braucht: N1 bis N19, N21 bis N26 und die dort noch offenen Prüfungen von Hand
+Arch. 12 (A14) · Braucht: U1 bis U19, U21 bis U26 und die dort noch offenen Prüfungen von Hand
 
 - Der Pilot läuft auf dem Produktivsystem mit ausgewählten echten Prüfungen. Es gibt keine
   Probebuchungen. *(von Hand)*
@@ -557,16 +560,16 @@ Arch. 12 (A14) · Braucht: N1 bis N19, N21 bis N26 und die dort noch offenen Pr�
 - Ergebnis und offene Fehler sind festgehalten. *(von Hand)*
 - Coding Agenten bekommen keine echten Daten. Fehler werden mit erfundenen Daten nachgestellt.
 
-Ist N20 noch nicht fertig, werden die Prüfungen für den Piloten von Hand angelegt (N6).
+Ist U20 noch nicht fertig, werden die Prüfungen für den Piloten von Hand angelegt (U6).
 
-### N28 Für alle freigeben
+### U28 Für alle freigeben
 
-Als Hochschule möchte ich das System ab dem 20.1.2027 für alle nutzen. Braucht: N27
+Als Hochschule möchte ich das System ab dem 20.1.2027 für alle nutzen. Braucht: U27
 
-- Die in N27 benannte Person hat anhand der Ergebnisse des Piloten die Freigabe erteilt. *(von
+- Die in U27 benannte Person hat anhand der Ergebnisse des Piloten die Freigabe erteilt. *(von
   Hand)*
 - Fehler aus dem Piloten, die Noten, Rechte oder Bedienbarkeit betreffen, sind behoben.
-- Alle Prüfungen des Semesters sind im Katalog, per Import (N20) oder von Hand. *(von Hand)*
+- Alle Prüfungen des Semesters sind im Katalog, per Import (U20) oder von Hand. *(von Hand)*
 - Die Vertretung des Betriebs ist benannt und kann das System neu starten und ein Backup einspielen.
   *(von Hand)*
 
@@ -580,7 +583,7 @@ ergänzt.
   alle aktuellen Bewertungen mit Namen als Excel-Datei. Zu klären ist, wie das Prüfungsamt ihn
   sicher erhält. Arch. 11
 - **S2 Historie des Prüfungskatalogs:** Als Prüfungsamt möchte ich sehen, wer eine Prüfung wann
-  geändert hat. Die Daten entstehen schon ab N6, es fehlt nur die Ansicht.
+  geändert hat. Die Daten entstehen schon ab U6, es fehlt nur die Ansicht.
 - **S3 LDAP als Quelle der Benutzerdatenbank:** Als Betrieb möchte ich keine Dateien mehr einspielen
   müssen. Braucht ein Dienstkonto.
 - **S4 Daten löschen:** Als Datenschutzbeauftragter möchte ich, dass personenbezogene Daten nach
