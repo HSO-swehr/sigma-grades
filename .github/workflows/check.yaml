@@ -1,0 +1,51 @@
+# Runs ./gradlew check in the image sigma-ci, the same environment as in the devcontainer.
+name: check
+
+on: push
+
+permissions:
+  contents: read
+  packages: write # for the image sigma-ci
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Get the image sigma-ci, build it only if its definition has changed
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          hash="$(cat docker/Dockerfile docker/versions.env | sha256sum | cut -c1-16)"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma-ci:$hash"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if ! docker pull "$image"; then
+              docker/build.sh ci --tag "$image" \
+                  --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+              docker push "$image"
+          fi
+          docker logout ghcr.io
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/gradle-home
+          key: gradle-${{ hashFiles('build.gradle.kts', 'gradle/wrapper/*', 'docker/versions.env') }}
+          restore-keys: gradle-
+
+      - name: ./gradlew check
+        run: |
+          mkdir -p ~/gradle-home
+          # The user of the image has UID 1000, the runner has a different one.
+          sudo chown -R 1000:1000 ~/gradle-home .
+          docker run --rm --init --shm-size=1g \
+              --volume "$PWD:/work" \
+              --volume "$HOME/gradle-home:/home/dev/.gradle" \
+              --env "SIGMA_COMMIT=$GITHUB_SHA" \
+              "$IMAGE" ./gradlew --no-daemon check
+
+      - name: Give the files back to the runner
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" ~/gradle-home .

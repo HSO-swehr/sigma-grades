@@ -1,0 +1,5 @@
+@param commit: String
+
+@template.layout(title = "Startseite", commit = commit, content = @`
+    <p>sigma ist die einfache Notenverwaltung der Hochschule.</p>
+`)

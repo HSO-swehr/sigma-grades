@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Runs the current state of the repository locally in the background, with its own database.
+#
+#   tools/run-local start    builds, replaces a running instance, waits until the page responds
+#   tools/run-local stop     stops the application and its database
+#
+# Every start begins with an empty database. If the build fails, a running instance stays as it is.
+# The application listens on all interfaces. Environment variables:
+#   SIGMA_LOCAL_PORT  port of the application, default 8080
+#   SIGMA_LOCAL_DIR   directory for the running instance, default /tmp/sigma-local
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+port="${SIGMA_LOCAL_PORT:-8080}"
+dir="${SIGMA_LOCAL_DIR:-/tmp/sigma-local}"
+jar="$dir/sigma.jar"
+log="$dir/sigma.log"
+url="http://localhost:$port/"
+
+running() {
+    # After a restart of the container the PID may belong to another process.
+    [ -f "$dir/pid" ] &&
+        tr '\0' '\n' 2> /dev/null < "/proc/$(cat "$dir/pid")/cmdline" | grep -qxF -- "$jar"
+}
+
+stop() {
+    if running; then
+        pid="$(cat "$dir/pid")"
+        kill "$pid"
+        for _ in $(seq 100); do
+            running || break
+            sleep 0.1
+        done
+        if running; then kill -9 "$pid"; fi
+    fi
+    "$repo/tools/temp-postgres" stop "$dir/postgres"
+    rm -f "$dir/pid" "$jar"
+}
+
+fail() {
+    echo "$1" >&2
+    [ ! -f "$log" ] || tail -n 40 "$log" >&2
+    stop
+    exit 1
+}
+
+start() {
+    (cd "$repo" && ./gradlew bootJar)
+    mkdir -p -m 700 "$dir"
+    stop
+    rm -f "$log"
+    if (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null; then
+        fail "Port $port is used by another program"
+    fi
+    # A copy, so that the next build does not change the running application.
+    cp "$repo/build/libs/sigma.jar" "$jar"
+
+    "$repo/tools/temp-postgres" start "$dir/postgres"
+    export SIGMA_DB_URL SIGMA_DB_USER SIGMA_DB_PASSWORD=""
+    SIGMA_DB_URL="jdbc:postgresql://127.0.0.1:$(cat "$dir/postgres/port")/sigma"
+    SIGMA_DB_USER=sigma_migration java -jar "$jar" migrate > "$log" 2>&1 || fail "Migration failed"
+
+    SIGMA_DB_USER=sigma_app SERVER_PORT="$port" SERVER_ADDRESS=0.0.0.0 \
+        setsid java -jar "$jar" >> "$log" 2>&1 < /dev/null &
+    echo $! > "$dir/pid"
+    for _ in $(seq 120); do
+        sleep 0.5
+        running || fail "The application did not start"
+        if curl -fs -o /dev/null --max-time 5 "$url"; then
+            echo "sigma is running at $url, log: $log"
+            return
+        fi
+    done
+    fail "The application does not respond"
+}
+
+case "${1:-}" in
+    start) start ;;
+    stop) stop ;;
+    *) echo "Usage: $0 start|stop" >&2; exit 2 ;;
+esac

@@ -1,0 +1,23 @@
+package sigma.main
+
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+
+class StartCommandTest {
+    @Test
+    fun `starts the server without arguments`() {
+        assertThat(StartCommand.parse(emptyList())).isEqualTo(StartCommand.SERVER)
+    }
+
+    @Test
+    fun `runs the migrations`() {
+        assertThat(StartCommand.parse(listOf("migrate"))).isEqualTo(StartCommand.MIGRATE)
+    }
+
+    @Test
+    fun `rejects unknown and additional arguments`() {
+        assertThat(StartCommand.parse(listOf("server"))).isNull()
+        assertThat(StartCommand.parse(listOf("migrate", "now"))).isNull()
+        assertThat(StartCommand.parse(listOf("--server.port=1"))).isNull()
+    }
+}

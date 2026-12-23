@@ -1,0 +1,23 @@
+@import gg.jte.Content
+
+@param title: String
+@param commit: String
+@param content: Content
+
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${title} – sigma</title>
+</head>
+<body>
+<main>
+    <h1>${title}</h1>
+    ${content}
+</main>
+<footer>
+    <p>Version: ${commit}</p>
+</footer>
+</body>
+</html>

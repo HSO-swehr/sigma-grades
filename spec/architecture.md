@@ -433,6 +433,9 @@ sollen damit weitestgehend selbstständig arbeiten können.
   Barrierefreiheit. Sie finden Elemente über Rolle und Beschriftung, nie über CSS-Klassen, damit sie
   Änderungen am Layout überstehen.
 
+Außerdem prüft der Befehl mit ArchUnit die Regeln aus Abschnitt 5.1 und mit ktlint die
+[Formatierung](../CONTRIBUTING.md#kotlin).
+
 axe findet nur einen Teil der Probleme. Deshalb kommt eine Prüfung von Hand dazu (U26).
 
 Welche Tests eine User Story braucht, steht in der Definition of Done in
@@ -442,7 +445,7 @@ Welche Tests eine User Story braucht, steht in der Definition of Done in
 
 Wartungsbefehle laufen im Container `wartung` (Abschnitt 7.2). Einzelheiten stehen in den Stories:
 
-- Migration (U2)
+- Migration (U1), im Container ab U2
 - Aktualisierung der Benutzerdatenbank (U3, U21) und Auflösen eines Konflikts (U21)
 - Neuberechnung der abgeleiteten Tabellen und Vergleich mit dem Eventlog (U22)
 - Zurücksetzen der Testdaten (U2)
@@ -524,7 +527,7 @@ Weitere offene Fragen an die Hochschule stehen in
 
 ### 11.2 Technische Schulden
 
-Code gibt es noch nicht. Bewusst zurückgestellt sind:
+Bewusst zurückgestellt sind:
 
 - Schutz von `main` in GitHub ([CONTRIBUTING.md](../CONTRIBUTING.md#workflow))
 - LDAP als Quelle der Benutzerdatenbank (S3)

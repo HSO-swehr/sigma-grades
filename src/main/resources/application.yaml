@@ -1,0 +1,7 @@
+spring:
+  main:
+    banner-mode: "off"
+  datasource:
+    url: ${SIGMA_DB_URL}
+    username: ${SIGMA_DB_USER}
+    password: ${SIGMA_DB_PASSWORD}

@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Starts and stops an empty temporary Postgres. Used by the build, the tests and tools/run-local.
+#
+#   tools/temp-postgres start DIR    creates DIR and writes the port to DIR/port
+#   tools/temp-postgres stop DIR     stops the server and deletes DIR
+#
+# DIR belongs under /tmp. The server has an empty database "sigma" and two users (ADR 13):
+# sigma_migration owns the database, sigma_app is the user of the application. It is only reachable
+# from this machine and asks for no password, so it is suitable for invented data only.
+set -euo pipefail
+
+usage() {
+    echo "Usage: $0 start|stop DIR" >&2
+    exit 2
+}
+
+[ $# -eq 2 ] && [ -n "$2" ] || usage
+dir="$2"
+data="$dir/data"
+
+running() {
+    # After a restart of the container the PID may belong to another process.
+    [ -f "$data/postmaster.pid" ] &&
+        [ "$(cat "/proc/$(head -n 1 "$data/postmaster.pid")/comm" 2> /dev/null)" = postgres ]
+}
+
+stop() {
+    [ -e "$dir" ] || return 0
+    [ -d "$data" ] || { echo "$dir was not created by $0" >&2; exit 1; }
+    if running; then
+        pg_ctl stop --pgdata "$data" --mode immediate --silent
+    fi
+    rm -rf "$dir"
+}
+
+start() {
+    mkdir -m 700 "$dir" "$data"
+    trap 'stop' EXIT
+    # The sorting is defined explicitly and does not depend on the machine.
+    initdb --pgdata "$data" --username postgres --auth trust --no-sync --encoding UTF8 \
+        --locale C.UTF-8 --locale-provider icu --icu-locale de-DE > "$dir/initdb.log"
+    cat >> "$data/postgresql.conf" <<END
+listen_addresses = '127.0.0.1'
+unix_socket_directories = ''
+fsync = off
+END
+    # The port may be taken, so try several, below the range that the kernel uses for clients.
+    for _ in $(seq 20); do
+        port=$((20000 + RANDOM % 10000))
+        if pg_ctl start --pgdata "$data" --wait --silent --log "$dir/postgres.log" \
+            --options "-p $port" 2> /dev/null; then
+            psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 \
+                --host 127.0.0.1 --port "$port" --username postgres <<END
+CREATE ROLE sigma_migration LOGIN;
+CREATE ROLE sigma_app LOGIN;
+CREATE DATABASE sigma OWNER sigma_migration;
+END
+            echo "$port" > "$dir/port"
+            trap - EXIT
+            return
+        fi
+    done
+    cat "$dir/postgres.log" >&2
+    echo "Postgres did not start" >&2
+    exit 1
+}
+
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    *) usage ;;
+esac

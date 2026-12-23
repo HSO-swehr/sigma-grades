@@ -95,6 +95,12 @@ same words (ubiquitous language). Everything else in the code is English.
   ("Prüfer*innen"). This applies to all texts that users see, including error messages, the Excel
   template and exports.
 
+## Kotlin
+
+[ktlint](https://pinterest.github.io/ktlint/) defines the formatting, `./gradlew check` fails if the
+code deviates from it. `./gradlew ktlintFormat` corrects most deviations. Lines have at most 100
+characters. The settings are in [.editorconfig](.editorconfig).
+
 ## Markdown
 
 All Markdown files must be easy to read as plain text, without a preview.
@@ -108,4 +114,5 @@ All Markdown files must be easy to read as plain text, without a preview.
 
 ## Versions
 
-The versions of images and tools are defined in [docker/versions.env](docker/versions.env).
+The versions of images and tools are defined in [docker/versions.env](docker/versions.env), those of
+libraries and Gradle plugins in [build.gradle.kts](build.gradle.kts).
