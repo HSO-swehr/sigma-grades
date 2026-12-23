@@ -1,13 +1,12 @@
 # Architektur der Notenverwaltung
 
-Stand: 23.12.2026. Gegliedert nach [arc42](https://arc42.org), dem Template zur Dokumentation von
-Softwarearchitekturen von Dr. Peter Hruschka, Dr. Gernot Starke und Mitwirkenden.
+Stand: 23.12.2026. Gegliedert nach [arc42](https://arc42.org)
 
 - [summary.md](summary.md): fachliche Anforderungen, also was das System tut
 - dieses Dokument: wie es gebaut und betrieben wird
 - [ADR/](ADR/): einzelne Architekturentscheidungen mit Begründung
-- [user-stories.md](user-stories.md): Aufgaben mit Akzeptanzkriterien und Reihenfolge der Umsetzung
-- [docker-plan.md](docker-plan.md): Arbeitsauftrag für Images und Container
+- [user-stories.md](user-stories.md): Aufgaben in der Reihenfolge der Umsetzung, mit allen Details
+  zu einzelnen Funktionen
 
 Mit **(A1)** usw. markierte Stellen verweisen auf die Festlegungen in Abschnitt 9.2.
 
@@ -64,12 +63,11 @@ Messbare Szenarien dazu stehen in Abschnitt 10.
 Rollen und ihre Erwartungen:
 
 - **Studenten (ca. 4000):** eigene Noten zuverlässig und vertraulich einsehen
-- **Prüfer (ca. 400):** Bewertungen mit wenig Aufwand hochladen, Verwechslungen vorher erkennen
+- **Prüfer (ca. 400):** Bewertungen mit wenig Aufwand hochladen
 - **Prüfungsamt (ca. 50):** alle Bewertungen einsehen und korrigieren, Änderungen nachvollziehen
 - **Entwickler:** übernimmt zunächst auch die Wartung, gibt Versionen für die Produktion frei
-- **Coding Agenten:** eindeutige Regeln und Tests, mit denen sie ihre Arbeit selbst prüfen können
 - **Vertretung des Entwicklers (noch zu benennen):** System neu starten und ein Backup einspielen
-- **Campus IT:** übernimmt später die Wartung, braucht eine Betriebsanleitung
+- **Campus IT:** übernimmt später möglicherweise die Wartung, braucht eine Betriebsanleitung
 - **Rechenzentrum:** klare Anforderungen an LDAP, Personendaten, VM und Netz
 - **Datenschutzbeauftragter:** wird eingebunden, legt Aufbewahrungs- und Löschfristen fest
 
@@ -82,10 +80,10 @@ Rollen und ihre Erwartungen:
 - **LDAP der Hochschule für den Login:** ein normales Konto kann damit nur den Login prüfen, keine
   Personenlisten lesen
 - **LDAP sperrt Konten nach mehreren Fehlversuchen:** die Anwendung muss Fehlversuche selbst
-  begrenzen (Abschnitt 6.4)
+  begrenzen (Abschnitt 6.3)
 - **Prüfer liefern Bewertungen als Excel-Datei:** mit Name, Matrikelnummer und Bewertung
 - **Prüfungsplan nennt Prüfer nur mit Nachnamen:** Zuordnung zu Kennungen muss bestätigt werden
-  (Abschnitt 6.6)
+  (Abschnitt 6.2)
 - **Postgres als Datenbank, statisch typisierte Sprache:** Vorgabe des Entwicklers, siehe
   [ADR 1](ADR/0001-eine-anwendung-mit-postgres.md) und
   [ADR 2](ADR/0002-typgepruefter-technologiestapel.md)
@@ -100,7 +98,8 @@ Rollen und ihre Erwartungen:
   Das gilt auch für echte Daten im Piloten
 - **Nur erfundene Testdaten:** auf dem Testsystem, in Tests und in der Entwicklung
 - **Barrierefreiheit ist Pflicht:** Abschnitt 8.7
-- **Wartung zunächst durch den Entwickler, später durch die Campus IT:** Abschnitt 8.12
+- **Wartung zunächst durch den Entwickler, später durch die Campus IT:** mit einer kurzen
+  Betriebsanleitung (U23)
 
 **Zusammenarbeit im Repository:**
 
@@ -146,6 +145,10 @@ Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
 - Passt der Inhalt nicht in eine solche Tabelle, wird er eine Liste, zum Beispiel mit dem fetten
   Begriff am Anfang jedes Punkts.
 - Kein HTML zur Formatierung.
+
+**Abgrenzung der Dokumente:** Die Architekturdokumentation beschreibt Aufbau, Prinzipien und
+Entscheidungen. Details einer einzelnen Funktion stehen in ihrer User Story, zum Beispiel
+Dateiformate, Schwellen, Meldungen, Sonderfälle und Tests.
 
 **Sonstiges:**
 
@@ -193,25 +196,12 @@ flowchart LR
   D -->|alle 30 Minuten| S[Backup auf anderem System]
 ```
 
-- **Browser zum Webserver**
-  - Protokoll und Format: HTTPS, nur aus dem VPN
-  - Fachlicher Inhalt: alle Ein- und Ausgaben der Benutzer, Dateien als `.xlsx`
-- **Anwendung zum LDAP**
-  - Protokoll und Format: LDAPS mit geprüftem Zertifikat
-  - Fachlicher Inhalt: nur Login (Abschnitt 6.4)
-- **Datei auf der VM**
-  - Protokoll und Format: CSV (Abschnitt 5.2.7)
-  - Fachlicher Inhalt: Personendaten für die Benutzerdatenbank. Später eventuell LDAP mit
-    Dienstkonto
-- **VM zum Backupsystem**
-  - Protokoll und Format: alle 30 Minuten, verschlüsselt
-  - Fachlicher Inhalt: Inhalt der Datenbank (Abschnitt 8.10)
-- **VM zur GitHub Container Registry**
-  - Protokoll und Format: HTTPS, ausgehend
-  - Fachlicher Inhalt: Images der Anwendung
-- **VM zum Mailserver**
-  - Protokoll und Format: E-Mail
-  - Fachlicher Inhalt: Benachrichtigungen (Abschnitt 8.11)
+- **Browser zum Webserver:** HTTPS, nur aus dem VPN
+- **Anwendung zum LDAP:** LDAPS mit geprüftem Zertifikat, nur für den Login
+- **Quelle der Personendaten:** CSV-Datei auf der VM, später eventuell LDAP mit Dienstkonto
+- **VM zum Backupsystem:** verschlüsselte Backups
+- **VM zur GitHub Container Registry:** HTTPS, ausgehend, für die Images der Anwendung
+- **VM zum Mailserver:** Benachrichtigungen per E-Mail
 
 ## 4. Lösungsstrategie
 
@@ -223,12 +213,12 @@ HTML-Seiten aus. Es läuft genau eine Instanz, für ca. 4500 Benutzer genügt da
     Sperren werden bei jeder Anfrage gelesen. Mehr dazu: 8.4, 8.5,
     [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)
   - Das LDAP dient nur dem Login. Alle anderen Personendaten kommen aus einer lokalen
-    Benutzerdatenbank, die regelmäßig aktualisiert wird. Mehr dazu: 5.2.7, 6.5,
+    Benutzerdatenbank, die regelmäßig aktualisiert wird. Mehr dazu: 5.2.5, 6.4,
     [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
 - **Korrektheit**
   - Die Fachlogik besteht aus reinen Funktionen ohne Datenbank, Web und LDAP. Formulare und
     Excel-Upload verwenden dieselbe Fachlogik, ein späterer interaktiver Editor könnte sie ebenfalls
-    nutzen. Mehr dazu: 5.1, 5.2.4, [ADR 4](ADR/0004-hexagonale-architektur.md)
+    nutzen. Mehr dazu: 5.1, 5.2.3, [ADR 4](ADR/0004-hexagonale-architektur.md)
   - Jede Änderung enthält den Stand, den der Benutzer gesehen hat, und wird gegen den neuesten Stand
     geprüft. Mehr dazu: 6.1, 8.2, [ADR 7](ADR/0007-gleichzeitige-aenderungen.md)
 - **Revisionssicherheit**
@@ -261,407 +251,112 @@ flowchart LR
 
 Pfeile zeigen in Richtung der Abhängigkeit. `main` verbindet alle Teile und fehlt im Diagramm.
 
-Der Code folgt der **hexagonalen Architektur** (Ports and Adapters): Fachlogik und Abläufe liegen
-innen und kennen weder Datenbank noch Web noch LDAP. Was sie von außen brauchen, beschreiben sie als
-Interfaces (Ports). Adapter implementieren diese Interfaces oder rufen die Anwendung auf.
-Abhängigkeiten zeigen immer nach innen.
+Der Code folgt der **hexagonalen Architektur** (Ports and Adapters,
+[ADR 4](ADR/0004-hexagonale-architektur.md)): Fachlogik und Abläufe liegen innen und kennen weder
+Datenbank noch Web noch LDAP. Es ist ein einziges Gradle-Projekt.
 
-- **`domain`**
-  - Inhalt: Datenmodell, Events, fachliche Regeln als reine Funktionen
-  - Darf aus dem Projekt importieren: nichts
-- **`ports`**
-  - Inhalt: nur Interfaces, z. B. `PruefungRepository`, `PersonDirectory`
-  - Darf aus dem Projekt importieren: `domain`
-- **`application`**
-  - Inhalt: Anwendungsfälle: Rechte prüfen, laden, Regel aufrufen, speichern
-  - Darf aus dem Projekt importieren: `domain`, `ports`
-- **`adapter.persistence`**
-  - Inhalt: Eventlog, Tabellen mit aktuellem Stand, Benutzerdatenbank (jOOQ)
-  - Darf aus dem Projekt importieren: `domain`, `ports`
-- **`adapter.directory`**
-  - Inhalt: Login (LDAP oder Testbenutzer), Quelle für die Benutzerdatenbank (Datei)
-  - Darf aus dem Projekt importieren: `domain`, `ports`
-- **`adapter.excel`**
-  - Inhalt: Lesen und Schreiben von Excel (Apache POI)
-  - Darf aus dem Projekt importieren: `domain`, `ports`
-- **`adapter.web`**
-  - Inhalt: Controller, JTE-Vorlagen, htmx
-  - Darf aus dem Projekt importieren: `domain`, `application`
-- **`main`**
-  - Inhalt: erzeugt alle Teile und verbindet sie, Einstellungen, keine Logik
-  - Darf aus dem Projekt importieren: alles
+- **`domain`:** Datenmodell, Events und die Regeln der Hochschule über Prüfungen und Noten, als
+  reine Funktionen. Importiert nichts aus dem Projekt und außer der Kotlin-Standardbibliothek keine
+  Bibliotheken.
+- **`ports`:** nur Interfaces, z. B. `PruefungRepository`, `PersonDirectory`. Importiert `domain`.
+- **`application`:** Anwendungsfälle, also die Schritte einer Aktion: Rechte prüfen, laden, Regel
+  aufrufen, speichern. Importiert `domain` und `ports`.
+- **`adapter.persistence`:** Eventlog, abgeleitete Tabellen, Benutzerdatenbank (jOOQ). Importiert
+  `domain` und `ports`.
+- **`adapter.directory`:** Login (LDAP oder Testbenutzer) und Quelle der Benutzerdatenbank.
+  Importiert `domain` und `ports`.
+- **`adapter.excel`:** Lesen und Schreiben von Excel (Apache POI). Importiert `domain` und `ports`.
+- **`adapter.web`:** Controller, JTE-Vorlagen, htmx. Importiert `domain` und `application`.
+- **`main`:** erzeugt alle Teile, verbindet sie und liest die Einstellungen. Importiert alles.
 
-Regeln dazu:
-
-- `domain` verwendet außer der Kotlin-Standardbibliothek keine Bibliotheken.
-- Adapter importieren sich nicht gegenseitig.
-- `adapter.web` ruft die Anwendung auf, die übrigen Adapter werden von ihr über Ports aufgerufen.
-- ArchUnit prüft diese Regeln. Ein Verstoß lässt die Tests fehlschlagen.
-
-Abgrenzung von `domain` und `application`:
-
-- `domain` enthält Regeln der Hochschule über Prüfungen und Noten. Beispiel: Eine unbenotete Prüfung
-  kann keine 1,3 haben.
-- `application` enthält die Schritte, mit denen das System eine Aktion ausführt. Beispiel: Rechte
-  des angemeldeten Benutzers prüfen, Prüfung laden, Regel aus `domain` aufrufen, Events speichern.
-
-Es ist ein einziges Gradle-Projekt.
+Adapter importieren sich nicht gegenseitig. ArchUnit prüft alle diese Regeln, ein Verstoß lässt die
+Tests fehlschlagen.
 
 ### 5.2 Ebene 2
 
 #### 5.2.1 `domain`: Datenmodell
 
-```kotlin
-// User name for the login, the uid attribute in LDAP
-@JvmInline value class Benutzerkennung(val value: String)
-@JvmInline value class Matrikelnummer(val value: String)
-@JvmInline value class Studiengang(val kuerzel: String)
-
-data class Semester(val jahr: Int, val art: Semesterart)            // WINTER, SOMMER
-data class PruefungId(val semester: Semester, val nummer: String)   // (A1)
-
-enum class Bewertungsart { BENOTET, UNBENOTET }
-
-sealed interface Bewertung {
-    data class Benotet(val note: Note) : Bewertung                  // Note: 1.0 to 5.0
-    data object Bestanden : Bewertung
-    data object NichtBestanden : Bewertung
-    data object Krank : Bewertung       // did not take part because of illness
-    data object Fehlt : Bewertung       // did not show up, no reason known
-    data object Taeuschung : Bewertung  // attempted cheating
-}
-
-// Aggregate: a Pruefung includes its Bewertungen because some rules concern both
-data class Pruefung(
-    val id: PruefungId,
-    val stammdaten: PruefungStammdaten,
-    val eintraege: Map<Matrikelnummer, Eintrag>,
-    val abgeschlossen: Boolean,
-    val jeBewertet: Boolean,          // ever had a Bewertung, blocks removal
-    val version: Int,                 // number of the last event in the stream
-)
-
-data class PruefungStammdaten(
-    val name: String,
-    val datum: LocalDate,
-    val pruefer: Set<Benutzerkennung>,    // may still be empty after the import
-    val bewertungsart: Bewertungsart,
-    val studiengaenge: Set<Studiengang>,
-)
-
-data class Eintrag(
-    val bewertung: Bewertung,
-    val lastEvent: Int,               // detects concurrent changes of the same Bewertung
-)
-```
-
-- Wertklassen prüfen ihr Format beim Erzeugen. Ungültige Werte können nicht entstehen.
+- **Pruefung** ist das Aggregate: Id, Stammdaten, Bewertungen, Abschluss und Version. Die Id besteht
+  aus Semester und Nummer **(A1)**, die Version ist die Nummer des letzten Events.
+- Pro Matrikelnummer gibt es höchstens eine gültige **Bewertung**. Die möglichen Werte sind als
+  geschlossener Typ modelliert.
 - Der Zustand einer Prüfung wird berechnet: *abgeschlossen*, sonst *Bewertungen eingetragen*
-  (mindestens ein Eintrag), sonst *ohne Bewertungen*.
-- Von Studenten wird nur die Matrikelnummer gespeichert, von Prüfern nur die Benutzerkennung.
-  Namen kommen bei jeder Anzeige aus der lokalen Benutzerdatenbank (Abschnitt 5.2.7). Einzige
-  Ausnahme ist der Name aus der Datei bei einer bestätigten Abweichung (Abschnitt 5.2.5).
-- `Matrikelnummer` vereinheitlicht ihre Schreibweise ebenfalls beim Erzeugen, zunächst nur
-  Leerzeichen am Rand. Falls führende Nullen vorkommen, wird das nur hier ergänzt und gilt dann für
-  Upload, Login und Benutzerdatenbank gleichermaßen.
-- `Benutzerkennung` wird beim Erzeugen in Kleinbuchstaben umgewandelt, damit dieselbe Person nie in
-  zwei Schreibweisen vorkommt.
-- `Pruefung` wird mit allen Einträgen nur geladen, um eine Änderung zu prüfen. Listen, Suche und
-  Übersichten lesen direkt aus den Tabellen mit dem aktuellen Stand.
-- Voriges und kommendes Semester werden aus dem aktuellen berechnet.
+  (mindestens eine), sonst *ohne Bewertungen*.
+- Wertklassen wie `Matrikelnummer` und `Benutzerkennung` prüfen und vereinheitlichen ihre
+  Schreibweise beim Erzeugen. Ungültige Werte können nicht entstehen, und Upload, Login und
+  Benutzerdatenbank verwenden dieselbe Schreibweise.
+- Von Studenten wird nur die Matrikelnummer gespeichert, von Prüfern nur die Benutzerkennung. Namen
+  kommen bei jeder Anzeige aus der Benutzerdatenbank. Die einzige Ausnahme beschreibt
+  [ADR 12](ADR/0012-name-aus-datei-im-eventlog.md).
 
 #### 5.2.2 `domain`: Events
 
-Jede Prüfung hat genau einen Stream mit Katalogdaten, Bewertungen und Abschluss. Andere Streams gibt
-es nicht.
+Jede Prüfung hat genau einen Stream, andere Streams gibt es nicht
+([ADR 6](ADR/0006-eine-pruefung-ein-stream.md)).
 
-Keine Events sind:
-
-- **Aktuelles Semester:** eine Einstellung auf der VM. Sie bestimmt nur, was die Ansichten zuerst
-  zeigen. Keine Regel hängt davon ab. Ein zugeordneter Prüfer darf auch eine ältere Prüfung über
-  einen gespeicherten Link lesen, hochladen und abschließen **(A15)**. Ein Test prüft alle drei
-  Aktionen nach einem Semesterwechsel.
-- **Benutzerdatenbank:** eine Kopie fremder Daten. Ihre Aktualisierung wird geloggt.
-
-### Events einer Prüfung
-
-| Event                         | Daten                                               |
-|-------------------------------|-----------------------------------------------------|
-| `PruefungAngelegt`            | ID, alle Stammdaten                                 |
-| `PruefungStammdatenGeaendert` | alte und neue Stammdaten                            |
-| `PruefungEntfernt`            | alte Stammdaten **(A2)**                            |
-| `BewertungEingetragen`        | Matrikelnummer, Bewertung                           |
-| `BewertungGeaendert`          | Matrikelnummer, alte und neue Bewertung             |
-| `BewertungGeloescht`          | Matrikelnummer, alte Bewertung                      |
-| `AbweichenderNameBestaetigt`  | Matrikelnummer, Name aus der Datei **(A9)**         |
-| `PruefungAbgeschlossen`       | Anzahl der Bewertungen                              |
-| `PruefungAbschlussAufgehoben` | keine weiteren, die Begründung ist Pflicht **(A8)** |
+| Event                         | Daten                                       |
+|-------------------------------|---------------------------------------------|
+| `PruefungAngelegt`            | ID, alle Stammdaten                         |
+| `PruefungStammdatenGeaendert` | alte und neue Stammdaten                    |
+| `PruefungEntfernt`            | alte Stammdaten **(A2)**                    |
+| `BewertungEingetragen`        | Matrikelnummer, Bewertung                   |
+| `BewertungGeaendert`          | Matrikelnummer, alte und neue Bewertung     |
+| `BewertungGeloescht`          | Matrikelnummer, alte Bewertung              |
+| `AbweichenderNameBestaetigt`  | Matrikelnummer, Name aus der Datei **(A9)** |
+| `PruefungAbgeschlossen`       | Anzahl der Bewertungen                      |
+| `PruefungAbschlussAufgehoben` | keine weiteren **(A8)**                     |
 
 Jedes Event enthält außerdem: globale ID, Stream und Nummer im Stream, Zeitpunkt (vom Server),
-Kennung und Rolle des Benutzers, Begründung und eine Vorgangs-ID.
+Kennung und Rolle des Benutzers, Begründung und eine Vorgangs-ID. Alle Events einer Aktion haben
+dieselbe Vorgangs-ID.
 
-**Ein Upload erzeugt ein Event pro geänderter Bewertung**, nicht eines für die ganze Datei. Die
-Datei wird mit dem aktuellen Stand verglichen: Neue Zeilen werden eingetragen, abweichende geändert,
-fehlende gelöscht, gleiche ignoriert. Dazu kommt ein `AbweichenderNameBestaetigt` pro bestätigter
-Abweichung, auch wenn die Bewertung gleich bleibt. Alle Events eines Uploads haben dieselbe
-Vorgangs-ID. Dadurch ist die Historie jeder Bewertung direkt ablesbar.
-
-#### 5.2.3 `domain`: Befehle
-
-Ein Befehl beschreibt, was jemand tun möchte. Er kann abgelehnt werden. Ein Event beschreibt, was
-passiert ist, und wird nie zurückgenommen.
-
-```kotlin
-sealed interface Command {
-    data class PruefungAnlegen(val id: PruefungId, val stammdaten: PruefungStammdaten) : Command
-    data class StammdatenAendern(
-        val stammdaten: PruefungStammdaten,
-        val expectedVersion: Int,                    // version the user has seen
-    ) : Command
-    data class PruefungEntfernen(val expectedVersion: Int) : Command
-    data class BewertungenHochladen(
-        val rows: Map<Matrikelnummer, UploadRow>,
-        val expectedVersion: Int,                    // version the preview was based on
-    ) : Command
-    data class PruefungAbschliessen(val expectedVersion: Int) : Command
-    data class AbschlussAufheben(
-        val begruendung: Begruendung, val expectedVersion: Int,
-    ) : Command
-    data class BewertungHinzufuegen(
-        val nummer: Matrikelnummer, val bewertung: Bewertung, val begruendung: Begruendung,
-        val expectedVersion: Int,
-    ) : Command
-    data class BewertungAendern(
-        val nummer: Matrikelnummer, val bewertung: Bewertung, val begruendung: Begruendung,
-        val expectedEvent: Int,
-    ) : Command
-    data class BewertungLoeschen(
-        val nummer: Matrikelnummer, val begruendung: Begruendung, val expectedEvent: Int,
-        val aufhebungAngekuendigt: Boolean,          // the dialog warned about A13
-    ) : Command
-}
-
-data class UploadRow(
-    val nameInFile: Personenname,
-    val nameInDirectory: Personenname,               // from the Benutzerdatenbank
-    val abweichungBestaetigt: Boolean,
-    val bewertung: Bewertung,
-)
-```
-
-- `expected...` enthält jeweils den Stand, den der Benutzer beim Auslösen vor sich hatte. Hat er
-  sich inzwischen geändert, wird der Befehl abgelehnt. So schließt niemand eine Prüfung ab, in die
-  kurz zuvor andere Bewertungen hochgeladen wurden.
-- Die Version zählt auch nach Entfernen und Neuanlegen weiter **(A10)**. Ein altes Formular trifft
-  deshalb nie eine neu angelegte Prüfung, auch wenn alle Stammdaten gleich sind. Ebenso trägt ein
-  altes Formular keine Note erneut ein, die inzwischen hinzugefügt und gelöscht wurde. Tests decken
-  beides ab.
-- Beim Upload enthält jede Zeile beide Namen. `decide` vergleicht sie selbst und lehnt den Upload
-  ab, wenn eine Abweichung nicht bestätigt ist.
-- Für welche Prüfung ein Befehl gilt und wer ihn auslöst, übergibt `application` getrennt davon.
-
-#### 5.2.4 `domain`: Fachliche Regeln
+#### 5.2.3 `domain`: Befehle und Regeln
 
 ```kotlin
 fun decide(state: Pruefung?, command: Command): Outcome<List<PruefungEvent>>
 fun evolve(state: Pruefung?, event: PruefungEvent, nr: Int): Pruefung?
 ```
 
-`decide` prüft die Regeln und liefert ein `Outcome`: entweder neue Events oder einen fachlichen
-Fehler. `evolve` berechnet den nächsten Stand. `state` ist `null`, solange es die Prüfung noch nicht
-gibt. Beide Funktionen sind ohne Datenbank testbar.
+- Ein Befehl beschreibt, was jemand tun möchte, und kann abgelehnt werden. Ein Event beschreibt, was
+  passiert ist, und wird nie zurückgenommen.
+- `decide` prüft alle Regeln und liefert neue Events oder einen fachlichen Fehler. `evolve`
+  berechnet den nächsten Stand. `state` ist `null`, solange es die Prüfung noch nicht gibt.
+- Regeln, die die Benutzerdatenbank brauchen, prüft `application` vorher: Zugeordnete Personen haben
+  die Rolle Prüfer, und Matrikelnummern sind bekannt.
+- Welche Regeln gelten, steht in Abschnitt 9.2 und bei den jeweiligen
+  [User Stories](user-stories.md).
 
-- Bewertung passt zur Bewertungsart
-  - Gilt für: alle Änderungen an Bewertungen
-- Bewertungsart ist gesperrt, solange Bewertungen vorhanden sind
-  - Gilt für: Stammdaten
-- Upload nur vor dem Abschluss und nur mit mindestens einer Bewertung
-  - Gilt für: Prüfer, Prüfungsamt
-- Name in der Datei passt zur Benutzerdatenbank oder die Abweichung ist bestätigt
-  - Gilt für: Upload
-- Der gesehene Stand ist noch aktuell
-  - Gilt für: alle Befehle mit `expected...`
-- Einzelne Bewertungen nur nach dem Abschluss hinzufügen, ändern, löschen **(A3)**
-  - Gilt für: Prüfungsamt
-- Hinzufügen nur, wenn die Matrikelnummer noch keine gültige Bewertung hat
-  - Gilt für: Prüfungsamt
-- Begründung ist Pflicht und nicht nur aus Leerzeichen (bei Upload und Abschluss automatisch)
-  - Gilt für: alle Änderungen an Bewertungen
-- Abschluss nur mit mindestens einer Bewertung **(A4)** und nur, solange die Prüfung nicht
-  abgeschlossen ist. Nach dem Aufheben geht es erneut
-  - Gilt für: Prüfer, Prüfungsamt
-- Aufheben des Abschlusses nur bei abgeschlossenen Prüfungen, mit Begründung
-  - Gilt für: Prüfungsamt
-- Löschen der letzten Bewertung hebt den Abschluss im selben Vorgang auf **(A13)**
-  - Gilt für: Prüfungsamt
-- Entfernen nur, wenn es nie eine Bewertung gab **(A2)**
-  - Gilt für: Prüfungsamt
+#### 5.2.4 `adapter.persistence`: Tabellen und Datenbankrechte
 
-Zwei Regeln prüft `application` vorher, weil sie die Benutzerdatenbank brauchen: Zugeordnet werden
-nur Personen mit der Rolle Prüfer, und jede Matrikelnummer, für die eine Bewertung eingetragen oder
-geändert wird, muss bekannt sein. Löschen geht auch bei einer abgelösten Nummer (Abschnitt 6.5).
+- **`events`** ist die einzige Quelle der Wahrheit. Die fachlichen Daten eines Events stehen als
+  `jsonb` darin, Stream und Nummer sind gemeinsam eindeutig.
+- **Abgeleitet** und jederzeit neu berechenbar sind `pruefung`, `pruefung_pruefer`,
+  `pruefung_studiengang` und `bewertung`. Gelöschte Bewertungen bleiben mit einer Markierung stehen.
+- **Nicht aus Events** stammen `benutzer` (die Benutzerdatenbank) und `benutzer_abgeloest` mit
+  früheren Kennungen und Matrikelnummern.
 
-Vor dem Abschluss korrigiert auch das Prüfungsamt per Upload. Sonst würde der nächste Upload des
-Prüfers Einzeländerungen unbemerkt überschreiben. Das Prüfungsamt kann eine Prüfung selbst
-abschließen und danach einzelne Bewertungen ändern.
-
-Was beim Aufheben des Abschlusses und beim Löschen der letzten Bewertung geschieht, steht in
-Abschnitt 6.3.
-
-#### 5.2.5 `domain`: Namensabgleich
-
-Der Abgleich soll eine falsche Matrikelnummer erkennen, nicht jede andere Schreibweise. Meldet er zu
-viel, geht der echte Zahlendreher unter. Keine Abweichung sind deshalb:
-
-- Groß- und Kleinschreibung, zusätzliche Leerzeichen, Bindestrich statt Leerzeichen
-- Umlaute und Akzente: Müller und Mueller, René und Rene
-- ein Teil der Vornamen, wenn mindestens einer übereinstimmt
-- vertauschter Vor- und Nachname
-
-Die Testdaten bilden diese Schreibweisen mit erfundenen Personen nach. Ob die Regel zu viel oder zu
-wenig meldet, zeigt sich im Piloten an echten Dateien **(A14)**.
-
-Der Name aus der Datei wird nur bei einer bestätigten Abweichung gespeichert, im Event
-`AbweichenderNameBestaetigt`. Landet eine Note bei der falschen Person, ist er der einzige Hinweis
-darauf, wer gemeint war **(A9)**. Die Historie der Bewertung zeigt ihn an. `lastEvent` ändert sich
-dadurch nicht. Ein Test lädt zweimal dieselbe Note hoch, beim zweiten Mal mit abweichendem
-Nachnamen.
-
-#### 5.2.6 `adapter.persistence`: Tabellen und Datenbankrechte
-
-`events` ist die einzige Quelle der Wahrheit:
-
-| Spalte                         | Typ                                                |
-|--------------------------------|----------------------------------------------------|
-| `global_id`                    | `bigint`, automatisch, Primärschlüssel             |
-| `stream_id`, `stream_nr`       | Prüfung und Nummer des Events, gemeinsam eindeutig |
-| `event_type`, `event_version`  | Art und Formatversion des Events                   |
-| `occurred_at`                  | `timestamptz`                                      |
-| `actor_kennung`, `actor_rolle` | Kennung und genutzte Rolle                         |
-| `vorgang_id`                   | `uuid`                                             |
-| `begruendung`                  | `text`                                             |
-| `data`                         | `jsonb`                                            |
-
-Daraus abgeleitet und jederzeit neu berechenbar: `pruefung`, `pruefung_pruefer`,
-`pruefung_studiengang`, `bewertung`. Gelöschte Bewertungen bleiben in `bewertung` mit einer
-Markierung stehen, damit das Prüfungsamt ihre Historie öffnen kann.
-
-Nicht aus Events: `benutzer` mit der lokalen Benutzerdatenbank und `benutzer_abgeloest` mit früheren
-Kennungen und Matrikelnummern (Abschnitt 6.5).
-
-**Zugriffsrechte in der Datenbank** ([ADR 13](ADR/0013-zwei-datenbankbenutzer.md)):
+Zugriffsrechte in der Datenbank ([ADR 13](ADR/0013-zwei-datenbankbenutzer.md)):
 
 | Benutzer  | `events`       | übrige Tabellen  | Schema ändern |
 |-----------|----------------|------------------|---------------|
 | Anwendung | lesen, anlegen | lesen, schreiben | nein          |
 | Migration | alles          | alles            | ja            |
 
-- Migrationen laufen nur über den Wartungsbefehl, in einem eigenen kurzlebigen Container. Die
-  laufende Anwendung startet Flyway nicht und kennt die Zugangsdaten des Migrationsbenutzers nicht.
-- Ein Test prüft, dass die Anwendung `UPDATE`, `DELETE` und `TRUNCATE` auf `events` nicht ausführen
-  kann.
+#### 5.2.5 `adapter.directory`: Login und Benutzerdatenbank
 
-#### 5.2.7 `adapter.directory`: Login und Benutzerdatenbank
+Drei Ports trennen die Aufgaben ([ADR 8](ADR/0008-ldap-nur-fuer-login.md)):
 
-Das LDAP dient nur dem Login. Ohne LDAP gibt es keinen Login. Alle anderen Personendaten kommen aus
-der lokalen Benutzerdatenbank.
+- **`Authenticator`** prüft Kennung und Passwort. In Produktion ist das das LDAP, sonst sind es
+  Testbenutzer.
+- **`PersonDirectory`** liest Personen, nur aus der lokalen Benutzerdatenbank.
+- **`PersonSource`** liefert die Personen für die Aktualisierung. Zunächst gibt es nur eine
+  CSV-Datei, auch für die Testdaten. Später kann LDAP mit Dienstkonto dazukommen.
 
-```kotlin
-interface Authenticator {             // LDAP or test users
-    fun authenticate(input: String, password: Password): LoginResult
-}
+#### 5.2.6 `adapter.excel` und `adapter.web`
 
-interface PersonDirectory {           // reads only the local Benutzerdatenbank
-    fun findPerson(kennung: Benutzerkennung): Person?
-    fun findStudenten(nummern: Set<Matrikelnummer>): Map<Matrikelnummer, Person>
-    fun searchStudenten(query: String): List<Person>
-    fun searchPruefer(query: String): List<Person>
-}
-
-interface PersonSource {              // only a file for now
-    fun loadAll(): List<Person>
-}
-```
-
-| Umgebung          | Anmeldung    | Quelle der Benutzerdatenbank                     |
-|-------------------|--------------|--------------------------------------------------|
-| Produktion        | LDAP         | Datei, später eventuell LDAP mit Dienstkonto     |
-| Testsystem, lokal | Testbenutzer | Datei mit erfundenen Personen aus dem Repository |
-
-Die Tabelle `benutzer` enthält pro Person Kennung, Vorname, Nachname, Rollen, bei Studenten
-Matrikelnummer und Studiengang (falls vorhanden), ob sie aktiv ist, ob sie wegen eines Konflikts
-gesperrt ist, und den Zeitpunkt der letzten Aktualisierung.
-
-- **Quelle:** zunächst nur eine Datei. Die Testdaten haben dasselbe Format, der Import wird dadurch
-  ständig mitgetestet. Format: CSV in UTF-8 mit Semikolon und den Spalten `kennung`, `vorname`,
-  `nachname`, `rollen` (mehrere durch Komma getrennt), `matrikelnummer`, `studiengang`. Die Quelle
-  LDAP entsteht erst, wenn es ein Dienstkonto gibt.
-  - Die erste Zeile enthält die Spaltennamen. Eine Byte Order Mark am Dateianfang wird überlesen.
-  - Erlaubte Rollen sind `student`, `pruefer` und `pruefungsamt`. Das Feld darf leer sein, zum
-    Beispiel wenn die Rolle Prüfungsamt aus der Konfiguration kommt. Pflicht sind Kennung, Vor- und
-    Nachname.
-  - Der Pfad der Datei ist eine Einstellung. Nach erfolgreicher Übernahme löscht der Befehl die
-    Datei, weil sie die Daten aller Personen enthält. Die Datei mit Testdaten bleibt davon
-    ausgenommen.
-
-Wie eine Aktualisierung abläuft, steht in Abschnitt 6.5.
-
-#### 5.2.8 `adapter.excel`: Format der Excel-Datei
-
-Gelesen wird das erste Tabellenblatt. Zusätzliche Spalten werden ignoriert und nicht gespeichert.
-
-Überschriften stehen in der ersten Zeile. Erlaubt sind, ohne Rücksicht auf Groß- und
-Kleinschreibung:
-
-| Spalte         | Überschriften                          |
-|----------------|----------------------------------------|
-| Matrikelnummer | Matrikelnummer, Matrikelnr., Matr.-Nr. |
-| Vorname        | Vorname                                |
-| Nachname       | Nachname, Name                         |
-| Bewertung      | Bewertung, Note                        |
-
-Fehlt eine Spalte oder kommt sie doppelt vor (auch "Note" neben "Bewertung"), ist das ein Fehler mit
-Verweis auf die Vorlage.
-
-Besonderheiten beim Lesen:
-
-- **Note als Zahl (1.3, auch 2 für 2,0) oder Text ("1,3", "1.3"):** wird akzeptiert
-- **Matrikelnummer als Text oder ganze Zahl:** wird akzeptiert, andere Zahlen sind ein Fehler
-- **Zelle als Datum formatiert (aus "1.3" wurde der 1. März):** Fehler mit Hinweis auf die Ursache
-- **Zahl mit weiteren Nachkommastellen (1,34):** Fehler, keine Rundung. Verglichen wird als
-  Dezimalzahl, winzige Rechenfehler von Excel (1,2999999999999998) werden vorher entfernt
-- **Formel:** der in der Datei gespeicherte Wert wird verwendet, fehlt er: Fehler
-- **Groß- und Kleinschreibung, "täuschung" statt "taeuschung":** wird akzeptiert
-- **leere Zeilen:** werden ignoriert
-- **keine einzige Zeile mit einer Bewertung:** Fehler
-- **unbekannte Matrikelnummer:** Fehler. Die Meldung nennt den Ausweg: Zeile weglassen und
-  hochladen, das Prüfungsamt ergänzt die Bewertung nach dem Abschluss, sobald die Person in der
-  Benutzerdatenbank steht. Bleibt sonst keine Zeile übrig: erst die Benutzerdatenbank aktualisieren
-  lassen, dann hochladen
-- **`.xls` oder `.csv`:** Fehler mit Hinweis auf das richtige Format
-- **Datei größer als 5 MB, mehr als 2000 Zeilen, mit Passwort geschützt:** Fehler
-
-Die Anwendung bietet eine leere Vorlage zum Herunterladen an, in der die Notenspalte als Text
-formatiert ist.
-
-#### 5.2.9 `adapter.web`: Seiten
-
-Hinter jeder Seite steht, für wen sie ist.
-
-- **Login:** alle
-- **Meine Noten:** Student
-- **Prüfungen nach Semester, mit Filter und Suche:** Prüfer (eigene, nur voriges, aktuelles und
-  kommendes Semester), Prüfungsamt
-- **Prüfung mit Bewertungen, Upload und Abschluss:** Prüfer, Prüfungsamt (dort auch gelöschte
-  Bewertungen, getrennt aufgeführt, und Aufheben des Abschlusses)
-- **Vorschau des Uploads:** Prüfer, Prüfungsamt
-- **Studenten suchen, Übersicht pro Person und Semester:** Prüfungsamt
-- **Historie einer Bewertung:** Prüfungsamt
-- **Katalog: Prüfung anlegen, ändern, entfernen:** Prüfungsamt
-- **Katalogimport mit Vorschau und Liste der offenen Zuordnungen:** Prüfungsamt
-- **Datenschutzhinweise, Impressum, Erklärung zur Barrierefreiheit:** alle, auch ohne Login
-
-Gemeinsame Regeln für alle Seiten stehen in Abschnitt 8.7.
+`adapter.excel` übersetzt eine Datei in Zeilen aus Name, Matrikelnummer und Bewertung oder in eine
+Liste von Fehlern. Regeln zu Prüfungen kennt es nicht. `adapter.web` enthält die Seiten, gemeinsame
+Regeln dafür stehen in Abschnitt 8.7. Dateiformat und Inhalt der Seiten stehen in den User Stories.
 
 ## 6. Laufzeitsicht
 
@@ -676,184 +371,55 @@ sequenceDiagram
   A->>D: Prüfung sperren, Events laden
   A->>A: Stand berechnen, Rechte prüfen, decide()
   alt erlaubt
-    A->>D: Events mit nächster Nummer anlegen, aktuellen Stand aktualisieren
+    A->>D: Events mit nächster Nummer anlegen, abgeleitete Tabellen aktualisieren
     A->>W: gespeichert
   else abgelehnt
     A->>W: fachlicher Fehler, aktueller Stand
   end
 ```
 
-- Alles geschieht in einer Transaktion. Die Sperre gilt nur für diese eine Prüfung
-  (`pg_advisory_xact_lock`) und endet mit der Transaktion. Gleichzeitige Änderungen derselben
-  Prüfung laufen dadurch nacheinander, die zweite sieht das Ergebnis der ersten.
-- Dass Prüfung und Event-Nummer zusammen eindeutig sind, bleibt als Absicherung in der Datenbank.
-- Entscheidungen beruhen immer auf den Events, nie auf den Tabellen mit dem aktuellen Stand.
-- **Bewertung ändern oder löschen:** Das Formular enthält die Nummer des letzten Events der
-  angezeigten Bewertung. Hat sie sich geändert, wird abgelehnt und der neue Wert angezeigt.
-- **Bewertung hinzufügen, Stammdaten ändern, Prüfung entfernen:** Das Formular enthält die Version
-  der Prüfung. Bei einer Ablehnung bleiben die Eingaben erhalten.
-- **Upload:** Hat sich die Prüfung seit der Vorschau geändert, wird nicht gespeichert, sondern eine
-  neue Vorschau gezeigt.
+Alles geschieht in einer Transaktion. Die Sperre gilt nur für diese eine Prüfung
+(`pg_advisory_xact_lock`) und endet mit der Transaktion. Welchen Stand ein Befehl mitbringt,
+beschreibt Abschnitt 8.2.
 
-### 6.2 Bewertungen hochladen
+### 6.2 Upload und Import mit Vorschau
 
-1. Der Prüfer wählt eine Prüfung und lädt eine `.xlsx`-Datei hoch.
-2. Die Anwendung liest das erste Tabellenblatt. Zusätzliche Spalten werden ignoriert und nicht
-   gespeichert.
-3. Sie prüft alle Zeilen und schlägt die Matrikelnummern in der Benutzerdatenbank nach.
-4. **Bei Fehlern** wird die Datei abgelehnt. Alle Fehler werden mit Zeilennummer angezeigt.
-5. **Sonst** erscheint eine Vorschau. Oben stehen Name, ID und Datum der Prüfung, darunter Anzahl
-   der Einträge, alle Bewertungen, neue, geänderte und wegfallende Einträge sowie abweichende Namen
-   im Vergleich.
-6. Die Liste der abweichenden Namen und die der wegfallenden Einträge muss jeweils einmal
-   ausdrücklich bestätigt werden.
-7. Erst mit der Bestätigung wird gespeichert.
+Der Upload von Bewertungen und der Import des Prüfungsplans laufen gleich ab:
 
-**Die Vorschau steht vollständig im Bestätigungsformular**, der Server merkt sich nichts. Mehrere
-Tabs stören sich dadurch nicht. Die Zeilen stehen als ein einziges JSON-Feld im Formular, weil
-Tomcat die Anzahl der Formularfelder und die Größe (Standard 2 MB) begrenzt. Der Server vertraut den
-Daten nicht und führt bei der Bestätigung alle Prüfungen erneut aus. Kommt dabei etwas anderes
-heraus als angezeigt, wird nicht gespeichert, sondern eine neue Vorschau gezeigt.
+1. Der Server liest die Datei und prüft alle Zeilen. Bei Fehlern wird die ganze Datei abgelehnt.
+2. Sonst zeigt er eine Vorschau. Sie steht vollständig im Bestätigungsformular, der Server merkt
+   sich nichts ([ADR 11](ADR/0011-vorschau-im-formular.md)).
+3. Der Benutzer bestätigt. Der Server vertraut den Daten nicht und prüft alles erneut.
+4. Kommt dasselbe heraus wie angezeigt, wird alles oder nichts gespeichert. Sonst gibt es eine neue
+   Vorschau.
 
-Das Formular ist nicht signiert. Wer es mit technischen Mitteln verändert, kann Noten einreichen,
-die so nicht in der Vorschau standen. Damit gewinnt er nichts, denn er dürfte dieselben Noten auch
-als Datei hochladen. Alle Regeln und Rechte gelten trotzdem, und die Events zeigen, was gespeichert
-wurde und von wem.
+Beim Upload schützt ein Namensabgleich vor falschen Matrikelnummern: Passt der Name in der Datei
+nicht zur Benutzerdatenbank, muss der Benutzer das ausdrücklich bestätigen. Beim Import bestätigt
+das Prüfungsamt vorgeschlagene Prüfer, bevor sie Rechte bekommen **(A17)**.
 
-Woran der Server erkennt, was angezeigt und bestätigt wurde:
+### 6.3 Login
 
-- **Prüfung:** Das Formular enthält Semester und ID. Passen sie nicht zur aufgerufenen Seite, wird
-  abgelehnt.
-- **Stand der Prüfung**, also auch wegfallende Einträge: `expectedVersion`
-- **Doppelte Matrikelnummern** werden gesucht, bevor aus den Zeilen eine `Map` entsteht, beim Lesen
-  der Datei und beim Lesen des Formulars. Sonst ginge eine Zeile unbemerkt verloren.
-- **Abweichende Namen:** Das Formular enthält zu jeder angezeigten Abweichung die Matrikelnummer und
-  den angezeigten Namen aus der Benutzerdatenbank. Nur wenn beides noch stimmt, setzt der Server
-  `abweichungBestaetigt`. Alle anderen Abweichungen gelten als nicht bestätigt, `decide` lehnt den
-  Upload dann ab. Ein Test deckt das ab.
+1. Ist die Kennung wegen zu vieler Fehlversuche vorübergehend gesperrt, wird das LDAP nicht gefragt.
+   Die Grenze liegt unter der Kontosperre der Hochschule.
+2. Die Anwendung sucht im LDAP den Eintrag zur Kennung und meldet sich mit dessen DN und dem
+   Passwort an. Es gilt die Kennung aus dem Eintrag, nicht die Eingabe.
+3. Die Person muss in der Benutzerdatenbank stehen und eine Rolle haben. Der Login legt nie Einträge
+   an.
+4. Bei Studenten muss die Matrikelnummer aus dem LDAP mit der aus der Benutzerdatenbank
+   übereinstimmen. Erst dann entsteht eine Sitzung.
 
-Das Format der Datei steht in Abschnitt 5.2.8, der Verzicht auf eine Signatur ist in
-[ADR 11](ADR/0011-vorschau-im-formular.md) begründet.
+### 6.4 Benutzerdatenbank aktualisieren
 
-### 6.3 Abschluss aufheben und letzte Bewertung löschen
+Ein Wartungsbefehl liest alle Personen aus der Quelle und übernimmt sie in einer Transaktion:
 
-**Irrtümlich abgeschlossen:** Das Prüfungsamt kann den Abschluss aufheben. Die Prüfung hat dann
-wieder den Zustand *Bewertungen eingetragen*, Studenten sehen sie nicht mehr, und ein neuer Upload
-ist möglich.
+1. Ist die Quelle in sich fehlerhaft oder fallen ungewöhnlich viele Personen weg, bricht er ab.
+2. Er vergleicht mit allen bekannten Personen, auch inaktiven und abgelösten. Bei einem Konflikt
+   bleibt die betroffene Person gesperrt, bis der Betrieb ihn auflöst **(A16)**. Die Gründe stehen
+   in [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md).
+3. Wer in der Quelle fehlt, wird als inaktiv markiert, nicht gelöscht. Von seinen Rollen bleibt nur
+   Student **(A12)**.
 
-**Letzte Bewertung gelöscht (A13):** Löscht das Prüfungsamt nach dem Abschluss die einzige
-Bewertung, entstehen `BewertungGeloescht` und `PruefungAbschlussAufgehoben` mit derselben
-Vorgangs-ID und Begründung. Der Dialog kündigt das an. Ist die Bewertung erst nach dem Öffnen des
-Dialogs zur letzten geworden, wird nichts gelöscht, sondern der Dialog mit der Warnung neu gezeigt.
-Die Begründung bleibt dabei erhalten. Die Prüfung ist danach *ohne Bewertungen*, ein neuer Upload
-ist möglich, und die Bewertungsart lässt sich wieder ändern. Entfernen lässt sie sich nicht mehr,
-damit die Historie erreichbar bleibt. Ein Test spielt den Ablauf durch und berechnet den Stand
-danach neu aus den Events.
-
-### 6.4 Login
-
-- Ablauf wie bei Praktomat: DN zur Kennung suchen (Eingabe für den LDAP-Filter maskiert), genau ein
-  Treffer, dann mit DN und Passwort anmelden. Leere Passwörter werden vorher abgelehnt. Das
-  Zertifikat wird immer geprüft.
-- Die Kennung wird aus dem gefundenen LDAP-Eintrag übernommen, nicht aus der Eingabe.
-- Ist das LDAP nicht erreichbar, lautet die Meldung "Anmeldung zurzeit nicht möglich" und nicht
-  "Kennung oder Passwort falsch".
-- Fehlt die Person in der Benutzerdatenbank oder bleibt ihr keine Rolle, gibt es keinen Zugang. Die
-  Meldung sagt das. Der Login legt nie Einträge an.
-- **Matrikelnummer:** Bei Studenten vergleicht die Anwendung die Matrikelnummer aus dem LDAP mit
-  der aus der Benutzerdatenbank. Nur wenn beide übereinstimmen, entsteht eine Sitzung. Liefert das
-  LDAP keine, eine ungültige, mehrere oder eine andere Matrikelnummer, wird der Login mit einer
-  klaren Meldung abgelehnt und der Betrieb benachrichtigt.
-- **Begrenzung:** Das LDAP sperrt Konten nach mehreren Fehlversuchen. Die Anwendung reicht pro
-  Kennung weniger Fehlversuche durch, als diese Sperre erlaubt. Die Grenze ist eine Einstellung,
-  vorläufig drei Fehlversuche in 15 Minuten. Danach lehnt sie weitere Versuche für eine wachsende
-  Wartezeit ab, ohne das LDAP zu fragen. Die Wartezeit beträgt höchstens 15 Minuten, eine dauerhafte
-  Sperre gibt es nicht. Gezählt wird die vereinheitlichte Kennung.
-- **Auffälligkeiten beim Login** lösen eine Benachrichtigung aus, sperren aber nichts: wenn dieselbe
-  Kennung an einem Tag dreimal gesperrt wird, und wenn es insgesamt mehr als 200 Fehlversuche pro
-  Stunde gibt (jemand probiert ein häufiges Passwort bei vielen Kennungen). Beide Schwellen sind
-  Einstellungen und vorläufig.
-
-### 6.5 Benutzerdatenbank aktualisieren
-
-- **Aktualisierung:** ein Wartungsbefehl, der zeitgesteuert auf der VM läuft. Er übernimmt alles in
-  einer Transaktion oder nichts.
-- **Prüfung vorher:** Kennungen und Matrikelnummern sind jeweils eindeutig, Pflichtfelder gefüllt,
-  Rollen bekannt. Eine Matrikelnummer steht genau dann da, wenn die Person die Rolle `student` hat.
-  Fallen mehr als 5 % der aktiven Personen weg (Einstellung), bricht die Aktualisierung ab und
-  benachrichtigt den Betrieb. Nach Prüfung von Hand lässt sie sich mit einem Schalter trotzdem
-  ausführen. Zum Semesterwechsel ist das zu erwarten und steht in der Betriebsanleitung. Der
-  Schalter hebt nur diese Schwelle auf, nicht die folgende Konfliktprüfung.
-- **Konflikte mit früheren Personen (A16):** Noten hängen an der Matrikelnummer, Prüfungen an der
-  Kennung des Prüfers. Wird eine davon neu vergeben, bekäme die neue Person fremde Noten oder
-  Rechte. Verglichen wird deshalb mit allen bekannten Personen, auch inaktiven, und mit abgelösten
-  Kennungen und Matrikelnummern. Ein Konflikt liegt vor, wenn
-  - eine Matrikelnummer schon zu einer anderen Kennung gehört,
-  - eine Kennung eine andere Matrikelnummer bekommt,
-  - bei einer Kennung Vor- und Nachname beide anders sind (nach der Vereinheitlichung aus Abschnitt
-    5.2.5),
-  - eine Kennung oder Matrikelnummer bereits abgelöst ist.
-- **Folge eines Konflikts:** Die neuen Daten dieser Person werden nicht übernommen, alle anderen
-  schon. Eine bestehende Kennung aus dem Konflikt wird gesperrt: kein Login, keine Rechte, laufende
-  Sitzungen enden. Gehört nur die Matrikelnummer schon einer anderen Kennung, wird allein die neue
-  Kennung nicht angelegt. Der Betrieb wird benachrichtigt. Eine Sperre bleibt bestehen, bis der
-  Betrieb sie auflöst, auch wenn eine spätere Datei wieder zu den alten Daten passt.
-- **Auflösen:** Ein eigener Wartungsbefehl bestätigt für eine einzelne Person, dass es dieselbe ist,
-  zum Beispiel bei neuer Kennung nach einer Heirat. Die alte Kennung oder Matrikelnummer gilt danach
-  als abgelöst und wird nie wieder angenommen. War die Lieferung falsch, hebt derselbe Befehl die
-  Sperre auf, und die bisherigen Daten gelten weiter.
-  - Neue Kennung, gleiche Matrikelnummer: Die Noten bleiben sichtbar. Prüfungen eines Prüfers
-    ordnet das Prüfungsamt der neuen Kennung zu.
-  - Neue Matrikelnummer: Noten wandern nicht automatisch mit. Der Befehl nennt die betroffenen
-    Prüfungen, das Prüfungsamt trägt die Noten unter der neuen Nummer ein. Bei abgeschlossenen
-    Prüfungen legt es **zuerst** die neue Bewertung an und löscht dann die alte. Umgekehrt würde bei
-    einer einzigen Bewertung der Abschluss aufgehoben (A13). Bei offenen Prüfungen genügt ein neuer
-    Upload. Bewertungen unter der alten Nummer bleiben auffindbar.
-  - Ist es eine andere Person, bleibt sie gesperrt. Dafür gibt es bewusst noch keine Lösung, solange
-    unklar ist, ob so etwas vorkommt (Abschnitt 11.2).
-- **Test:** A fehlt in der neuen Datei, B hat As bisherige Matrikelnummer. B bekommt weder mit noch
-  ohne Schalter Zugriff auf As Noten. Dasselbe wird für eine neu vergebene Prüferkennung geprüft.
-- **Markieren statt löschen:** Wer in der Quelle fehlt, wird als nicht mehr aktiv markiert. Ihr Name
-  bleibt sichtbar. Von ihren Rollen gilt nur noch Student: Sie kann ihre eigenen Noten weiter
-  ansehen, solange das LDAP sie anmeldet, aber nichts mehr als Prüfer oder Prüfungsamt tun und
-  keiner Prüfung neu zugeordnet werden **(A12)**. Noten für sie können weiter hochgeladen werden,
-  weil sie die Prüfung vor der Exmatrikulation abgelegt haben kann **(A11)**.
-- **Überwachung:** Ist die letzte erfolgreiche Aktualisierung zu alt, gibt es eine Benachrichtigung.
-
-### 6.6 Prüfungsplan importieren
-
-Der Prüfungsplan enthält Prüfungen mit IDs, Prüfer aber nur mit Nachnamen. Er wird einmal pro
-Semester importiert.
-
-- Jeder Nachname wird unter den aktiven Personen mit der Rolle Prüfer gesucht, mit derselben
-  Vereinheitlichung wie beim Namensabgleich (Umlaute, Groß- und Kleinschreibung). Bei genau einem
-  Treffer wird er vorgeschlagen.
-- **Vorschau vor dem Import (A17):** Eine Zuordnung verleiht sofort Rechte, und der Vorschlag kann
-  falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist. Das Prüfungsamt sieht
-  deshalb vorher alle Prüfungen mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung) und
-  Bewertungsart. Es kann Vorschläge abwählen und die Bewertungsart ändern. Erst mit der Bestätigung
-  entstehen Prüfungen und Rechte.
-- Wie beim Upload steht die Vorschau im Formular, und der Server prüft bei der Bestätigung alles
-  erneut. Die Grenzen von Tomcat für Anzahl und Größe der Felder müssen für einen ganzen
-  Prüfungsplan reichen. Ein Test prüft das.
-- Nicht eindeutige und abgewählte Zuordnungen bleiben leer. Am Ende steht eine Liste davon mit
-  Prüfung und Nachname, auch zum Herunterladen. Das Prüfungsamt ordnet dann über die Suche zu.
-  Prüfungen ohne Prüfer lassen sich in der Liste filtern.
-- Hat ein Prüfer aus der Vorschau bei der Bestätigung keine Rolle Prüfer mehr oder ist sein Nachname
-  nicht mehr eindeutig, wird nichts importiert, sondern eine neue Vorschau gezeigt.
-- Wurden Prüfungen des Semesters schon von Hand angelegt, entfernt das Prüfungsamt sie vor dem
-  Import aus der Datei.
-- Existiert eine ID im Semester schon, bricht der Import ab. Entfernte Prüfungen (A2) zählen nicht
-  als vorhanden. Gespeichert wird alles oder nichts.
-- Das Semester wird beim Import ausgewählt, vorbelegt ist das aktuelle.
-- Enthält der Plan keine Art der Bewertung, ist in der Vorschau überall benotet vorbelegt, mit dem
-  Hinweis, unbenotete Prüfungen umzustellen.
-- **Noch festzulegen, bevor der Import gebaut wird:** Dateiformat, Spalten für ID, Datum, Name,
-  Prüfer und Studiengänge, Trennzeichen bei mehreren Prüfern oder Studiengängen, ob die Art der
-  Bewertung enthalten ist. Dafür kommt eine Beispieldatei mit erfundenen Namen als Testdatei ins
-  Repository.
-
-### 6.7 Produktion aktualisieren und zurückkehren
+### 6.5 Produktion aktualisieren und zurückkehren
 
 Updates der Produktion laufen außerhalb der Arbeitszeit, weil sie alle abmelden.
 
@@ -864,51 +430,28 @@ Updates der Produktion laufen außerhalb der Arbeitszeit, weil sie alle abmelden
 4. Wartungsseite abschalten.
 
 Danach ist eine Rückkehr nur möglich, wenn die neue Version keine neuen Eventtypen oder
-Eventversionen schreibt. Andernfalls werden Fehler nur noch mit einer weiteren neuen Version
-behoben. Die Notizen zu jedem Release sagen, welcher Fall gilt. Ein Test in der CI meldet, wenn
-Eventtypen oder Eventversionen hinzukommen.
-
-Migrationen bleiben mit der vorigen Version verträglich. Die Gründe für diesen Ablauf stehen in
-[ADR 15](ADR/0015-update-hinter-wartungsseite.md).
+Eventversionen schreibt ([ADR 15](ADR/0015-update-hinter-wartungsseite.md)). Migrationen bleiben mit
+der vorigen Version verträglich.
 
 ## 7. Verteilungssicht
 
 ### 7.1 Umgebungen
 
-- **Entwicklung**
-  - Ort: Devcontainer auf dem Rechner des Entwicklers
-  - Aufbau: alles in einem Container, auch Postgres und Browser
-  - Login: Testbenutzer
-  - Daten: erfundene
-  - Neue Version: aktueller Arbeitsstand
-  - Zugriff für Coding Agenten: ja
-- **Testsystem**
-  - Ort: eigene x86-VM der Hochschule, vorerst ein anderer Rechner mit Docker
-  - Aufbau: wie die Produktion
-  - Login: Testbenutzer, "TESTSYSTEM" auf jeder Seite
-  - Daten: erfundene, bleiben beim Deployment erhalten
-  - Neue Version: automatisch
-  - Zugriff für Coding Agenten: nur im Browser, wie ein Benutzer
-- **Produktion**
-  - Ort: Produktiv-VM der Hochschule, hinter dem VPN
-  - Aufbau: Anwendung, Postgres und Webserver in getrennten Containern
-  - Login: LDAP
-  - Daten: echte
-  - Neue Version: von Hand, nach Freigabe durch den Entwickler
-  - Zugriff für Coding Agenten: nein
+|                        | Entwicklung      | Testsystem           | Produktion              |
+|------------------------|------------------|----------------------|-------------------------|
+| Ort                    | Devcontainer     | eigene x86-VM        | Produktiv-VM            |
+| Login                  | Testbenutzer     | Testbenutzer         | LDAP                    |
+| Daten                  | erfunden         | erfunden, dauerhaft  | echt                    |
+| Neue Version           | Arbeitsstand     | automatisch          | von Hand, nach Freigabe |
+| Zugriff für Agenten    | ja               | nur im Browser       | nein                    |
 
-Ein eigenes Stagingsystem gibt es nicht, diese Aufgabe übernimmt das Testsystem.
-
-- Das Testsystem ist vom Produktivsystem getrennt, mit eigener Datenbank und eigenen Zugangsdaten.
-- Es hat eigene, erfundene Benutzer für alle Rollen mit eigenem Login und ist nicht mit dem LDAP der
-  Hochschule verbunden.
-- Jede Seite zeigt dort "TESTSYSTEM" und den Commit. Die Kennzeichnung hängt fest am Testlogin
-  (Abschnitt 8.4).
+- Testsystem und Produktion sind gleich aufgebaut, aber getrennt, mit eigener Datenbank und eigenen
+  Zugangsdaten. Ein eigenes Stagingsystem gibt es nicht.
+- Bis die Test-VM bereitsteht, genügt ein anderer Rechner mit Docker.
 
 ### 7.2 Container auf Test-VM und Produktiv-VM
 
-Beide VMs sind gleich aufgebaut. Sie unterscheiden sich nur durch eine Datei mit Einstellungen, die
-nicht im Repository liegt.
+Beide VMs unterscheiden sich nur durch eine Datei mit Einstellungen, die nicht im Repository liegt.
 
 ```mermaid
 flowchart LR
@@ -923,82 +466,37 @@ flowchart LR
   BA -->|verschlüsselt| S[Backupsystem]
 ```
 
-- **`web`**
-  - Image: `caddy:2`
-  - Erreichbar: von außen, einziger veröffentlichter Port
-  - Aufgabe: HTTPS, Wartungsseite
-- **`app`**
-  - Image: `notenverwaltung:<commit>`
-  - Erreichbar: nur intern
-  - Aufgabe: Anwendung, mit dem Datenbankbenutzer der Anwendung
-- **`db`**
-  - Image: `postgres:18`
-  - Erreichbar: nur intern
-  - Aufgabe: Datenbank, Daten in einem benannten Volume
-- **`wartung`**
-  - Image: `notenverwaltung:<commit>`
-  - Erreichbar: nicht
-  - Aufgabe: Wartungsbefehle (Abschnitt 8.9), mit dem Datenbankbenutzer für Migrationen
-- **`backup`**
-  - Image: `notenverwaltung-backup`
-  - Erreichbar: nicht
-  - Aufgabe: Backup (Abschnitt 8.10)
-
-Umgesetzt wird das mit U2, U23 und U24. Einzelheiten stehen in [docker-plan.md](docker-plan.md),
-Abschnitt 5.
+- **`web`:** HTTPS und Wartungsseite. Der einzige Container, der von außen erreichbar ist.
+- **`app`:** die Anwendung, mit dem Datenbankbenutzer der Anwendung
+- **`db`:** Postgres, Daten in einem benannten Volume
+- **`wartung`:** dasselbe Image wie `app`, führt Wartungsbefehle aus. Nur dieser Container kennt den
+  Datenbankbenutzer für Migrationen
+- **`backup`:** Backup der Datenbank (Abschnitt 8.10)
 
 ### 7.3 Images
 
-- **`notenverwaltung-ci`**
-  - Basis: Temurin JDK
-  - Inhalt: was `./gradlew check` braucht: JDK, Postgres-Programme, Chromium
-  - Stand: vorhanden
-- **`notenverwaltung-dev`**
-  - Basis: `notenverwaltung-ci`
-  - Inhalt: zusätzlich git, gh, Node, Claude Code, Codex
-  - Stand: vorhanden
-- **`notenverwaltung`**
-  - Basis: Temurin JRE
-  - Inhalt: die Anwendung mit Wartungsbefehlen
-  - Stand: mit U1 und U2
-- **`notenverwaltung-backup`**
-  - Basis: `postgres`
-  - Inhalt: zusätzlich age und das Backup-Skript
-  - Stand: mit U24
-
-`dev` baut auf `ci` auf, damit lokal dieselbe Umgebung läuft wie in der CI. Die Anwendung baut nicht
-darauf auf, weil sie weder JDK noch Postgres noch Browser braucht. Weitere Begründungen stehen in
-[docker-plan.md](docker-plan.md), Abschnitt 2.
+- **`notenverwaltung-ci`** (Basis Temurin JDK): was `./gradlew check` braucht
+- **`notenverwaltung-dev`** (Basis `notenverwaltung-ci`): zusätzlich die Werkzeuge für die
+  Entwicklung. Lokal läuft damit dieselbe Umgebung wie in der CI
+- **`notenverwaltung`** (Basis Temurin JRE): die Anwendung mit Wartungsbefehlen, entsteht mit U2
+- **`notenverwaltung-backup`** (Basis `postgres`): zusätzlich das Backup-Skript, entsteht mit U24
 
 ### 7.4 Entwicklungsumgebung
 
-Die Entwicklungsumgebung ist ein eigener Devcontainer nur für diese Anwendung. Er liegt im
-Repository und enthält alle nötigen Werkzeuge, auch Postgres (gleiche Hauptversion wie in
-Produktion) und den Browser für die UI-Tests.
-
-- Coding Agenten arbeiten dort ohne Rückfragen. Der Container bekommt vom Host deshalb nur das
-  Repository und ein Verzeichnis eigens für dieses Projekt (`~/.notenverwaltung-devcontainer`) mit
-  den Einstellungen für Claude Code, `gh` und git. Einrichtung und Regeln für den Zugriff auf die
-  VMs stehen in [.devcontainer/README.md](../.devcontainer/README.md).
-- Tests starten eine eigene, leere Postgres-Instanz und spielen alle Migrationen ein.
+Die Entwicklungsumgebung ist ein eigener Devcontainer mit allen Werkzeugen, auch Postgres und dem
+Browser für die UI-Tests. Coding Agenten arbeiten dort ohne Rückfragen. Einrichtung, Einbindungen
+vom Host und Regeln für Zugangsdaten stehen in
+[.devcontainer/README.md](../.devcontainer/README.md).
 
 ### 7.5 Vom Commit zur Produktion
 
-1. Commits gehen bis auf weiteres direkt auf `main`. Jeder Push durchläuft in GitHub Actions alle
-   Prüfungen.
-2. Sind sie erfolgreich, baut die CI ein Image für x86 und legt es, benannt nach dem
-   Commit, in der GitHub Container Registry ab.
-3. Die Test-VM holt neue Images alle 15 Minuten.
-4. Produktion erhält nur Versionen, die auf dem Testsystem liefen, und nur nach Freigabe von Hand.
-
-Für das Testsystem gilt außerdem:
-
-- Vor dem Start der neuen Version laufen die Migrationen. Gelingt das Deployment nicht, gibt es eine
-  sichtbare Fehlermeldung und eine Benachrichtigung. Automatisch zurückgewechselt wird nicht.
-- Die Daten bleiben beim Deployment erhalten, damit Migrationen und alte Events mitgetestet werden.
-  Ein Befehl setzt sie auf die Ausgangsdaten zurück.
-
-Wie die Produktion aktualisiert wird, steht in Abschnitt 6.7.
+1. Jeder Push auf `main` durchläuft in GitHub Actions alle Prüfungen.
+2. Sind sie erfolgreich, baut die CI ein Image für x86 und legt es, benannt nach dem Commit, in der
+   GitHub Container Registry ab.
+3. Die Test-VM holt neue Images selbst, führt die Migrationen aus und startet sie. Die Daten bleiben
+   erhalten, damit Migrationen und alte Events mitgetestet werden.
+4. Produktion erhält nur Versionen, die auf dem Testsystem liefen, und nur nach Freigabe von Hand
+   (Abschnitt 6.5).
 
 ## 8. Querschnittliche Konzepte
 
@@ -1007,71 +505,47 @@ Wie die Produktion aktualisiert wird, steht in Abschnitt 6.7.
 Alle fachlichen Daten werden als Events gespeichert, also Prüfungskatalog und Bewertungen
 ([ADR 5](ADR/0005-event-sourcing.md)).
 
-- Nicht im Eventlog stehen Login-Sitzungen, das aktuelle Semester (Einstellung auf der VM) und die
-  lokale Benutzerdatenbank.
-- Die Wahrheit liegt immer im Eventlog. Für Abfragen gibt es Tabellen mit dem aktuellen Stand. Sie
-  werden in derselben Transaktion wie das Eventlog aktualisiert und können jederzeit gelöscht und
-  neu berechnet werden. Tests prüfen, dass die Neuberechnung denselben Stand ergibt.
-- Events werden nie geändert. Ändert sich ihr Format, muss die Anwendung alte Events weiterhin lesen
-  können (Abschnitt 8.3).
-- Ein Wartungsbefehl berechnet die abgeleiteten Tabellen neu. Ein zweiter vergleicht sie mit dem
-  Eventlog, ohne etwas zu ändern. Der Vergleich läuft jede Nacht und nach jedem Update. Eine
-  Abweichung löst eine Benachrichtigung aus.
+- Entscheidungen beruhen immer auf den Events. Listen, Suche und Übersichten lesen die abgeleiteten
+  Tabellen, die in derselben Transaktion aktualisiert werden.
+- Die abgeleiteten Tabellen lassen sich jederzeit neu berechnen und werden regelmäßig mit dem
+  Eventlog verglichen.
+- Nicht im Eventlog stehen Sitzungen, das aktuelle Semester (eine Einstellung auf der VM, von der
+  keine Regel abhängt) und die Benutzerdatenbank (eine Kopie fremder Daten).
 
 ### 8.2 Gleichzeitige Änderungen
 
 Gleichzeitige Änderungen dürfen sich nicht unbemerkt überschreiben (Optimistic Concurrency Control,
-[ADR 7](ADR/0007-gleichzeitige-aenderungen.md)).
+[ADR 7](ADR/0007-gleichzeitige-aenderungen.md)). Jeder Befehl enthält deshalb den Stand, den der
+Benutzer gesehen hat. Hat er sich geändert, wird abgelehnt und der neue Stand gezeigt.
 
-- Jede Prüfung ist ein Aggregate mit eigenem Stream. Ihre Events sind fortlaufend nummeriert (1, 2,
-  3, ...).
-- Eine Änderung enthält den Stand, den der Benutzer gesehen hat (Expected Version), soweit er für
-  sie wichtig ist.
-- Haben zwei Personen dieselbe Bewertung geändert oder wäre eine Regel verletzt, wird das Speichern
-  abgelehnt und der neue Stand angezeigt.
-
-Den Ablauf mit Sperre und Transaktion beschreibt Abschnitt 6.1.
+- Beim Ändern und Löschen einer Bewertung ist das die Nummer ihres letzten Events. Änderungen an
+  verschiedenen Bewertungen stören sich dadurch nicht.
+- Bei allen anderen Befehlen ist es die Version der Prüfung. Sie zählt auch nach Entfernen und
+  Neuanlegen weiter **(A10)**.
 
 ### 8.3 Konvertierung und Eventversionen
 
-- Das Datenmodell der Anwendung ist unabhängig vom Datenbankschema, das nur der Speicherung dient.
-  Die von jOOQ erzeugten Typen werden nur in `adapter.persistence` verwendet. ArchUnit prüft das.
-- `adapter.persistence` konvertiert explizit zwischen Datenbanktypen und Datenmodell, in beide
-  Richtungen. Ungültige Daten führen dabei zu einem Fehler und werden nicht stillschweigend
-  übernommen. Tests decken die Konvertierung ab.
-- Jedes Event hat in `adapter.persistence` eine eigene Klasse für das JSON-Format. Die Klassen aus
-  `domain` werden nie direkt in JSON umgewandelt.
-- Ändert sich ein Format, steigt `event_version`. Beim Lesen werden alte Versionen umgewandelt.
-- Für jede Version liegt ein Beispiel als Datei im Repository. Ein Test prüft, dass sie lesbar
-  bleibt.
-- Unbekannte oder ungültige Events führen zu einem Fehler. Eine ältere Version der Anwendung kann
-  deshalb keine Prüfung mehr laden, in der ein neuer Eventtyp oder eine neue `event_version` steht.
-  Was das für Updates bedeutet, steht in Abschnitt 6.7.
+- Das Datenmodell ist unabhängig vom Datenbankschema. Typen von jOOQ kommen nur in
+  `adapter.persistence` vor, das explizit in beide Richtungen konvertiert.
+- Events haben für das JSON-Format eigene Klassen. Klassen aus `domain` werden nie direkt in JSON
+  umgewandelt.
+- Ändert sich das Format eines Events, steigt dessen Version. Alte Versionen bleiben lesbar.
+- Ungültige Daten und unbekannte Events führen zu einem Fehler und werden nie stillschweigend
+  übernommen.
 
 ### 8.4 Rollen und Sitzungen
 
-- Es gibt Student, Prüfer und Prüfungsamt.
+- Es gibt Student, Prüfer und Prüfungsamt. Ein Benutzer kann mehrere Rollen haben.
+- Rollen kommen aus der Benutzerdatenbank, das Prüfungsamt notfalls aus der Konfiguration auf der VM
+  **(A6)**. Eine Rolle Admin gibt es nicht **(A7)**.
 - **Rechteentzug wirkt sofort:** Die Sitzung enthält nur die Kennung und die beim Login geprüfte
-  Matrikelnummer. Rollen, Aktivstatus und Sperre liest die Anwendung bei jeder Anfrage aus der
-  Benutzerdatenbank, ebenso die Zuordnung eines Prüfers zur Prüfung. Bleibt keine Rolle oder ist
-  die Matrikelnummer dort eine andere, endet die Sitzung. Ein Test öffnet ein Änderungsformular,
-  entzieht die Rolle und schickt es ab: Es entsteht kein Event.
-- **Rolle Prüfungsamt:** Liefert die Quelle der Benutzerdatenbank sie nicht, stehen die Kennungen
-  der Mitarbeiter in der Konfiguration auf der VM. Die Konfiguration vergibt nur die Rolle. Die
-  Person muss trotzdem in der Benutzerdatenbank stehen und aktiv sein. In der Anwendung lassen sich
-  keine Rollen vergeben **(A6)**.
-- **Keine Rolle Admin:** Technische Einstellungen werden auf der VM vorgenommen.
-- Ein Benutzer kann mehrere Rollen haben, zum Beispiel Prüfer und Prüfungsamt. Wer an der
-  Hochschule arbeitet und studiert, hat dafür getrennte Benutzer **(A5)**.
-- Sitzungen enden nach 30 Minuten ohne Aktivität, spätestens nach 8 Stunden. Kurz vor Ablauf
-  erscheint ein Hinweis, bei Inaktivität mit einem Knopf zum Verlängern. Sitzungen liegen im
-  Speicher der Anwendung, ein Neustart meldet also alle ab.
-- **Testlogin:** Ein einziger Schalter wählt LDAP oder Testbenutzer. Mit Testbenutzern zeigt jede
-  Seite zwingend "TESTSYSTEM". Mit LDAP existiert kein Testbenutzer. Ein Test prüft beides.
+  Matrikelnummer. Alles andere liest die Anwendung bei jeder Anfrage
+  ([ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)).
+- Sitzungen liegen im Speicher der Anwendung, ein Neustart meldet also alle ab.
+- **Testlogin:** Ein einziger Schalter wählt LDAP oder Testbenutzer. An ihm hängt auch die
+  Kennzeichnung "TESTSYSTEM" auf jeder Seite.
 
 ### 8.5 Rechte
-
-Rechte werden zentral auf dem Server geprüft.
 
 | Aktion                                             | Student | Prüfer | Prüfungsamt |
 |----------------------------------------------------|---------|--------|-------------|
@@ -1088,12 +562,9 @@ Rechte werden zentral auf dem Server geprüft.
 
 "Eigene" heißt beim Prüfer: Er ist der Prüfung zugeordnet.
 
-- Die Tabelle steht im Code an einer Stelle in `application`. Die Tests prüfen jede Zelle, auch die
-  verbotenen.
-- Jeder Anwendungsfall verlangt den angemeldeten Benutzer als Parameter. Es gibt
-  keinen Weg an der Rechteprüfung vorbei.
-- Die Matrikelnummer für die Notenansicht der Studenten stammt immer aus der Sitzung,
-  nie aus der Anfrage. Wie sie dorthin kommt und geprüft wird, steht in Abschnitt 6.4.
+- Die Tabelle steht im Code an einer Stelle in `application`. Jeder Anwendungsfall verlangt den
+  angemeldeten Benutzer als Parameter, es gibt keinen Weg an der Prüfung vorbei.
+- Die Matrikelnummer für die Notenansicht stammt immer aus der Sitzung, nie aus der Anfrage.
 - Fehlt das Recht, ist die Antwort dieselbe wie bei einer nicht vorhandenen Prüfung.
 
 ### 8.6 Sicherheit
@@ -1105,125 +576,64 @@ Gefahren und die Maßnahmen dagegen:
 - **Weiterarbeiten nach Rechteentzug:** Rollen und Sperren werden bei jeder Anfrage gelesen
 - **Neu vergebene Kennung oder Matrikelnummer:** Konfliktprüfung bei der Aktualisierung der
   Benutzerdatenbank, Sperre bis zur Klärung
-- **Erraten von Passwörtern:** Begrenzung der Versuche pro Kennung, Benachrichtigung bei
-  Auffälligkeiten. Keine Grenze pro IP-Adresse, weil sich VPN-Nutzer Adressen teilen können
-- **Sperren fremder Hochschulkonten durch Fehlversuche:** Begrenzung strenger als die Kontosperre
-  des LDAP
+- **Erraten von Passwörtern, Sperren fremder Hochschulkonten:** Begrenzung der Fehlversuche pro
+  Kennung, strenger als die Kontosperre des LDAP. Keine Grenze pro IP-Adresse, weil sich VPN-Nutzer
+  Adressen teilen können
 - **Testbenutzer in Produktion:** ein Schalter für Login und Kennzeichnung "TESTSYSTEM"
-- **Fremde Seiten lösen Aktionen aus (CSRF):** Token in jedem Formular, Cookies mit `SameSite`,
-  `Secure`, `HttpOnly`
+- **Fremde Seiten lösen Aktionen aus (CSRF):** Token in jedem Formular, sichere Cookies
 - **Eingeschleuste Skripte (XSS):** JTE maskiert Ausgaben, strenge Content Security Policy, htmx
   wird selbst ausgeliefert
 - **Präparierte Excel-Dateien:** Größenlimits, Schutz vor Zip-Bomben, keine Makros, keine externen
   Verweise
 - **Note bei falscher Person:** Namensabgleich mit ausdrücklicher Bestätigung
 - **Nachträgliches Fälschen:** Anwendung kann Events weder ändern noch löschen
-- **Personenbezogene Daten in Logs:** nur Kennung, Aktion, Fehlernummer
-
-Das bekannte Restrisiko beim Namensabgleich steht in Abschnitt 11.1.
+- **Personenbezogene Daten in Logs:** Abschnitt 8.11
 
 ### 8.7 Oberfläche und Barrierefreiheit
 
-- Alle Seiten funktionieren als normale HTML-Seiten. htmx ergänzt nur Suche und Filter. Einzelne
-  Bewertungen werden in einem normalen Formular geändert.
+- Alle Seiten funktionieren als normale HTML-Seiten. htmx ergänzt nur Suche und Filter
+  ([ADR 3](ADR/0003-html-vom-server.md)).
 - Ziel für die Barrierefreiheit ist WCAG 2.1 AA: echte Tabellen, beschriftete Felder, Bedienung per
   Tastatur, Fehler als Text und nicht nur als Farbe.
-- In der Übersicht pro Person stehen gelöschte Bewertungen getrennt von den gültigen.
 - Namen, Matrikelnummern und Suchbegriffe stehen nie in der URL, damit sie nicht in Logdateien
-  landen. Matrikelnummern und Suchbegriffe werden im Formular per POST übertragen.
-- Die UI-Tests prüfen mit axe automatisch die Barrierefreiheit. Das findet nur einen Teil der
-  Probleme und ersetzt keine manuelle Prüfung (Abschnitt 8.8).
+  landen. Sie werden per POST übertragen.
 
 ### 8.8 Tests
 
-Qualitätskontrolle erfolgt vor allem mit Unit-Tests. Tests mit Datenbank und Oberfläche sind
-ebenfalls wichtig, damit Coding Agenten weitestgehend selbstständig arbeiten können.
+`./gradlew check` führt alles aus, lokal und in der CI gleich. Coding Agenten sollen damit
+weitestgehend selbstständig arbeiten können.
 
-- **Unit-Tests**
-  - Prüft: Regeln, Events, Rechte, Excel
-  - Benötigt: nichts
-- **Datenbanktests**
-  - Prüft: Konvertierung, Konflikte, Datenbankrechte, Neuberechnung
-  - Benötigt: Postgres
-- **Tests der Benutzerdatenbank**
-  - Prüft: Aktualisierung, Konflikte mit früheren Personen, Rechteentzug bei offener Sitzung
-  - Benötigt: Postgres
-- **LDAP-Tests**
-  - Prüft: Login, Abgleich der Matrikelnummer, Begrenzung, nicht erreichbares LDAP
-  - Benötigt: Test-LDAP-Server im Testprozess
-- **UI-Tests**
-  - Prüft: ganze Abläufe pro Rolle, Barrierefreiheit, Vorschauen in zwei Tabs, Vorschau mit 2000
-    Zeilen
-  - Benötigt: Browser, Postgres
+- **Unit-Tests** prüfen vor allem Regeln, Events, Rechte und Excel, ohne weitere Voraussetzungen.
+- **Datenbanktests** starten selbst eine leere Postgres-Instanz und spielen alle Migrationen ein.
+- **LDAP-Tests** verwenden einen LDAP-Server im Testprozess.
+- **UI-Tests** spielen mit Playwright ganze Abläufe pro Rolle durch und prüfen mit axe die
+  Barrierefreiheit. Sie finden Elemente über Rolle und Beschriftung, nie über CSS-Klassen, damit sie
+  Änderungen am Layout überstehen.
 
-Regeln für die Tests:
+axe findet nur einen Teil der Probleme. Vor dem Piloten wird die Barrierefreiheit deshalb zusätzlich
+von Hand geprüft.
 
-- `./gradlew check` führt alles aus, lokal und in der CI. Die Datenbanktests starten selbst eine
-  leere Postgres-Instanz.
-- Playwright wird über seine Java-Bibliothek aus Kotlin genutzt. Eine zweite Sprache ist nicht
-  nötig.
-- UI-Tests finden Elemente über Rolle und Beschriftung, nie über CSS-Klassen.
-- Die manuelle Prüfung der Barrierefreiheit geschieht vor dem Piloten auf dem Testsystem: jede Rolle
-  einmal nur mit Tastatur und einmal mit Screenreader.
-- jOOQ erzeugt seinen Code beim Bauen aus den Migrationen. Er wird nicht eingecheckt.
-- UI-Tests prüfen auf relativ hoher Abstraktionsebene, damit sie bei kleineren Änderungen am Layout
-  stabil bleiben.
-- Für jede Rolle gibt es auch Tests für Zugriffe, die nicht erlaubt sind.
+### 8.9 Wartungsbefehle
 
-### 8.9 Wartungsbefehle und Export
-
-Dasselbe Image enthält Befehle für: Migration, Neuberechnung, Vergleich mit dem Eventlog,
-Aktualisierung der Benutzerdatenbank, Auflösen eines Konflikts darin, vollständiger Export und
-Zurücksetzen der Testdaten (nur im Testsystem).
-
-Der **vollständige Export** für die Rückkehr zum Hauptsystem enthält alle Events als JSON und alle
-aktuellen Bewertungen als Excel-Datei, dort mit den Namen aus der Benutzerdatenbank.
+Das Image der Anwendung enthält auch die Wartungsbefehle: Migration, Neuberechnung der abgeleiteten
+Tabellen, Vergleich mit dem Eventlog, Aktualisierung der Benutzerdatenbank, Auflösen eines
+Konflikts, vollständiger Export und Zurücksetzen der Testdaten.
 
 ### 8.10 Backup und Wiederherstellung
 
-- Bei einem Ausfall gehen höchstens die Änderungen der letzten Stunde verloren. Dafür wird alle 30
-  Minuten ein verschlüsseltes Backup auf ein anderes System geschrieben, auf dem die VM alte Backups
-  nicht löschen kann.
-- Die Wiederherstellung wird vor dem Produktivstart geprobt, auf einem anderen Rechner als der VM.
-  Zur Probe gehört auch eine Probe der Benachrichtigung.
-- Verschlüsselt wird mit einem öffentlichen Schlüssel. Den privaten Schlüssel haben nur der
-  Entwickler und die Vertretung, er liegt nicht auf der VM. Eine zweite Kopie liegt an einem
-  sicheren Ort.
-- Vor jedem Update der Produktion wird zusätzlich ein Backup erstellt.
+- Bei einem Ausfall geht höchstens die letzte Stunde verloren. Dafür entsteht alle 30 Minuten ein
+  Backup auf einem anderen System, auf dem die VM alte Backups nicht löschen kann.
+- Verschlüsselt wird mit einem öffentlichen Schlüssel. Der private liegt nicht auf der VM.
+- Die Wiederherstellung wird vor dem Produktivstart auf einem anderen Rechner geprobt.
 
 ### 8.11 Logs, Überwachung und Benachrichtigung
 
-Logdateien enthalten keine Noten, Namen oder Matrikelnummern.
-
-Überwacht werden Ausfall, Festplatte, Backups, Ablauf des Zertifikats, Alter der Benutzerdatenbank
-und Abweichungen zwischen Eventlog und abgeleiteten Tabellen. Vorläufige Grenzen, alle einstellbar:
-
-| Überwacht         | Benachrichtigung bei             |
-|-------------------|----------------------------------|
-| Festplatte        | zu 80 % belegt                   |
-| letztes Backup    | älter als 40 Minuten             |
-| Zertifikat        | nur noch 21 Tage gültig          |
-| Benutzerdatenbank | seit 14 Tagen nicht aktualisiert |
-
-- Gemeldet werden auch ein fehlgeschlagenes Deployment des Testsystems, eine abgebrochene
-  Aktualisierung der Benutzerdatenbank, Konflikte darin (Abschnitt 6.5) sowie Auffälligkeiten und
-  abgelehnte Matrikelnummern beim Login (Abschnitt 6.4).
-- Alle Benachrichtigungen gehen per E-Mail an eine einstellbare Adresse. Sie enthalten keine Noten,
-  Namen oder Matrikelnummern, nur Kennung, Anlass und Zeitpunkt.
-- Abgelehnte Logins wegen der Matrikelnummer werden pro Kennung höchstens einmal am Tag gemeldet.
-- Den Ausfall der VM muss ein anderes System melden, weil sie es selbst nicht mehr kann.
-
-### 8.12 Wartung und Betriebsanleitung
-
-Die Wartung übernimmt zunächst der Entwickler, später die Campus IT. Im Repository gibt es eine
-kurze Betriebsanleitung mit diesen Punkten:
-
-- starten, aktualisieren, Backup einspielen
-- Semester umstellen
-- Zugangsdaten erneuern
-- Benutzerdatenbank aktualisieren, auch zum Semesterwechsel, wenn viele Personen wegfallen
-- Konflikte bei Kennungen auflösen
-- Vorgehen bei unbekannter Matrikelnummer
+- Logdateien und Benachrichtigungen enthalten keine Noten, Namen oder Matrikelnummern, nur die
+  Kennung.
+- Überwacht werden Ausfall, Festplatte, Backups, Zertifikat, Alter der Benutzerdatenbank und
+  Abweichungen zwischen Eventlog und abgeleiteten Tabellen.
+- Benachrichtigungen gehen per E-Mail an eine einstellbare Adresse. Den Ausfall der VM muss ein
+  anderes System melden, weil sie es selbst nicht mehr kann.
 
 ## 9. Architekturentscheidungen
 
@@ -1271,12 +681,12 @@ A9 in [ADR 12](ADR/0012-name-aus-datei-im-eventlog.md), A10 in
 [ADR 6](ADR/0006-eine-pruefung-ein-stream.md), A16 in
 [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md).
 
-**Bestätigt am 22.12.2026:**
+Alle sind am 22.12.2026 bestätigt.
 
 - **A1:** Die ID aus dem Prüfungsplan ist nur innerhalb eines Semesters eindeutig. Eine Prüfung wird
   deshalb durch Semester und ID bestimmt, beides ist nachträglich nicht änderbar.
-- **A2:** Eine irrtümlich angelegte Prüfung kann entfernt werden, solange sie keine
-  Bewertungen hat. Die Events bleiben erhalten. *Verschärft, siehe unten.*
+- **A2:** Eine irrtümlich angelegte Prüfung kann entfernt werden, solange sie nie eine
+  Bewertung hatte. Die Events bleiben erhalten.
 - **A3:** Das Prüfungsamt ändert, ergänzt und löscht einzelne Bewertungen erst nach dem Abschluss.
   Es kann die Prüfung dafür auch selbst abschließen.
 - **A4:** Eine Prüfung ohne Bewertungen kann nicht abgeschlossen werden. Eine Prüfung ohne
@@ -1290,19 +700,13 @@ A9 in [ADR 12](ADR/0012-name-aus-datei-im-eventlog.md), A10 in
   Anwendung lassen sich keine Rollen vergeben.
 - **A7:** Die Rolle Admin entfällt. Das aktuelle Semester ist eine Einstellung auf der VM.
 - **A8:** Das Prüfungsamt kann einen Abschluss mit Begründung aufheben.
-- **A9:** Bei einer bestätigten Namensabweichung wird der Name aus der Datei gespeichert. *Ergänzt,
-  siehe unten.*
+- **A9:** Bei einer bestätigten Namensabweichung wird der Name aus der Datei in einem
+  eigenen Event gespeichert, auch wenn die Bewertung gleich bleibt.
 - **A10:** Nach dem Entfernen (A2) kann eine Prüfung mit derselben ID neu angelegt werden. Ihre
   Events setzen den bisherigen Stream fort.
 - **A11:** Für nicht mehr aktive Studenten können weiterhin Bewertungen eingetragen werden.
 - **A12:** Nicht mehr aktive Studenten können ihre Noten weiter ansehen, solange das LDAP sie
   anmeldet und die Matrikelnummer übereinstimmt.
-
-**Ergänzungen aus dem Codex-Review, bestätigt am 22.12.2026:**
-
-- **A2, verschärft:** Entfernen geht nur, wenn die Prüfung nie eine Bewertung hatte.
-- **A9, ergänzt:** Der Name wird in einem eigenen Event gespeichert, auch wenn die Bewertung gleich
-  bleibt.
 - **A13:** Das Löschen der letzten Bewertung hebt den Abschluss auf. Uploads ohne Bewertungen werden
   abgelehnt.
 - **A14:** Der Pilot läuft auf dem Produktivsystem mit ausgewählten echten Prüfungen und echten
@@ -1329,38 +733,27 @@ Zu Antwortzeiten und zur Verfügbarkeit gibt es bisher keine Anforderungen.
 
 ### 10.2 Qualitätsszenarien
 
-Die Szenarien fassen Vorgaben aus diesem Dokument zusammen. Die prüfbaren Kriterien stehen in den
-genannten [User Stories](user-stories.md).
+Je Qualitätsziel die wichtigsten Szenarien. Alle prüfbaren Kriterien stehen in den
+[User Stories](user-stories.md).
 
-- **Q1** (U11): Ein Student ändert die Matrikelnummer in einer Anfrage
-  - Erwartete Reaktion: Er sieht weiterhin nur seine eigenen Noten
-- **Q2** (U7): Ein Prüfer ruft eine fremde Prüfung auf
-  - Erwartete Reaktion: Die Antwort ist dieselbe wie bei einer nicht vorhandenen Prüfung
-- **Q3** (U4, U15): Einer Person wird die Rolle entzogen, während ein Formular offen ist
-  - Erwartete Reaktion: Ab der nächsten Anfrage fehlt das Recht, es entsteht kein Event
-- **Q4** (U21): Eine frühere Matrikelnummer taucht bei einer anderen Person auf
-  - Erwartete Reaktion: Die neue Person bekommt keinen Zugang und sieht keine fremden Noten
-- **Q5** (U8, U9): Eine Datei enthält einen Namen, der nicht zur Matrikelnummer passt
-  - Erwartete Reaktion: Der Upload wird erst nach ausdrücklicher Bestätigung gespeichert
-- **Q6** (U15): Zwei Personen ändern gleichzeitig dieselbe Bewertung
-  - Erwartete Reaktion: Die zweite Änderung wird abgelehnt und der neue Wert gezeigt
-- **Q7** (U5): Die Anwendung versucht, ein Event zu ändern oder zu löschen
-  - Erwartete Reaktion: Die Datenbank verweigert es
-- **Q8** (U22): Eine abgeleitete Tabelle weicht vom Eventlog ab
-  - Erwartete Reaktion: Der Vergleich in der nächsten Nacht meldet es, die Neuberechnung behebt es
-- **Q9** (U8, U9): Ein Prüfer lädt 2000 Bewertungen hoch
-  - Erwartete Reaktion: Vorschau und Bestätigung gelingen in einem Schritt
-- **Q10** (U26): Jede Rolle nutzt das System nur mit Tastatur oder Screenreader
-  - Erwartete Reaktion: Die Kernfunktionen sind vollständig bedienbar
-- **Q11** (U24): Die VM fällt aus
-  - Erwartete Reaktion: Auf einem anderen Rechner lässt sich ein Stand herstellen, der höchstens
-    eine Stunde alt ist
-- **Q12** (U23): Ein Update schlägt vor der Freigabe fehl
-  - Erwartete Reaktion: Backup und vorige Version stellen den Stand ohne Datenverlust wieder her
-- **Q13** (U5): Ein Eventformat ändert sich
-  - Erwartete Reaktion: Alle Beispiele älterer Versionen bleiben lesbar
-- **Q14** (U2): Ein Commit auf `main` besteht alle Prüfungen
-  - Erwartete Reaktion: Die Test-VM fragt alle 15 Minuten nach dem neuen Image und startet es
+- **Datenschutz und Sicherheit**
+  - Einer Person wird die Rolle entzogen, während ein Formular offen ist. Ab der nächsten Anfrage
+    fehlt das Recht, es entsteht kein Event (U15).
+  - Eine frühere Matrikelnummer taucht bei einer anderen Person auf. Diese bekommt keinen Zugang und
+    sieht keine fremden Noten (U21).
+- **Korrektheit**
+  - Zwei Personen ändern gleichzeitig dieselbe Bewertung. Die zweite Änderung wird abgelehnt und der
+    neue Wert gezeigt (U15).
+- **Revisionssicherheit**
+  - Die Anwendung versucht, ein Event zu ändern oder zu löschen. Die Datenbank verweigert es (U5).
+- **Barrierefreiheit**
+  - Jede Rolle kann die Kernfunktionen nur mit Tastatur oder Screenreader vollständig bedienen
+    (U26).
+- **Wiederherstellbarkeit**
+  - Die VM fällt aus. Auf einem anderen Rechner lässt sich ein Stand herstellen, der höchstens eine
+    Stunde alt ist (U24).
+  - Ein Update schlägt vor der Freigabe fehl. Backup und vorige Version stellen den Stand ohne
+    Datenverlust wieder her (U23).
 
 ## 11. Risiken und technische Schulden
 
@@ -1382,7 +775,7 @@ genannten [User Stories](user-stories.md).
 - Das System kann nicht erkennen, wenn jemand seine eigene Bewertung ändert **(A5)**
   - Umgang damit: über das Eventlog nachvollziehbar
 - Nach einem Update mit neuen Eventformaten ist keine Rückkehr zur vorigen Version möglich
-  - Umgang damit: Prüfung hinter der Wartungsseite, Angabe pro Release (6.7)
+  - Umgang damit: Prüfung hinter der Wartungsseite, Angabe pro Release (6.5)
 - Der Namensabgleich meldet zu viel oder zu wenig
   - Umgang damit: wird im Piloten an echten Dateien geprüft **(A14)**
 - Es gibt nur eine Instanz und zunächst nur eine Person für die Wartung
@@ -1412,7 +805,7 @@ Betrieb.
 - Müssen auch lesende Zugriffe protokolliert werden?
   - Auswirkung: zusätzliches Zugriffsprotokoll
 - Auf welchem System liegen die Backups?
-  - Auswirkung: Einrichtung des Backups (Abschnitt 8.10)
+  - Auswirkung: Einrichtung des Backups (8.10)
 - Muss das Eventlog zusätzlich extern gesichert werden? (Datenschutzbeauftragter)
   - Auswirkung: weiteres Ziel für Backups
 - Kann die Campus IT mit Spring Boot, Postgres und Containern arbeiten?
@@ -1449,7 +842,7 @@ Code gibt es noch nicht. Bewusst zurückgestellt sind:
 - **Gesperrt:** Person mit ungeklärtem Konflikt: kein Login, keine Rechte
 - **Inaktiv:** Person, die in der Quelle der Benutzerdatenbank fehlt
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
-- **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen (Abschnitt 6.5)
+- **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen (Abschnitt 6.4)
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
 - **Prüfer:** Rolle. Trägt Bewertungen für die ihm zugeordneten Prüfungen ein und schließt sie ab
 - **Prüfungsamt:** Rolle. Pflegt den Katalog, sieht alle Bewertungen und korrigiert sie. Bezeichnet

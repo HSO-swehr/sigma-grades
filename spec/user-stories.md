@@ -1,8 +1,8 @@
 # User Stories
 
-Aufgabenliste für die Umsetzung. Was das System tut, steht in [summary.md](summary.md), wie es
-gebaut wird, in [architecture.md](architecture.md) (hier kurz "Arch."). Bei Widersprüchen gelten
-diese beiden Dokumente.
+Aufgabenliste für die Umsetzung, mit allen Details zu einzelnen Funktionen. Was das System tut,
+steht in [summary.md](summary.md), wie es gebaut wird, in [architecture.md](architecture.md) (hier
+kurz "Arch."). Bei Widersprüchen gelten diese beiden Dokumente.
 
 Kürzel: U1 bis U28 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. A1 bis
 A17 sind die Festlegungen in Arch. 9.2.
@@ -81,17 +81,17 @@ A17 sind die Festlegungen in Arch. 9.2.
 ### U1 Projektgerüst mit einem Prüfbefehl
 
 Als Entwickler möchte ich ein leeres, lauffähiges Projekt, damit Coding Agenten ihre Arbeit selbst
-prüfen können. Arch. 5.1, 7.4, 8.8
+prüfen können. Arch. 5.1, 7.3, 7.4, 8.8
 
 - Im neu gebauten Devcontainer läuft `./gradlew check` ohne weitere Einrichtung durch. *(von Hand)*
 - Der Befehl umfasst Build, Unit-Tests, Datenbanktests gegen eine selbst gestartete
   Postgres-Instanz, einen Playwright-Test mit axe und ArchUnit.
 - Die Startseite wird mit JTE erzeugt und zeigt den Commit.
-- Ein ArchUnit-Test schlägt fehl, wenn eine Abhängigkeit der Tabelle in Arch. 5.1 widerspricht,
+- Ein ArchUnit-Test schlägt fehl, wenn eine Abhängigkeit den Regeln in Arch. 5.1 widerspricht,
   jOOQ-Typen außerhalb von `adapter.persistence` vorkommen oder `domain` eine fremde Bibliothek
   nutzt.
 - Ein frischer Build spielt die Migrationen in eine leere Datenbank ein und erzeugt daraus den Code
-  für jOOQ.
+  für jOOQ. Er wird nicht eingecheckt.
 - GitHub Actions führt bei jedem Push denselben Befehl aus. *(von Hand)*
 
 ### U2 Testsystem mit automatischem Deployment
@@ -114,14 +114,19 @@ Arch. 7.1, 7.2, 7.5 · Braucht: U1
 ### U3 Benutzerdatenbank aus Datei füllen
 
 Als Betrieb möchte ich Personen aus einer CSV-Datei übernehmen, damit das System Namen, Rollen und
-Matrikelnummern kennt. Arch. 5.2.6 (Zugriffsrechte), 5.2.7 · Braucht: U1
+Matrikelnummern kennt. Arch. 5.2.4 (Zugriffsrechte), 5.2.5 · Braucht: U1
 
-- Ein Wartungsbefehl liest das Format aus Arch. 5.2.7, auch mit Byte Order Mark, und übernimmt alles
-  oder nichts.
+- Ein Wartungsbefehl liest die Datei und übernimmt alles oder nichts. Ihr Pfad ist eine Einstellung.
+- Das Format ist CSV in UTF-8 mit Semikolon, auch mit Byte Order Mark. Die erste Zeile enthält die
+  Spaltennamen `kennung`, `vorname`, `nachname`, `rollen`, `matrikelnummer`, `studiengang`.
+  - Pflicht sind Kennung, Vor- und Nachname. Der Studiengang darf fehlen.
+  - Rollen sind `student`, `pruefer` und `pruefungsamt`, mehrere durch Komma getrennt.
 - Abgelehnt werden doppelte Kennungen und Matrikelnummern, leere Pflichtfelder, unbekannte Rollen,
   eine fehlende Matrikelnummer bei Rolle `student` und eine vorhandene ohne diese Rolle.
 - Kennungen in verschiedener Groß- und Kleinschreibung gelten als gleich.
-- Nach der Übernahme wird die Datei gelöscht, außer es sind die Testdaten.
+  Leerzeichen am Rand von Matrikelnummern werden entfernt.
+- Nach der Übernahme wird die Datei gelöscht, weil sie die Daten aller Personen enthält, außer es
+  sind die Testdaten.
 - Ein leeres Rollenfeld ist erlaubt. Die Person hat dann ohne Eintrag in der Konfiguration keine
   Rolle.
 - Migrationen laufen nur über einen Wartungsbefehl mit eigenem Datenbankbenutzer. Die Anwendung
@@ -158,7 +163,8 @@ Braucht: U3
 ### U5 Events speichern und lesen
 
 Als Prüfungsamt möchte ich, dass jede Änderung unveränderlich festgehalten wird, damit Noten
-revisionssicher sind. Arch. 5.2.2, 5.2.6, 6.1, 8.1 · Braucht: U3
+revisionssicher sind. Arch. 5.2.2, 5.2.4, 6.1, 8.1 bis 8.3 ·
+Braucht: U3
 
 - Jedes Event enthält globale ID, Stream und Nummer, Zeitpunkt vom Server, Benutzer mit Rolle,
   Vorgangs-ID und Begründung.
@@ -175,7 +181,7 @@ revisionssicher sind. Arch. 5.2.2, 5.2.6, 6.1, 8.1 · Braucht: U3
 ### U6 Prüfung anlegen
 
 Als Prüfungsamt möchte ich eine einzelne Prüfung anlegen, damit Prüfer Bewertungen hochladen
-können. Arch. 5.2.1 bis 5.2.4, 5.2.9 · Braucht: U4, U5
+können. Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
 
 - Eingegeben werden Semester, ID, Name, Datum, Prüfer, Art der Bewertung und Studiengänge. Das
   aktuelle Semester ist vorbelegt und kommt aus der Einstellung auf der VM.
@@ -187,7 +193,7 @@ können. Arch. 5.2.1 bis 5.2.4, 5.2.9 · Braucht: U4, U5
 ### U7 Prüfer sieht seine Prüfungen
 
 Als Prüfer möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß, was noch fehlt. Arch.
-8.5, 5.2.9 · Braucht: U6
+5.2.1, 8.5 · Braucht: U6
 
 - Die Liste zeigt nur zugeordnete Prüfungen des gewählten Semesters. Wählbar sind voriges, aktuelles
   und kommendes Semester, vorbelegt ist das aktuelle.
@@ -198,21 +204,59 @@ Als Prüfer möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich wei�
 ### U8 Excel-Datei prüfen
 
 Als Prüfer möchte ich bei einer fehlerhaften Datei alle Fehler auf einmal sehen, damit ich sie in
-einem Durchgang korrigieren kann. Arch. 5.2.5, 5.2.8 · Braucht: U7
+einem Durchgang korrigieren kann. Arch. 5.2.6, 6.2 · Braucht: U7
 
-- Jeder einzelne Fall der beiden Tabellen in Arch. 5.2.8 (Überschriften und Besonderheiten beim
-  Lesen) ist durch einen Test mit einer Datei abgedeckt, auch "Note" neben "Bewertung", zusätzliche
-  Spalten und ein zweites Tabellenblatt.
+**Format der Datei**
+
+- Gelesen wird das erste Tabellenblatt einer `.xlsx`-Datei. Zusätzliche Spalten werden ignoriert und
+  nicht gespeichert.
+- Die Überschriften stehen in der ersten Zeile. Erlaubt sind, ohne Rücksicht auf Groß- und
+  Kleinschreibung:
+
+  | Spalte         | Überschriften                          |
+  |----------------|----------------------------------------|
+  | Matrikelnummer | Matrikelnummer, Matrikelnr., Matr.-Nr. |
+  | Vorname        | Vorname                                |
+  | Nachname       | Nachname, Name                         |
+  | Bewertung      | Bewertung, Note                        |
+
+- Fehlt eine Spalte oder kommt sie doppelt vor (auch "Note" neben "Bewertung"), ist das ein Fehler
+  mit Verweis auf die Vorlage.
+- Akzeptiert werden:
+  - Noten als Zahl (1.3, auch 2 für 2,0) oder Text ("1,3", "1.3"). Winzige Rechenfehler von Excel
+    (1,2999999999999998) werden vorher entfernt
+  - Matrikelnummern als Text oder ganze Zahl
+  - jede Groß- und Kleinschreibung sowie "täuschung" statt "taeuschung"
+  - Formeln, verwendet wird der in der Datei gespeicherte Wert
+  - leere Zeilen, sie werden ignoriert
+- Fehler sind:
+  - eine Zelle im Format Datum (aus "1.3" wurde der 1. März), mit Hinweis auf die Ursache
+  - eine Note mit weiteren Nachkommastellen (1,34), gerundet wird nicht
+  - eine Matrikelnummer mit Nachkommastellen
+  - eine Formel ohne gespeicherten Wert
+  - `.xls` oder `.csv`, mit Hinweis auf das richtige Format
+  - Dateien, die größer als 5 MB oder mit Passwort geschützt sind
+- Jeder dieser Fälle ist durch einen Test mit einer Datei abgedeckt, auch zusätzliche Spalten und
+  ein zweites Tabellenblatt.
+
+**Prüfung der Zeilen**
+
 - Unbekannte oder doppelte Matrikelnummern, ungültige Bewertungen, fehlende Spalten, leere
   Pflichtfelder und Dateien ohne Bewertung führen zur Ablehnung der ganzen Datei. Alle Fehler stehen
   mit Zeilennummer da, Fehler der ganzen Datei ohne.
-- Bei unbekannter Matrikelnummer nennt die Meldung den passenden Ausweg, je nachdem, ob gültige
-  Zeilen übrig bleiben.
+- Bei unbekannter Matrikelnummer nennt die Meldung den Ausweg: Zeile weglassen und hochladen,
+  das Prüfungsamt ergänzt die Bewertung nach dem Abschluss, sobald die Person in der
+  Benutzerdatenbank steht. Bleibt sonst keine Zeile übrig: erst die Benutzerdatenbank aktualisieren
+  lassen, dann hochladen.
 - 2000 Bewertungen plus Kopfzeile sind erlaubt, 2001 nicht.
 - Alle Werte aus [summary.md](summary.md) werden angenommen, auch `krank`, `fehlt` und `taeuschung`.
   Andere Noten wie 1,5 und Werte der falschen Art der Bewertung sind Fehler.
-- Der Namensabgleich meldet keine Abweichung bei den in Arch. 5.2.5 genannten Schreibweisen, aber
-  bei einem anderen Nachnamen und bei ganz anderen Vornamen.
+- Der Namensabgleich soll eine falsche Matrikelnummer erkennen, nicht jede andere Schreibweise.
+  Meldet er zu viel, geht der echte Zahlendreher unter. Die Testdaten bilden alle Fälle nach.
+  - Keine Abweichung: Groß- und Kleinschreibung, zusätzliche Leerzeichen, Bindestrich statt
+    Leerzeichen, Umlaute und Akzente (Müller und Mueller, René und Rene), nur ein Teil der
+    Vornamen, wenn mindestens einer übereinstimmt, vertauschter Vor- und Nachname
+  - Abweichung: ein anderer Nachname, ganz andere Vornamen
 - Für nicht mehr aktive Studenten sind Bewertungen erlaubt (A11).
 - Zip-Bomben, Makros und externe Verweise richten keinen Schaden an.
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
@@ -221,15 +265,16 @@ einem Durchgang korrigieren kann. Arch. 5.2.5, 5.2.8 · Braucht: U7
 ### U9 Vorschau bestätigen und Bewertungen speichern
 
 Als Prüfer möchte ich vor dem Speichern sehen, was sich ändert, damit ich Verwechslungen bemerke.
-Arch. 5.2.2 bis 5.2.4, 6.1, 6.2 · Braucht: U8
+Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · Braucht: U8
 
 - Die Vorschau zeigt Name, ID und Datum der Prüfung, die Anzahl der Einträge, alle Bewertungen,
   neue, geänderte und wegfallende Einträge sowie abweichende Namen im Vergleich.
 - Abweichende Namen und wegfallende Einträge müssen jeweils einmal ausdrücklich bestätigt werden.
   Die eine Bestätigung ersetzt die andere nicht.
 - Vor der Bestätigung wird nichts gespeichert.
-- Gespeichert wird ein Event pro neuer, geänderter oder gelöschter Bewertung, alle mit derselben
-  Vorgangs-ID und automatischer Begründung.
+- Der Upload ersetzt den bisherigen Stand: Neue Zeilen werden eingetragen, abweichende geändert,
+  fehlende gelöscht, gleiche ignoriert. Gespeichert wird ein Event pro geänderter Bewertung, alle
+  mit derselben Vorgangs-ID und automatischer Begründung.
 - Jede bestätigte Abweichung erzeugt `AbweichenderNameBestaetigt`, auch bei gleicher Bewertung (A9).
   Bei gleicher Bewertung entsteht nur dieses Event, `lastEvent` bleibt unverändert.
 - Ein Test lädt eine Datei mit neuem, geändertem, wegfallendem und gleichem Eintrag hoch. Schlägt
@@ -238,6 +283,11 @@ Arch. 5.2.2 bis 5.2.4, 6.1, 6.2 · Braucht: U8
   gespeichert, sondern eine neue Vorschau gezeigt.
 - Beim Bestätigen wird alles erneut geprüft. Eine leere Liste, doppelte oder unbekannte
   Matrikelnummern, unzulässige Bewertungen und eine falsche Prüfung im Formular werden abgelehnt.
+- Doppelte Matrikelnummern werden gesucht, bevor aus den Zeilen eine `Map` entsteht, beim Lesen der
+  Datei und des Formulars. Sonst ginge eine Zeile unbemerkt verloren.
+- Das Formular enthält zu jeder Abweichung die Matrikelnummer und den angezeigten Namen aus der
+  Benutzerdatenbank. Nur wenn beides noch stimmt, gilt sie als bestätigt. `decide` vergleicht die
+  Namen selbst und lehnt unbestätigte Abweichungen ab.
 - Verliert der Prüfer nach der Vorschau die Zuordnung, sieht er beim Bestätigen keine Daten mehr.
   Wurde die Prüfung inzwischen abgeschlossen, wird abgelehnt.
 - Vorschauen in zwei Tabs stören sich nicht. Eine Vorschau mit 2000 Zeilen lässt sich bestätigen.
@@ -247,7 +297,7 @@ Arch. 5.2.2 bis 5.2.4, 6.1, 6.2 · Braucht: U8
 ### U10 Prüfung abschließen
 
 Als Prüfer möchte ich eine Prüfung abschließen, damit Studenten ihre Noten sehen.
-Arch. 5.2.4, 6.1 · Braucht: U9
+Arch. 5.2.3, 6.1, 8.2 · Braucht: U9
 
 - Abschließen geht nur mit mindestens einer Bewertung (A4) und nur, solange die Prüfung nicht
   abgeschlossen ist.
@@ -276,8 +326,10 @@ Braucht: U10
 
 ### U12 Login über LDAP
 
-Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6.4 · Braucht: U4
+Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6.3 · Braucht: U4
 
+- Der Ablauf ist wie bei Praktomat: DN zur Kennung suchen, genau ein Treffer, dann mit DN und
+  Passwort anmelden.
 - Getestet wird gegen einen LDAP-Server im Testprozess.
 - Leere Passwörter werden abgelehnt, ohne das LDAP zu fragen. Sonderzeichen in der Kennung verändern
   den Suchfilter nicht. Kein oder mehr als ein Treffer führt zur Ablehnung.
@@ -288,7 +340,8 @@ Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6.4 ·
 - Bei Studenten wird abgelehnt, wenn das LDAP keine, eine ungültige, mehrere oder eine andere
   Matrikelnummer liefert als die Benutzerdatenbank. Inaktive Studenten mit passender Nummer (A12)
   und Beschäftigte ohne Matrikelnummer können sich anmelden.
-- Ist das LDAP nicht erreichbar, lautet die Meldung "Anmeldung zurzeit nicht möglich".
+- Ist das LDAP nicht erreichbar, lautet die Meldung "Anmeldung zurzeit nicht möglich" und nicht
+  "Kennung oder Passwort falsch".
 - Der Login gelingt von der Produktiv-VM aus, auch mit einem echten studentischen Konto. *(von
   Hand)* Das braucht VM, Netzfreigabe, CA-Zertifikat und einen Eintrag in der Benutzerdatenbank,
   aber noch keine fertige Produktivinstallation. Es soll früh geschehen, hält andere Stories nicht
@@ -297,11 +350,12 @@ Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Arch. 6.4 ·
 ### U13 Fehlversuche beim Login begrenzen
 
 Als Benutzer möchte ich nicht aus allen Hochschuldiensten ausgesperrt werden, weil jemand meine
-Kennung ausprobiert. Arch. 6.4 · Braucht: U12
+Kennung ausprobiert. Arch. 6.3 · Braucht: U12
 
 - Nach der eingestellten Zahl von Fehlversuchen wird das LDAP für diese Kennung nicht mehr gefragt,
   voreingestellt sind drei in 15 Minuten. Die Wartezeit wächst bis höchstens 15 Minuten, danach ist
-  der Login wieder möglich. Die Tests steuern die Uhr und zählen die Anfragen an das LDAP.
+  der Login wieder möglich. Eine dauerhafte Sperre gibt es nicht. Die Tests steuern die Uhr und
+  zählen die Anfragen an das LDAP.
 - Verschiedene Schreibweisen derselben Kennung zählen zusammen.
 - Alle Schwellen sind Einstellungen. Ein Test verwendet andere Werte als die voreingestellten.
 - Drei Sperren einer Kennung an einem Tag und mehr als 200 Fehlversuche pro Stunde insgesamt werden
@@ -313,7 +367,7 @@ Kennung ausprobiert. Arch. 6.4 · Braucht: U12
 ### U14 Prüfungsamt findet Prüfungen
 
 Als Prüfungsamt möchte ich alle Prüfungen filtern und durchsuchen, damit ich den Stand überblicke.
-Arch. 5.2.9, 8.7 · Braucht: U7
+Arch. 8.5, 8.7 · Braucht: U7
 
 - Wählbar sind voriges, aktuelles, kommendes und alle Semester, vorbelegt ist das aktuelle.
 - Jede Prüfung zeigt ihren Zustand.
@@ -325,10 +379,11 @@ Arch. 5.2.9, 8.7 · Braucht: U7
 ### U15 Einzelne Bewertungen ändern
 
 Als Prüfungsamt möchte ich nach dem Abschluss einzelne Bewertungen hinzufügen, ändern und löschen,
-damit Fehler korrigiert werden können. Arch. 5.2.4, 6.1, 6.3 · Braucht: U10
+damit Fehler korrigiert werden können. Arch. 5.2.3, 6.1, 8.2 · Braucht: U10
 
 - Alle drei Aktionen gehen nur nach dem Abschluss (A3) und nur mit Begründung. Nur Leerzeichen
-  genügen nicht.
+  genügen nicht. Vor dem Abschluss korrigiert auch das Prüfungsamt per Upload, weil der nächste
+  Upload des Prüfers Einzeländerungen unbemerkt überschreiben würde.
 - Eine unbekannte Matrikelnummer, eine schon vorhandene gültige Bewertung beim Hinzufügen und ein
   Wert, der nicht zur Art der Bewertung passt, werden abgelehnt. Inaktive Studenten sind erlaubt
   (A11).
@@ -336,9 +391,9 @@ damit Fehler korrigiert werden können. Arch. 5.2.4, 6.1, 6.3 · Braucht: U10
   gezeigt. Änderungen an verschiedenen Bewertungen stören sich nicht.
 - Beim Hinzufügen wird abgelehnt, wenn sich die Prüfung seit der Anzeige geändert hat. Die Eingaben
   bleiben erhalten.
-- Wird die letzte Bewertung gelöscht, hebt das den Abschluss im selben Vorgang auf (A13). Der Dialog
-  kündigt das an. Die Prüfung ist danach *ohne Bewertungen*, und die Neuberechnung aus den Events
-  ergibt denselben Stand.
+- Wird die letzte Bewertung gelöscht, hebt das den Abschluss im selben Vorgang auf (A13), mit
+  derselben Begründung. Der Dialog kündigt das an. Die Prüfung ist danach *ohne Bewertungen*, und
+  die Neuberechnung aus den Events ergibt denselben Stand.
 - Zwei Personen löschen gleichzeitig verschiedene Bewertungen. Gibt es genau zwei, wird die zweite
   Löschung zunächst abgelehnt und der Dialog mit der Ankündigung neu gezeigt, die Begründung bleibt
   erhalten. Gibt es drei, gelingen beide ohne Rückfrage.
@@ -351,7 +406,7 @@ damit Fehler korrigiert werden können. Arch. 5.2.4, 6.1, 6.3 · Braucht: U10
 ### U16 Abschluss aufheben
 
 Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der Prüfer neu hochladen
-kann. Arch. 6.3 · Braucht: U15
+kann. Arch. 5.2.3, 8.2 · Braucht: U15
 
 - Aufheben geht nur bei abgeschlossenen Prüfungen und nur mit Begründung (A8).
 - Danach sehen Studenten die Bewertungen nicht mehr, und ein neuer Upload ist möglich.
@@ -364,7 +419,7 @@ kann. Arch. 6.3 · Braucht: U15
 ### U17 Studenten suchen, Übersicht pro Person
 
 Als Prüfungsamt möchte ich zu einer Person alle Bewertungen sehen, damit ich Auskunft geben kann.
-Arch. 5.2.9, 8.7 · Braucht: U15
+Arch. 8.5, 8.7 · Braucht: U15
 
 - Gesucht wird nach Vorname, Nachname und Matrikelnummer.
 - Die Übersicht zeigt alle Bewertungen der Person nach Semester, mit dem Zustand der Prüfung.
@@ -375,8 +430,8 @@ Arch. 5.2.9, 8.7 · Braucht: U15
 
 ### U18 Historie und gelöschte Bewertungen
 
-Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert hat. Arch. 5.2.2, 5.2.6
-· Braucht: U15
+Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert hat.
+Arch. 5.2.2, 5.2.4 · Braucht: U15
 
 - Die Historie zeigt Zeitpunkt, Benutzer, alten und neuen Wert, Begründung und bestätigte
   abweichende Namen.
@@ -388,7 +443,7 @@ Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert 
 
 ### U19 Prüfung ändern und entfernen
 
-Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Arch. 5.2.4, 6.1 · Braucht: U15
+Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Arch. 5.2.3, 8.2 · Braucht: U15
 
 - Alle Angaben außer ID und Semester sind änderbar. Die Art der Bewertung ist gesperrt, solange
   Bewertungen vorhanden sind. Nach dem Löschen der letzten (A13) ist sie wieder änderbar.
@@ -402,13 +457,18 @@ Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Arch. 5.2.4
 ### U20 Prüfungsplan importieren
 
 Als Prüfungsamt möchte ich den Prüfungsplan als Datei einlesen, damit ich nicht jede Prüfung von
-Hand anlegen muss. Arch. 6.6 · Braucht: U19 und eine Beispieldatei des Prüfungsplans
+Hand anlegen muss. Arch. 6.2 · Braucht: U19 und eine Beispieldatei des Prüfungsplans
 
 - Die Story beginnt, sobald die Beispieldatei vorliegt. U21 bis U27 warten nicht darauf.
-- Das Dateiformat ist in Arch. 6.6 festgehalten, die Beispieldatei liegt als Testdatei im
-  Repository.
-- Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Prüfern und Art der Bewertung. Vorschläge
-  lassen sich abwählen, die Art der Bewertung ändern (A17).
+- Vor dem Bau wird das Dateiformat hier festgehalten: Spalten für ID, Datum, Name, Prüfer und
+  Studiengänge, Trennzeichen bei mehreren Prüfern oder Studiengängen, und ob die Art der Bewertung
+  enthalten ist. Die Beispieldatei liegt mit erfundenen Namen als Testdatei im Repository.
+- Der Plan nennt Prüfer nur mit Nachnamen. Gesucht wird unter den aktiven Personen mit der Rolle
+  Prüfer, mit derselben Vereinheitlichung wie beim Namensabgleich (U8). Genau ein Treffer wird
+  vorgeschlagen.
+- Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung) und Art
+  der Bewertung. Vorschläge lassen sich abwählen, die Art der Bewertung ändern (A17). Ein Vorschlag
+  kann falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist.
 - Das Semester ist wählbar, vorbelegt ist das aktuelle. Fehlt die Art der Bewertung im Plan, ist
   "benotet" vorbelegt und ein Hinweis erscheint.
 - Verliert ein vorgeschlagener Prüfer vor der Bestätigung seine Rolle, wird er inaktiv oder ist sein
@@ -432,14 +492,22 @@ Hand anlegen muss. Arch. 6.6 · Braucht: U19 und eine Beispieldatei des Prüfung
 ### U21 Benutzerdatenbank sicher aktualisieren
 
 Als Betrieb möchte ich die Personendaten regelmäßig aktualisieren, ohne dass jemand fremde Noten
-oder Rechte bekommt. Arch. 6.5 · Braucht: U12, U15
+oder Rechte bekommt. Arch. 6.4 · Braucht: U12, U15
 
 - Wer in der Datei fehlt, wird inaktiv, behält seinen Namen und verliert alle Rollen außer Student.
+  Bewertungen für ihn können weiter eingetragen werden (A11).
 - Fallen mehr als 5 % der aktiven Personen weg, bricht die Aktualisierung ab und nichts ändert sich.
-  Genau 5 % sind erlaubt. Ein Schalter erlaubt sie trotzdem, hebt aber die Konfliktprüfung nicht
-  auf.
-- Jeder der vier Konflikte aus Arch. 6.5 wird erkannt. Die Daten der betroffenen Person werden nicht
-  übernommen, alle anderen schon (A16).
+  Genau 5 % sind erlaubt, die Schwelle ist eine Einstellung. Nach Prüfung von Hand erlaubt ein
+  Schalter die Aktualisierung trotzdem, zum Beispiel zum Semesterwechsel. Die Konfliktprüfung hebt
+  er nicht auf.
+- Verglichen wird mit allen bekannten Personen, auch inaktiven, und mit abgelösten Kennungen und
+  Matrikelnummern. Ein Konflikt liegt vor, wenn
+  - eine Matrikelnummer schon zu einer anderen Kennung gehört,
+  - eine Kennung eine andere Matrikelnummer bekommt,
+  - bei einer Kennung Vor- und Nachname beide anders sind (Vereinheitlichung wie in U8),
+  - eine Kennung oder Matrikelnummer bereits abgelöst ist.
+- Jeder dieser Konflikte wird erkannt. Die Daten der betroffenen Person werden nicht übernommen,
+  alle anderen schon (A16).
 - Taucht die Matrikelnummer einer früheren Person bei einer neuen auf, sieht die neue deren Noten
   nicht, mit und ohne Schalter. Dasselbe gilt für Prüfungen bei einer neu vergebenen
   Prüferkennung.
@@ -449,12 +517,15 @@ oder Rechte bekommt. Arch. 6.5 · Braucht: U12, U15
   gesperrt: kein Login, laufende Sitzungen enden, die bisherigen Daten bleiben. Eine spätere
   Aktualisierung hebt die Sperre nicht auf.
 - Doppelte Nummern innerhalb der Datei verwerfen dagegen die ganze Datei (U3).
-- Ein Wartungsbefehl löst einen Konflikt für eine einzelne Person auf. Die alte Kennung oder
+- Ein Wartungsbefehl löst einen Konflikt für eine einzelne Person auf, zum Beispiel bei neuer
+  Kennung nach einer Heirat. Die alte Kennung oder
   Matrikelnummer wird danach nie wieder angenommen. Er kann auch eine Sperre aufheben, wenn die
-  Lieferung falsch war.
+  Lieferung falsch war. Ist es wirklich eine andere Person, bleibt sie gesperrt. Dafür gibt es
+  bewusst noch keine Lösung.
 - Bei neuer Kennung und gleicher Nummer bleiben die Noten sichtbar. Prüfungen eines Prüfers müssen
   neu zugeordnet werden.
-- Bei neuer Matrikelnummer nennt der Befehl die betroffenen Prüfungen. Tests spielen die Korrektur
+- Bei neuer Matrikelnummer wandern Noten nicht mit, der Befehl nennt die betroffenen Prüfungen.
+  Bewertungen unter der alten Nummer lassen sich weiterhin löschen. Tests spielen die Korrektur
   durch: bei einer abgeschlossenen Prüfung mit nur einer Note erst neu eintragen, dann die alte
   löschen, der Abschluss bleibt bestehen. Bei einer offenen Prüfung durch erneuten Upload. Am Ende
   sieht die Person genau eine Note, und die Historie der alten bleibt erreichbar. Die
@@ -495,12 +566,12 @@ Als Betrieb möchte ich nach einem Ausfall höchstens eine Stunde an Änderungen
 
 ### U23 Produktivsystem aufsetzen und aktualisieren
 
-Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 6.7, 7.2 · Braucht: U2,
+Als Betrieb möchte ich neue Versionen ohne Datenverlust einspielen. Arch. 6.5, 7.2 · Braucht: U2,
 U12, U22, U24
 
 - Anwendung, Postgres und Webserver laufen in getrennten Containern. Nur der Webserver ist von außen
   erreichbar, nur über HTTPS. *(von Hand)*
-- Ein Update läuft in der Reihenfolge aus Arch. 6.7: Wartungsseite, Backup, Migration, Prüfung,
+- Ein Update läuft in der Reihenfolge aus Arch. 6.5: Wartungsseite, Backup, Migration, Prüfung,
   Freigabe. Es startet nur von Hand, nur mit einem vom Entwickler freigegebenen Image, das auf dem
   Testsystem lief. *(von Hand)*
 - Solange die Wartungsseite aktiv ist, kann niemand etwas ändern. *(von Hand)*
@@ -514,7 +585,13 @@ U12, U22, U24
 - Das Backup aus U24 läuft auf der Produktiv-VM, der erste Lauf ist geprüft. *(von Hand)*
 - Zugangsdaten liegen nur auf der VM und sind andere als im Testsystem. Die laufende Anwendung kennt
   die des Migrationsbenutzers nicht. *(von Hand)*
-- Die Betriebsanleitung beschreibt alle Punkte aus Arch. 8.12.
+- Eine kurze Betriebsanleitung im Repository beschreibt:
+  - starten, aktualisieren, Backup einspielen
+  - Semester umstellen
+  - Zugangsdaten erneuern
+  - Benutzerdatenbank aktualisieren, auch zum Semesterwechsel, wenn viele Personen wegfallen
+  - Konflikte bei Kennungen auflösen
+  - Vorgehen bei unbekannter Matrikelnummer
 
 ### U25 Überwachung und Benachrichtigung
 
@@ -524,9 +601,17 @@ Braucht: U13, U21 bis U24
 - Benachrichtigt wird bei: voller Festplatte, fehlendem oder altem Backup, ablaufendem Zertifikat,
   veralteter Benutzerdatenbank, Konflikten darin, Abweichung vom Eventlog, abgelehntem Login wegen
   der Matrikelnummer, Auffälligkeiten beim Login, abgebrochener Aktualisierung der Benutzerdatenbank
-  und fehlgeschlagenem Deployment des Testsystems. Die Grenzen stehen in
-  Arch. 8.11 und sind einstellbar.
-- E-Mails enthalten nur Kennung, Anlass und Zeitpunkt.
+  und fehlgeschlagenem Deployment des Testsystems.
+- Vorläufige Grenzen, alle einstellbar:
+
+  | Überwacht         | Benachrichtigung bei             |
+  |-------------------|----------------------------------|
+  | Festplatte        | zu 80 % belegt                   |
+  | letztes Backup    | älter als 40 Minuten             |
+  | Zertifikat        | nur noch 21 Tage gültig          |
+  | Benutzerdatenbank | seit 14 Tagen nicht aktualisiert |
+
+- E-Mails gehen an eine einstellbare Adresse. Sie enthalten nur Kennung, Anlass und Zeitpunkt.
 - Abgelehnte Logins wegen der Matrikelnummer werden pro Kennung höchstens einmal am Tag gemeldet.
 - Ein anderes System meldet den Ausfall der VM. *(von Hand)*
 - Jede Benachrichtigung ist einmal ausgelöst und angekommen. *(von Hand)*
@@ -534,7 +619,7 @@ Braucht: U13, U21 bis U24
 ### U26 Pflichtseiten und Barrierefreiheit
 
 Als Benutzer möchte ich das System unabhängig von einer Behinderung nutzen können.
-Arch. 5.2.9, 8.7, 8.8 · Braucht: alle Stories mit Oberfläche, die im Piloten genutzt werden
+Arch. 8.7, 8.8 · Braucht: alle Stories mit Oberfläche, die im Piloten genutzt werden
 
 - Datenschutzhinweise, Impressum und Erklärung zur Barrierefreiheit sind ohne Login erreichbar. Die
   Texte liefert die Hochschule.
