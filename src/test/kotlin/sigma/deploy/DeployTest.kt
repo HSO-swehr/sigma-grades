@@ -396,6 +396,13 @@ class DeployTest {
 
     // ---------- setup ----------
 
+    /** The smoke test uses other ports, because 443 is taken on the GitHub runners. */
+    @Test
+    fun `the web server uses port 443 by default`() {
+        val compose = sigma.scriptsInImage.resolve("compose.yaml").readText()
+        assertThat(compose).contains("- \"\${SIGMA_PORT:-443}:443\"")
+    }
+
     @Test
     fun `needs no password for test users with LDAP`() {
         assertThat(sigma.run("setup", input = "sigma.example.org\nldap\n2026-WS\n")).isZero()

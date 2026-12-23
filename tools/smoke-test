@@ -3,8 +3,9 @@
 #
 #   tools/smoke-test IMAGE
 #
-# Used by the CI before it publishes the image. Uses the ports 443, 8043 and 5000 and the Compose
-# project "sigma", so it refuses to run on a computer where sigma is installed.
+# Used by the CI before it publishes the image. Uses the ports 8443, 8043 and 5000 and the Compose
+# project "sigma", so it refuses to run on a computer where sigma is installed. It does not use the
+# default port 443, because a proxy of the GitHub runners listens there (on 127.0.0.2).
 set -euo pipefail
 
 [ $# -eq 1 ] || { echo "Usage: $0 IMAGE" >&2; exit 2; }
@@ -12,7 +13,7 @@ source_image="$1"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 registry=sigma-smoke-test-registry
 image=localhost:5000/sigma
-port=443
+port=8443
 
 if [ -n "$(docker ps --all --quiet --filter label=com.docker.compose.project=sigma)" ] ||
     [ -n "$(docker volume ls --quiet --filter label=com.docker.compose.project=sigma)" ]; then
@@ -135,7 +136,7 @@ publish "$source_image"
 docker create --name sigma-smoke-test-copy "$image:main" > /dev/null
 docker cp sigma-smoke-test-copy:/app/deploy "$dir"
 docker rm sigma-smoke-test-copy > /dev/null
-echo "SIGMA_IMAGE=$image" > "$dir/settings.env"
+printf '%s\n' "SIGMA_IMAGE=$image" "SIGMA_PORT=$port" > "$dir/settings.env"
 printf 'localhost\ntest\n2026-WS\n' | "$dir/setup" --no-timer
 expect /login "Version: ${first:0:7}" TESTSYSTEM 200
 expect /deployment "Deployment erfolgreich" "${first:0:7}" 200
@@ -163,9 +164,9 @@ expect /login "Version: ${second:0:7}" 200
 [ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
 
 echo "=== Another port, also for all following steps"
-echo "SIGMA_PORT=8043" >> "$dir/settings.env"
+sed -i 's/^SIGMA_PORT=.*/SIGMA_PORT=8043/' "$dir/settings.env"
 "$dir/setup" --no-timer
-! get / > /dev/null || fail "Port 443 is still in use"
+! get / > /dev/null || fail "Port $port is still in use"
 port=8043
 expect /login "Version: ${second:0:7}" 200
 
