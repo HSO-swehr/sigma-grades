@@ -15,6 +15,12 @@ class StartCommandTest {
     }
 
     @Test
+    fun `resets the test data`() {
+        assertThat(StartCommand.parse(listOf("reset-test-data")))
+            .isEqualTo(StartCommand.RESET_TEST_DATA)
+    }
+
+    @Test
     fun `rejects unknown and additional arguments`() {
         assertThat(StartCommand.parse(listOf("server"))).isNull()
         assertThat(StartCommand.parse(listOf("migrate", "now"))).isNull()

@@ -1,0 +1,363 @@
+package sigma.deploy
+
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import java.nio.file.attribute.PosixFilePermission.OWNER_READ
+import java.nio.file.attribute.PosixFilePermission.OWNER_WRITE
+import kotlin.io.path.appendText
+import kotlin.io.path.exists
+import kotlin.io.path.getPosixFilePermissions
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.readLines
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+
+private const val IMAGE = "ghcr.io/hso-swehr/sigma"
+private const val STOP = "compose stop app"
+private const val MIGRATE = "compose run --rm --no-deps -T wartung migrate"
+private const val RESET = "compose run --rm --no-deps -T wartung reset-test-data"
+private const val START = "compose up --detach --no-deps app"
+
+class DeployTest {
+    private val sigma = TestInstallation()
+
+    @AfterEach
+    fun close() = sigma.close()
+
+    // ---------- update and deploy ----------
+
+    @Test
+    fun `deploys a new version in the right order`() {
+        sigma.setUp()
+        sigma.calls()
+        sigma.newest = SECOND
+
+        assertThat(sigma.run("update")).isZero()
+
+        assertThat(sigma.calls().filterNot { it.startsWith("image") || "wget" in it })
+            .containsExactly(
+                "pull --quiet $IMAGE:main",
+                "create $IMAGE:main",
+                "cp container:/app/deploy/. ${sigma.directory}/state/new",
+                "rm container",
+                "pull --quiet $IMAGE:$SECOND",
+                "compose pull --quiet --policy missing web db",
+                STOP,
+                "compose up --detach --no-deps --force-recreate web",
+                "compose up --detach --no-deps --wait --wait-timeout 180 db",
+                MIGRATE,
+                START,
+            )
+        assertThat(sigma.state("current")).isEqualTo(SECOND)
+        assertThat(sigma.page.readText())
+            .contains("Deployment erfolgreich", SECOND.take(7), "Uhr (CET)")
+    }
+
+    @Test
+    fun `does nothing if the newest version is already running`() {
+        sigma.setUp()
+        sigma.calls()
+
+        assertThat(sigma.run("update")).isZero()
+
+        assertThat(sigma.calls()).noneMatch { it.startsWith("compose") }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "'compose stop app', Anwendung anhalten",
+        "'force-recreate web', Webserver starten",
+        "'wait-timeout 180 db', Datenbank starten",
+        "'wartung migrate', Datenbank migrieren",
+        "'no-deps app', Neue Version starten",
+        "'wget', Neue Version starten",
+    )
+    fun `a failure after stopping the application is visible and the next run tries again`(
+        call: String,
+        step: String,
+    ) {
+        sigma.setUp()
+        sigma.newest = SECOND
+        sigma.failAt(call)
+        sigma.calls()
+
+        assertThat(sigma.run("update")).isNotZero()
+
+        assertThat(sigma.page.readText())
+            .contains("Deployment fehlgeschlagen", "Schritt: $step<", SECOND.take(7))
+            .contains("nicht erreichbar")
+        assertThat(sigma.state("current")).isEqualTo(FIRST)
+        val calls = sigma.calls()
+        if (step == "Neue Version starten") {
+            assertThat(calls.last()).isEqualTo(STOP)
+        } else {
+            assertThat(calls).doesNotContain(START)
+        }
+
+        sigma.failAt(null)
+        assertThat(sigma.run("update")).isZero()
+        assertThat(sigma.state("current")).isEqualTo(SECOND)
+        assertThat(sigma.page.readText()).contains("Deployment erfolgreich")
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "'^pull .*:main', Neue Version suchen, unbekannt",
+        "'^cp ', Skripte ersetzen, 2222222",
+        "'^pull .*:2222', Neue Version herunterladen, 2222222",
+        "'compose pull', Webserver und Datenbank herunterladen, 2222222",
+    )
+    fun `the old version keeps running if the download fails`(
+        call: String,
+        step: String,
+        version: String,
+    ) {
+        sigma.setUp()
+        sigma.newest = SECOND
+        sigma.failAt(call)
+        sigma.calls()
+
+        assertThat(sigma.run("update")).isNotZero()
+
+        assertThat(sigma.calls()).doesNotContain(STOP)
+        assertThat(sigma.page.readText())
+            .contains("Deployment fehlgeschlagen", "Schritt: $step<", "Version: $version<")
+            .contains("Die bisherige Version ${FIRST.take(7)} läuft weiter")
+    }
+
+    @Test
+    fun `the page recovers if only the search for a new version has failed`() {
+        sigma.setUp()
+        sigma.failAt("^pull")
+        assertThat(sigma.run("update")).isNotZero()
+        sigma.failAt(null)
+        sigma.calls()
+
+        assertThat(sigma.run("update")).isZero()
+
+        assertThat(sigma.calls()).doesNotContain(STOP)
+        assertThat(sigma.page.readText()).contains("Deployment erfolgreich", FIRST.take(7))
+    }
+
+    @Test
+    fun `the application must show the expected commit`() {
+        sigma.setUp()
+        sigma.newest = SECOND
+        sigma.scriptsInImage.resolve("compose.yaml").appendText("# changed\n")
+        val docker = sigma.directory.parent.resolve("bin/docker")
+        docker.writeText(docker.readText().replace("\$SIGMA_COMMIT", THIRD))
+
+        assertThat(sigma.run("update")).isNotZero()
+
+        assertThat(sigma.state("current")).isEqualTo(FIRST)
+        assertThat(sigma.page.readText()).contains("Schritt: Neue Version starten<")
+    }
+
+    @Test
+    fun `a missing setting is reported before the application is stopped`() {
+        sigma.setUp()
+        val remaining = sigma.settings.readLines().filterNot { "MIGRATION" in it }
+        sigma.settings.writeText(remaining.joinToString("\n", postfix = "\n"))
+        sigma.newest = SECOND
+        sigma.calls()
+
+        assertThat(sigma.run("update")).isNotZero()
+
+        assertThat(sigma.calls()).noneMatch { it.startsWith("compose") }
+        assertThat(sigma.page.readText())
+            .contains("SIGMA_DB_MIGRATION_PASSWORD fehlt", "setup", "läuft weiter")
+
+        assertThat(sigma.run("setup")).isZero()
+        assertThat(sigma.state("current")).isEqualTo(SECOND)
+        assertThat(sigma.settings.readLines()).containsAll(remaining)
+    }
+
+    @Test
+    fun `replaces all scripts but not the settings`() {
+        sigma.setUp()
+        val settings = sigma.settings.readText()
+        sigma.newest = SECOND
+        listOf("update", "setup", "deploy").forEach {
+            sigma.scriptsInImage.resolve(it).appendText("# new version\n")
+        }
+        sigma.scriptsInImage.resolve("added").writeText("added")
+
+        assertThat(sigma.run("update")).isZero()
+
+        listOf("update", "setup", "deploy").forEach {
+            assertThat(sigma.directory.resolve(it).readText()).endsWith("# new version\n")
+        }
+        assertThat(sigma.directory.resolve("added")).hasContent("added")
+        assertThat(sigma.settings.readText()).isEqualTo(settings)
+    }
+
+    @Test
+    fun `simultaneous runs deploy only once`() {
+        sigma.setUp()
+        sigma.newest = SECOND
+        sigma.calls()
+
+        val runs = List(3) { sigma.start("update") }
+
+        assertThat(runs.map { it.waitFor() }).containsOnly(0)
+        assertThat(sigma.calls().filter { it == MIGRATE }).hasSize(1)
+    }
+
+    @Test
+    fun `simultaneous runs of deploy wait for each other`() {
+        sigma.setUp()
+        sigma.calls()
+
+        val runs = listOf(SECOND, SECOND).map { sigma.start("deploy", it) }
+
+        assertThat(runs.map { it.waitFor() }).containsOnly(0)
+        assertThat(sigma.calls().filter { it in listOf(STOP, MIGRATE, START) })
+            .containsExactly(STOP, MIGRATE, START, STOP, MIGRATE, START)
+    }
+
+    @Test
+    fun `keeps only the images of the current and the previous version`() {
+        sigma.setUp()
+        sigma.newest = SECOND
+        assertThat(sigma.run("update")).isZero()
+        assertThat(sigma.calls()).contains("image rm $IMAGE:$THIRD")
+        sigma.newest = THIRD
+
+        assertThat(sigma.run("update")).isZero()
+
+        assertThat(sigma.calls().filter { it.startsWith("image rm") })
+            .containsExactly("image rm $IMAGE:$FIRST")
+    }
+
+    @Test
+    fun `an interrupted deployment is shown as failed`() {
+        sigma.setUp()
+        sigma.newest = SECOND
+        val docker = sigma.directory.parent.resolve("bin/docker")
+        docker.writeText(
+            docker.readText().replace(
+                "case \"\$*\" in",
+                "case \"\$*\" in\n    *migrate) kill \$PPID; sleep 0.2 ;;",
+            ),
+        )
+
+        assertThat(sigma.run("update")).isNotZero()
+
+        assertThat(sigma.page.readText()).contains("Schritt: Datenbank migrieren<")
+    }
+
+    @Test
+    fun `rejects wrong arguments`() {
+        assertThat(sigma.run("deploy")).isEqualTo(2)
+        assertThat(sigma.run("deploy", "main")).isEqualTo(2)
+        assertThat(sigma.run("update", FIRST)).isEqualTo(2)
+        assertThat(sigma.run("setup", "--timer")).isEqualTo(2)
+        assertThat(sigma.run("reset-test-data", "now")).isEqualTo(2)
+        assertThat(sigma.calls()).isEmpty()
+    }
+
+    // ---------- reset-test-data ----------
+
+    @Test
+    fun `resets the test data while the application is stopped`() {
+        sigma.setUp()
+        sigma.calls()
+
+        assertThat(sigma.run("reset-test-data")).isZero()
+
+        assertThat(sigma.calls().filterNot { "wget" in it }).containsExactly(STOP, RESET, START)
+        assertThat(sigma.page.readText()).contains("Deployment erfolgreich", FIRST.take(7))
+    }
+
+    @Test
+    fun `a failed reset is visible and repaired by the next update`() {
+        sigma.setUp()
+        sigma.failAt("reset-test-data")
+
+        assertThat(sigma.run("reset-test-data")).isNotZero()
+
+        assertThat(sigma.page.readText()).contains("Schritt: Testdaten zurücksetzen<")
+        sigma.calls()
+        assertThat(sigma.run("update")).isZero()
+        assertThat(sigma.calls()).contains(MIGRATE, START)
+    }
+
+    @Test
+    fun `there is nothing to reset before the first deployment`() {
+        assertThat(sigma.run("reset-test-data")).isNotZero()
+        assertThat(sigma.calls()).isEmpty()
+    }
+
+    // ---------- setup ----------
+
+    @Test
+    fun `creates settings with different passwords, readable only by the owner`() {
+        sigma.setUp()
+
+        val settings = sigma.settings.readLines().filterNot { it.startsWith("#") }
+        assertThat(settings).hasSize(4).contains("SIGMA_HOST=sigma.example.org")
+        val passwords = settings.filter { "PASSWORD" in it }.map { it.substringAfter("=") }
+        assertThat(passwords).hasSize(3).doesNotHaveDuplicates().allMatch {
+            it.matches(Regex("[0-9a-f]{48}"))
+        }
+        assertThat(sigma.settings.getPosixFilePermissions())
+            .containsExactlyInAnyOrder(OWNER_READ, OWNER_WRITE)
+        assertThat(sigma.state("current")).isEqualTo(FIRST)
+    }
+
+    @Test
+    fun `keeps the settings when repeated and deploys them`() {
+        sigma.setUp()
+        sigma.settings.appendText("SIGMA_TLS=/certs/a.pem /certs/b.pem") // no line break
+        val settings = sigma.settings.readText()
+        sigma.calls()
+
+        assertThat(sigma.run("setup")).isZero()
+
+        assertThat(sigma.settings.readText()).isEqualTo(settings)
+        assertThat(sigma.calls()).contains(MIGRATE, START)
+    }
+
+    @Test
+    fun `rejects an invalid host name`() {
+        assertThat(sigma.run("setup", input = "two words\n")).isNotZero()
+        assertThat(sigma.settings.readText()).doesNotContain("SIGMA_HOST")
+        assertThat(sigma.calls()).noneMatch { it.startsWith("compose up") }
+    }
+
+    @Test
+    fun `installs the timer if systemd is available`() {
+        sigma.command("systemctl", "echo \"\$*\" >> \"\$root/systemctl\"")
+
+        sigma.setUp()
+
+        assertThat(sigma.units.resolve("sigma-update.timer").readText())
+            .contains("OnCalendar=*:0/15")
+        assertThat(sigma.units.resolve("sigma-update.service").readText())
+            .contains("ExecStart=${sigma.directory}/update")
+        assertThat(
+            sigma.directory.parent
+                .resolve("systemctl")
+                .readLines(),
+        ).contains("daemon-reload", "enable --now sigma-update.timer")
+    }
+
+    @Test
+    fun `installs no timer without systemd or if it is not wanted`() {
+        sigma.setUp()
+        assertThat(sigma.units.listDirectoryEntries()).isEmpty()
+
+        sigma.command("systemctl", "echo \"\$*\" >> \"\$root/systemctl\"")
+        assertThat(sigma.run("setup", "--no-timer")).isZero()
+
+        assertThat(sigma.units.listDirectoryEntries()).isEmpty()
+        assertThat(
+            sigma.directory.parent
+                .resolve("systemctl")
+                .exists(),
+        ).isFalse()
+    }
+}

@@ -1,6 +1,7 @@
 package sigma.adapter.persistence
 
 import org.flywaydb.core.Flyway
+import org.flywaydb.core.api.configuration.FluentConfiguration
 
 /** Runs all migrations. Only for the maintenance command, never for the server (ADR 13). */
 fun migrate(
@@ -8,10 +9,29 @@ fun migrate(
     user: String,
     password: String,
 ) {
+    flyway(url, user, password).load().migrate()
+}
+
+/**
+ * Deletes everything in the database and runs all migrations again. Only for the maintenance command
+ * on the test system. The server must not be running.
+ */
+fun resetTestData(
+    url: String,
+    user: String,
+    password: String,
+) {
+    val flyway = flyway(url, user, password).cleanDisabled(false).load()
+    flyway.clean()
+    flyway.migrate()
+}
+
+private fun flyway(
+    url: String,
+    user: String,
+    password: String,
+): FluentConfiguration =
     Flyway
         .configure()
         .dataSource(url, user, password)
         .locations("classpath:db/migration")
-        .load()
-        .migrate()
-}

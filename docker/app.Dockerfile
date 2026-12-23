@@ -1,0 +1,28 @@
+# Image of the application with its maintenance commands and the scripts for the VMs. Built with
+# `docker/build.sh app` from the jar that Gradle has created before. See spec/ADR/0014.
+
+ARG JAVA_VERSION
+ARG JRE_IMAGE_DIGEST
+
+FROM eclipse-temurin:${JAVA_VERSION}-jre-noble@${JRE_IMAGE_DIGEST} AS layers
+WORKDIR /layers
+COPY build/libs/sigma.jar .
+RUN java -Djarmode=tools -jar sigma.jar extract --layers --destination extracted
+
+
+FROM eclipse-temurin:${JAVA_VERSION}-jre-noble@${JRE_IMAGE_DIGEST}
+WORKDIR /app
+# From rarely to frequently changed: an update only downloads the last layers.
+COPY --from=layers /layers/extracted/dependencies/ ./
+COPY --from=layers /layers/extracted/spring-boot-loader/ ./
+COPY --from=layers /layers/extracted/snapshot-dependencies/ ./
+COPY docker/versions.env ./deploy/
+COPY deploy/ ./deploy/
+COPY --from=layers /layers/extracted/application/ ./
+
+ARG COMMIT
+LABEL org.opencontainers.image.revision=${COMMIT}
+
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/sigma.jar"]

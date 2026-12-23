@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Publishes the image of a commit from main. Used by the CI only.
+#
+#   tools/publish-image IMAGE COMMIT
+#
+# Pushes IMAGE:COMMIT. Then moves the tag IMAGE:main, which the test system follows, unless it
+# already points to a newer commit: a run may finish after the run of a later push.
+# Needs GITHUB_REPOSITORY and GH_TOKEN.
+set -euo pipefail
+
+[ $# -eq 2 ] || { echo "Usage: $0 IMAGE COMMIT" >&2; exit 2; }
+image="$1"
+commit="$2"
+
+docker push "$image:$commit"
+
+if output="$(docker pull --quiet "$image:main" 2>&1)"; then
+    published="$(docker image inspect \
+        --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image:main")"
+    # How $commit relates to the published one: ahead, behind, identical or diverged.
+    relation="$(gh api "repos/$GITHUB_REPOSITORY/compare/$published...$commit" --jq .status)"
+    if [ "$relation" = behind ]; then
+        echo "The tag main stays at the newer commit $published"
+        exit 0
+    fi
+elif [[ "$output" != *"manifest unknown"* && "$output" != *"not found"* ]]; then
+    echo "$output" >&2
+    exit 1
+fi
+
+docker tag "$image:$commit" "$image:main"
+docker push "$image:main"

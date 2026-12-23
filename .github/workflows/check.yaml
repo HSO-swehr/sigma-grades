@@ -1,11 +1,13 @@
 # Runs ./gradlew check in the image sigma-ci, the same environment as in the devcontainer.
+# On main, it then builds the image of the application from the checked jar, tries it out and
+# publishes it (spec/ADR/0014).
 name: check
 
 on: push
 
 permissions:
   contents: read
-  packages: write # for the image sigma-ci
+  packages: write # for the images sigma-ci and sigma
 
 jobs:
   check:
@@ -49,3 +51,31 @@ jobs:
       - name: Give the files back to the runner
         if: always()
         run: sudo chown -R "$(id -u):$(id -g)" ~/gradle-home .
+
+      # Everything below only runs on main and only if all steps above have succeeded.
+      - name: Build the image of the application
+        if: github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          app="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma"
+          echo "APP=$app" >> "$GITHUB_ENV"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          # The cache reuses unchanged layers, so that the test system only downloads new ones.
+          docker/build.sh app --platform linux/amd64 --tag "$app:$GITHUB_SHA" \
+              --cache-from "type=registry,ref=$app:main" --cache-to type=inline \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+          docker logout ghcr.io
+
+      - name: Smoke test of the image
+        if: github.ref == 'refs/heads/main'
+        run: tools/smoke-test "$APP:$GITHUB_SHA"
+
+      - name: Publish the image of the application
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          tools/publish-image "$APP" "$GITHUB_SHA"
+          docker logout ghcr.io

@@ -333,12 +333,17 @@ flowchart LR
   BA -->|verschlüsselt| S[Backupsystem]
 ```
 
-- **`web`:** HTTPS und Wartungsseite. Der einzige Container, der von außen erreichbar ist.
+- **`web`:** HTTPS und Wartungsseite (U23). Der einzige Container, der von außen erreichbar ist.
+  Zeigt unter `/deployment` das Ergebnis des letzten Deployments, auf allen Seiten, solange die
+  Anwendung nicht läuft
 - **`app`:** die Anwendung, mit dem Datenbankbenutzer der Anwendung
 - **`db`:** Postgres, Daten in einem benannten Volume
 - **`wartung`:** dasselbe Image wie `app`, führt Wartungsbefehle aus (Abschnitt 8.9), mit dem
   Datenbankbenutzer für Migrationen
-- **`backup`:** Backup der Datenbank (Abschnitt 8.10)
+- **`backup`:** Backup der Datenbank (Abschnitt 8.10), entsteht mit U24
+
+Die Container und die Skripte für das Deployment stehen in [deploy/](../deploy/README.md). Sie sind
+Teil des Images der Anwendung und passen dadurch immer zur Version.
 
 ### 7.3 Images
 
@@ -346,7 +351,8 @@ flowchart LR
 - **`sigma-dev`** (Basis `sigma-ci`): zusätzlich die Werkzeuge für die
   Entwicklung. Lokal läuft damit dieselbe Umgebung wie in der CI. Mehr dazu:
   [.devcontainer/README.md](../.devcontainer/README.md)
-- **`sigma`** (Basis Temurin JRE): die Anwendung mit Wartungsbefehlen, entsteht mit U2
+- **`sigma`** (Basis Temurin JRE): die Anwendung mit Wartungsbefehlen und den Skripten
+  für das Deployment
 - **`sigma-backup`** (Basis `postgres`): zusätzlich das Backup-Skript, entsteht mit U24
 
 ## 8. Querschnittliche Konzepte
@@ -445,7 +451,7 @@ Welche Tests eine User Story braucht, steht in der Definition of Done in
 
 Wartungsbefehle laufen im Container `wartung` (Abschnitt 7.2). Einzelheiten stehen in den Stories:
 
-- Migration (U1), im Container ab U2
+- Migration (U1)
 - Aktualisierung der Benutzerdatenbank (U3, U21) und Auflösen eines Konflikts (U21)
 - Neuberechnung der abgeleiteten Tabellen und Vergleich mit dem Eventlog (U22)
 - Zurücksetzen der Testdaten (U2)

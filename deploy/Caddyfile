@@ -1,0 +1,36 @@
+# Web server of the test VM and the production VM. SIGMA_HOST and SIGMA_TLS come from settings.env.
+{
+	admin off
+	auto_https disable_redirects
+	# Only in this container, browsers do not trust the certificate that Caddy creates itself.
+	skip_install_trust
+	# For clients that send no host name, for example if SIGMA_HOST is an IP address.
+	default_sni {$SIGMA_HOST}
+}
+
+(deployment) {
+	root * /srv/deployment
+	rewrite * /index.html
+	header Cache-Control no-store
+}
+
+https://{$SIGMA_HOST} {
+	tls {$SIGMA_TLS}
+
+	handle /deployment {
+		import deployment
+		file_server
+	}
+
+	handle {
+		reverse_proxy app:8080
+	}
+
+	# The application does not respond: show the result of the last deployment at every URL.
+	handle_errors {
+		import deployment
+		file_server {
+			status 503
+		}
+	}
+}

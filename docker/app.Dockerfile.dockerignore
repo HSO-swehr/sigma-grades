@@ -1,0 +1,8 @@
+*
+!build/libs/sigma.jar
+!docker/versions.env
+!deploy
+# Settings and state of an installation.
+deploy/settings.env
+deploy/state
+deploy/certs

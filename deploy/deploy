@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Deploys one version: migrates the database and starts the application (ADR 13, ADR 14).
+#
+#   deploy COMMIT
+#
+# After a failure there is no automatic return to the previous version. The page /deployment shows
+# the failed step.
+set -euo pipefail
+dir="$(cd "$(dirname "$0")" && pwd)"
+. "$dir/lib.sh"
+
+if ! [[ $# -eq 1 && "$1" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "Usage: $0 COMMIT (40 characters)" >&2
+    exit 2
+fi
+lock "$@"
+commit="$1"
+image="$(image)"
+
+report_failures
+begin "Neue Version herunterladen" "Downloading $commit"
+docker pull --quiet "$image:$commit"
+
+begin "Einstellungen prüfen" "Checking the settings"
+for name in SIGMA_HOST SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PASSWORD; do
+    if [ -z "$(setting "$name")" ]; then
+        echo "$settings: $name is missing, run $dir/setup" >&2
+        hint="Die Einstellung $name fehlt. Auf dem Server muss setup erneut ausgeführt werden."
+        exit 1
+    fi
+done
+
+begin "Webserver und Datenbank herunterladen" "Downloading web server and database"
+compose pull --quiet --policy missing web db
+
+write_page running
+stop_app
+
+begin "Webserver starten" "Starting the web server"
+# Always a new container, so that changes to the Caddyfile and the certificate take effect.
+compose up --detach --no-deps --force-recreate web
+
+begin "Datenbank starten" "Starting the database"
+compose up --detach --no-deps --wait --wait-timeout 180 db
+
+begin "Datenbank migrieren" "Running the migrations"
+wartung migrate
+
+start_app
+
+current="$(read_state current)"
+if [ -n "$current" ] && [ "$current" != "$commit" ]; then
+    echo "$current" > "$state/previous"
+fi
+echo "$commit" > "$state/current"
+write_page ok
+echo "Deployed $commit"
+
+previous="$(read_state previous)"
+docker image ls --format '{{.Repository}}:{{.Tag}}' "$image" | while read -r old; do
+    case "$old" in
+        "$image:$commit"|"$image:$previous"|"$image:main"|*'<none>') ;;
+        *) docker image rm "$old" ;;
+    esac
+done || echo "Old images could not be removed" >&2

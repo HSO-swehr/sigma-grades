@@ -8,6 +8,11 @@
 # Notes
 notes/
 
+# Settings and state of an installation, should someone run the scripts in the repository
+/deploy/settings.env
+/deploy/state/
+/deploy/certs/
+
 # Build
 .gradle/
 .kotlin/

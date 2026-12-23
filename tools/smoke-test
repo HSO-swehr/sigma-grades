@@ -1,0 +1,161 @@
+#!/usr/bin/env bash
+# Runs the complete test system once with real containers and the real scripts from the image.
+#
+#   tools/smoke-test IMAGE
+#
+# Used by the CI before it publishes the image. Uses the ports 443 and 5000 and the Compose project
+# "sigma", so it refuses to run on a computer where sigma is installed.
+set -euo pipefail
+
+[ $# -eq 1 ] || { echo "Usage: $0 IMAGE" >&2; exit 2; }
+source_image="$1"
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+registry=sigma-smoke-test-registry
+image=localhost:5000/sigma
+
+if [ -n "$(docker ps --all --quiet --filter label=com.docker.compose.project=sigma)" ] ||
+    [ -n "$(docker volume ls --quiet --filter label=com.docker.compose.project=sigma)" ]; then
+    echo "sigma is installed on this computer, its data would be lost" >&2
+    exit 1
+fi
+
+work="$(mktemp -d)"
+dir="$work/sigma"
+
+cleanup() {
+    code=$?
+    set +e
+    if [ "$code" -ne 0 ]; then
+        echo "=== The smoke test failed, last output of the containers:"
+        docker ps --all
+        for container in $(docker ps --all --quiet \
+            --filter label=com.docker.compose.project=sigma); do
+            docker logs --tail 50 "$container"
+        done
+    fi
+    docker ps --all --quiet --filter label=com.docker.compose.project=sigma |
+        xargs --no-run-if-empty docker rm --force --volumes > /dev/null
+    docker volume ls --quiet --filter label=com.docker.compose.project=sigma |
+        xargs --no-run-if-empty docker volume rm > /dev/null
+    docker network rm sigma_default > /dev/null
+    docker rm --force --volumes "$registry" > /dev/null
+    rm -rf "$work"
+    exit "$code"
+}
+trap cleanup EXIT
+
+fail() {
+    echo "Smoke test: $1" >&2
+    exit 1
+}
+
+commit_of() {
+    docker image inspect \
+        --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$1"
+}
+
+publish() {
+    local commit
+    commit="$(commit_of "$1")"
+    for tag in "$commit" main; do
+        docker tag "$1" "$image:$tag"
+        docker push --quiet "$image:$tag"
+    done
+}
+
+# Creates an image with another commit: name, commit, optionally a file for the jar.
+derive() {
+    local files="$work/$1"
+    mkdir -p "$files/sigma"
+    docker create --name sigma-smoke-test-copy "$source_image" > /dev/null
+    docker cp sigma-smoke-test-copy:/app/sigma.jar "$files/sigma.jar"
+    docker rm sigma-smoke-test-copy > /dev/null
+    echo "commit=$2" > "$files/sigma/build.properties"
+    (cd "$files" && zip --quiet sigma.jar sigma/build.properties)
+    if [ $# -eq 3 ]; then
+        mkdir -p "$files/db/migration"
+        echo "This is not SQL;" > "$files/$3"
+        (cd "$files" && zip --quiet sigma.jar "$3")
+    fi
+    chmod a+r "$files/sigma.jar"
+    printf 'FROM %s\nCOPY sigma.jar /app/sigma.jar\nLABEL org.opencontainers.image.revision=%s\n' \
+        "$source_image" "$2" > "$files/Dockerfile"
+    docker build --quiet --tag "$1" "$files"
+}
+
+# Prints the status and the content of a page.
+get() {
+    curl --silent --insecure --max-time 20 --write-out '\n%{http_code}\n' "https://localhost$1"
+}
+
+expect() {
+    local path="$1" content
+    shift
+    content="$(get "$path")" || fail "$path does not respond"
+    for text in "$@"; do
+        [[ "$content" == *"$text"* ]] || fail "$path does not contain \"$text\": $content"
+    done
+}
+
+sql() {
+    docker exec sigma-db-1 psql --no-psqlrc --tuples-only --no-align --set ON_ERROR_STOP=1 \
+        --username sigma_migration --dbname sigma --command "$1"
+}
+
+versions="$repo/docker/versions.env"
+version="$(sed -n 's/^REGISTRY_VERSION=//p' "$versions")"
+digest="$(sed -n 's/^REGISTRY_IMAGE_DIGEST=//p' "$versions")"
+docker run --detach --name "$registry" --publish 127.0.0.1:5000:5000 "registry:$version@$digest"
+curl --silent --fail --retry 20 --retry-all-errors --retry-delay 1 http://localhost:5000/v2/
+
+first="$(commit_of "$source_image")"
+second=2222222222222222222222222222222222222222
+broken=3333333333333333333333333333333333333333
+repaired=4444444444444444444444444444444444444444
+
+echo "=== Setup and first deployment"
+publish "$source_image"
+docker create --name sigma-smoke-test-copy "$image:main" > /dev/null
+docker cp sigma-smoke-test-copy:/app/deploy "$dir"
+docker rm sigma-smoke-test-copy > /dev/null
+echo "SIGMA_IMAGE=$image" > "$dir/settings.env"
+echo localhost | "$dir/setup" --no-timer
+expect / "Version: ${first:0:7}" 200
+expect /deployment "Deployment erfolgreich" "${first:0:7}" 200
+
+echo "=== The application gets no credentials for migrations"
+password="$(sed -n 's/^SIGMA_DB_MIGRATION_PASSWORD=//p' "$dir/settings.env")"
+[[ "$(docker inspect sigma-app-1)" != *"$password"* ]] ||
+    fail "The application knows the password for migrations"
+
+echo "=== The second version keeps the data"
+sql "CREATE TABLE smoke_test (id int); INSERT INTO smoke_test VALUES (42)"
+migrated="$(sql "SELECT installed_on FROM flyway_schema_history WHERE version = '1'")"
+derive sigma-smoke-test-second "$second"
+publish sigma-smoke-test-second
+"$dir/update"
+expect / "Version: ${second:0:7}" 200
+[ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
+[ "$(sql "SELECT installed_on FROM flyway_schema_history WHERE version = '1'")" = "$migrated" ] ||
+    fail "The database was created again"
+
+echo "=== A failed migration is visible"
+derive sigma-smoke-test-broken "$broken" db/migration/V9999__broken.sql
+publish sigma-smoke-test-broken
+! "$dir/update" || fail "The deployment should have failed"
+expect / "Deployment fehlgeschlagen" "Datenbank migrieren" "${broken:0:7}" 503
+expect /deployment "Deployment fehlgeschlagen" 200
+
+echo "=== The next version repairs it"
+derive sigma-smoke-test-repaired "$repaired"
+publish sigma-smoke-test-repaired
+"$dir/update"
+expect / "Version: ${repaired:0:7}" 200
+[ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
+
+echo "=== Reset"
+"$dir/reset-test-data"
+expect / "Version: ${repaired:0:7}" 200
+[ -z "$(sql "SELECT to_regclass('smoke_test')")" ] || fail "The data was not deleted"
+
+echo "=== The smoke test succeeded"

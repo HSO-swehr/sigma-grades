@@ -6,6 +6,7 @@ import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import sigma.adapter.persistence.SchemaCheck
 import sigma.adapter.persistence.migrate
+import sigma.adapter.persistence.resetTestData
 import sigma.adapter.web.StartseiteController
 import sigma.adapter.web.templates.StaticTemplates
 import java.util.Properties
@@ -41,6 +42,8 @@ fun main(arguments: Array<String>) {
     when (StartCommand.parse(arguments.toList())) {
         StartCommand.SERVER -> runApplication<SigmaApplication>()
         StartCommand.MIGRATE -> migrate(setting("URL"), setting("USER"), setting("PASSWORD"))
+        StartCommand.RESET_TEST_DATA ->
+            resetTestData(setting("URL"), setting("USER"), setting("PASSWORD"))
         null -> {
             System.err.println(StartCommand.USAGE)
             exitProcess(2)

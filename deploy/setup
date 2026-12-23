@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Sets up sigma in this directory and deploys the newest version.
+#
+#   setup [--no-timer]
+#
+# Can be repeated: existing settings are kept, only missing ones are added. With systemd, a timer
+# deploys new versions every 15 minutes, unless --no-timer is given. See README.md.
+set -euo pipefail
+dir="$(cd "$(dirname "$0")" && pwd)"
+. "$dir/lib.sh"
+units="${SIGMA_SYSTEMD_DIR:-/etc/systemd/system}"
+
+case "$*" in
+    '') timer=true ;;
+    --no-timer) timer=false ;;
+    *) echo "Usage: $0 [--no-timer]" >&2; exit 2 ;;
+esac
+docker compose version > /dev/null || { echo "Docker with Compose is missing" >&2; exit 1; }
+if [ "$timer" = true ] && ! systemctl show-environment > /dev/null 2>&1; then
+    echo "systemd is not available: new versions are only deployed by running $dir/update"
+    timer=false
+fi
+if [ "$timer" = true ] && [ ! -w "$units" ]; then
+    echo "Run $0 as root, otherwise the timer cannot be installed" >&2
+    exit 1
+fi
+
+# ---------- Settings ----------
+
+add_setting() {
+    # The last line may have been edited without a line break at the end.
+    [ -z "$(tail -c 1 "$settings")" ] || echo >> "$settings"
+    echo "$1=$2" >> "$settings"
+}
+
+if [ ! -e "$settings" ]; then
+    (umask 077 && echo "# Settings of this installation, explained in README.md." > "$settings")
+fi
+chmod 600 "$settings"
+mkdir -p "$state/deployment"
+[ -d "$dir/certs" ] || mkdir -m 700 "$dir/certs"
+
+if [ -z "$(setting SIGMA_HOST)" ]; then
+    read -r -p "Host name under which browsers reach this computer: " host
+    [[ "$host" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "Invalid host name" >&2; exit 1; }
+    add_setting SIGMA_HOST "$host"
+fi
+for name in SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PASSWORD; do
+    if [ -z "$(setting "$name")" ]; then
+        add_setting "$name" "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+    fi
+done
+
+# ---------- Timer ----------
+
+if [ "$timer" = true ]; then
+    cat > "$units/sigma-update.service" <<END
+[Unit]
+Description=Deploy the newest version of sigma
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=$dir/update
+TimeoutStartSec=30min
+END
+    cat > "$units/sigma-update.timer" <<END
+[Unit]
+Description=Look for a new version of sigma every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+
+[Install]
+WantedBy=timers.target
+END
+    systemctl daemon-reload
+    systemctl enable --now sigma-update.timer
+fi
+
+exec "$dir/update" --again

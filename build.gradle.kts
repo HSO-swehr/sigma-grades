@@ -215,10 +215,16 @@ tasks.bootJar {
 
 tasks.test {
     useJUnitPlatform()
-    // Used by RunLocalTest and TestDatabase.
+    // Used by RunLocalTest, TestDatabase, DeployTest and PublishImageTest.
     val jar = tasks.bootJar.flatMap { it.archiveFile }
     inputs.file(jar).withPathSensitivity(PathSensitivity.NONE)
-    inputs.files("tools/run-local", "tools/temp-postgres")
+    inputs.files(
+        "tools/run-local",
+        "tools/temp-postgres",
+        "tools/publish-image",
+        "docker/versions.env",
+    )
+    inputs.dir("deploy")
     doFirst { systemProperty("sigma.jar", jar.get().asFile.path) }
     testLogging {
         events("failed")
