@@ -826,8 +826,10 @@ Die Entwicklungsumgebung ist ein eigener Devcontainer nur für diese Anwendung. 
 und enthält alle nötigen Werkzeuge, auch Postgres (gleiche Hauptversion wie in Produktion) und den
 Browser für die UI-Tests.
 
-- Vom Host werden `~/.claude`, `~/.gitconfig` (nur lesend), `~/.ssh-devcontainer` (nur lesend) und
-  `~/.config/gh-devcontainer` eingebunden. Was daran zu ändern ist, steht in Abschnitt 11.1.
+- Coding Agenten arbeiten dort ohne Rückfragen. Der Container bekommt vom Host deshalb nur das
+  Repository und ein Verzeichnis eigens für dieses Projekt (`~/.notenverwaltung-devcontainer`) mit den
+  Einstellungen für Claude Code, `gh` und git. Einrichtung und Regeln für den Zugriff auf die VMs
+  stehen in [.devcontainer/README.md](../.devcontainer/README.md).
 - Tests starten eine eigene, leere Postgres-Instanz und spielen alle Migrationen ein.
 
 ### 7.5 Vom Commit zur Produktion
@@ -1170,7 +1172,7 @@ genannten [User Stories](user-stories.md).
 
 | Risiko | Umgang damit |
 |---|---|
-| Der Devcontainer reicht mehr Zugangsdaten des Entwicklers hinein als nötig, darunter den SSH-Agenten des Hosts. Coding Agenten könnten damit auf die VMs kommen | [review_docker.md](review_docker.md), D1 bis D4. Muss gelöst sein, bevor es Zugangsdaten für die VMs gibt |
+| VS Code reicht den SSH-Agenten des Hosts in den Devcontainer, das lässt sich dort nicht abschalten. Coding Agenten könnten jeden geladenen Schlüssel benutzen | Schlüssel für die VMs werden nie in den Agenten geladen, siehe [.devcontainer/README.md](../.devcontainer/README.md) |
 | Es steht nicht fest, wer die Datei für die Benutzerdatenbank liefert. Ohne sie gibt es keinen Produktivbetrieb | extern offen (11.2) |
 | Matrikelnummern oder Kennungen werden neu vergeben | Die neue Person bleibt gesperrt **(A16)**. Eine Lösung fehlt bewusst, solange unklar ist, ob das vorkommt |
 | Beim Namensabgleich sieht ein Dozent zu einer Matrikelnummer den Namen aus der Benutzerdatenbank. Er könnte so Namen zu beliebigen Nummern abfragen | bekanntes Restrisiko |
