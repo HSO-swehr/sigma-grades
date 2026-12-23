@@ -9,5 +9,5 @@ The commands run in the [devcontainer](.devcontainer/README.md) without further 
 
 - `./gradlew check` builds everything and runs all automatic checks.
 - `./gradlew ktlintFormat` formats the Kotlin code.
-- `tools/run-local start` runs the current state at <http://localhost:8080/>, with an empty database.
-  `tools/run-local stop` ends it.
+- `tools/run-local start` runs the current state at <http://localhost:8080/>, with an empty
+  database. `tools/run-local stop` ends it.
