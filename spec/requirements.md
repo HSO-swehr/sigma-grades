@@ -1,7 +1,7 @@
 # Fachliche Anforderungen an die Notenverwaltung
 
 **Inhalt:** [1 Ziel](#1-ziel) ·
-[2 Personengruppen](#2-personengruppen) ·
+[2 Personengruppen und Rechte](#2-personengruppen-und-rechte) ·
 [3 Randbedingungen](#3-randbedingungen) ·
 [4 Ablauf](#4-ablauf) ·
 [5 Art der Bewertung](#5-art-der-bewertung) ·
@@ -16,7 +16,9 @@ Cyberangriff auf einen externen Dienstleister ausgefallen ist.
 
 **Deadline** ist der 20.1.2027 für den Produktivbetrieb.
 
-## 2. Personengruppen
+## 2. Personengruppen und Rechte
+
+### 2.1 Personengruppen
 
 Aus Gründen der Lesbarkeit verwendet dieses Dokument die männliche Form. Gemeint sind immer alle
 Geschlechter.
@@ -31,6 +33,23 @@ Geschlechter.
 - Wer an der Hochschule arbeitet und studiert, hat dafür getrennte Benutzer. Das System kann deshalb
   nicht erkennen, wenn jemand seine eigene Bewertung ändert. Nachvollziehbar bleibt es über das
   Eventlog.
+
+### 2.2 Rechte
+
+| Aktion                                             | Student | Prüfer | Prüfungsamt |
+|----------------------------------------------------|---------|--------|-------------|
+| Eigene Bewertungen abgeschlossener Prüfungen sehen | ja      | nein   | nein        |
+| Prüfungen mit Zustand sehen                        | nein    | eigene | alle        |
+| Bewertungen einer Prüfung sehen                    | nein    | eigene | alle        |
+| Datei hochladen, Prüfung abschließen               | nein    | eigene | alle        |
+| Abschluss aufheben                                 | nein    | nein   | alle        |
+| Einzelne Bewertung hinzufügen, ändern, löschen     | nein    | nein   | alle        |
+| Gelöschte Bewertungen sehen                        | nein    | nein   | alle        |
+| Historie einer Bewertung sehen                     | nein    | nein   | alle        |
+| Studenten suchen, Übersicht pro Person             | nein    | nein   | alle        |
+| Prüfungskatalog bearbeiten und importieren         | nein    | nein   | ja          |
+
+"Eigene" heißt beim Prüfer: Er ist der Prüfung zugeordnet.
 
 ## 3. Randbedingungen
 
@@ -220,6 +239,11 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
 ### 7.2 Betrieb der VM
 
 - Wer betreut sie? Wer macht Backups und testet die Wiederherstellung?
+- Auf welchem System liegen die Backups?
+- Wer kann ab dem Produktivstart als Vertretung das System neu starten und ein Backup einspielen?
+  Das ist Voraussetzung für die Freigabe an alle.
+- Kann die Campus IT mit Spring Boot, Postgres und Containern arbeiten, falls sie später die Wartung
+  übernimmt?
 - DNS-Name und Zertifikat für den Webserver.
 - Ausgehender Zugriff auf die GitHub Container Registry (zugesagt, auf der VM testen).
 - Darf die VM E-Mails über den Mailserver der Hochschule senden, und an welche Adresse?
@@ -235,8 +259,11 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
 - Einbindung starten, Aufbewahrungs- und Löschfristen festlegen.
 - Die Benutzerdatenbank enthält alle Studenten, auch solche ohne Noten im System.
 - Bei einer bestätigten Namensabweichung steht der Name aus der Datei im Eventlog.
+  Ist das zulässig?
 - Wann werden nicht mehr aktive Personen aus der Benutzerdatenbank gelöscht?
+  Danach zeigt das System nur noch die Matrikelnummer.
 - Müssen auch lesende Zugriffe protokolliert werden?
+- Muss das Eventlog zusätzlich extern gesichert werden?
 
 ### 7.5 Hochschule und Prüfungsamt
 

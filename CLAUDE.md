@@ -1,14 +1,15 @@
 # Notenverwaltung
 
-The rules for this project are part of the documentation (in German) and are not repeated here.
+Emergency grade management system for a university. The rules for working in this repository:
 
-- **Read before every change:** section 2.3 "Konventionen" in
-  [spec/architecture.md](spec/architecture.md). It applies to code, comments, commit messages, user
-  interface texts and Markdown files.
-- **Domain terms:** section 12 "Glossar" in [spec/architecture.md](spec/architecture.md)
+@CONTRIBUTING.md
+
+Read the parts of these documents that are relevant for your task (in German):
+
+- **Requirements:** [spec/requirements.md](spec/requirements.md)
 - **Architecture:** [spec/architecture.md](spec/architecture.md), rationale in
   [spec/ADR/](spec/ADR/)
-- **Functional requirements:** [spec/summary.md](spec/summary.md)
+- **Domain terms:** section 12 "Glossar" in [spec/architecture.md](spec/architecture.md)
 - **Tasks:** [spec/user-stories.md](spec/user-stories.md)
 
-Add new rules to the architecture documentation, not to this file.
+Add new rules to `CONTRIBUTING.md`, not to this file.

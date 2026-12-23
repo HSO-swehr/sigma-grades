@@ -1,0 +1,98 @@
+# Contributing
+
+How we work in this repository. The rules apply to developers and coding agents alike.
+
+## Documents
+
+Every document answers one question. State a fact in one place only and link to it from elsewhere.
+
+- [spec/requirements.md](spec/requirements.md): What should the system do for its users?
+- [spec/architecture.md](spec/architecture.md): How is it built and operated? Only structure,
+  principles and decisions.
+- [spec/ADR/](spec/ADR/): Why is it built this way and not another?
+- [spec/user-stories.md](spec/user-stories.md): What is built in which order? Contains the details
+  of each feature, for example file formats, thresholds, messages, special cases and tests.
+- This file: How do we work?
+
+## Workflow
+
+- Commit directly to `main`, without pull requests for now (as of 2026-12-22). Later, `main` will be
+  protected on GitHub.
+- Tasks and their order are defined in the [user stories](spec/user-stories.md).
+- The developer takes responsibility for everything a coding agent writes.
+- A version only goes to production after the developer has released it.
+
+## Production and credentials
+
+- Coding agents have no access to the production system, its data or its credentials. This includes
+  real data from the pilot.
+- Only the developer or the operators carry out steps on the production VM, never an agent.
+- Credentials are stored only on the VM, never in the repository.
+- Development, tests and the test system use invented data only.
+
+## Definition of Done
+
+A user story is done when all points that apply to it are met.
+
+- **Criteria:** Every acceptance criterion is met and has at least one automated test, unless it is
+  marked *(von Hand)*. Open manual checks are listed after the story in the overview of the user
+  stories.
+- **Check command:** `./gradlew check` succeeds.
+- **Permissions:** New actions are listed in the table of permissions
+  ([requirements, section 2.2](spec/requirements.md#22-rechte)) and have tests for all roles,
+  including the forbidden ones.
+- **Writing actions:** A test checks the resulting events completely: type, old and new values,
+  user, role used (also for users with two roles), Begründung and number.
+- **Rejected actions:** A test checks that no event is created and that the display stays the same.
+- **Event formats:** For each combination of event type and version, the repository contains an
+  example file that is never changed or deleted. A test reads all examples and compares them with
+  the expected object.
+- **User interface:** New pages pass the axe check and can be operated with the keyboard.
+- **Privacy:** Tests and test data contain only invented people. Logs contain no Noten, names or
+  Matrikelnummern, not even when errors occur. The rule for URLs in
+  [architecture, section 8.7](spec/architecture.md#87-oberfläche-und-barrierefreiheit) also applies
+  to redirects and downloads.
+- **Documentation:** The conventions below are followed, and the documentation matches the new
+  state.
+- **Review:** A second agent has reviewed the change. If it affects login, permissions, the event
+  log, migrations, the assignment to a Matrikelnummer or existing tests, the commit message says so.
+  The developer checks these commits before the release to production at the latest.
+
+## Language
+
+Domain terms are German everywhere, so that the university, the documentation and the code use the
+same words (ubiquitous language). Everything else in the code is English.
+
+- **German:** requirements, architecture documentation, ADRs, user stories, the Betriebsanleitung
+  and the texts of the user interface.
+- **English:** technical identifiers, comments, test names, log messages, script output, commit
+  messages, technical documentation such as READMEs and this file, and instructions for coding
+  agents (`CLAUDE.md`).
+- **Domain terms** are not translated in English text either:
+  `// A Bewertung may only be changed after the Abschluss.`
+- A domain term is whatever the Prüfungsamt would say as well. The
+  [glossary](spec/architecture.md#12-glossar) is authoritative, and new domain terms are added there
+  first. If a term has a different name in the code, the glossary says so.
+- **Identifiers** contain domain terms without umlauts, and without a linking "s" before a technical
+  suffix: `Pruefung`, `PruefungRepository`, `BewertungController`.
+- **Events and domain commands** have entirely German names: `BewertungGeaendert`, not
+  `BewertungChanged`.
+- **Terms for people:** Internal documentation and code use the masculine form. The user interface
+  uses gender-neutral terms ("Studierende") or, where that is not possible, the Genderstern
+  ("Prüfer*innen"). This applies to all texts that users see, including error messages, the Excel
+  template and exports.
+
+## Markdown
+
+All Markdown files must be easy to read as plain text, without a preview.
+
+- Lines have at most 100 characters. Exceptions are long links and code examples.
+- Use tables only for short cells. Align the columns with spaces, and keep table rows within 100
+  characters too.
+- If the content does not fit into such a table, write a list, for example with the bold term at the
+  start of each item.
+- No HTML for formatting.
+
+## Versions
+
+The versions of images and tools are defined in [docker/versions.env](docker/versions.env).

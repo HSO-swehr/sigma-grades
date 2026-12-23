@@ -1,22 +1,22 @@
 # User Stories
 
 Aufgabenliste für die Umsetzung, mit allen Details zu einzelnen Funktionen. Was das System tut,
-steht in [summary.md](summary.md), wie es gebaut wird, in [architecture.md](architecture.md) (hier
-kurz "Arch."). Bei Widersprüchen gelten diese beiden Dokumente.
+steht in [requirements.md](requirements.md), wie es gebaut wird, in
+[architecture.md](architecture.md) (hier kurz "Arch."). Bei Widersprüchen gelten diese beiden
+Dokumente.
 
 Kürzel: U1 bis U28 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
 ist entfallen.
 
 **Für jede Story gilt:**
 
-- Sie ist fertig, wenn sie die Definition of Done erfüllt (Arch. 8.8). Dann wird sie in der
-  Übersicht abgehakt.
+- Sie ist fertig, wenn sie die [Definition of Done](../CONTRIBUTING.md#definition-of-done) erfüllt.
+  Dann wird sie in der Übersicht abgehakt.
 - Sie wird allein umgesetzt, in der Reihenfolge der Übersicht. "Braucht" nennt die nötigen
   Vorgänger.
 - Wartet eine Story auf etwas Externes, geht es mit der nächsten weiter, deren Vorgänger fertig
   sind. Offene Prüfungen von Hand stehen in der Übersicht hinter der Story, bis sie erledigt sind.
 - Kriterien ohne automatischen Test sind mit *(von Hand)* markiert.
-- Schritte auf der Produktiv-VM führt nur der Entwickler oder der Betrieb aus, nie ein Agent.
 
 ## Übersicht
 
@@ -64,7 +64,7 @@ ist entfallen.
 ### U1 Projektgerüst mit einem Prüfbefehl
 
 Als Entwickler möchte ich ein leeres, lauffähiges Projekt, damit Coding Agenten ihre Arbeit selbst
-prüfen können. Arch. 5.1, 7.3, 7.4, 8.8
+prüfen können. Arch. 5.1, 7.3, 8.8
 
 - Im neu gebauten Devcontainer läuft `./gradlew check` ohne weitere Einrichtung durch. *(von Hand)*
 - Der Befehl umfasst Build, Unit-Tests, Datenbanktests gegen eine selbst gestartete
@@ -139,7 +139,7 @@ Braucht: U3
 - Die Content Security Policy erlaubt nur eigene Skripte, htmx wird selbst ausgeliefert. Namen mit
   HTML werden als Text angezeigt. Dasselbe wird später für Dateiinhalte (U8) und Begründungen (U15)
   geprüft.
-- Die Rechtetabelle steht an einer Stelle in `application`.
+- Die [Rechtetabelle](requirements.md#22-rechte) steht an einer Stelle in `application`.
 
 ## Durchstich
 
@@ -232,8 +232,8 @@ einem Durchgang korrigieren kann. Arch. 5.2.6, 6.2 · Braucht: U7
   Benutzerdatenbank steht. Bleibt sonst keine Zeile übrig: erst die Benutzerdatenbank aktualisieren
   lassen, dann hochladen.
 - 2000 Bewertungen plus Kopfzeile sind erlaubt, 2001 nicht.
-- Alle Werte aus [summary.md](summary.md) werden angenommen, auch `krank`, `fehlt` und `taeuschung`.
-  Andere Noten wie 1,5 und Werte der falschen Art der Bewertung sind Fehler.
+- Alle Werte aus [requirements.md](requirements.md) werden angenommen, auch `krank`, `fehlt` und
+  `taeuschung`. Andere Noten wie 1,5 und Werte der falschen Art der Bewertung sind Fehler.
 - Der Namensabgleich soll eine falsche Matrikelnummer erkennen, nicht jede andere Schreibweise.
   Meldet er zu viel, geht der echte Zahlendreher unter. Die Testdaten bilden alle Fälle nach.
   - Keine Abweichung: Groß- und Kleinschreibung, zusätzliche Leerzeichen, Bindestrich statt
@@ -613,7 +613,8 @@ Braucht: U1 bis U19, U21 bis U26 und die dort noch offenen Prüfungen von Hand
   eigenen Unterlagen. Festgehalten werden nur Anzahlen: geprüfte Zeilen, Warnungen, falsche
   Warnungen, übersehene Verwechslungen. *(von Hand)*
 - Vor dem Start steht fest, wer über Beginn und Freigabe für alle entscheidet. Diese Person hat die
-  offenen externen Fragen aus [summary.md](summary.md) für den Piloten bewertet. *(von Hand)*
+  offenen externen Fragen aus [requirements.md](requirements.md) für den Piloten bewertet.
+  *(von Hand)*
 - Ergebnis und offene Fehler sind festgehalten. *(von Hand)*
 - Coding Agenten bekommen keine echten Daten. Fehler werden mit erfundenen Daten nachgestellt.
 

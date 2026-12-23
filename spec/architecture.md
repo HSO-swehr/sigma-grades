@@ -2,11 +2,12 @@
 
 Stand: 23.12.2026. Gegliedert nach [arc42](https://arc42.org)
 
-- [summary.md](summary.md): fachliche Anforderungen, also was das System tut
+- [requirements.md](requirements.md): fachliche Anforderungen, also was das System tut
 - dieses Dokument: wie es gebaut und betrieben wird
 - [ADR/](ADR/): einzelne Architekturentscheidungen mit Begründung
 - [user-stories.md](user-stories.md): Aufgaben in der Reihenfolge der Umsetzung, mit allen Details
   zu einzelnen Funktionen
+- [CONTRIBUTING.md](../CONTRIBUTING.md): wie im Projekt gearbeitet wird
 
 **Inhalt:** [1 Einführung und Ziele](#1-einführung-und-ziele) ·
 [2 Randbedingungen](#2-randbedingungen) ·
@@ -39,7 +40,7 @@ Geschlechter.
   Begründung und erhält Übersichten pro Person.
 
 Alte Noten werden nicht übernommen. Für die Rückkehr zum Hauptsystem gibt es einen vollständigen
-Export. Die vollständigen Anforderungen stehen in [summary.md](summary.md).
+Export. Die vollständigen Anforderungen stehen in [requirements.md](requirements.md).
 
 ### 1.2 Qualitätsziele
 
@@ -98,54 +99,10 @@ Rollen und ihre Erwartungen:
 - **Wartung zunächst durch den Entwickler, später durch die Campus IT:** mit einer kurzen
   Betriebsanleitung (U23)
 
-**Zusammenarbeit im Repository:**
-
-- Das Repository liegt auf GitHub. Initial wird direkt auf `main` committet, ohne Pull
-  Requests (Stand 22.12.2026). Auf die Produktion kommt ein Stand nur nach Freigabe durch den
-  Entwickler.
-- Später soll `main` in GitHub geschützt werden (kein direkter Push, Prüfungen müssen bestehen).
-- Der Entwickler übernimmt Verantwortung für alles, was ein Coding Agent schreibt.
-
 ### 2.3 Konventionen
 
-**Sprache:** Fachbegriffe sind überall deutsch, damit Hochschule, Dokumentation und Code dieselben
-Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
-
-- Deutsch sind fachliche Anforderungen, Architekturdokumentation, ADRs, User Stories, die
-  Betriebsanleitung und die Texte der Oberfläche.
-- Personenbezeichnungen stehen in der internen Dokumentation und im Code in der männlichen Form.
-- Die Oberfläche verwendet dagegen geschlechtsneutrale Begriffe ("Studierende") und, wo das nicht
-  geht, den Genderstern ("Prüfer*innen"). Das gilt für alle Texte, die Benutzer sehen, auch für
-  Fehlermeldungen, die Excel-Vorlage und Exporte.
-- Englisch sind technische Bezeichner, Kommentare, Namen von Tests, Logmeldungen, Ausgaben von
-  Skripten, Commit-Meldungen, technische Dokumentation wie READMEs und Anweisungen für Coding
-  Agenten (`CLAUDE.md`).
-- Fachbegriffe werden auch in englischem Text nicht übersetzt:
-  `// A Bewertung may only be changed after the Abschluss.`
-- Fachbegriff ist, was auch das Prüfungsamt sagen würde. Maßgeblich ist das [Glossar](#12-glossar),
-  neue Fachbegriffe kommen zuerst dort hinein. Heißt ein Begriff im Code anders, steht das dabei.
-- In Bezeichnern stehen Fachbegriffe ohne Umlaute und ohne Fugen-s vor einem technischen Zusatz:
-  `Pruefung`, `PruefungRepository`, `BewertungController`.
-- Namen von Events und fachlichen Befehlen sind ganz deutsch: `BewertungGeaendert`, nicht
-  `BewertungChanged`.
-
-**Markdown:** Alle Markdown-Dateien müssen auch als reiner Text gut lesbar sein, ohne Vorschau.
-
-- Zeilen sind höchstens 100 Zeichen lang. Ausnahmen sind lange Links und Codebeispiele.
-- Tabellen nur für kurze Zellen. Die Spalten sind mit Leerzeichen ausgerichtet, und auch
-  Tabellenzeilen halten die 100 Zeichen ein.
-- Passt der Inhalt nicht in eine solche Tabelle, wird er eine Liste, zum Beispiel mit dem fetten
-  Begriff am Anfang jedes Punkts.
-- Kein HTML zur Formatierung.
-
-**Abgrenzung der Dokumente:** Die Architekturdokumentation beschreibt Aufbau, Prinzipien und
-Entscheidungen. Details einer einzelnen Funktion stehen in ihrer User Story, zum Beispiel
-Dateiformate, Schwellen, Meldungen, Sonderfälle und Tests.
-
-**Sonstiges:**
-
-- Zugangsdaten liegen nur auf der VM, nie im Repository.
-- Versionen der Images und Werkzeuge stehen in [docker/versions.env](../docker/versions.env).
+Arbeitsweise, Definition of Done, Sprache und Regeln für Markdown stehen in
+[CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## 3. Kontextabgrenzung
 
@@ -315,7 +272,7 @@ fun evolve(state: Pruefung?, event: PruefungEvent, nr: Int): Pruefung?
   berechnet den nächsten Stand. `state` ist `null`, solange es die Prüfung noch nicht gibt.
 - Regeln, die die Benutzerdatenbank brauchen, prüft `application` vorher: Zugeordnete Personen haben
   die Rolle Prüfer, und Matrikelnummern sind bekannt.
-- Welche Regeln gelten, steht in [summary.md](summary.md) und bei den jeweiligen
+- Welche Regeln gelten, steht in [requirements.md](requirements.md) und bei den jeweiligen
   [User Stories](user-stories.md).
 
 #### 5.2.4 `adapter.persistence`: Tabellen und Datenbankrechte
@@ -433,16 +390,10 @@ flowchart LR
 
 - **`notenverwaltung-ci`** (Basis Temurin JDK): was `./gradlew check` braucht
 - **`notenverwaltung-dev`** (Basis `notenverwaltung-ci`): zusätzlich die Werkzeuge für die
-  Entwicklung. Lokal läuft damit dieselbe Umgebung wie in der CI
+  Entwicklung. Lokal läuft damit dieselbe Umgebung wie in der CI. Mehr dazu:
+  [.devcontainer/README.md](../.devcontainer/README.md)
 - **`notenverwaltung`** (Basis Temurin JRE): die Anwendung mit Wartungsbefehlen, entsteht mit U2
 - **`notenverwaltung-backup`** (Basis `postgres`): zusätzlich das Backup-Skript, entsteht mit U24
-
-### 7.4 Entwicklungsumgebung
-
-Die Entwicklungsumgebung ist ein eigener Devcontainer mit allen Werkzeugen, auch Postgres und dem
-Browser für die UI-Tests. Coding Agenten arbeiten dort ohne Rückfragen. Einrichtung, Einbindungen
-vom Host und Regeln für Zugangsdaten stehen in
-[.devcontainer/README.md](../.devcontainer/README.md).
 
 ## 8. Querschnittliche Konzepte
 
@@ -493,20 +444,8 @@ Benutzer gesehen hat. Hat er sich geändert, wird abgelehnt und der neue Stand g
 
 ### 8.5 Rechte
 
-| Aktion                                             | Student | Prüfer | Prüfungsamt |
-|----------------------------------------------------|---------|--------|-------------|
-| Eigene Bewertungen abgeschlossener Prüfungen sehen | ja      | nein   | nein        |
-| Prüfungen mit Zustand sehen                        | nein    | eigene | alle        |
-| Bewertungen einer Prüfung sehen                    | nein    | eigene | alle        |
-| Datei hochladen, Prüfung abschließen               | nein    | eigene | alle        |
-| Abschluss aufheben                                 | nein    | nein   | alle        |
-| Einzelne Bewertung hinzufügen, ändern, löschen     | nein    | nein   | alle        |
-| Gelöschte Bewertungen sehen                        | nein    | nein   | alle        |
-| Historie einer Bewertung sehen                     | nein    | nein   | alle        |
-| Studenten suchen, Übersicht pro Person             | nein    | nein   | alle        |
-| Prüfungskatalog bearbeiten und importieren         | nein    | nein   | ja          |
-
-"Eigene" heißt beim Prüfer: Er ist der Prüfung zugeordnet.
+Wer was darf, steht in der Rechtetabelle in
+[requirements.md, Abschnitt 2.2](requirements.md#22-rechte). So wird sie durchgesetzt:
 
 - Die Tabelle steht im Code an einer Stelle in `application`. Jeder Anwendungsfall verlangt den
   angemeldeten Benutzer als Parameter, es gibt keinen Weg an der Prüfung vorbei.
@@ -542,7 +481,7 @@ Gefahren und die Maßnahmen dagegen:
 - Namen, Matrikelnummern und Suchbegriffe stehen nie in der URL, damit sie nicht in Logdateien
   landen. Sie werden per POST übertragen.
 
-### 8.8 Tests und Definition of Done
+### 8.8 Tests
 
 `./gradlew check` führt alle automatischen Prüfungen aus, lokal und in der CI gleich. Coding Agenten
 sollen damit weitestgehend selbstständig arbeiten können.
@@ -557,30 +496,8 @@ sollen damit weitestgehend selbstständig arbeiten können.
 axe findet nur einen Teil der Probleme. Vor dem Piloten wird die Barrierefreiheit deshalb zusätzlich
 von Hand geprüft.
 
-**Definition of Done:** Eine User Story ist fertig, wenn alle Punkte erfüllt sind, die auf sie
-zutreffen.
-
-- **Kriterien:** Jedes Akzeptanzkriterium ist erfüllt und hat mindestens einen automatischen Test,
-  außer es ist mit *(von Hand)* markiert. Offene Prüfungen von Hand stehen in der Übersicht der User
-  Stories hinter der Story.
-- **Prüfbefehl:** `./gradlew check` ist erfolgreich.
-- **Rechte:** Neue Aktionen stehen in der Rechtetabelle (Abschnitt 8.5), mit Tests für alle Rollen,
-  auch die verbotenen.
-- **Schreibende Aktionen:** Ein Test prüft die entstandenen Events vollständig: Typ, alte und neue
-  Werte, Benutzer, genutzte Rolle (auch bei zwei Rollen), Begründung und Nummer.
-- **Abgelehnte Aktionen:** Ein Test prüft, dass kein Event entsteht und die Anzeige gleich bleibt.
-- **Eventformate:** Für jede Kombination aus Eventtyp und Version liegt ein Beispiel als Datei im
-  Repository, das nie geändert oder gelöscht wird. Ein Test liest alle Beispiele und vergleicht sie
-  mit dem erwarteten Objekt.
-- **Oberfläche:** Neue Seiten bestehen die Prüfung mit axe und sind mit der Tastatur bedienbar.
-- **Datenschutz:** Tests und Testdaten enthalten nur erfundene Personen. Logs enthalten keine Noten,
-  Namen oder Matrikelnummern, auch nicht im Fehlerfall. Für URLs gilt Abschnitt 8.7, auch bei
-  Weiterleitungen und Downloads.
-- **Dokumentation:** Die Konventionen aus Abschnitt 2.3 sind eingehalten, und die Dokumentation
-  passt zum neuen Stand.
-- **Review:** Ein zweiter Agent hat die Änderung geprüft. Betrifft sie Login, Rechte, Eventlog,
-  Migrationen, die Zuordnung zur Matrikelnummer oder bestehende Tests, steht das in der
-  Commit-Meldung. Der Entwickler prüft diese Commits spätestens vor der Freigabe für die Produktion.
+Welche Tests eine User Story braucht, steht in der Definition of Done in
+[CONTRIBUTING.md](../CONTRIBUTING.md#definition-of-done).
 
 ### 8.9 Wartungsbefehle
 
@@ -653,9 +570,12 @@ Je Qualitätsziel die wichtigsten Szenarien. Alle prüfbaren Kriterien stehen in
 
 ### 11.1 Risiken
 
+Offene Fragen an die Hochschule stehen in
+[requirements.md, Abschnitt 7](requirements.md#7-extern-zu-klären).
+
 - Es steht nicht fest, wer die Datei für die Benutzerdatenbank liefert. Ohne sie gibt es keinen
   Produktivbetrieb
-  - Umgang damit: extern offen (11.2)
+  - Umgang damit: extern offen
 - Matrikelnummern oder Kennungen werden neu vergeben
   - Umgang damit: Die neue Person bleibt gesperrt. Eine Lösung fehlt bewusst, solange
     unklar ist, ob das vorkommt
@@ -674,43 +594,13 @@ Je Qualitätsziel die wichtigsten Szenarien. Alle prüfbaren Kriterien stehen in
 - Der Namensabgleich meldet zu viel oder zu wenig
   - Umgang damit: wird im Piloten an echten Dateien geprüft
 - Es gibt nur eine Instanz und zunächst nur eine Person für die Wartung
-  - Umgang damit: Vertretung benennen (11.2), Betriebsanleitung, geprobte Wiederherstellung
+  - Umgang damit: Vertretung benennen, Betriebsanleitung, geprobte Wiederherstellung
 
-### 11.2 Offene externe Fragen
-
-Wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026). Die vollständige Liste der Fragen an
-die Hochschule steht in [summary.md](summary.md). Hier stehen die mit Wirkung auf Architektur und
-Betrieb.
-
-- Wer liefert die Datei für die Benutzerdatenbank und wie oft, oder gibt es ein Dienstkonto?
-  - Auswirkung: Aktualisierung, und wie schnell neue Personen bekannt sind
-- Werden Matrikelnummern oder Kennungen (auch von Beschäftigten) jemals neu vergeben?
-  - Auswirkung: Falls ja, braucht es eine dauerhafte Personenreferenz. Bis dahin bleibt die neue
-    Person gesperrt
-- Wann werden nicht mehr aktive Personen gelöscht?
-  - Auswirkung: danach zeigt das System nur noch die Matrikelnummer
-- Name aus der Datei im Eventlog zulässig?
-  - Auswirkung: Inhalt der Events
-- Schreibweise der Matrikelnummern, z. B. führende Nullen
-  - Auswirkung: Vergleich beim Upload
-- Löschfristen im Eventlog
-  - Auswirkung: Verfahren zum Löschen ganzer Streams
-- Müssen auch lesende Zugriffe protokolliert werden?
-  - Auswirkung: zusätzliches Zugriffsprotokoll
-- Auf welchem System liegen die Backups?
-  - Auswirkung: Einrichtung des Backups (8.10)
-- Muss das Eventlog zusätzlich extern gesichert werden? (Datenschutzbeauftragter)
-  - Auswirkung: weiteres Ziel für Backups
-- Kann die Campus IT mit Spring Boot, Postgres und Containern arbeiten?
-  - Auswirkung: Übergabe der Wartung
-- Wer kann ab dem Produktivstart als Vertretung das System neu starten und ein Backup einspielen?
-  - Auswirkung: Voraussetzung für die Freigabe an alle (U28)
-
-### 11.3 Technische Schulden
+### 11.2 Technische Schulden
 
 Code gibt es noch nicht. Bewusst zurückgestellt sind:
 
-- Schutz von `main` in GitHub (Abschnitt 2.2)
+- Schutz von `main` in GitHub
 - LDAP als Quelle der Benutzerdatenbank (S3)
 - Löschen personenbezogener Daten nach Ablauf der Fristen (S4). Weil Events unveränderlich sind,
   braucht das ein eigenes Verfahren
