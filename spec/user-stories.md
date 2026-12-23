@@ -30,7 +30,30 @@ ist entfallen.
     ist danach auf GitHub grün. Der erste Lauf dauert länger, weil er das Image `sigma-ci` baut.
   - Einen weiteren Commit pushen, der weder `docker/Dockerfile` noch `docker/versions.env` ändert.
     Laut Protokoll wird `sigma-ci` geladen und nicht neu gebaut.
-- [ ] U2 Testsystem mit automatischem Deployment
+- [x] U2 Testsystem mit automatischem Deployment. Offene Prüfungen von Hand, Pfade und Befehle wie in
+  [deploy/README.md](../deploy/README.md):
+  - Vom Host pushen. Auf GitHub sind im Workflow `check` beide Jobs grün, auch die Schritte "Smoke
+    test of the image" und "Publish the image of the application". Das Package `sigma` hat die Tags
+    `main` und den Commit. Danach das Package auf öffentlich stellen.
+  - Einen Commit mit einem fehlschlagenden Test auf `main` pushen. Der Workflow schlägt fehl, und es
+    entsteht kein Image für diesen Commit. Danach den Commit mit einem neuen rückgängig machen.
+  - Das Testsystem auf dem Linux-Rechner als root einrichten. Die Startseite zeigt den Commit,
+    `/deployment` zeigt "Deployment erfolgreich", und `systemctl list-timers sigma-update.timer`
+    nennt den nächsten Lauf.
+  - Das Datum der ersten Migration notieren: `docker exec sigma-db-1 psql -U sigma_migration -d
+    sigma -c 'SELECT installed_on FROM flyway_schema_history'`. Einen weiteren Commit pushen.
+    Spätestens 15 Minuten nach dem Workflow erscheint er von selbst, und das Datum ist unverändert.
+    Dabei werden nur wenige MB geladen.
+  - Den Zugriff auf `ghcr.io` sperren und `systemctl start sigma-update` ausführen. `/deployment`
+    nennt den fehlgeschlagenen Schritt, `systemctl status sigma-update` zeigt den Fehler. Ohne die
+    Sperre meldet der nächste Lauf wieder Erfolg.
+  - In `settings.env` die Zeile `SIGMA_DB_MIGRATION_PASSWORD` löschen und `setup` ausführen. Die
+    Anwendung ist danach erreichbar, das Datum der ersten Migration unverändert.
+  - `reset-test-data` ausführen. Die Anwendung ist danach erreichbar, das Datum der ersten Migration
+    neu.
+  - Den Rechner neu starten. Die Anwendung ist ohne Eingriff wieder erreichbar.
+  - Die Einrichtung auf der Test-VM wiederholen, sobald sie bereitsteht. Das zeigt auch, ob die VM
+    `ghcr.io` und Docker Hub erreicht.
 - [ ] U3 Benutzerdatenbank aus Datei füllen
 - [ ] U4 Testlogin, Rollen und Sitzungen
 - [ ] U5 Events speichern und lesen
