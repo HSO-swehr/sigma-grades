@@ -1,4 +1,4 @@
-# Notenverwaltung
+# sigma
 
 Emergency grade management system for a university. The rules for working in this repository
 are in `CONTRIBUTING.md`. If its content is not loaded automatically, read it before every change:

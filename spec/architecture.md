@@ -1,4 +1,4 @@
-# Architektur der Notenverwaltung
+# Architektur von sigma
 
 Stand: 23.12.2026. Gegliedert nach [arc42](https://arc42.org)
 
@@ -21,7 +21,7 @@ Welches Dokument was enthält, steht in [CONTRIBUTING.md](../CONTRIBUTING.md#doc
 
 ### 1.1 Aufgabenstellung
 
-Die Notenverwaltung ist die Notfalllösung für das ausgefallene Hauptsystem der Hochschule. Ziel,
+sigma ist die Notfalllösung für das ausgefallene Hauptsystem der Hochschule. Ziel,
 Termin, Personengruppen und alle fachlichen Anforderungen stehen in
 [requirements.md](requirements.md).
 
@@ -61,8 +61,8 @@ Rollen und ihre Erwartungen:
 - **Prüfungsplan ohne eindeutige Prüfer:**
   [requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)
 - **LDAP der Hochschule für den Login:** [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
-- **LDAP sperrt Konten nach mehreren Fehlversuchen:** Das gilt auch für den Login der
-  Notenverwaltung. Sie zählt Fehlversuche nicht selbst
+- **LDAP sperrt Konten nach mehreren Fehlversuchen:** Das gilt auch für den Login bei
+  sigma. Das System zählt Fehlversuche nicht selbst
 - **Postgres als Datenbank, statisch typisierte Sprache:** Vorgabe des Entwicklers, siehe
   [ADR 1](ADR/0001-eine-anwendung-mit-postgres.md) und
   [ADR 2](ADR/0002-typgepruefter-technologiestapel.md)
@@ -342,12 +342,12 @@ flowchart LR
 
 ### 7.3 Images
 
-- **`notenverwaltung-ci`** (Basis Temurin JDK): was `./gradlew check` braucht
-- **`notenverwaltung-dev`** (Basis `notenverwaltung-ci`): zusätzlich die Werkzeuge für die
+- **`sigma-ci`** (Basis Temurin JDK): was `./gradlew check` braucht
+- **`sigma-dev`** (Basis `sigma-ci`): zusätzlich die Werkzeuge für die
   Entwicklung. Lokal läuft damit dieselbe Umgebung wie in der CI. Mehr dazu:
   [.devcontainer/README.md](../.devcontainer/README.md)
-- **`notenverwaltung`** (Basis Temurin JRE): die Anwendung mit Wartungsbefehlen, entsteht mit U2
-- **`notenverwaltung-backup`** (Basis `postgres`): zusätzlich das Backup-Skript, entsteht mit U24
+- **`sigma`** (Basis Temurin JRE): die Anwendung mit Wartungsbefehlen, entsteht mit U2
+- **`sigma-backup`** (Basis `postgres`): zusätzlich das Backup-Skript, entsteht mit U24
 
 ## 8. Querschnittliche Konzepte
 

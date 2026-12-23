@@ -1,13 +1,13 @@
-# Devcontainer of the Notenverwaltung. Started by VS Code via devcontainer.json.
+# Devcontainer of sigma. Started by VS Code via devcontainer.json.
 #
 # Each developer can override what is mounted from the host in .devcontainer/.env
 # (template: env.example). Otherwise the defaults below apply.
-name: notenverwaltung-devcontainer
+name: sigma-devcontainer
 
 services:
   dev:
     # Built by initialize.sh with docker/build.sh dev, not by Compose.
-    image: notenverwaltung-dev
+    image: sigma-dev
     pull_policy: never
     user: dev
     init: true
@@ -29,4 +29,4 @@ services:
 
 volumes:
   gradle:
-    name: notenverwaltung-gradle
+    name: sigma-gradle

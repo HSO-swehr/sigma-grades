@@ -1,4 +1,4 @@
-# Devcontainer of the Notenverwaltung
+# Devcontainer of sigma
 
 Coding agents work in this container without asking for permission. The following is mounted from
 the host:

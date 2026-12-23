@@ -1,4 +1,4 @@
-# Images for CI and development of the Notenverwaltung. Built with docker/build.sh [ci|dev],
+# Images for CI and development of sigma. Built with docker/build.sh [ci|dev],
 # versions are defined in docker/versions.env. See spec/architecture.md, section 7.3.
 
 ARG JAVA_VERSION

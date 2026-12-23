@@ -1,4 +1,4 @@
-# Fachliche Anforderungen an die Notenverwaltung
+# Fachliche Anforderungen an sigma
 
 **Inhalt:** [1 Ziel](#1-ziel) ·
 [2 Personengruppen und Rechte](#2-personengruppen-und-rechte) ·

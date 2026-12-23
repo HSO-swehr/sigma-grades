@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds the image notenverwaltung-ci or notenverwaltung-dev with the versions from versions.env.
+# Builds the image sigma-ci or sigma-dev with the versions from versions.env.
 #
 #   docker/build.sh [ci|dev] [further options for docker build]
 #
-# Example: docker/build.sh ci --platform linux/amd64 -t notenverwaltung-ci:amd64
+# Example: docker/build.sh ci --platform linux/amd64 -t sigma-ci:amd64
 set -euo pipefail
 
 target="${1:-dev}"
@@ -22,8 +22,8 @@ while IFS='=' read -r name value || [ -n "$name" ]; do
     args+=(--build-arg "$name=$value")
 done < "$dir/versions.env"
 
-# Custom name via -t: leave notenverwaltung-$target untouched (important with --platform).
-tag=(--tag "notenverwaltung-$target")
+# Custom name via -t: leave sigma-$target untouched (important with --platform).
+tag=(--tag "sigma-$target")
 for opt in "$@"; do
     case "$opt" in -t|--tag|--tag=*) tag=() ;; esac
 done

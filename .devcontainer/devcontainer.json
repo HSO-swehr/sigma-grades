@@ -1,5 +1,5 @@
 {
-  "name": "notenverwaltung",
+  "name": "sigma",
   // Container, mounts and environment are defined in compose.yaml. Each developer can override the
   // sources on the host in .devcontainer/.env, see README.md.
   "dockerComposeFile": "compose.yaml",

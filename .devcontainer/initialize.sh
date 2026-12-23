@@ -21,6 +21,6 @@ done
 
 # Without network access the build fails. An existing image is sufficient then.
 if ! docker/build.sh dev; then
-    docker image inspect notenverwaltung-dev > /dev/null
-    echo "WARNING: build failed, using the existing image notenverwaltung-dev." >&2
+    docker image inspect sigma-dev > /dev/null
+    echo "WARNING: build failed, using the existing image sigma-dev." >&2
 fi
