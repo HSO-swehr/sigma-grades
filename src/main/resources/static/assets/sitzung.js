@@ -1,0 +1,70 @@
+// Shows a hint before the Sitzung ends and changes to the login afterwards. The server decides
+// about the time and the text, so that all tabs show the same. Asking does not extend the Sitzung.
+(() => {
+    const hint = document.getElementById("sitzung-hinweis");
+    const form = document.getElementById("sitzung-verlaengern");
+    if (!hint || !form) return;
+
+    const MAX_SECONDS = 60; // Activity in another tab changes the end.
+    let timer;
+    let focusedBefore = null;
+
+    // Returns null if the Sitzung has ended: then the server redirects to the login page.
+    async function request(url, options) {
+        const response = await fetch(url, options);
+        if (response.redirected) {
+            location.replace(response.url);
+            return null;
+        }
+        if (!response.ok) throw new Error(`Status ${response.status}`);
+        return response.json();
+    }
+
+    function askAgainIn(seconds) {
+        clearTimeout(timer);
+        timer = setTimeout(check, Math.min(seconds, MAX_SECONDS) * 1000);
+    }
+
+    function show(status) {
+        // Screen readers would read the same text again.
+        if (hint.textContent !== status.hint) hint.textContent = status.hint;
+        form.hidden = !status.canExtend;
+        askAgainIn(status.secondsUntilNextChange);
+    }
+
+    async function check() {
+        try {
+            const status = await request("/sitzung");
+            if (status) show(status);
+        } catch {
+            askAgainIn(MAX_SECONDS);
+        }
+    }
+
+    async function extend(event) {
+        event.preventDefault();
+        const hadFocus = form.contains(document.activeElement);
+        try {
+            const body = new URLSearchParams(new FormData(form));
+            const status = await request(form.action, { method: "POST", body });
+            if (!status) return;
+            show(status);
+            if (!status.hint) hint.textContent = "Ihre Sitzung wurde verlängert.";
+            // The button has disappeared, so the focus returns to where it was.
+            if (hadFocus) (focusedBefore?.isConnected ? focusedBefore : hint).focus();
+        } catch {
+            hint.textContent =
+                "Die Sitzung konnte nicht verlängert werden. Bitte speichern Sie Ihre Arbeit.";
+        }
+    }
+
+    form.addEventListener("focusin", (event) => {
+        focusedBefore = event.relatedTarget;
+    });
+    form.addEventListener("submit", extend);
+    // Timers do not run while the computer sleeps.
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) check();
+    });
+    check();
+})();

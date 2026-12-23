@@ -21,6 +21,7 @@ private const val PASSWORDS =
     "compose exec -T db psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --username postgres"
 private const val STOP = "compose stop app"
 private const val MIGRATE = "compose run --rm --no-deps -T wartung migrate"
+private const val MARK = "compose run --rm --no-deps -T wartung mark-database"
 private const val RESET = "compose run --rm --no-deps -T wartung reset-test-data"
 private const val START = "compose up --detach --no-deps app"
 
@@ -315,15 +316,97 @@ class DeployTest {
         assertThat(sigma.calls()).isEmpty()
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["SIGMA_LOGIN=ldap", "SIGMA_LOGIN=other", "SIGMA_LOGIN="])
+    fun `resets nothing without test users`(setting: String) {
+        sigma.setUp()
+        sigma.calls()
+        val page = sigma.page.readText()
+        sigma.settings.appendText("$setting\n")
+
+        assertThat(sigma.run("reset-test-data")).isNotZero()
+
+        assertThat(sigma.calls()).isEmpty()
+        assertThat(sigma.page.readText()).isEqualTo(page)
+    }
+
+    // ---------- marking the database ----------
+
+    @Test
+    fun `only setup marks the database, after the migration`() {
+        sigma.setUp()
+        assertThat(sigma.calls().filter { it in listOf(MIGRATE, MARK, START) })
+            .containsExactly(MIGRATE, MARK, START)
+
+        sigma.newest = SECOND
+        assertThat(sigma.run("update")).isZero()
+
+        assertThat(sigma.calls()).contains(MIGRATE).doesNotContain(MARK)
+    }
+
+    @Test
+    fun `a failed marking prevents the start and is repeated`() {
+        sigma.failAt("mark-database")
+        assertThat(sigma.run("setup", input = SETUP_INPUT)).isNotZero()
+        assertThat(sigma.calls()).doesNotContain(START)
+        assertThat(sigma.page.readText())
+            .contains("Schritt: Datenbank als Test oder Produktion markieren<")
+
+        sigma.failAt(null)
+        assertThat(sigma.run("update")).isZero()
+
+        assertThat(sigma.calls()).contains(MARK, START)
+    }
+
     // ---------- setup ----------
+
+    @Test
+    fun `needs no password for test users with LDAP`() {
+        assertThat(sigma.run("setup", input = "sigma.example.org\nldap\n")).isZero()
+
+        assertThat(sigma.settings.readText())
+            .contains("SIGMA_LOGIN=ldap")
+            .doesNotContain("SIGMA_TEST_PASSWORD")
+    }
+
+    @Test
+    fun `rejects an unknown kind of login`() {
+        assertThat(sigma.run("setup", input = "sigma.example.org\nother\n")).isNotZero()
+        assertThat(sigma.settings.readText()).doesNotContain("SIGMA_LOGIN")
+        assertThat(sigma.calls()).noneMatch { it.startsWith("compose up") }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "SIGMA_LOGIN=, SIGMA_LOGIN fehlt",
+        "SIGMA_LOGIN=other, SIGMA_LOGIN ist ungültig",
+        "SIGMA_TEST_PASSWORD=, SIGMA_TEST_PASSWORD fehlt",
+    )
+    fun `an invalid login setting is reported before the application is stopped`(
+        setting: String,
+        message: String,
+    ) {
+        sigma.setUp()
+        sigma.settings.appendText("$setting\n")
+        sigma.newest = SECOND
+        sigma.calls()
+
+        assertThat(sigma.run("update")).isNotZero()
+
+        assertThat(sigma.calls()).noneMatch { it.startsWith("compose") }
+        assertThat(sigma.page.readText()).contains(message, "läuft weiter")
+    }
 
     @Test
     fun `creates settings with different passwords, readable only by the owner`() {
         sigma.setUp()
 
         val settings = sigma.settings.readLines().filterNot { it.startsWith("#") }
-        assertThat(settings).hasSize(4).contains("SIGMA_HOST=sigma.example.org")
-        val passwords = settings.filter { "PASSWORD" in it }.map { it.substringAfter("=") }
+        assertThat(settings)
+            .hasSize(6)
+            .contains("SIGMA_HOST=sigma.example.org", "SIGMA_LOGIN=test")
+            .anyMatch { it.matches(Regex("SIGMA_TEST_PASSWORD=[0-9a-f]{10}")) }
+        val passwords = settings.filter { "SIGMA_DB" in it }.map { it.substringAfter("=") }
         assertThat(passwords).hasSize(3).doesNotHaveDuplicates().allMatch {
             it.matches(Regex("[0-9a-f]{48}"))
         }
@@ -350,10 +433,10 @@ class DeployTest {
         // Enlarges the time between checking and adding a password.
         sigma.command("od", "sleep 0.2; exec /usr/bin/od \"\$@\"")
 
-        val runs = List(2) { sigma.start("setup", input = "sigma.example.org\n") }
+        val runs = List(2) { sigma.start("setup", input = SETUP_INPUT) }
 
         assertThat(runs.map { it.waitFor() }).containsOnly(0)
-        assertThat(sigma.settings.readLines().filterNot { it.startsWith("#") }).hasSize(4)
+        assertThat(sigma.settings.readLines().filterNot { it.startsWith("#") }).hasSize(6)
     }
 
     @Test

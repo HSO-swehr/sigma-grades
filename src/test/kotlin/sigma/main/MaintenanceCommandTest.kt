@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import sigma.TestDatabase
 import sigma.benutzer
+import sigma.execute
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.writeText
@@ -22,6 +23,8 @@ class MaintenanceCommandTest {
 
     @Test
     fun `the reset restores exactly the test data`() {
+        assertThat(run("migrate").code).isZero()
+        assertThat(run("mark-database").code).isZero()
         assertThat(run("reset-test-data").code).isZero()
         val initial = database.benutzer()
         assertThat(initial).hasSizeGreaterThan(20)
@@ -34,6 +37,23 @@ class MaintenanceCommandTest {
         assertThat(run("reset-test-data").code).isZero()
 
         assertThat(database.benutzer()).isEqualTo(initial)
+    }
+
+    @Test
+    fun `the reset refuses and changes nothing unless switch and marking say test`() {
+        database.migrated()
+        file.writeText("$HEADER\nerste;Eva;Erste;;;\n")
+        assertThat(run("update-benutzerdatenbank").code).isZero()
+
+        assertThat(run("reset-test-data").code).describedAs("no marking").isNotZero()
+        assertThat(run("mark-database", login = "ldap").code).isZero()
+        assertThat(run("reset-test-data").code).describedAs("production").isNotZero()
+        assertThat(run("mark-database").code).describedAs("other marking").isNotZero()
+        execute(database.asMigration(), "UPDATE umgebung SET umgebung = 'test'")
+        assertThat(run("reset-test-data", login = "ldap").code).describedAs("LDAP").isNotZero()
+        assertThat(run("reset-test-data", login = null).code).describedAs("no switch").isNotZero()
+
+        assertThat(database.benutzer()).containsExactly("erste|Eva|Erste|null|null|null")
     }
 
     @Test
@@ -72,7 +92,10 @@ class MaintenanceCommandTest {
         val output: String,
     )
 
-    private fun run(command: String): Result {
+    private fun run(
+        command: String,
+        login: String? = "test",
+    ): Result {
         val process =
             ProcessBuilder("java", "-jar", System.getProperty("sigma.jar"), command)
                 .redirectErrorStream(true)
@@ -81,6 +104,7 @@ class MaintenanceCommandTest {
                     environment()["SIGMA_DB_USER"] = TestDatabase.MIGRATION
                     environment()["SIGMA_DB_PASSWORD"] = ""
                     environment()["SIGMA_BENUTZERDATENBANK_FILE"] = file.toString()
+                    login?.let { environment()["SIGMA_LOGIN"] = it }
                 }.start()
         val output = process.inputReader().use { it.readText() }
         println(output)

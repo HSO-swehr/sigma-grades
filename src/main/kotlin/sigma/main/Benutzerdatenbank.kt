@@ -2,10 +2,12 @@ package sigma.main
 
 import sigma.adapter.directory.CsvBenutzerSource
 import sigma.adapter.persistence.JooqBenutzerRepository
+import sigma.adapter.persistence.UmgebungMarking
 import sigma.adapter.persistence.maintenanceDataSource
 import sigma.adapter.persistence.resetTestData
 import sigma.application.UpdateBenutzerdatenbank
 import sigma.application.UpdateBenutzerdatenbank.Result
+import sigma.domain.Umgebung
 import sigma.ports.BenutzerSource
 import java.nio.file.Path
 import kotlin.io.path.inputStream
@@ -22,6 +24,12 @@ fun updateBenutzerdatenbank(
     file: Path,
     database: MaintenanceDatabase,
 ): Result = update(CsvBenutzerSource { file.inputStream() }, database)
+
+fun markDatabase(
+    umgebung: Umgebung,
+    database: MaintenanceDatabase,
+) = UmgebungMarking(maintenanceDataSource(database.url, database.user, database.password))
+    .mark(umgebung)
 
 /** Deletes all data and restores the initial state of the test system. */
 fun resetToTestdaten(database: MaintenanceDatabase) {

@@ -102,6 +102,18 @@ expect() {
     done
 }
 
+# Logs in with a test user and prints the first page.
+log_in() {
+    local cookies="$work/cookies" login="https://localhost:$port/login" token
+    rm -f "$cookies"
+    token="$(curl --silent --insecure --max-time 20 --cookie-jar "$cookies" "$login" |
+        sed -n 's/.*name="_csrf" value="\([^"]*\)".*/\1/p')"
+    curl --silent --insecure --max-time 20 --location --cookie "$cookies" --cookie-jar "$cookies" \
+        --data-urlencode "_csrf=$token" --data-urlencode "kennung=$1" \
+        --data-urlencode "passwort=$(sed -n 's/^SIGMA_TEST_PASSWORD=//p' "$dir/settings.env")" \
+        "$login"
+}
+
 sql() {
     docker exec sigma-db-1 psql --no-psqlrc --tuples-only --no-align --set ON_ERROR_STOP=1 \
         --username sigma_migration --dbname sigma --command "$1"
@@ -124,8 +136,8 @@ docker create --name sigma-smoke-test-copy "$image:main" > /dev/null
 docker cp sigma-smoke-test-copy:/app/deploy "$dir"
 docker rm sigma-smoke-test-copy > /dev/null
 echo "SIGMA_IMAGE=$image" > "$dir/settings.env"
-echo localhost | "$dir/setup" --no-timer
-expect / "Version: ${first:0:7}" 200
+printf 'localhost\ntest\n' | "$dir/setup" --no-timer
+expect /login "Version: ${first:0:7}" TESTSYSTEM 200
 expect /deployment "Deployment erfolgreich" "${first:0:7}" 200
 
 echo "=== The application gets no credentials for migrations"
@@ -139,7 +151,7 @@ migrated="$(sql "SELECT installed_on FROM flyway_schema_history WHERE version = 
 derive sigma-smoke-test-second "$second"
 publish sigma-smoke-test-second
 "$dir/update"
-expect / "Version: ${second:0:7}" 200
+expect /login "Version: ${second:0:7}" 200
 [ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
 [ "$(sql "SELECT installed_on FROM flyway_schema_history WHERE version = '1'")" = "$migrated" ] ||
     fail "The database was created again"
@@ -147,7 +159,7 @@ expect / "Version: ${second:0:7}" 200
 echo "=== A lost password is replaced"
 sed -i '/^SIGMA_DB_MIGRATION_PASSWORD=/d' "$dir/settings.env"
 "$dir/setup" --no-timer
-expect / "Version: ${second:0:7}" 200
+expect /login "Version: ${second:0:7}" 200
 [ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
 
 echo "=== Another port, also for all following steps"
@@ -155,7 +167,7 @@ echo "SIGMA_PORT=8043" >> "$dir/settings.env"
 "$dir/setup" --no-timer
 ! get / > /dev/null || fail "Port 443 is still in use"
 port=8043
-expect / "Version: ${second:0:7}" 200
+expect /login "Version: ${second:0:7}" 200
 
 echo "=== A failed migration is visible"
 derive sigma-smoke-test-broken "$broken" db/migration/V9999__broken.sql
@@ -168,15 +180,17 @@ echo "=== The next version repairs it"
 derive sigma-smoke-test-repaired "$repaired"
 publish sigma-smoke-test-repaired
 "$dir/update"
-expect / "Version: ${repaired:0:7}" 200
+expect /login "Version: ${repaired:0:7}" 200
 [ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
 
 echo "=== Reset"
 "$dir/reset-test-data"
-expect / "Version: ${repaired:0:7}" 200
+expect /login "Version: ${repaired:0:7}" 200
 [ -z "$(sql "SELECT to_regclass('smoke_test')")" ] || fail "The data was not deleted"
 [ "$(sql "SELECT count(*) FROM benutzer")" -gt 20 ] ||
     fail "The people of the test data are missing"
+[ "$(sql "SELECT umgebung FROM umgebung")" = test ] || fail "The database is not marked as test"
+[[ "$(log_in uhoffmann)" == *"Ute Hoffmann"* ]] || fail "The login does not work"
 [ "$(sql "SHOW log_error_verbosity")" = terse ] || fail "The log of Postgres may contain names"
 
 echo "=== Update of the Benutzerdatenbank"
@@ -191,6 +205,6 @@ header="kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
 [ "$(sql "SELECT matrikelnummer FROM benutzer WHERE kennung = 'smoke'")" = 987654 ] ||
     fail "The person is missing"
 [ ! -e "$people" ] || fail "The file was not deleted"
-expect / "Version: ${repaired:0:7}" 200
+expect /login "Version: ${repaired:0:7}" 200
 
 echo "=== The smoke test succeeded"

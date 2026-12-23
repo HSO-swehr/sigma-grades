@@ -1,0 +1,6 @@
+/* Stays visible while scrolling, because the Sitzung ends soon. */
+#sitzung {
+    position: sticky;
+    top: 0;
+    background: white;
+}

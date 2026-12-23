@@ -248,9 +248,11 @@ fun evolve(state: Pruefung?, event: PruefungEvent, nr: Int): Pruefung?
   Gelöschte Bewertungen bleiben mit einer Markierung stehen.
 - **Nicht aus Events** stammen `benutzer` (die Benutzerdatenbank) und `benutzer_abgeloest` mit
   früheren Kennungen und Matrikelnummern.
+- **`umgebung`** enthält die Markierung der Datenbank als Test oder Produktion (U4). Die Anwendung
+  darf sie nur lesen.
 
 Die Zugriffsrechte in der Datenbank regelt [ADR 13](ADR/0013-zwei-datenbankbenutzer.md). Außer
-`events` darf die Anwendung alle Tabellen lesen und schreiben.
+`events` und `umgebung` darf die Anwendung alle Tabellen lesen und schreiben.
 
 #### 5.2.5 `adapter.directory`: Login und Benutzerdatenbank
 
@@ -451,6 +453,7 @@ Welche Tests eine User Story braucht, steht in der Definition of Done in
 Wartungsbefehle laufen im Container `wartung` (Abschnitt 7.2). Einzelheiten stehen in den Stories:
 
 - Migration (U1)
+- Markierung der Datenbank als Test oder Produktion (U4)
 - Aktualisierung der Benutzerdatenbank (U3, U21) und Auflösen eines Konflikts (U21)
 - Neuberechnung der abgeleiteten Tabellen und Vergleich mit dem Eventlog (U22)
 - Zurücksetzen der Testdaten (U2)
@@ -561,11 +564,14 @@ Bewusst zurückgestellt sind:
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
   ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))
+- **Markierung:** legt für eine Datenbank dauerhaft fest, ob sie zum Test oder zur Produktion
+  gehört. Im Code `Umgebung`
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
 - **Prüfer:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
 - **Prüfungsamt:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte). Bezeichnet auch die
   einzelne Person mit dieser Rolle
 - **Prüfungsplan:** Datei der Hochschule, aus der der Katalog importiert wird
+- **Sitzung:** Zeit vom Login bis zum Abmelden oder bis zum automatischen Ende (U4)
 - **Stammdaten:** alle Angaben zu einer Prüfung außer Semester und ID
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog))
 - **Stream:** alle Events einer Prüfung, fortlaufend nummeriert

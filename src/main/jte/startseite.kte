@@ -1,5 +1,7 @@
-@param commit: String
+@import sigma.adapter.web.Page
 
-@template.layout(title = "Startseite", commit = commit, content = @`
+@param page: Page
+
+@template.layout(title = "Startseite", page = page, content = @`
     <p>sigma ist die einfache Notenverwaltung der Hochschule.</p>
 `)

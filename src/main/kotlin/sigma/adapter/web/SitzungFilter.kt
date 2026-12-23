@@ -1,0 +1,94 @@
+package sigma.adapter.web
+
+import jakarta.servlet.FilterChain
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern
+import org.springframework.web.filter.OncePerRequestFilter
+import sigma.application.AccessResult
+import sigma.application.AngemeldeterBenutzer
+import sigma.application.Zugang
+import java.time.Clock
+
+private const val BENUTZER = "sigma.benutzer"
+
+/** `null` only on pages that are visible without login. */
+val HttpServletRequest.benutzer: AngemeldeterBenutzer?
+    get() = getAttribute(BENUTZER) as AngemeldeterBenutzer?
+
+/**
+ * Lets only logged-in Benutzer pass, except for the login page. Reads the Benutzer again for every
+ * request, so that a lost Rolle takes effect immediately (ADR 10).
+ */
+class SitzungFilter(
+    private val zugang: Zugang,
+    private val clock: Clock,
+) : OncePerRequestFilter() {
+    private val assets = pathPattern(HttpMethod.GET, "/assets/**")
+    private val login = pathPattern("/login")
+    private val status = pathPattern(HttpMethod.GET, "/sitzung")
+
+    override fun shouldNotFilter(request: HttpServletRequest) = assets.matches(request)
+
+    override fun doFilterInternal(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        chain: FilterChain,
+    ) {
+        val ended = checkSitzung(request)
+        if (request.benutzer != null || login.matches(request)) {
+            chain.doFilter(request, response)
+        } else {
+            rememberPage(request)
+            response.sendRedirect(ended?.url ?: "/login")
+        }
+    }
+
+    /** Sets the Benutzer of the request, or returns why the Sitzung has ended, if there was one. */
+    private fun checkSitzung(request: HttpServletRequest): Meldung? {
+        val session = request.getSession(false) ?: return null
+        val sitzung = unlessInvalid { session.sitzung } ?: return null
+        val now = clock.instant()
+        val ended = sitzung.ended(now) ?: checkBenutzer(request, sitzung)
+        if (ended != null) {
+            unlessInvalid { session.invalidate() }
+        } else if (!status.matches(request)) {
+            // The script asks for the status on its own, so that is not an activity.
+            unlessInvalid { session.sitzung = sitzung.active(now) }
+                ?: request.removeAttribute(BENUTZER)
+        }
+        return ended
+    }
+
+    /** Returns `null` if another request has ended the session in the meantime. */
+    private fun <T> unlessInvalid(access: () -> T): T? =
+        try {
+            access()
+        } catch (_: IllegalStateException) {
+            null
+        }
+
+    private fun checkBenutzer(
+        request: HttpServletRequest,
+        sitzung: Sitzung,
+    ): Meldung? =
+        when (val result = zugang.check(sitzung.kennung, sitzung.matrikelnummer)) {
+            is AccessResult.Granted -> {
+                request.setAttribute(BENUTZER, result.benutzer)
+                null
+            }
+            is AccessResult.Denied -> Meldung.of(result.reason)
+        }
+
+    /** Only pages, not the requests that the browser or a script sends on its own. */
+    private fun rememberPage(request: HttpServletRequest) {
+        val accept = request.getHeader(HttpHeaders.ACCEPT).orEmpty()
+        if (request.method == HttpMethod.GET.name() && MediaType.TEXT_HTML_VALUE in accept) {
+            val query = request.queryString?.let { "?$it" }.orEmpty()
+            request.getSession(true).requestedPage = request.requestURI + query
+        }
+    }
+}

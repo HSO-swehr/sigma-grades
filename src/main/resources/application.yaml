@@ -5,3 +5,28 @@ spring:
     url: ${SIGMA_DB_URL}
     username: ${SIGMA_DB_USER}
     password: ${SIGMA_DB_PASSWORD}
+    hikari:
+      data-source-properties:
+        # Otherwise the log would contain the affected rows, for example names, after an error.
+        logServerErrorDetail: false
+server:
+  servlet:
+    session:
+      # Class Sitzung defines when a Sitzung ends. This is only longer, so that the login page can
+      # still say why it has ended.
+      timeout: 60m
+      # The ID of the session must never be part of a URL.
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        # Not "strict": then links from other websites would ignore an existing Sitzung.
+        same-site: lax
+        # Only tools/run-local switches it off, because Safari ignores such cookies without HTTPS.
+        secure: ${SIGMA_COOKIE_SECURE:true}
+  tomcat:
+    # The application does not know the URL under which browsers reach the web server.
+    use-relative-redirects: true
+sigma:
+  login: ${SIGMA_LOGIN:}
+  test-password: ${SIGMA_TEST_PASSWORD:}
+  pruefungsamt: ${SIGMA_PRUEFUNGSAMT:}

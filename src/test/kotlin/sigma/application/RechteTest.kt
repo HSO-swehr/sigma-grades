@@ -1,0 +1,58 @@
+package sigma.application
+
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import sigma.domain.Benutzerkennung
+import sigma.domain.Matrikelnummer
+import sigma.domain.Rolle
+
+private val KENNUNG = Benutzerkennung.of("kennung")!!
+private val OTHER = Benutzerkennung.of("other")!!
+
+class RechteTest {
+    /** The table of the requirements, section 2.2, with "ja" instead of "alle". */
+    @ParameterizedTest
+    @CsvSource(
+        "EIGENE_BEWERTUNGEN_SEHEN,     JA,   NEIN,   NEIN",
+        "PRUEFUNGEN_SEHEN,             NEIN, EIGENE, JA",
+        "BEWERTUNGEN_SEHEN,            NEIN, EIGENE, JA",
+        "HOCHLADEN_UND_ABSCHLIESSEN,   NEIN, EIGENE, JA",
+        "ABSCHLUSS_AUFHEBEN,           NEIN, NEIN,   JA",
+        "EINZELNE_BEWERTUNG_AENDERN,   NEIN, NEIN,   JA",
+        "GELOESCHTE_BEWERTUNGEN_SEHEN, NEIN, NEIN,   JA",
+        "HISTORIE_SEHEN,               NEIN, NEIN,   JA",
+        "STUDENTEN_SUCHEN,             NEIN, NEIN,   JA",
+        "KATALOG_BEARBEITEN,           NEIN, NEIN,   JA",
+    )
+    fun `follows the table of permissions`(
+        aktion: Aktion,
+        student: Umfang,
+        pruefer: Umfang,
+        pruefungsamt: Umfang,
+    ) {
+        val expected =
+            mapOf(
+                Rolle.Student(Matrikelnummer.of("1")!!, null) to student,
+                Rolle.Pruefer to pruefer,
+                Rolle.Pruefungsamt to pruefungsamt,
+            )
+        expected.forEach { (rolle, umfang) ->
+            val benutzer = AngemeldeterBenutzer(KENNUNG, "Vera", "Beispiel", rolle)
+
+            assertThat(Rechte.umfang(benutzer, aktion)).describedAs("$rolle").isEqualTo(umfang)
+
+            val always = umfang == Umfang.JA
+            assertThat(Rechte.darf(benutzer, aktion)).isEqualTo(always)
+            assertThat(Rechte.darf(benutzer, aktion, setOf(OTHER))).isEqualTo(always)
+            assertThat(Rechte.darf(benutzer, aktion, setOf(OTHER, KENNUNG)))
+                .isEqualTo(umfang != Umfang.NEIN)
+        }
+    }
+
+    @Test
+    fun `the table above is complete`() {
+        assertThat(Aktion.entries).hasSize(10)
+    }
+}

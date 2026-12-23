@@ -10,10 +10,13 @@ import org.junit.jupiter.api.Test
 class StartseiteUiTest {
     @Test
     fun `shows the commit and is accessible`() {
-        startServer(TestDatabase().migrated()).use { server ->
+        startServer(TestDatabase().withTestdaten()).use { server ->
             Playwright.create().use { playwright ->
                 val page = playwright.chromium().launch().newPage()
                 page.navigate(server.url())
+                page.getByLabel("Kennung").fill("amueller")
+                page.getByLabel("Passwort").fill(TEST_PASSWORD)
+                page.keyboard().press("Enter")
 
                 assertThat(page.getByRole(AriaRole.HEADING)).hasText("Startseite")
                 val footer = page.getByRole(AriaRole.CONTENTINFO)

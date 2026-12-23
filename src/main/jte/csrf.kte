@@ -1,0 +1,5 @@
+@import sigma.adapter.web.Page
+
+@param page: Page
+
+<input type="hidden" name="${page.csrf.parameterName}" value="${page.csrf.token}">

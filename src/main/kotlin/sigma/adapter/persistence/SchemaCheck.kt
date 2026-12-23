@@ -7,7 +7,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import sigma.adapter.persistence.jooq.tables.references.FLYWAY_SCHEMA_HISTORY
 import javax.sql.DataSource
 
-private const val UNDEFINED_TABLE = "42P01"
+internal const val UNDEFINED_TABLE = "42P01"
 
 /** Compares the migrations of this version of the application with those in the database. */
 class SchemaCheck(

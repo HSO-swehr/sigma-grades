@@ -8,6 +8,10 @@ dir="$(cd "$(dirname "$0")" && pwd)"
 lock "$@"
 commit="$(read_state current)"
 [ -n "$commit" ] || { echo "No version has been deployed yet" >&2; exit 1; }
+[ "$(setting SIGMA_LOGIN)" = test ] || {
+    echo "$settings: the data can only be reset with SIGMA_LOGIN=test" >&2
+    exit 1
+}
 
 report_failures
 write_page running

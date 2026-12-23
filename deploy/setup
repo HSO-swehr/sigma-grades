@@ -35,7 +35,7 @@ add_setting() {
     echo "$1=$2" >> "$settings"
 }
 
-touch "$state/pending"
+touch "$state/pending" "$state/mark"
 if [ ! -e "$settings" ]; then
     (umask 077 && echo "# Settings of this installation, explained in README.md." > "$settings")
 fi
@@ -47,6 +47,15 @@ if [ -z "$(setting SIGMA_HOST)" ]; then
     read -r -p "Host name under which browsers reach this computer: " host
     [[ "$host" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "Invalid host name" >&2; exit 1; }
     add_setting SIGMA_HOST "$host"
+fi
+if [ -z "$(setting SIGMA_LOGIN)" ]; then
+    read -r -p "Login with test users or with the LDAP of the university (test/ldap): " login
+    [[ "$login" =~ ^(test|ldap)$ ]] || { echo "Enter test or ldap" >&2; exit 1; }
+    add_setting SIGMA_LOGIN "$login"
+fi
+if [ "$(setting SIGMA_LOGIN)" = test ] && [ -z "$(setting SIGMA_TEST_PASSWORD)" ]; then
+    # Shorter than the others, because people type it.
+    add_setting SIGMA_TEST_PASSWORD "$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n')"
 fi
 for name in SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PASSWORD; do
     if [ -z "$(setting "$name")" ]; then

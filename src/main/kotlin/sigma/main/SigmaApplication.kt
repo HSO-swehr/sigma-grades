@@ -1,15 +1,35 @@
 package sigma.main
 
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.InitializingBean
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
 import org.springframework.context.annotation.Bean
+import org.springframework.core.env.Environment
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.web.SecurityFilterChain
+import sigma.adapter.directory.TestAuthenticator
+import sigma.adapter.persistence.JooqBenutzerDirectory
 import sigma.adapter.persistence.SchemaCheck
+import sigma.adapter.persistence.UmgebungMarking
 import sigma.adapter.persistence.migrate
+import sigma.adapter.web.ErrorPageController
+import sigma.adapter.web.LoginController
+import sigma.adapter.web.PageFactory
+import sigma.adapter.web.SitzungController
+import sigma.adapter.web.SitzungFilter
 import sigma.adapter.web.StartseiteController
+import sigma.adapter.web.securityFilterChain
 import sigma.adapter.web.templates.StaticTemplates
+import sigma.application.Pruefungsamt
 import sigma.application.UpdateBenutzerdatenbank.Result
+import sigma.application.Zugang
+import sigma.domain.Authentication
+import sigma.ports.Authenticator
+import sigma.ports.BenutzerDirectory
 import java.nio.file.Path
+import java.time.Clock
 import java.util.Properties
 import javax.sql.DataSource
 import kotlin.system.exitProcess
@@ -17,15 +37,87 @@ import kotlin.system.exitProcess
 private const val COMMIT_LENGTH = 7
 
 /** Creates and connects all parts of the server. */
-@SpringBootApplication(proxyBeanMethods = false)
+@SpringBootApplication(
+    proxyBeanMethods = false,
+    // It would create a user with a random password, which nothing uses.
+    exclude = [UserDetailsServiceAutoConfiguration::class],
+)
 class SigmaApplication {
-    /** Runs before the web server accepts requests, a failure prevents the start. */
-    @Bean
-    fun schemaCheck(dataSource: DataSource) =
-        InitializingBean { SchemaCheck(dataSource).requireAllMigrations() }
+    private val templates = StaticTemplates()
 
     @Bean
-    fun startseiteController() = StartseiteController(StaticTemplates(), commit())
+    fun serverSettings(environment: Environment) = ServerSettings.of(environment)
+
+    /** Runs before the web server accepts requests, a failure prevents the start. */
+    @Bean
+    fun startCheck(
+        dataSource: DataSource,
+        settings: ServerSettings,
+        directory: BenutzerDirectory,
+        pruefungsamt: Pruefungsamt,
+    ) = InitializingBean {
+        SchemaCheck(dataSource).requireAllMigrations()
+        UmgebungMarking(dataSource).require(settings.login.umgebung)
+        val log = LoggerFactory.getLogger(SigmaApplication::class.java)
+        pruefungsamt.errors(directory).forEach(log::error)
+    }
+
+    @Bean
+    fun clock(): Clock = Clock.systemUTC()
+
+    @Bean
+    fun benutzerDirectory(dataSource: DataSource): BenutzerDirectory =
+        JooqBenutzerDirectory(dataSource)
+
+    @Bean
+    fun pruefungsamt(settings: ServerSettings) = Pruefungsamt(settings.pruefungsamt)
+
+    @Bean
+    fun authenticator(
+        settings: ServerSettings,
+        directory: BenutzerDirectory,
+    ): Authenticator =
+        when (settings.login) {
+            LoginMode.TEST ->
+                TestAuthenticator(checkNotNull(settings.testPassword), directory)
+            // The login with LDAP follows with user story U12.
+            LoginMode.LDAP -> Authenticator { _, _ -> Authentication.Unavailable }
+        }
+
+    @Bean
+    fun zugang(
+        authenticator: Authenticator,
+        directory: BenutzerDirectory,
+        pruefungsamt: Pruefungsamt,
+    ) = Zugang(authenticator, directory, pruefungsamt)
+
+    @Bean
+    fun pageFactory(settings: ServerSettings) =
+        PageFactory(commit(), testsystem = settings.login == LoginMode.TEST)
+
+    /** The filter is no bean, otherwise Spring Boot would apply it a second time. */
+    @Bean
+    fun securityFilterChain(
+        http: HttpSecurity,
+        zugang: Zugang,
+        clock: Clock,
+    ): SecurityFilterChain = securityFilterChain(http, SitzungFilter(zugang, clock))
+
+    @Bean
+    fun startseiteController(pages: PageFactory) = StartseiteController(templates, pages)
+
+    @Bean
+    fun loginController(
+        pages: PageFactory,
+        zugang: Zugang,
+        clock: Clock,
+    ) = LoginController(templates, pages, zugang, clock)
+
+    @Bean
+    fun sitzungController(clock: Clock) = SitzungController(clock)
+
+    @Bean
+    fun errorPageController(pages: PageFactory) = ErrorPageController(templates, pages)
 }
 
 /** The short commit from the build, with the suffix "-dirty" if there were uncommitted changes. */
@@ -43,7 +135,15 @@ fun main(arguments: Array<String>) {
     when (StartCommand.parse(arguments.toList())) {
         StartCommand.SERVER -> runApplication<SigmaApplication>()
         StartCommand.MIGRATE -> database().run { migrate(url, user, password) }
-        StartCommand.RESET_TEST_DATA -> resetToTestdaten(database())
+        StartCommand.MARK_DATABASE -> {
+            val umgebung = loginMode().umgebung
+            markDatabase(umgebung, database())
+            println("The database is marked as $umgebung")
+        }
+        StartCommand.RESET_TEST_DATA -> {
+            check(loginMode() == LoginMode.TEST) { "The data can only be reset with test users" }
+            resetToTestdaten(database())
+        }
         StartCommand.UPDATE_BENUTZERDATENBANK -> {
             val file = Path.of(setting("SIGMA_BENUTZERDATENBANK_FILE"))
             when (val result = updateBenutzerdatenbank(file, database())) {
@@ -68,5 +168,7 @@ private fun database() =
         user = setting("SIGMA_DB_USER"),
         password = setting("SIGMA_DB_PASSWORD"),
     )
+
+private fun loginMode() = LoginMode.parse(setting("SIGMA_LOGIN"))
 
 private fun setting(name: String): String = checkNotNull(System.getenv(name)) { "$name is not set" }

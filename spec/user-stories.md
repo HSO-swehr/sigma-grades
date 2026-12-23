@@ -78,7 +78,17 @@ ist entfallen.
     Person, die Datei ist danach gelöscht, und die Anwendung bleibt erreichbar.
   - Dasselbe mit einer ungültigen Zeile wiederholen, zum Beispiel mit einer unbekannten Rolle. Die
     Meldung nennt die Zeile, und die Datei bleibt erhalten.
-- [ ] U4 Testlogin, Rollen und Sitzungen
+- [ ] U4 Testlogin, Rollen und Sitzungen. Offene Prüfungen von Hand, Pfade und Befehle wie in
+  [deploy/README.md](../deploy/README.md):
+  - Vom Host pushen. Das nächste Deployment des Testsystems schlägt fehl: `/deployment` nennt die
+    fehlende Einstellung `SIGMA_LOGIN`, und die bisherige Version läuft weiter.
+  - Danach als root `setup` ausführen und `test` eingeben. Die Anmeldeseite erscheint mit
+    "TESTSYSTEM". Der Login gelingt mit einer Kennung aus den Testdaten und dem Passwort
+    `SIGMA_TEST_PASSWORD` aus `settings.env`. Das Passwort an alle weitergeben, die testen.
+  - Im Workflow `check` ist der Schritt "Smoke test of the image" grün. Er meldet sich zum ersten
+    Mal an.
+  - Mit Safari anmelden, auf dem Testsystem und an der lokalen Instanz unter
+    `http://localhost:8080`. Nach der Anmeldung erscheint die Startseite mit dem Namen.
 - [ ] U5 Events speichern und lesen
 - [ ] U6 Prüfung anlegen
 - [ ] U7 Prüfer sieht seine Prüfungen

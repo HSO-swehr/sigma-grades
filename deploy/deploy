@@ -23,13 +23,24 @@ begin "Neue Version herunterladen" "Downloading $commit"
 docker pull --quiet "$image:$commit"
 
 begin "Einstellungen prüfen" "Checking the settings"
-for name in SIGMA_HOST SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PASSWORD; do
+names="SIGMA_HOST SIGMA_LOGIN"
+names="$names SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PASSWORD"
+[ "$(setting SIGMA_LOGIN)" != test ] || names="$names SIGMA_TEST_PASSWORD"
+for name in $names; do
     if [ -z "$(setting "$name")" ]; then
         echo "$settings: $name is missing, run $dir/setup" >&2
         hint="Die Einstellung $name fehlt. Auf dem Server muss setup erneut ausgeführt werden."
         exit 1
     fi
 done
+case "$(setting SIGMA_LOGIN)" in
+    test|ldap) ;;
+    *)
+        echo "$settings: SIGMA_LOGIN must be test or ldap" >&2
+        hint="Die Einstellung SIGMA_LOGIN ist ungültig."
+        exit 1
+        ;;
+esac
 
 begin "Webserver und Datenbank herunterladen" "Downloading web server and database"
 compose pull --quiet --policy missing web db
@@ -50,6 +61,12 @@ compose exec -T db psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --username pos
 
 begin "Datenbank migrieren" "Running the migrations"
 wartung migrate
+
+if [ -e "$state/mark" ]; then
+    begin "Datenbank als Test oder Produktion markieren" "Marking the database"
+    wartung mark-database
+    rm "$state/mark"
+fi
 
 start_app
 

@@ -12,7 +12,11 @@ import kotlin.io.path.writeText
 
 const val FIRST = "1111111111111111111111111111111111111111"
 const val SECOND = "2222222222222222222222222222222222222222"
+
 const val THIRD = "3333333333333333333333333333333333333333"
+
+/** The answers to the questions of setup. */
+const val SETUP_INPUT = "sigma.example.org\ntest\n"
 
 /**
  * The scripts of deploy/ in a directory of their own, with a simulated `docker` that records its
@@ -89,7 +93,7 @@ class TestInstallation : AutoCloseable {
         input: String = "",
     ): Int = start(script, *arguments, input = input).waitFor()
 
-    fun setUp() = check(run("setup", input = "sigma.example.org\n") == 0) { "setup failed" }
+    fun setUp() = check(run("setup", input = SETUP_INPUT) == 0) { "setup failed" }
 
     /** The calls of docker since the last time. */
     fun calls(): List<String> = calls.readLines().also { calls.writeText("") }

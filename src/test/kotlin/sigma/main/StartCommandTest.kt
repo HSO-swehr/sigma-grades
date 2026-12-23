@@ -15,6 +15,12 @@ class StartCommandTest {
     }
 
     @Test
+    fun `marks the database`() {
+        assertThat(StartCommand.parse(listOf("mark-database")))
+            .isEqualTo(StartCommand.MARK_DATABASE)
+    }
+
+    @Test
     fun `resets the test data`() {
         assertThat(StartCommand.parse(listOf("reset-test-data")))
             .isEqualTo(StartCommand.RESET_TEST_DATA)

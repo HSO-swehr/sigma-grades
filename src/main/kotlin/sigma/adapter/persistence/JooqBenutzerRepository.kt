@@ -14,6 +14,11 @@ import sigma.ports.BenutzerRepository
 import java.util.Properties
 import javax.sql.DataSource
 
+// The names of the Rollen in the database.
+internal const val STUDENT = "student"
+internal const val PRUEFER = "pruefer"
+internal const val PRUEFUNGSAMT = "pruefungsamt"
+
 class JooqBenutzerRepository(
     dataSource: DataSource,
 ) : BenutzerRepository {
@@ -74,15 +79,16 @@ class JooqBenutzerRepository(
             rolle = benutzer.rolle?.let(::name),
             matrikelnummer = benutzer.student?.matrikelnummer?.value,
             studiengang = benutzer.student?.studiengang,
+            aktiv = benutzer.aktiv,
         )
 
     private val Benutzer.student get() = rolle as? Rolle.Student
 
     private fun name(rolle: Rolle): String =
         when (rolle) {
-            is Rolle.Student -> "student"
-            Rolle.Pruefer -> "pruefer"
-            Rolle.Pruefungsamt -> "pruefungsamt"
+            is Rolle.Student -> STUDENT
+            Rolle.Pruefer -> PRUEFER
+            Rolle.Pruefungsamt -> PRUEFUNGSAMT
         }
 }
 

@@ -1,0 +1,25 @@
+@import sigma.adapter.web.Page
+
+@param page: Page
+@param message: String?
+@param kennung: String
+
+@template.layout(title = "Anmeldung", page = page, content = @`
+    @if(message != null)
+        <p role="alert">${message}</p>
+    @endif
+    <form method="post" action="/login">
+        @template.csrf(page = page)
+        <p>
+            <label for="kennung">Kennung</label>
+            <input id="kennung" name="kennung" value="${kennung}" autocomplete="username"
+                autocapitalize="none" spellcheck="false" required>
+        </p>
+        <p>
+            <label for="passwort">Passwort</label>
+            <input id="passwort" name="passwort" type="password" autocomplete="current-password"
+                required>
+        </p>
+        <button>Anmelden</button>
+    </form>
+`)

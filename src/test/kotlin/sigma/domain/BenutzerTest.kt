@@ -55,6 +55,15 @@ class BenutzerTest {
     }
 
     @Test
+    fun `inactive people have no other Rolle than Student`() {
+        listOf(student(null), null).forEach { benutzer(it).copy(aktiv = false) }
+        listOf(Rolle.Pruefer, Rolle.Pruefungsamt).forEach {
+            assertThatIllegalArgumentException()
+                .isThrownBy { benutzer(it).copy(aktiv = false) }
+        }
+    }
+
+    @Test
     fun `a Studiengang may be missing but not empty`() {
         assertThat(student(null).studiengang).isNull()
         assertThatIllegalArgumentException().isThrownBy { student("") }

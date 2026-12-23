@@ -48,6 +48,7 @@ dependencies {
     implementation(platform(SpringBootPlugin.BOM_COORDINATES))
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.jooq:jooq")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("gg.jte:jte-kotlin:$jteVersion")
@@ -58,6 +59,7 @@ dependencies {
     jteGenerate("gg.jte:jte-models:$jteVersion")
 
     testImplementation("org.postgresql:postgresql")
+    testImplementation("org.springframework.boot:spring-boot-test")
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.assertj:assertj-core")
     testImplementation("com.tngtech.archunit:archunit-junit6:$archunitVersion")

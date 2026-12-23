@@ -1,6 +1,6 @@
 package sigma.adapter.web
 
-import org.springframework.http.MediaType
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 import sigma.adapter.web.templates.Templates
@@ -8,8 +8,9 @@ import sigma.adapter.web.templates.Templates
 @RestController
 class StartseiteController(
     private val templates: Templates,
-    private val commit: String,
+    private val pages: PageFactory,
 ) {
-    @GetMapping("/", produces = ["${MediaType.TEXT_HTML_VALUE};charset=UTF-8"])
-    fun startseite(): String = templates.startseite(commit).render()
+    @GetMapping("/", produces = [HTML])
+    fun startseite(request: HttpServletRequest): String =
+        templates.startseite(pages.page(request)).render()
 }

@@ -1,0 +1,10 @@
+@import sigma.adapter.web.Page
+
+@param page: Page
+@param title: String
+@param text: String
+
+@template.layout(title = title, page = page, content = @`
+    <p>${text}</p>
+    <p><a href="/">Zur Startseite</a></p>
+`)

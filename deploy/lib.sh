@@ -7,6 +7,8 @@
 #   incomplete    exists from stopping the application until the new version runs
 #   pending       exists from the start of a deployment, or a change of the settings, until a
 #                 deployment has succeeded: the next update must not skip it
+#   mark          exists from running setup until the database has been marked as test or
+#                 production. Only setup leads to the marking, so that a missing one is noticed later
 #   status        running, ok or failed: what the page shows
 #   deployment/   the page that the web server shows at /deployment
 
@@ -145,8 +147,8 @@ start_app() {
     started=true
     compose up --detach --no-deps app
     for _ in $(seq "${SIGMA_START_ATTEMPTS:-60}"); do
-        html="$(compose exec -T web wget -q -T 5 -O - http://app:8080/ 2> /dev/null < /dev/null)" ||
-            html=""
+        html="$(compose exec -T web wget -q -T 5 -O - http://app:8080/login \
+            2> /dev/null < /dev/null)" || html=""
         case "$html" in
             *"Version: ${commit:0:7}<"*)
                 rm -f "$state/incomplete"

@@ -24,8 +24,10 @@ docker rm sigma-setup
 /opt/sigma/setup
 ```
 
-`setup` asks for the host name, creates `settings.env` with random passwords, installs the timer and
-deploys the newest version. With `--no-timer` it installs no timer.
+`setup` asks for the host name and for the kind of login (`test` on the test system), creates
+`settings.env` with random passwords, installs the timer and deploys the newest version. It also
+marks the database as test or production, which cannot be changed afterwards. With `--no-timer` it
+installs no timer.
 
 It can be repeated: existing settings are kept and only missing ones are added. Run it again if
 
@@ -42,10 +44,15 @@ It can be repeated: existing settings are kept and only missing ones are added. 
   again. There is no automatic return to the previous version.
 - **Reason of a failure:** `journalctl -u sigma-update`, or the output of `update`
 - **Logs of the containers:** `docker compose -p sigma logs`
+- **Log in:** with a Kennung from
+  [testdaten.csv](../src/main/resources/sigma/testdaten.csv) or an imported file. The password is
+  the same for everyone, see `SIGMA_TEST_PASSWORD`.
 - **Reset the test data:** `/opt/sigma/reset-test-data` deletes **all** data, runs the migrations
   again and loads the invented people from
   [testdaten.csv](../src/main/resources/sigma/testdaten.csv). The version stays the same. A
-  deployment never loads test data, so run this once after the setup.
+  deployment never loads test data, so run this once after the setup. It refuses if the login or
+  the marking of the database is not the one for tests. If it was interrupted, run `setup` and
+  repeat it.
 - **Add or update people:** put a CSV file in the format of
   [user story U3](../spec/user-stories.md#u3-benutzerdatenbank-aus-datei-füllen) at the path of the
   setting `SIGMA_BENUTZERDATENBANK_FILE` and run `/opt/sigma/update-benutzerdatenbank`. The
@@ -79,6 +86,14 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 `settings.env` contains one `NAME=value` per line, without quotes. It is never overwritten.
 
 - **`SIGMA_HOST`:** host name under which browsers reach the VM
+- **`SIGMA_LOGIN`:** `test` for test users and the label "TESTSYSTEM", `ldap` for the LDAP of the
+  university, whose login follows with user story U12. The application does not start if the database
+  is marked differently
+- **`SIGMA_TEST_PASSWORD`:** password of all test users, only with `SIGMA_LOGIN=test`. Pass it on to
+  those who test. To renew it, delete its line and run `setup`
+- **`SIGMA_PRUEFUNGSAMT`** (optional): Kennungen separated by commas that get the Rolle Prüfungsamt
+  if the Benutzerdatenbank contains no Rolle for them. Run `setup` after a change. The log of the
+  application names entries without effect
 - **`SIGMA_DB_ADMIN_PASSWORD`, `SIGMA_DB_MIGRATION_PASSWORD`, `SIGMA_DB_APP_PASSWORD`:** passwords
   of the database users. Every deployment sets them in the database. To renew one, delete its line
   and run `setup`

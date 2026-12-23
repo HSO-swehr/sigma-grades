@@ -51,6 +51,10 @@ class RunLocalTest {
         val firstDatabase = databasePid()
         assertThat(status()).isEqualTo(200)
         assertThat(people()).isGreaterThan(20)
+        val client = TestClient("http://localhost:$port")
+        assertThat(client.login("uhoffmann", "test").location).isEqualTo("/")
+        val cookie = TestClient("http://localhost:$port").get("/login").headers()
+        assertThat(cookie.firstValue("Set-Cookie").get()).doesNotContain("Secure")
 
         build("exit 1")
         assertThat(runLocal("start")).isNotZero()
@@ -134,7 +138,7 @@ class RunLocalTest {
                 .send(
                     HttpRequest
                         .newBuilder(
-                            URI("http://${InetAddress.getLocalHost().hostAddress}:$port/"),
+                            URI("http://${InetAddress.getLocalHost().hostAddress}:$port/login"),
                         ).build(),
                     HttpResponse.BodyHandlers.discarding(),
                 ).statusCode()
