@@ -60,7 +60,24 @@ ist entfallen.
   - Den Rechner neu starten. Die Anwendung ist ohne Eingriff wieder erreichbar.
   - Die Einrichtung auf der Test-VM wiederholen, sobald sie bereitsteht. Das zeigt auch, ob die VM
     `ghcr.io` und Docker Hub erreicht.
-- [ ] U3 Benutzerdatenbank aus Datei füllen
+- [x] U3 Benutzerdatenbank aus Datei füllen. Offene Prüfungen von Hand, Pfade und Befehle wie in
+  [deploy/README.md](../deploy/README.md):
+  - Vom Host pushen. Im Workflow `check` ist der Schritt "Smoke test of the image" grün. Er
+    importiert zum ersten Mal eine Datei mit echten Containern.
+  - Nach dem Deployment auf dem Testsystem einmal `reset-test-data` ausführen. Danach zeigt dieser
+    Befehl 25 erfundene Personen:
+
+    ```
+    docker exec sigma-db-1 psql -U sigma_migration -d sigma \
+        -c 'SELECT kennung, rollen FROM benutzer'
+    ```
+
+  - Auf dem Testsystem in `settings.env` die Zeile
+    `SIGMA_BENUTZERDATENBANK_FILE=/root/personen.csv` ergänzen und diese Datei mit den
+    Spaltennamen aus U3 und einer erfundenen Person anlegen. `update-benutzerdatenbank` meldet eine
+    Person, die Datei ist danach gelöscht, und die Anwendung bleibt erreichbar.
+  - Dasselbe mit einer ungültigen Zeile wiederholen, zum Beispiel mit einer unbekannten Rolle. Die
+    Meldung nennt die Zeile, und die Datei bleibt erhalten.
 - [ ] U4 Testlogin, Rollen und Sitzungen
 - [ ] U5 Events speichern und lesen
 - [ ] U6 Prüfung anlegen
