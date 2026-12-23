@@ -92,7 +92,7 @@ ist entfallen.
 - [x] U5 Events speichern und lesen. Offene Prüfungen von Hand:
   - Vom Host pushen. Der Workflow `check` ist auf GitHub grün, auch der Schritt "Smoke test of the
     image".
-- [ ] U6 Prüfung anlegen. Offene Prüfungen von Hand, Pfade und Befehle wie in
+- [x] U6 Prüfung anlegen. Offene Prüfungen von Hand, Pfade und Befehle wie in
   [deploy/README.md](../deploy/README.md):
   - Vom Host pushen. Im Workflow `check` ist der Schritt "Smoke test of the image" grün. Er übergibt
     `setup` zum ersten Mal das Semester.
