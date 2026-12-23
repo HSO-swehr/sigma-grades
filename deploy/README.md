@@ -1,11 +1,8 @@
-# Test system and production
+# Test system
 
 These files run sigma on a VM with Docker: [compose.yaml](compose.yaml) defines the containers, the
 scripts deploy new versions. They are part of the image of the application under `/app/deploy`, so
 they always match the version, and the VM needs no checkout of the repository.
-
-Only the test system can be set up so far. Production needs more steps, for example a maintenance
-page and a backup, which follow with user story U23.
 
 ## Requirements
 
@@ -16,7 +13,8 @@ page and a backup, which follow with user story U23.
 
 ## Setup
 
-Run as root. `/opt/sigma` is an example, the path must not contain spaces.
+Run as root. `/opt/sigma` is an example, the path must not contain spaces. The image
+is available once you push the main and the build action has finished.
 
 ```
 docker pull ghcr.io/hso-swehr/sigma:main
@@ -73,3 +71,8 @@ docker cp sigma-setup:/app/deploy/. /opt/sigma
 docker rm sigma-setup
 /opt/sigma/setup
 ```
+
+# Production
+
+Only the test system can be set up so far. Production needs more steps, for example a maintenance
+page and a backup, which follow with user story U23.
