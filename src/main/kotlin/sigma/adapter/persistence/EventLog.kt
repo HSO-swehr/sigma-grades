@@ -1,0 +1,129 @@
+package sigma.adapter.persistence
+
+import org.jooq.DSLContext
+import sigma.adapter.persistence.jooq.tables.records.EventsRecord
+import sigma.adapter.persistence.jooq.tables.references.EVENTS
+import sigma.domain.Benutzerkennung
+import sigma.domain.PruefungEvent
+import sigma.domain.PruefungId
+import sigma.domain.Rolle
+import sigma.domain.Vorgang
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.UUID
+
+/** From 32768 parameters on, jOOQ would write the values into the SQL text, which gets logged. */
+internal const val ROWS_PER_STATEMENT = 1000
+
+/** An event with all details of architecture, section 5.2.2. The [nr] counts within the stream. */
+internal data class StoredEvent(
+    val id: Long,
+    val pruefung: PruefungId,
+    val nr: Int,
+    val zeitpunkt: Instant,
+    val vorgang: Vorgang,
+    val vorgangId: UUID,
+    val event: PruefungEvent,
+)
+
+/** The only code that accesses the table with the events. */
+internal class EventLog(
+    private val db: DSLContext,
+) {
+    /** Until the end of the transaction, nobody else can lock the same Pruefung (ADR 7). */
+    fun lock(pruefung: PruefungId) {
+        db.fetch("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", pruefung.toString())
+    }
+
+    /** All events of the stream in their order. Fails if one of them is unknown or invalid. */
+    fun load(pruefung: PruefungId): List<StoredEvent> =
+        db
+            .selectFrom(EVENTS)
+            .where(EVENTS.SEMESTER.eq(pruefung.semester.toString()))
+            .and(EVENTS.PRUEFUNGSNUMMER.eq(pruefung.nummer.value))
+            .orderBy(EVENTS.NR)
+            .fetch { storedEvent(pruefung, it) }
+
+    /** Adds the events with the numbers from [firstNr] on. */
+    fun append(
+        pruefung: PruefungId,
+        firstNr: Int,
+        zeitpunkt: Instant,
+        vorgang: Vorgang,
+        events: List<PruefungEvent>,
+    ) {
+        val vorgangId = UUID.randomUUID()
+        val records =
+            events.mapIndexed { index, event ->
+                val json = toJson(event)
+                EventsRecord().apply {
+                    semester = pruefung.semester.toString()
+                    pruefungsnummer = pruefung.nummer.value
+                    nr = firstNr + index
+                    typ = json.typ
+                    version = json.version
+                    this.zeitpunkt = zeitpunkt.atOffset(ZoneOffset.UTC)
+                    kennung = vorgang.kennung.value
+                    rolle = name(vorgang.rolle)
+                    begruendung = vorgang.begruendung
+                    this.vorgangId = vorgangId
+                    daten = json.daten
+                }
+            }
+        // Everything except the ID, which the database assigns.
+        val fields = EVENTS.fields().filter { it != EVENTS.ID }
+        records.chunked(ROWS_PER_STATEMENT).forEach { chunk ->
+            db
+                .insertInto(EVENTS, fields)
+                .valuesOfRecords(
+                    chunk.map {
+                        it.into(*fields.toTypedArray())
+                    },
+                ).execute()
+        }
+    }
+
+    private fun storedEvent(
+        pruefung: PruefungId,
+        record: EventsRecord,
+    ): StoredEvent {
+        val nr = checkNotNull(record.nr)
+        return withContext(pruefung, nr) {
+            StoredEvent(
+                id = checkNotNull(record.id),
+                pruefung = pruefung,
+                nr = nr,
+                zeitpunkt = checkNotNull(record.zeitpunkt).toInstant(),
+                vorgang = vorgang(record),
+                vorgangId = checkNotNull(record.vorgangId),
+                event =
+                    fromJson(
+                        EventJson(
+                            checkNotNull(record.typ),
+                            checkNotNull(record.version),
+                            checkNotNull(record.daten),
+                        ),
+                    ),
+            )
+        }
+    }
+
+    private fun vorgang(record: EventsRecord) =
+        Vorgang(
+            kennung = checkNotNull(record.kennung?.let(Benutzerkennung::of)) { "Invalid Kennung" },
+            rolle =
+                when (record.rolle) {
+                    PRUEFER -> Rolle.Pruefer
+                    PRUEFUNGSAMT -> Rolle.Pruefungsamt
+                    else -> error("Unknown Rolle")
+                },
+            begruendung = checkNotNull(record.begruendung),
+        )
+
+    private fun name(rolle: Rolle) =
+        when (rolle) {
+            is Rolle.Student -> error("Students cannot change a Pruefung")
+            Rolle.Pruefer -> PRUEFER
+            Rolle.Pruefungsamt -> PRUEFUNGSAMT
+        }
+}

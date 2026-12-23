@@ -377,7 +377,8 @@ ist (Optimistic Concurrency Control, [ADR 7](ADR/0007-gleichzeitige-aenderungen.
   konvertiert.
 - Events haben für das JSON-Format eigene Klassen. Klassen aus `domain` werden nie direkt in JSON
   umgewandelt.
-- Ändert sich das Format eines Events, steigt dessen Version.
+- Ändert sich das Format eines Events, steigt dessen Version. In welcher Version der Anwendung ein
+  Format hinzukam, steht in den [Notizen zu den Releases](../deploy/RELEASES.md).
 - Ungültige Daten und unbekannte Events führen zu einem Fehler und werden nie stillschweigend
   übernommen.
 
@@ -549,7 +550,7 @@ Bewusst zurückgestellt sind:
   ([requirements.md, Abschnitt 4.4](requirements.md#44-prüfung-abschließen))
 - **Adapter:** Baustein, der die Anwendung mit Datenbank, LDAP, Excel oder Browser verbindet
 - **Aggregate:** Prüfung mit allen ihren Bewertungen. Wird als Ganzes geprüft und gespeichert
-- **Art der Bewertung:** benotet oder unbenotet
+- **Art der Bewertung:** benotet oder unbenotet. Im Code `BewertungArt`
 - **Befehl:** beschreibt, was jemand tun möchte. Kann abgelehnt werden. Im Code `Command`
 - **Benutzer:** Eintrag in der Benutzerdatenbank, mit Kennung, Name und höchstens einer Rolle
 - **Benutzerdatenbank:** lokale Kopie der Personendaten der Hochschule
@@ -560,6 +561,8 @@ Bewusst zurückgestellt sind:
 - **Event:** beschreibt, was passiert ist
 - **Eventlog:** alle Events
 - **Gesperrt:** Zustand einer Person mit ungeklärtem Konflikt
+- **ID einer Prüfung:** Text aus dem Prüfungsplan, eindeutig innerhalb eines Semesters. Im Code
+  `Pruefungsnummer`, zusammen mit dem Semester `PruefungId`
 - **Inaktiv:** Person, die in der Quelle der Benutzerdatenbank fehlt
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
@@ -571,10 +574,13 @@ Bewusst zurückgestellt sind:
 - **Prüfungsamt:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte). Bezeichnet auch die
   einzelne Person mit dieser Rolle
 - **Prüfungsplan:** Datei der Hochschule, aus der der Katalog importiert wird
+- **Semester:** Sommer- oder Wintersemester eines Jahres, geschrieben `2026-SS` oder `2026-WS`. Beim
+  Wintersemester zählt das Jahr, in dem es beginnt
 - **Sitzung:** Zeit vom Login bis zum Abmelden oder bis zum automatischen Ende (U4)
 - **Stammdaten:** alle Angaben zu einer Prüfung außer Semester und ID
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog))
 - **Stream:** alle Events einer Prüfung, fortlaufend nummeriert
 - **Student:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
-- **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID
+- **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
+  Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird

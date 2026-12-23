@@ -1,0 +1,15 @@
+{
+  "stammdaten": {
+    "datum": "2027-02-01",
+    "name": "Einführung in die Informatik",
+    "pruefer": [
+      "amüller",
+      "pmeier"
+    ],
+    "art": "benotet",
+    "studiengaenge": [
+      "Informatik",
+      "Medientechnik"
+    ]
+  }
+}

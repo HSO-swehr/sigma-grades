@@ -54,6 +54,7 @@ dependencies {
     implementation("gg.jte:jte-kotlin:$jteVersion")
     implementation("gg.jte:jte-models-runtime:$jteVersion")
     implementation("org.apache.commons:commons-csv:$commonsCsvVersion")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     runtimeOnly("org.postgresql:postgresql")
 
     jteGenerate("gg.jte:jte-models:$jteVersion")
