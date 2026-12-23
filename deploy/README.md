@@ -53,8 +53,12 @@ It can be repeated: existing settings are kept and only missing ones are added. 
   - People who are missing in the file stay unchanged.
   - **Success:** the output says "Added or updated ... people", and the file is deleted.
   - **The file was rejected:** the output says so. The database is unchanged, and the file stays.
-    All errors of the file are listed with their line numbers. If a Matrikelnummer already belongs
-    to somebody who is not in the file, the output names both Kennungen instead.
+    - Errors in single lines are listed all at once, with their line numbers.
+    - Errors of the whole file have no line number, for example a wrong encoding or a missing
+      column. The lines are only checked after these errors are corrected.
+    - After invalid quotes, the rest of the file is not checked. The output says after which line.
+    - If a Matrikelnummer already belongs to somebody who is not in the file, the output names both
+      Kennungen.
   - **An error after the import:** the output says "Added or updated ... people" and "The people
     were imported, but ...". The database **has changed**, only deleting the file has failed. Follow
     the message, otherwise the data of all people stays on the VM.
@@ -62,8 +66,11 @@ It can be repeated: existing settings are kept and only missing ones are added. 
     updated ... people", it is not certain whether the database has changed. Repeating the import
     is safe.
   - During the import, the file has the additional suffix `.importing`. If it still exists
-    afterwards, a new file has arrived in the meantime. The next run then asks you to delete one of
-    the two.
+    afterwards, there are two cases:
+    - **There is no file under the original name:** the run was interrupted. The next run repeats
+      the import with the same file.
+    - **There is also a file under the original name:** a new one has arrived in the meantime. The
+      next run changes nothing and asks you to delete one of the two.
   - Write a new file under a different name first and then rename it, so that no incomplete file is
     imported.
 

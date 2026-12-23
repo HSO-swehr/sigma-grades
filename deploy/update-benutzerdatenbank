@@ -24,6 +24,9 @@ file="$(realpath -m "$file")"
     echo "$settings: SIGMA_BENUTZERDATENBANK_FILE must not be in $state" >&2
     exit 1
 }
+# An interrupted run may have left a copy. It must not stay, even if there is nothing to import now.
+copies="$state/import"
+rm -rf "$copies"
 claimed="$file.importing"
 if [ -e "$claimed" ] && [ -e "$file" ]; then
     echo "$claimed is left from an earlier run, and there is a new file $file." >&2
@@ -33,7 +36,6 @@ fi
 # After an interrupted run it is not known whether the import has succeeded. Repeating it is safe.
 [ -e "$claimed" ] || [ -f "$file" ] || { echo "There is no file $file" >&2; exit 1; }
 
-copies="$state/import"
 finish_import() {
     local code=$?
     trap - EXIT
@@ -51,8 +53,7 @@ trap 'exit 130' INT
 [ -e "$claimed" ] || mv "$file" "$claimed"
 
 # The container has a user of its own, who may not be able to read the original. On this computer,
-# the directory protects the copy. An interrupted run may have left one.
-rm -rf "$copies"
+# the directory protects the copy.
 mkdir -m 700 "$copies"
 copy="$copies/personen.csv"
 install -m 644 "$claimed" "$copy"
@@ -64,6 +65,8 @@ if ! cmp -s "$copy" "$claimed"; then
     echo "The people were imported, but $file has changed since then. Run $0 again" >&2
     exit 1
 fi
+# In this order, an interruption cannot leave a copy without the file that shows what has happened.
+rm -rf "$copies"
 rm -f "$claimed" || {
     echo "The people were imported, but the file could not be deleted. Delete it by hand" >&2
     exit 1

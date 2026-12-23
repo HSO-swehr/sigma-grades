@@ -13,9 +13,11 @@ import kotlin.io.path.appendText
 import kotlin.io.path.createDirectory
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.createSymbolicLinkPointingTo
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.getPosixFilePermissions
 import kotlin.io.path.moveTo
+import kotlin.io.path.readLines
 import kotlin.io.path.setPosixFilePermissions
 import kotlin.io.path.writeText
 
@@ -26,6 +28,7 @@ class UpdateBenutzerdatenbankTest {
     private val sigma = TestInstallation()
     private val file: Path = sigma.directory.parent.resolve("people of today.csv")
     private val claimed = Path.of("$file.importing")
+    private val listing = sigma.directory.parent.resolve("listing")
 
     @AfterEach
     fun close() = sigma.close()
@@ -84,6 +87,36 @@ class UpdateBenutzerdatenbankTest {
         assertThat(sigma.calls()).isEmpty()
         assertThat(file).hasContent(CONTENT)
         assertThat(claimed).hasContent("old")
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `deletes the copy of an interrupted run also if there is nothing to import`(
+        bothFilesExist: Boolean,
+    ) {
+        setUp()
+        if (bothFilesExist) claimed.writeText("old") else file.deleteExisting()
+        val copies = sigma.directory.resolve("state/import").createDirectory()
+        copies.resolve("personen.csv").writeText("old")
+
+        assertThat(sigma.run(SCRIPT)).isNotZero()
+
+        assertThat(sigma.calls()).isEmpty()
+        assertNoCopy()
+    }
+
+    @Test
+    fun `deletes the copy before the file, so that an interruption is always noticed`() {
+        setUp()
+        sigma.command(
+            "rm",
+            "[[ \"\$*\" != *.importing ]] || ls '${sigma.directory}/state' > '$listing'\n" +
+                "exec /usr/bin/rm \"\$@\"",
+        )
+
+        assertThat(sigma.run(SCRIPT)).isZero()
+
+        assertThat(listing.readLines()).contains("current").doesNotContain("import")
     }
 
     @ParameterizedTest
