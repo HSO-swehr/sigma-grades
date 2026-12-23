@@ -51,6 +51,10 @@ class ServerSettingsTest {
             "sigma.semester=",
             "sigma.semester=2026",
             "sigma.semester=WS 2026",
+            "sigma.semester=1000-SS",
+            "sigma.semester=1999-WS",
+            "sigma.semester=2100-SS",
+            "sigma.semester=9999-WS",
         ],
     )
     fun `the server does not start with an invalid setting`(setting: String) {
@@ -58,6 +62,14 @@ class ServerSettingsTest {
 
         assertThatThrownBy { startServer(database(Umgebung.TEST), setting).close() }
             .hasStackTraceContaining(name.uppercase().replace('-', '_'))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["2000-SS", "2099-WS"])
+    fun `the server starts with the first and the last possible Semester`(semester: String) {
+        startServer(database(Umgebung.TEST), "sigma.semester=$semester").use {
+            assertThat(TestClient(it.url()).get("/login").statusCode()).isEqualTo(200)
+        }
     }
 
     @Test

@@ -12,6 +12,7 @@ import sigma.domain.Semester
 import sigma.domain.Stammdaten
 import sigma.domain.Vorgang
 import sigma.domain.decide
+import sigma.domain.hasInvisibleCharacters
 import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungRepository
 import sigma.ports.StammdatenSuche
@@ -113,10 +114,7 @@ class Katalog(
 
     /** Without spaces at the edges. Returns `null` if the text is invalid. */
     private fun cleanText(text: String): String? =
-        text.trim().takeIf { clean ->
-            clean.length in 1..MAX_LENGTH &&
-                clean.none { it.isISOControl() || it.category == CharCategory.FORMAT }
-        }
+        text.trim().takeIf { it.length in 1..MAX_LENGTH && !it.hasInvisibleCharacters() }
 
     private fun <T> search(
         text: String,

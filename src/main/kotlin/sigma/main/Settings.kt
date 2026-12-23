@@ -22,6 +22,9 @@ enum class LoginMode(
     }
 }
 
+/** Finds typing errors. The scripts in deploy/ check the same before they stop the application. */
+private val SEMESTER_YEARS = 2000..2099
+
 /** The settings of the server. Invalid ones prevent the start. */
 class ServerSettings(
     val login: LoginMode,
@@ -51,9 +54,10 @@ class ServerSettings(
             }
             val pruefungsamt = kennungen(environment.getRequiredProperty("sigma.pruefungsamt"))
             val semester =
-                checkNotNull(Semester.of(environment.getRequiredProperty("sigma.semester"))) {
-                    "SIGMA_SEMESTER must look like 2026-SS or 2026-WS"
-                }
+                Semester
+                    .of(environment.getRequiredProperty("sigma.semester"))
+                    ?.takeIf { it.jahr in SEMESTER_YEARS }
+            checkNotNull(semester) { "SIGMA_SEMESTER must look like 2026-SS or 2026-WS" }
             return ServerSettings(login, testPassword, pruefungsamt, semester)
         }
 

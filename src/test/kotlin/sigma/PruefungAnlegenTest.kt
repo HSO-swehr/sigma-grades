@@ -215,7 +215,7 @@ class PruefungAnlegenTest {
         field: String,
         label: String,
     ) {
-        listOf("x".repeat(201), "a\u0000b", "a\u200Bb").forEach {
+        listOf("x".repeat(201), "a\u0000b", "a\u200Bb", "a\uDB40\uDC61b").forEach {
             assertRejected(valid.with(field, it), "$label: ")
         }
         assertThat(create(valid.with(field, "ü".repeat(200))).statusCode()).isEqualTo(303)

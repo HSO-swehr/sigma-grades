@@ -72,10 +72,7 @@ value class Pruefungsnummer private constructor(
         fun of(text: String): Pruefungsnummer? =
             text
                 .trim()
-                .takeIf { it.isNotEmpty() && it.none(::isControlOrInvisible) }
+                .takeIf { it.isNotEmpty() && !it.hasInvisibleCharacters() }
                 ?.let(::Pruefungsnummer)
-
-        private fun isControlOrInvisible(char: Char) =
-            char.isISOControl() || char.category == CharCategory.FORMAT
     }
 }

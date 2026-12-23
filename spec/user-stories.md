@@ -92,7 +92,14 @@ ist entfallen.
 - [x] U5 Events speichern und lesen. Offene Prüfungen von Hand:
   - Vom Host pushen. Der Workflow `check` ist auf GitHub grün, auch der Schritt "Smoke test of the
     image".
-- [ ] U6 Prüfung anlegen
+- [ ] U6 Prüfung anlegen. Offene Prüfungen von Hand, Pfade und Befehle wie in
+  [deploy/README.md](../deploy/README.md):
+  - Vom Host pushen. Im Workflow `check` ist der Schritt "Smoke test of the image" grün. Er übergibt
+    `setup` zum ersten Mal das Semester.
+  - Auf dem Testsystem als root `setup` ausführen und das aktuelle Semester eingeben, zum Beispiel
+    `2026-WS`. Bis dahin schlägt das Deployment fehl, und die bisherige Version läuft weiter. Danach
+    mit der Kennung `uhoffmann` anmelden und "Prüfung anlegen" öffnen. Das eingegebene Semester ist
+    vorbelegt.
 - [ ] U7 Prüfer sieht seine Prüfungen
 - [ ] U8 Excel-Datei prüfen
 - [ ] U9 Vorschau bestätigen und Bewertungen speichern

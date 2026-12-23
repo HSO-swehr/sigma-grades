@@ -10,7 +10,8 @@ value class Benutzerkennung private constructor(
         fun of(text: String): Benutzerkennung? =
             text
                 .trim()
-                .takeIf { it.isNotEmpty() && it.none(::isSpaceOrInvisible) }
+                .takeIf { it.isNotEmpty() && it.none(Char::isWhitespace) }
+                ?.takeIf { !it.hasInvisibleCharacters() }
                 ?.let { Benutzerkennung(foldCase(it)) }
 
         /**
@@ -24,8 +25,5 @@ value class Benutzerkennung private constructor(
                     appendCodePoint(Character.toLowerCase(Character.toUpperCase(it)))
                 }
             }
-
-        private fun isSpaceOrInvisible(char: Char) =
-            char.isWhitespace() || char.isISOControl() || char.category == CharCategory.FORMAT
     }
 }

@@ -40,7 +40,7 @@ class PruefungIdTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["", "  ", "a\nb", "a\u0000b", "a\u200Bb"])
+    @ValueSource(strings = ["", "  ", "a\nb", "a\u0000b", "a\u200Bb", "a\uDB40\uDC61b"])
     fun `rejects an invalid Pruefungsnummer`(text: String) {
         assertThat(Pruefungsnummer.of(text)?.value).isNull()
     }

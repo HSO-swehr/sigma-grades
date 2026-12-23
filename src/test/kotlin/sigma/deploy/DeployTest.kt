@@ -419,6 +419,10 @@ class DeployTest {
         "SIGMA_TEST_PASSWORD=, SIGMA_TEST_PASSWORD fehlt",
         "SIGMA_SEMESTER=, SIGMA_SEMESTER fehlt",
         "SIGMA_SEMESTER=WS 2026, SIGMA_SEMESTER ist ungültig",
+        "SIGMA_SEMESTER=1000-SS, SIGMA_SEMESTER ist ungültig",
+        "SIGMA_SEMESTER=1999-WS, SIGMA_SEMESTER ist ungültig",
+        "SIGMA_SEMESTER=2100-SS, SIGMA_SEMESTER ist ungültig",
+        "SIGMA_SEMESTER=9999-WS, SIGMA_SEMESTER ist ungültig",
     )
     fun `an invalid setting is reported before the application is stopped`(
         setting: String,
@@ -435,14 +439,22 @@ class DeployTest {
         assertThat(sigma.page.readText()).contains(message, "läuft weiter")
     }
 
-    @Test
-    fun `rejects an invalid Semester and asks for it again`() {
-        assertThat(sigma.run("setup", input = "sigma.example.org\ntest\nWS 2026\n")).isNotZero()
+    @ParameterizedTest
+    @ValueSource(strings = ["WS 2026", "1999-WS", "2100-SS"])
+    fun `rejects an invalid Semester and asks for it again`(semester: String) {
+        assertThat(sigma.run("setup", input = "sigma.example.org\ntest\n$semester\n")).isNotZero()
         assertThat(sigma.settings.readText()).doesNotContain("SIGMA_SEMESTER")
         assertThat(sigma.calls()).noneMatch { it.startsWith("compose up") }
 
         assertThat(sigma.run("setup", input = "2027-SS\n")).isZero()
         assertThat(sigma.settings.readText()).contains("SIGMA_SEMESTER=2027-SS")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["2000-SS", "2099-WS"])
+    fun `accepts the first and the last possible Semester`(semester: String) {
+        assertThat(sigma.run("setup", input = "sigma.example.org\ntest\n$semester\n")).isZero()
+        assertThat(sigma.settings.readText()).contains("SIGMA_SEMESTER=$semester")
     }
 
     @Test
