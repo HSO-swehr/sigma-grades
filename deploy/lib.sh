@@ -8,7 +8,7 @@
 #   pending       exists from the start of a deployment, or a change of the settings, until a
 #                 deployment has succeeded: the next update must not skip it
 #   mark          exists from running setup until the database has been marked as test or
-#                 production. Only setup leads to the marking, so that a missing one is noticed later
+#                 production. Only setup leads to it, so that a missing marking is noticed later
 #   status        running, ok or failed: what the page shows
 #   deployment/   the page that the web server shows at /deployment
 

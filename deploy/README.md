@@ -87,8 +87,8 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 
 - **`SIGMA_HOST`:** host name under which browsers reach the VM
 - **`SIGMA_LOGIN`:** `test` for test users and the label "TESTSYSTEM", `ldap` for the LDAP of the
-  university, whose login follows with user story U12. The application does not start if the database
-  is marked differently
+  university, whose login follows with user story U12. The application does not start if the
+  database is marked differently
 - **`SIGMA_TEST_PASSWORD`:** password of all test users, only with `SIGMA_LOGIN=test`. Pass it on to
   those who test. To renew it, delete its line and run `setup`
 - **`SIGMA_PRUEFUNGSAMT`** (optional): Kennungen separated by commas that get the Rolle Prüfungsamt
