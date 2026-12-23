@@ -120,8 +120,8 @@ Rollen und ihre Erwartungen:
 **Sprache:** Fachbegriffe sind überall deutsch, damit Hochschule, Dokumentation und Code dieselben
 Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
 
-- Deutsch sind fachliche Anforderungen, Architekturdokumentation, ADRs, User Stories und die Texte
-  der Oberfläche.
+- Deutsch sind fachliche Anforderungen, Architekturdokumentation, ADRs, User Stories, die
+  Betriebsanleitung und die Texte der Oberfläche.
 - Personenbezeichnungen stehen in der internen Dokumentation und im Code in der männlichen Form.
 - Die Oberfläche verwendet dagegen geschlechtsneutrale Begriffe ("Studierende") und, wo das nicht
   geht, den Genderstern ("Prüfer*innen"). Das gilt für alle Texte, die Benutzer sehen, auch für
