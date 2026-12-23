@@ -1,0 +1,29 @@
+# ADR 5: Event Sourcing für alle fachlichen Daten
+
+Status: angenommen (22.12.2026)
+
+## Kontext
+
+Bewertungen müssen revisionssicher abgelegt werden: Jede Änderung wird mit Zeitpunkt, altem und neuem
+Wert, Benutzer und Begründung gesichert. Änderungen am Prüfungskatalog werden ebenfalls protokolliert.
+
+## Entscheidung
+
+Prüfungskatalog und Bewertungen werden als Events gespeichert. Das Eventlog ist die einzige Quelle der
+Wahrheit. Für Abfragen gibt es Tabellen mit dem aktuellen Stand, die in derselben Transaktion
+aktualisiert werden. Entscheidungen beruhen immer auf den Events, nie auf diesen Tabellen.
+
+Nicht im Eventlog stehen Sitzungen, das aktuelle Semester und die lokale Benutzerdatenbank. Sie ist nur
+eine Kopie fremder Daten.
+
+## Folgen
+
+- Die Historie jeder Bewertung ist direkt ablesbar.
+- Die Tabellen mit dem aktuellen Stand sind jederzeit neu berechenbar. Ein Vergleich mit dem Eventlog
+  läuft jede Nacht und nach jedem Update.
+- Alte Events müssen dauerhaft lesbar bleiben. Jede Version hat ein Beispiel als Testdatei.
+- Schreibt eine neue Version der Anwendung neue Eventformate, ist die Rückkehr zur vorigen eingeschränkt
+  ([ADR 15](0015-update-hinter-wartungsseite.md)).
+- Das Löschen personenbezogener Daten nach Ablauf der Fristen braucht ein eigenes Verfahren. Es ist noch
+  offen.
+- Probebuchungen im Produktivsystem gibt es nicht, weil Events dauerhaft sind (A14).

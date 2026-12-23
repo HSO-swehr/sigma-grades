@@ -1,5 +1,10 @@
 # Review der User Stories zur Notenverwaltung
 
+> **Hinweis vom 23.12.2026:** Die Architektur ist inzwischen nach arc42 gegliedert,
+> `technical_summary.md` ist darin aufgegangen. Abschnittsnummern und Links in diesem Review beziehen
+> sich auf die alten Fassungen, zuletzt in Commit `0890c41` enthalten. Die Zeilennummern gelten für
+> Commit `2217b4c`.
+
 Stand 22.12.2026 · Commit `2217b4c` · Bearbeitet am 22.12.2026, siehe Status.
 
 Geprüft wurden [U1–U27 und die Abgrenzung von S1–S6](user-stories.md) gegen

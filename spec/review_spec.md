@@ -1,5 +1,10 @@
 # Review der Notenverwaltung vor der Implementierung
 
+> **Hinweis vom 23.12.2026:** Die Architektur ist inzwischen nach arc42 gegliedert,
+> `technical_summary.md` ist darin aufgegangen. Abschnittsnummern und Links in diesem Review beziehen
+> sich auf die alten Fassungen, zuletzt in Commit `0890c41` enthalten. Die Zeilennummern gelten für einen
+> noch früheren Stand, der nicht im Repository liegt.
+
 Geprüft wurde der bereits überarbeitete Stand vom 22.12.2026 von [Fachbeschreibung](summary.md),
 [technischen Vorgaben](technical_summary.md) und [Architektur](architecture.md). Dies ist ein
 erneutes Review. Die Vorschläge sind noch keine Festlegungen. Bereits als extern offen markierte

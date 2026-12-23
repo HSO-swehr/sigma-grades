@@ -3,9 +3,9 @@
 Stand: 22.12.2026. Dieser Plan ist ein Auftrag an einen Coding Agenten, der **auf dem Host** arbeitet
 (außerhalb des Devcontainers, mit `docker`). Im Devcontainer gibt es kein Docker.
 
-Hintergrund steht in [technical_summary.md](technical_summary.md) (Abschnitte Entwicklung und
-Betrieb), [architecture.md](architecture.md) (Abschnitt 11) und [user-stories.md](user-stories.md)
-(U1, U2, U23, U24). Bei Widersprüchen gelten diese Dokumente; den Widerspruch bitte melden.
+Hintergrund steht in [architecture.md](architecture.md) (Abschnitte 6.7, 7, 8.9 und 8.10) und
+[user-stories.md](user-stories.md) (U1, U2, U23, U24). Bei Widersprüchen gelten diese Dokumente;
+den Widerspruch bitte melden.
 
 ## 1. Ausgangslage
 

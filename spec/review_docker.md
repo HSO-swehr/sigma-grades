@@ -1,5 +1,9 @@
 # Review: Docker-Setup und Devcontainer
 
+> **Hinweis vom 23.12.2026:** Die Architektur ist inzwischen nach arc42 gegliedert,
+> `technical_summary.md` ist darin aufgegangen. Abschnittsnummern und Links in diesem Review beziehen
+> sich auf die alten Fassungen, zuletzt in Commit `0890c41` enthalten.
+
 Stand: 23.12.2026. Geprüft wurden [docker/Dockerfile](../docker/Dockerfile),
 [docker/build.sh](../docker/build.sh), [docker/versions.env](../docker/versions.env) und
 [.devcontainer/devcontainer.json](../.devcontainer/devcontainer.json) gegen
