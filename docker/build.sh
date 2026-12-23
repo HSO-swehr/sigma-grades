@@ -22,10 +22,16 @@ while IFS='=' read -r name value || [ -n "$name" ]; do
     args+=(--build-arg "$name=$value")
 done < "$dir/versions.env"
 
+# Eigener Name mit -t: dann bleibt notenverwaltung-$target unberührt (wichtig bei --platform).
+tag=(--tag "notenverwaltung-$target")
+for opt in "$@"; do
+    case "$opt" in -t|--tag|--tag=*) tag=() ;; esac
+done
+
 exec docker build \
     --file "$dir/Dockerfile" \
     --target "$target" \
-    --tag "notenverwaltung-$target" \
+    ${tag[@]+"${tag[@]}"} \
     "${args[@]}" \
     "$@" \
     "$dir"
