@@ -23,7 +23,13 @@ ist entfallen.
 
 **Bis zum Produktivstart**
 
-- [ ] U1 Projektgerüst mit einem Prüfbefehl
+- [x] U1 Projektgerüst mit einem Prüfbefehl. Offene Prüfungen von Hand:
+  - Devcontainer neu bauen und darin `./gradlew check` ausführen. Der Befehl läuft ohne weitere
+    Einrichtung durch.
+  - Vom Host pushen, weil das Token im Container keine Workflows pushen darf. Der Workflow `check`
+    ist danach auf GitHub grün. Der erste Lauf dauert länger, weil er das Image `sigma-ci` baut.
+  - Einen weiteren Commit pushen, der weder `docker/Dockerfile` noch `docker/versions.env` ändert.
+    Laut Protokoll wird `sigma-ci` geladen und nicht neu gebaut.
 - [ ] U2 Testsystem mit automatischem Deployment
 - [ ] U3 Benutzerdatenbank aus Datei füllen
 - [ ] U4 Testlogin, Rollen und Sitzungen
