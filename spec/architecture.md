@@ -121,8 +121,10 @@ Rollen und ihre Erwartungen:
 Wörter benutzen (Ubiquitous Language). Alles andere im Code ist englisch.
 
 - Deutsch sind Dokumentation, ADRs, User Stories und die Texte der Oberfläche.
-- Personenbezeichnungen in der Dokumentation stehen aus Gründen der Lesbarkeit in der männlichen
-  Form.
+- Personenbezeichnungen stehen in der internen Dokumentation und im Code in der männlichen Form.
+- Die Oberfläche verwendet dagegen geschlechtsneutrale Begriffe ("Studierende") und, wo das nicht
+  geht, den Genderstern ("Prüfer*innen"). Das gilt für alle Texte, die Benutzer sehen, auch für
+  Fehlermeldungen, die Excel-Vorlage und Exporte.
 - Englisch sind technische Bezeichner, Kommentare, Namen von Tests, Logmeldungen, Ausgaben von
   Skripten und Commit-Meldungen.
 - Fachbegriffe werden auch in englischem Text nicht übersetzt:
