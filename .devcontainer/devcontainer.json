@@ -1,26 +1,23 @@
 {
   "name": "notenverwaltung",
   "image": "notenverwaltung-dev",
-  // Legt ~/.notenverwaltung-devcontainer an und baut das Image, siehe README.md.
+  // Legt fehlende Verzeichnisse auf dem Host an und baut das Image, siehe README.md.
   "initializeCommand": ".devcontainer/initialize.sh",
   "workspaceFolder": "/work",
   "workspaceMount": "source=${localWorkspaceFolder},target=/work,type=bind",
   "remoteUser": "dev",
   "updateRemoteUserUID": false,
-  // Der Container sieht vom Host nur das Repository und ein Verzeichnis eigens für dieses Projekt.
-  // Nicht einbinden: ~/.ssh, ~/.claude, ~/.gitconfig, ~/.config/gh des Hosts.
+  // Einbindungen wie in spec/docker-plan.md, Abschnitt 3.3, dazu ~/.gitconfig.
   "mounts": [
-    "source=${localEnv:HOME}/.notenverwaltung-devcontainer/claude,target=/home/dev/.claude,type=bind",
-    "source=${localEnv:HOME}/.notenverwaltung-devcontainer/gh,target=/home/dev/.config/gh,type=bind",
-    "source=${localEnv:HOME}/.notenverwaltung-devcontainer/git,target=/home/dev/.config/git,type=bind",
+    "source=${localEnv:HOME}/.claude,target=/home/dev/.claude,type=bind",
+    "source=${localEnv:HOME}/.gitconfig,target=/home/dev/.gitconfig,type=bind,readonly",
+    "source=${localEnv:HOME}/.ssh-devcontainer,target=/home/dev/.ssh,type=bind,readonly",
+    "source=${localEnv:HOME}/.config/gh-devcontainer,target=/home/dev/.config/gh,type=bind",
     "source=notenverwaltung-gradle,target=/home/dev/.gradle,type=volume"
   ],
   "runArgs": ["--init", "--shm-size=1g"],
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/dev/.claude",
-    // Git liest nur diese Datei als globale Konfiguration, nicht ~/.gitconfig (die VS Code vom
-    // Host hineinkopiert).
-    "GIT_CONFIG_GLOBAL": "/home/dev/.config/git/config",
     "DISABLE_TELEMETRY": "1",
     "DISABLE_ERROR_REPORTING": "1",
     "DISABLE_FEEDBACK_COMMAND": "1",

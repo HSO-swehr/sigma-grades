@@ -1,39 +1,37 @@
 # Devcontainer der Notenverwaltung
 
-Im Container arbeiten Coding Agenten ohne Rückfragen. Er bekommt deshalb vom Host nur das
-Repository und das Verzeichnis `~/.notenverwaltung-devcontainer`, das
-[initialize.sh](initialize.sh) beim ersten Start anlegt:
+Im Container arbeiten Coding Agenten ohne Rückfragen. Eingebunden werden vom Host
+(siehe [spec/docker-plan.md](../spec/docker-plan.md), Abschnitt 3.3):
 
-| Verzeichnis | im Container | Inhalt |
+| Host | im Container | Hinweis |
 |---|---|---|
-| `claude/` | `~/.claude` | Anmeldung, Einstellungen und Notizen von Claude Code, nur für dieses Projekt. `CLAUDE.md` wird bei jedem Start vom Host kopiert |
-| `gh/` | `~/.config/gh` | Token für `gh` und `git push` |
-| `git/` | `~/.config/git` | Name, E-Mail, `gh` als einziger Helfer für Zugangsdaten |
+| Repository | `/work` | |
+| `~/.claude` | `~/.claude` | schreibbar, mit `CLAUDE_CONFIG_DIR` liegt dort auch `.claude.json` |
+| `~/.gitconfig` | `~/.gitconfig` | nur lesend |
+| `~/.ssh-devcontainer` | `~/.ssh` | nur lesend |
+| `~/.config/gh-devcontainer` | `~/.config/gh` | schreibbar, Token für `gh` |
 
-`~/.ssh`, `~/.claude`, `~/.gitconfig` und `~/.config/gh` des Hosts werden nicht eingebunden.
+Fehlende Verzeichnisse legt [initialize.sh](initialize.sh) leer an.
 
-## Einmal einrichten
+## Zugangsdaten
 
-1. **VS Code auf dem Host**, in den Benutzereinstellungen:
-   `"dev.containers.gitCredentialHelperConfigLocation": "none"`. Sonst trägt VS Code im Container
-   einen Helfer ein, der Git-Zugangsdaten aus dem Schlüsselbund des Hosts holt. Die Git-Konfiguration
-   des Containers verwirft diesen Helfer zwar, er bleibt aber von Hand aufrufbar.
-2. **Token für GitHub:** ein Fine-grained Token nur für `HSO-swehr/notenverwaltung` mit Contents,
-   Pull Requests und Issues (lesen und schreiben) und Actions (lesen). Ohne `workflow` und ohne
-   Packages: Workflows pusht der Entwickler vom Host, Images legt nur die CI ab. Im Container:
-   `gh auth login --with-token`.
-3. **Claude Code und Codex** im Container einmal anmelden.
+Alles, was in diesen Verzeichnissen liegt, können die Agenten im Container benutzen. Dazu reicht
+VS Code von sich aus zwei Dinge hinein:
 
-## SSH
+- **Git-Zugangsdaten des Hosts.** Abschalten in den Benutzereinstellungen von VS Code auf dem Host:
+  `"dev.containers.gitCredentialHelperConfigLocation": "none"`.
+- **Den SSH-Agenten des Hosts.** `devcontainer.json` leert nur `SSH_AUTH_SOCK`, der Socket bleibt
+  unter `/tmp` erreichbar.
 
-VS Code reicht den SSH-Agenten des Hosts in jeden Devcontainer, das lässt sich hier nicht
-abschalten. Jeder Schlüssel, der im Agenten geladen ist, ist für Prozesse im Container benutzbar.
 Deshalb:
 
-- Für Test- und Produktiv-VM gibt es einen eigenen Schlüssel mit Passphrase, der nie per `ssh-add`
-  geladen wird (`IdentitiesOnly yes` und `AddKeysToAgent no` für diese Hosts in `~/.ssh/config`),
-  oder einen Hardware-Schlüssel, der jede Nutzung bestätigen lässt.
+- Für Test- und Produktiv-VM gibt es einen eigenen Schlüssel mit Passphrase, der nicht in
+  `~/.ssh-devcontainer` liegt und nie per `ssh-add` geladen wird (`IdentitiesOnly yes` und
+  `AddKeysToAgent no` für diese Hosts in `~/.ssh/config`), oder einen Hardware-Schlüssel, der jede
+  Nutzung bestätigen lässt.
 - Zugriff auf die VMs nur aus einem Terminal außerhalb des Devcontainers.
+- Das Token in `gh-devcontainer` hat weder `workflow` noch `write:packages`: Workflows pusht der
+  Entwickler vom Host, Images legt nur die CI ab.
 
 ## Image
 
