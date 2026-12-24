@@ -48,8 +48,8 @@ user stories.
 A user story is done when all points that apply to it are met.
 
 - **Criteria:** Every acceptance criterion is met and has at least one automated test, unless it is
-  marked *(von Hand)*. Open manual checks are listed after the story in the overview of the user
-  stories.
+  marked *(von Hand)*. Open manual checks are listed in `notes/manual-checks.md`, never in the
+  user stories. The directory `notes` is local to the developer and not under version control.
 - **Check command:** `./gradlew check` succeeds.
 - **Permissions:** New actions are listed in the table of permissions
   ([requirements, section 2.2](spec/requirements.md#22-rechte)) and have tests for all roles,

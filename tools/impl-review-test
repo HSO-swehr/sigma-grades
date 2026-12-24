@@ -881,8 +881,11 @@ Do not change anything.
         self.work(
             "complete",
             f"""All reviews are finished. If the task was to implement a user story, tick it off in
-the overview of spec/user-stories.md now, list its open manual checks there and commit that. Do not
-change anything else. If the task was something else, change nothing.
+the overview of spec/user-stories.md now and commit that. Add its open manual checks to
+notes/manual-checks.md, in German, with a section for the story and a checkbox for each check. Keep
+what is already there, and create the file if it is missing. It is ignored by git, do not commit it.
+Never write manual checks into spec/user-stories.md. Do not change anything else. If the task was
+something else, change nothing.
 
 Manual checks reported so far:
 {checks}

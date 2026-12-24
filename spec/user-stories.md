@@ -17,89 +17,19 @@ ist entfallen.
   Vorgänger.
 - Wartet eine Story auf etwas Externes, geht es mit der nächsten weiter, deren Vorgänger fertig
   sind.
-- Offene Prüfungen von Hand halten nachfolgende Stories nicht auf, außer den Piloten (U27).
+- Offene Prüfungen von Hand halten nachfolgende Stories nicht auf, außer den Piloten (U27). Sie
+  stehen nicht hier, siehe [Definition of Done](../CONTRIBUTING.md#definition-of-done).
 
 ## Übersicht
 
 **Bis zum Produktivstart**
 
-- [x] U1 Projektgerüst mit einem Prüfbefehl. Offene Prüfungen von Hand:
-  - Devcontainer neu bauen und darin `./gradlew check` ausführen. Der Befehl läuft ohne weitere
-    Einrichtung durch.
-  - Vom Host pushen, weil das Token im Container keine Workflows pushen darf. Der Workflow `check`
-    ist danach auf GitHub grün. Der erste Lauf dauert länger, weil er das Image `sigma-ci` baut.
-  - Einen weiteren Commit pushen, der weder `docker/Dockerfile` noch `docker/versions.env` ändert.
-    Laut Protokoll wird `sigma-ci` geladen und nicht neu gebaut.
-- [x] U2 Testsystem mit automatischem Deployment. Offene Prüfungen von Hand, Pfade und Befehle
-  wie in [deploy/README.md](../deploy/README.md):
-  - Vom Host pushen. Auf GitHub sind im Workflow `check` beide Jobs grün, auch die Schritte "Smoke
-    test of the image" und "Publish the image of the application". Das Package `sigma` hat die Tags
-    `main` und den Commit. Danach das Package auf öffentlich stellen.
-  - Einen Commit mit einem fehlschlagenden Test auf `main` pushen. Der Workflow schlägt fehl, und es
-    entsteht kein Image für diesen Commit. Danach den Commit mit einem neuen rückgängig machen.
-  - Das Testsystem auf dem Linux-Rechner als root einrichten. Die Startseite zeigt den Commit,
-    `/deployment` zeigt "Deployment erfolgreich", und `systemctl list-timers sigma-update.timer`
-    nennt den nächsten Lauf.
-  - Das Datum der ersten Migration notieren:
-
-    ```
-    docker exec sigma-db-1 psql -U sigma_migration -d sigma \
-        -c 'SELECT installed_on FROM flyway_schema_history'
-    ```
-
-    Einen weiteren Commit pushen. Spätestens 15 Minuten nach dem Workflow beginnt das Deployment von
-    selbst. Danach erscheint der Commit, und das Datum ist unverändert. Dabei werden nur wenige MB
-    geladen.
-  - Den Zugriff auf `ghcr.io` sperren und `systemctl start sigma-update` ausführen. `/deployment`
-    nennt den fehlgeschlagenen Schritt, `systemctl status sigma-update` zeigt den Fehler. Ohne die
-    Sperre meldet der nächste Lauf wieder Erfolg.
-  - In `settings.env` die Zeile `SIGMA_DB_MIGRATION_PASSWORD` löschen und `setup` ausführen. Die
-    Anwendung ist danach erreichbar, das Datum der ersten Migration unverändert.
-  - `reset-test-data` ausführen. Die Anwendung ist danach erreichbar, das Datum der ersten Migration
-    neu.
-  - Den Rechner neu starten. Die Anwendung ist ohne Eingriff wieder erreichbar.
-  - Die Einrichtung auf der Test-VM wiederholen, sobald sie bereitsteht. Das zeigt auch, ob die VM
-    `ghcr.io` und Docker Hub erreicht.
-- [x] U3 Benutzerdatenbank aus Datei füllen. Offene Prüfungen von Hand, Pfade und Befehle wie in
-  [deploy/README.md](../deploy/README.md):
-  - Vom Host pushen. Im Workflow `check` ist der Schritt "Smoke test of the image" grün. Er
-    importiert zum ersten Mal eine Datei mit echten Containern.
-  - Nach dem Deployment auf dem Testsystem einmal `reset-test-data` ausführen. Danach zeigt dieser
-    Befehl 25 erfundene Personen:
-
-    ```
-    docker exec sigma-db-1 psql -U sigma_migration -d sigma \
-        -c 'SELECT kennung, rolle FROM benutzer'
-    ```
-
-  - Auf dem Testsystem in `settings.env` die Zeile
-    `SIGMA_BENUTZERDATENBANK_FILE=/root/personen.csv` ergänzen und diese Datei mit den
-    Spaltennamen aus U3 und einer erfundenen Person anlegen. `update-benutzerdatenbank` meldet eine
-    Person, die Datei ist danach gelöscht, und die Anwendung bleibt erreichbar.
-  - Dasselbe mit einer ungültigen Zeile wiederholen, zum Beispiel mit einer unbekannten Rolle. Die
-    Meldung nennt die Zeile, und die Datei bleibt erhalten.
-- [x] U4 Testlogin, Rollen und Sitzungen. Offene Prüfungen von Hand, Pfade und Befehle wie in
-  [deploy/README.md](../deploy/README.md):
-  - Vom Host pushen. Das nächste Deployment des Testsystems schlägt fehl: `/deployment` nennt die
-    fehlende Einstellung `SIGMA_LOGIN`, und die bisherige Version läuft weiter.
-  - Danach als root `setup` ausführen und `test` eingeben. Die Anmeldeseite erscheint mit
-    "TESTSYSTEM". Der Login gelingt mit einer Kennung aus den Testdaten und dem Passwort
-    `SIGMA_TEST_PASSWORD` aus `settings.env`. Das Passwort an alle weitergeben, die testen.
-  - Im Workflow `check` ist der Schritt "Smoke test of the image" grün. Er meldet sich zum ersten
-    Mal an.
-  - Mit Safari anmelden, auf dem Testsystem und an der lokalen Instanz unter
-    `http://localhost:8080`. Nach der Anmeldung erscheint die Startseite mit dem Namen.
-- [x] U5 Events speichern und lesen. Offene Prüfungen von Hand:
-  - Vom Host pushen. Der Workflow `check` ist auf GitHub grün, auch der Schritt "Smoke test of the
-    image".
-- [x] U6 Prüfung anlegen. Offene Prüfungen von Hand, Pfade und Befehle wie in
-  [deploy/README.md](../deploy/README.md):
-  - Vom Host pushen. Im Workflow `check` ist der Schritt "Smoke test of the image" grün. Er übergibt
-    `setup` zum ersten Mal das Semester.
-  - Auf dem Testsystem als root `setup` ausführen und das aktuelle Semester eingeben, zum Beispiel
-    `2026-WS`. Bis dahin schlägt das Deployment fehl, und die bisherige Version läuft weiter. Danach
-    mit der Kennung `uhoffmann` anmelden und "Prüfung anlegen" öffnen. Das eingegebene Semester ist
-    vorbelegt.
+- [x] U1 Projektgerüst mit einem Prüfbefehl
+- [x] U2 Testsystem mit automatischem Deployment
+- [x] U3 Benutzerdatenbank aus Datei füllen
+- [x] U4 Testlogin, Rollen und Sitzungen
+- [x] U5 Events speichern und lesen
+- [x] U6 Prüfung anlegen
 - [ ] U7 Prüfer sieht seine Prüfungen
 - [ ] U8 Excel-Datei prüfen
 - [ ] U9 Vorschau bestätigen und Bewertungen speichern
