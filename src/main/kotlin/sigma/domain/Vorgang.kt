@@ -1,6 +1,9 @@
 package sigma.domain
 
-/** Who carries out an action with which Rolle, and why. Applies to all events of the action. */
+/**
+ * Who carries out an action with which Rolle, and why. It is stored with every event of the action,
+ * because the Eventlog must show this for each change (requirements, section 3).
+ */
 data class Vorgang(
     val kennung: Benutzerkennung,
     val rolle: Rolle,

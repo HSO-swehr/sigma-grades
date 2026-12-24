@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.JooqPruefungRepository
-import sigma.domain.Outcome
+import sigma.domain.ActionOutcome
 import sigma.domain.PruefungEntfernt
 import sigma.domain.Rolle
 import sigma.domain.Vorgang
@@ -164,7 +164,7 @@ class PruefungAnlegenTest {
         create(valid)
         val vorgang = Vorgang(kennung("uhoffmann"), Rolle.Pruefungsamt, "Entfernt")
         repository.change(PRUEFUNG_ID, vorgang) {
-            Outcome.Accepted(listOf(PruefungEntfernt(it!!.stammdaten)))
+            ActionOutcome.Accepted(listOf(PruefungEntfernt(it!!.stammdaten)))
         }
         val url = "/pruefung?semester=2026-WS&id=INF+007a"
         assertThat(client.get(url).statusCode()).isEqualTo(404)

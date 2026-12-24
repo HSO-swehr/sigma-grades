@@ -5,7 +5,7 @@ sealed interface Command
 
 data class PruefungAnlegen(
     val id: PruefungId,
-    val stammdaten: Stammdaten,
+    val stammdaten: PruefungStammdaten,
 ) : Command {
     override fun toString() = "PruefungAnlegen($id)"
 }
@@ -20,14 +20,14 @@ enum class CommandRejection : RejectionReason {
  * `null` if the Pruefung does not exist or has been removed.
  */
 fun decide(
-    state: Pruefung?,
+    state: PruefungBewertungen?,
     command: Command,
-): Outcome<List<PruefungEvent>> =
+): ActionOutcome<List<PruefungEvent>> =
     when (command) {
         is PruefungAnlegen ->
             if (state == null) {
-                Outcome.Accepted(listOf(PruefungAngelegt(command.id, command.stammdaten)))
+                ActionOutcome.Accepted(listOf(PruefungAngelegt(command.id, command.stammdaten)))
             } else {
-                Outcome.Rejected(CommandRejection.PRUEFUNG_EXISTS)
+                ActionOutcome.Rejected(CommandRejection.PRUEFUNG_EXISTS)
             }
     }

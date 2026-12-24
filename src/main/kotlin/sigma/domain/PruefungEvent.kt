@@ -8,12 +8,12 @@ sealed class PruefungEvent {
 
 data class PruefungAngelegt(
     val id: PruefungId,
-    val stammdaten: Stammdaten,
+    val stammdaten: PruefungStammdaten,
 ) : PruefungEvent()
 
 data class PruefungStammdatenGeaendert(
-    val alt: Stammdaten,
-    val neu: Stammdaten,
+    val alt: PruefungStammdaten,
+    val neu: PruefungStammdaten,
 ) : PruefungEvent() {
     init {
         require(alt != neu) { "The Stammdaten are the same" }
@@ -21,7 +21,7 @@ data class PruefungStammdatenGeaendert(
 }
 
 data class PruefungEntfernt(
-    val stammdaten: Stammdaten,
+    val stammdaten: PruefungStammdaten,
 ) : PruefungEvent()
 
 data class BewertungEingetragen(

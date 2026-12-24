@@ -5,7 +5,7 @@ import sigma.domain.BewertungArt
 import sigma.domain.PruefungId
 import sigma.domain.Semester
 import sigma.domain.Semesterart
-import sigma.domain.Zustand
+import sigma.domain.ZustandPruefung
 import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -31,12 +31,12 @@ val BewertungArt.text: String
             BewertungArt.UNBENOTET -> "unbenotet"
         }
 
-val Zustand.text: String
+val ZustandPruefung.text: String
     get() =
         when (this) {
-            Zustand.OHNE_BEWERTUNGEN -> "ohne Bewertungen"
-            Zustand.BEWERTUNGEN_EINGETRAGEN -> "Bewertungen eingetragen"
-            Zustand.ABGESCHLOSSEN -> "abgeschlossen"
+            ZustandPruefung.OHNE_BEWERTUNGEN -> "ohne Bewertungen"
+            ZustandPruefung.BEWERTUNGEN_EINGETRAGEN -> "Bewertungen eingetragen"
+            ZustandPruefung.ABGESCHLOSSEN -> "abgeschlossen"
         }
 
 val LocalDate.text: String get() = format(DATUM)

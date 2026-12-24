@@ -1,7 +1,7 @@
 package sigma.ports
 
-import sigma.domain.Outcome
-import sigma.domain.Pruefung
+import sigma.domain.ActionOutcome
+import sigma.domain.PruefungBewertungen
 import sigma.domain.PruefungEvent
 import sigma.domain.PruefungId
 import sigma.domain.Vorgang
@@ -9,7 +9,7 @@ import sigma.domain.Vorgang
 /** Saves and loads Pruefungen as events. */
 interface PruefungRepository {
     /** Computes the current state from the events. Returns `null` if there is no such Pruefung. */
-    fun find(id: PruefungId): Pruefung?
+    fun find(id: PruefungId): PruefungBewertungen?
 
     /**
      * Changes a Pruefung, everything or nothing. [decide] receives the current state, or `null` if
@@ -22,6 +22,6 @@ interface PruefungRepository {
     fun change(
         id: PruefungId,
         vorgang: Vorgang,
-        decide: (Pruefung?) -> Outcome<List<PruefungEvent>>,
-    ): Outcome<Pruefung?>
+        decide: (PruefungBewertungen?) -> ActionOutcome<List<PruefungEvent>>,
+    ): ActionOutcome<PruefungBewertungen?>
 }

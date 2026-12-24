@@ -1,14 +1,14 @@
 package sigma.domain
 
 /** The result of an action that the rules can reject. */
-sealed interface Outcome<out T> {
+sealed interface ActionOutcome<out T> {
     data class Accepted<T>(
         val value: T,
-    ) : Outcome<T>
+    ) : ActionOutcome<T>
 
     data class Rejected(
         val reason: RejectionReason,
-    ) : Outcome<Nothing>
+    ) : ActionOutcome<Nothing>
 }
 
 /** Every group of commands has its own reasons. */

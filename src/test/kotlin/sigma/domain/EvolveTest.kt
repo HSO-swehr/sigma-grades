@@ -21,7 +21,7 @@ class EvolveTest {
     @Test
     fun `a new Pruefung has no Bewertungen and is not abgeschlossen`() {
         assertThat(replay(ANGELEGT)).isEqualTo(
-            Pruefung(
+            PruefungBewertungen(
                 id = PRUEFUNG_ID,
                 stammdaten = STAMMDATEN,
                 version = 1,
@@ -36,7 +36,7 @@ class EvolveTest {
     fun `changes the Stammdaten`() {
         val state = replay(ANGELEGT, PruefungStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN))
 
-        assertThat(state).isEqualTo(Pruefung(PRUEFUNG_ID, OTHER_STAMMDATEN, version = 2))
+        assertThat(state).isEqualTo(PruefungBewertungen(PRUEFUNG_ID, OTHER_STAMMDATEN, version = 2))
     }
 
     @Test
@@ -125,7 +125,7 @@ class EvolveTest {
 
         assertThat(replay(*removed)).isNull()
         assertThat(replay(*removed, PruefungAngelegt(PRUEFUNG_ID, OTHER_STAMMDATEN)))
-            .isEqualTo(Pruefung(PRUEFUNG_ID, OTHER_STAMMDATEN, version = 3))
+            .isEqualTo(PruefungBewertungen(PRUEFUNG_ID, OTHER_STAMMDATEN, version = 3))
     }
 
     @Test
@@ -230,7 +230,7 @@ class EvolveTest {
     fun `texts for logs contain no personal data`() {
         val state = replay(ANGELEGT, BewertungEingetragen(A, NOTE_1_3))!!
 
-        assertThat("$state").isEqualTo("Pruefung(2026-WS/INF 007a, version 2)")
+        assertThat("$state").isEqualTo("PruefungBewertungen(2026-WS/INF 007a, version 2)")
         assertThat("${state.bewertungen.values}").isEqualTo("[GueltigeBewertung(event 2)]")
         assertThat("${BewertungEingetragen(A, NOTE_1_3)}").isEqualTo("BewertungEingetragen")
         assertThat("${AbweichenderNameBestaetigt(A, "Vera", "Beispiel")}")
@@ -238,8 +238,14 @@ class EvolveTest {
         assertThat("$PruefungAbschlussAufgehoben").isEqualTo("PruefungAbschlussAufgehoben")
     }
 
-    private fun replay(vararg events: PruefungEvent): Pruefung? =
-        events.foldIndexed(null as Pruefung?) { i, state, event -> evolve(state, event, i + 1) }
+    private fun replay(vararg events: PruefungEvent): PruefungBewertungen? =
+        events.foldIndexed(null as PruefungBewertungen?) { i, state, event ->
+            evolve(
+                state,
+                event,
+                i + 1,
+            )
+        }
 
     /** The last event does not fit, all others do. */
     private fun assertDoesNotFit(

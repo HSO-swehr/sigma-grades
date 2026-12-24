@@ -1,15 +1,15 @@
 package sigma.application
 
+import sigma.domain.ActionOutcome
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.BewertungArt
-import sigma.domain.Outcome
 import sigma.domain.PruefungAnlegen
 import sigma.domain.PruefungId
+import sigma.domain.PruefungStammdaten
 import sigma.domain.Pruefungsnummer
 import sigma.domain.Rolle
 import sigma.domain.Semester
-import sigma.domain.Stammdaten
 import sigma.domain.Vorgang
 import sigma.domain.decide
 import sigma.domain.hasInvisibleCharacters
@@ -88,7 +88,7 @@ class Katalog(
             return CreateResult.Rejected(errors)
         }
         val stammdaten =
-            Stammdaten(
+            PruefungStammdaten(
                 datum = datum,
                 name = name,
                 pruefer = pruefer.filterNotNull().toSet(),
@@ -99,9 +99,9 @@ class Katalog(
         val outcome =
             repository.change(id, vorgang) { decide(it, PruefungAnlegen(id, stammdaten)) }
         return when (outcome) {
-            is Outcome.Accepted -> CreateResult.Created(id)
+            is ActionOutcome.Accepted -> CreateResult.Created(id)
             // Somebody else was faster.
-            is Outcome.Rejected -> CreateResult.Rejected(setOf(InputError.NUMMER_TAKEN))
+            is ActionOutcome.Rejected -> CreateResult.Rejected(setOf(InputError.NUMMER_TAKEN))
         }
     }
 

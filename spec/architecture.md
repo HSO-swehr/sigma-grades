@@ -193,8 +193,8 @@ Adapter importieren sich nicht gegenseitig.
 
 #### 5.2.1 `domain`: Datenmodell
 
-- **Pruefung** ist das Aggregate: Id, Stammdaten, Bewertungen, Abschluss und Version. Die Id besteht
-  aus Semester und Nummer, die Version ist die Nummer des letzten Events.
+- **PruefungBewertungen** ist das Aggregate: Id, Stammdaten, Bewertungen, Abschluss und Version. Die
+  Id besteht aus Semester und Nummer, die Version ist die Nummer des letzten Events.
 - Pro Matrikelnummer gibt es höchstens eine gültige **Bewertung**. Die möglichen Werte sind als
   geschlossener Typ modelliert.
 - Der Zustand einer Prüfung wird berechnet
@@ -228,8 +228,8 @@ dieselbe Vorgangs-ID.
 #### 5.2.3 `domain`: Befehle und Regeln
 
 ```kotlin
-fun decide(state: Pruefung?, command: Command): Outcome<List<PruefungEvent>>
-fun evolve(state: Pruefung?, event: PruefungEvent, nr: Int): Pruefung?
+fun decide(state: PruefungBewertungen?, command: Command): ActionOutcome<List<PruefungEvent>>
+fun evolve(state: PruefungBewertungen?, event: PruefungEvent, nr: Int): PruefungBewertungen?
 ```
 
 - Ein Befehl beschreibt, was jemand tun möchte, und kann abgelehnt werden. Ein Event beschreibt, was
@@ -549,7 +549,8 @@ Bewusst zurückgestellt sind:
 - **Abschluss:** beendet die Eingabe der Bewertungen einer Prüfung
   ([requirements.md, Abschnitt 4.4](requirements.md#44-prüfung-abschließen))
 - **Adapter:** Baustein, der die Anwendung mit Datenbank, LDAP, Excel oder Browser verbindet
-- **Aggregate:** Prüfung mit allen ihren Bewertungen. Wird als Ganzes geprüft und gespeichert
+- **Aggregate:** Prüfung mit allen ihren Bewertungen. Wird als Ganzes geprüft und gespeichert. Im
+  Code `PruefungBewertungen`
 - **Art der Bewertung:** benotet oder unbenotet. Im Code `BewertungArt`
 - **Befehl:** beschreibt, was jemand tun möchte. Kann abgelehnt werden. Im Code `Command`
 - **Benutzer:** Eintrag in der Benutzerdatenbank, mit Kennung, Name und höchstens einer Rolle
@@ -578,11 +579,13 @@ Bewusst zurückgestellt sind:
   Wintersemester zählt das Jahr, in dem es beginnt
 - **Sitzung:** Zeit vom Login bis zum Abmelden oder bis zum automatischen Ende (U4)
 - **Stammdaten:** alle Angaben zu einer Prüfung außer Semester und ID
-  ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog))
+  ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Im Code
+  `PruefungStammdaten`
 - **Stream:** alle Events einer Prüfung, fortlaufend nummeriert
 - **Student:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird
 - **Zustand einer Prüfung:** ohne Bewertungen, Bewertungen eingetragen oder abgeschlossen
-  ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-einer-prüfung))
+  ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-einer-prüfung)). Im Code
+  `ZustandPruefung`

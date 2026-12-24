@@ -15,10 +15,10 @@ import sigma.domain.PruefungAngelegt
 import sigma.domain.PruefungEntfernt
 import sigma.domain.PruefungEvent
 import sigma.domain.PruefungId
+import sigma.domain.PruefungStammdaten
 import sigma.domain.PruefungStammdatenGeaendert
 import sigma.domain.Pruefungsnummer
 import sigma.domain.Semester
-import sigma.domain.Stammdaten
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.jacksonMapperBuilder
 import java.time.LocalDate
@@ -200,7 +200,7 @@ private fun event(data: EventData): PruefungEvent =
         is PruefungAbschlussAufgehobenV1 -> PruefungAbschlussAufgehoben
     }
 
-private fun data(stammdaten: Stammdaten) =
+private fun data(stammdaten: PruefungStammdaten) =
     StammdatenV1(
         datum = stammdaten.datum.toString(),
         name = stammdaten.name,
@@ -210,7 +210,7 @@ private fun data(stammdaten: Stammdaten) =
     )
 
 private fun stammdaten(data: StammdatenV1) =
-    Stammdaten(
+    PruefungStammdaten(
         datum = LocalDate.parse(data.datum),
         name = data.name,
         pruefer =

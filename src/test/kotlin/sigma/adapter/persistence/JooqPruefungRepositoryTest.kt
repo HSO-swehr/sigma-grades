@@ -15,6 +15,9 @@ import sigma.PRUEFUNG_ID
 import sigma.STAMMDATEN
 import sigma.TestDatabase
 import sigma.domain.AbweichenderNameBestaetigt
+import sigma.domain.ActionOutcome
+import sigma.domain.ActionOutcome.Accepted
+import sigma.domain.ActionOutcome.Rejected
 import sigma.domain.Bewertung.BESTANDEN
 import sigma.domain.Bewertung.KRANK
 import sigma.domain.Bewertung.NOTE_1_3
@@ -23,13 +26,10 @@ import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
 import sigma.domain.GueltigeBewertung
-import sigma.domain.Outcome
-import sigma.domain.Outcome.Accepted
-import sigma.domain.Outcome.Rejected
-import sigma.domain.Pruefung
 import sigma.domain.PruefungAbgeschlossen
 import sigma.domain.PruefungAbschlussAufgehoben
 import sigma.domain.PruefungAngelegt
+import sigma.domain.PruefungBewertungen
 import sigma.domain.PruefungEntfernt
 import sigma.domain.PruefungEvent
 import sigma.domain.PruefungId
@@ -112,7 +112,7 @@ class JooqPruefungRepositoryTest {
             change(ANGELEGT, BewertungEingetragen(A, NOTE_1_3), BewertungEingetragen(B, KRANK))
 
         val expected =
-            Pruefung(
+            PruefungBewertungen(
                 PRUEFUNG_ID,
                 STAMMDATEN,
                 version = 3,
@@ -149,7 +149,9 @@ class JooqPruefungRepositoryTest {
 
         change(BewertungEingetragen(A, BESTANDEN), id = other)
 
-        assertThat(repository.find(PRUEFUNG_ID)).isEqualTo(Pruefung(PRUEFUNG_ID, STAMMDATEN, 1))
+        assertThat(
+            repository.find(PRUEFUNG_ID),
+        ).isEqualTo(PruefungBewertungen(PRUEFUNG_ID, STAMMDATEN, 1))
         assertThat(repository.find(other)?.version).isEqualTo(2)
         assertThat(rows("pruefung")).hasSize(2)
         assertThat(rows("pruefung_pruefer")).hasSize(2)
@@ -288,7 +290,7 @@ class JooqPruefungRepositoryTest {
         change(ANGELEGT)
         val firstDecides = CountDownLatch(1)
         val firstMayContinue = CountDownLatch(1)
-        var secondSaw: Pruefung? = null
+        var secondSaw: PruefungBewertungen? = null
 
         val first =
             CompletableFuture.supplyAsync {
@@ -420,8 +422,8 @@ class JooqPruefungRepositoryTest {
         vararg events: PruefungEvent,
         id: PruefungId = PRUEFUNG_ID,
         vorgang: Vorgang = VORGANG,
-    ): Pruefung? {
-        val outcome: Outcome<Pruefung?> =
+    ): PruefungBewertungen? {
+        val outcome: ActionOutcome<PruefungBewertungen?> =
             repository.change(id, vorgang) { Accepted(events.toList()) }
         return (outcome as Accepted).value
     }

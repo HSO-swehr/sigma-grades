@@ -3,7 +3,7 @@ package sigma.domain
 import java.time.LocalDate
 
 /** All information about a Pruefung except its ID. */
-data class Stammdaten(
+data class PruefungStammdaten(
     val datum: LocalDate,
     val name: String,
     val pruefer: Set<Benutzerkennung>,

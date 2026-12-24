@@ -1,9 +1,9 @@
 package sigma.domain
 
-/** The current state of a Pruefung, computed from its events by [evolve]. */
-data class Pruefung(
+/** The current state of a Pruefung with its Bewertungen, computed from its events by [evolve]. */
+data class PruefungBewertungen(
     val id: PruefungId,
-    val stammdaten: Stammdaten,
+    val stammdaten: PruefungStammdaten,
     /** The number of its last event. */
     val version: Int,
     /** Only the valid ones, without those that have been deleted. */
@@ -12,20 +12,20 @@ data class Pruefung(
     val hatteBewertungen: Boolean = false,
     val abgeschlossen: Boolean = false,
 ) {
-    val zustand: Zustand
+    val zustand: ZustandPruefung
         get() =
             when {
-                abgeschlossen -> Zustand.ABGESCHLOSSEN
-                bewertungen.isNotEmpty() -> Zustand.BEWERTUNGEN_EINGETRAGEN
-                else -> Zustand.OHNE_BEWERTUNGEN
+                abgeschlossen -> ZustandPruefung.ABGESCHLOSSEN
+                bewertungen.isNotEmpty() -> ZustandPruefung.BEWERTUNGEN_EINGETRAGEN
+                else -> ZustandPruefung.OHNE_BEWERTUNGEN
             }
 
     /** Without the data, because logs must not contain Bewertungen or Matrikelnummern. */
-    override fun toString() = "Pruefung($id, version $version)"
+    override fun toString() = "PruefungBewertungen($id, version $version)"
 }
 
 /** See requirements, section 4.2. */
-enum class Zustand {
+enum class ZustandPruefung {
     OHNE_BEWERTUNGEN,
     BEWERTUNGEN_EINGETRAGEN,
     ABGESCHLOSSEN,
@@ -45,13 +45,13 @@ data class GueltigeBewertung(
  * then the events are damaged, or a rule for creating them is wrong.
  */
 fun evolve(
-    state: Pruefung?,
+    state: PruefungBewertungen?,
     event: PruefungEvent,
     nr: Int,
-): Pruefung? {
+): PruefungBewertungen? {
     if (event is PruefungAngelegt) {
         check(state == null) { message(event, nr, "the Pruefung already exists") }
-        return Pruefung(event.id, event.stammdaten, version = nr)
+        return PruefungBewertungen(event.id, event.stammdaten, version = nr)
     }
     checkNotNull(state) { message(event, nr, "the Pruefung does not exist") }
     check(nr == state.version + 1) { message(event, nr, "it does not follow ${state.version}") }
@@ -60,11 +60,11 @@ fun evolve(
 
 /** An event for a Pruefung that already exists. */
 private class EventOnPruefung(
-    private val state: Pruefung,
+    private val state: PruefungBewertungen,
     private val event: PruefungEvent,
     private val nr: Int,
 ) {
-    fun apply(): Pruefung? =
+    fun apply(): PruefungBewertungen? =
         when (event) {
             is PruefungAngelegt -> error("Already handled")
             is PruefungStammdatenGeaendert -> change(event)
@@ -103,7 +103,7 @@ private class EventOnPruefung(
             }
         }
 
-    private fun change(event: PruefungStammdatenGeaendert): Pruefung {
+    private fun change(event: PruefungStammdatenGeaendert): PruefungBewertungen {
         checkFits(event.alt == state.stammdaten) { "the old Stammdaten differ" }
         val sameArt = event.neu.art == state.stammdaten.art
         checkFits(sameArt || state.bewertungen.isEmpty()) { "there are Bewertungen" }
@@ -113,7 +113,7 @@ private class EventOnPruefung(
     private fun set(
         matrikelnummer: Matrikelnummer,
         bewertung: Bewertung,
-    ): Pruefung {
+    ): PruefungBewertungen {
         val allowed = state.stammdaten.art in bewertung.arten
         checkFits(allowed) { "the Art der Bewertung does not allow the value" }
         return state.copy(

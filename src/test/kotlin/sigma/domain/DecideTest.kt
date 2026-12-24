@@ -14,26 +14,29 @@ class DecideTest {
         val outcome = decide(null, command)
 
         val event = PruefungAngelegt(PRUEFUNG_ID, STAMMDATEN)
-        assertThat(outcome).isEqualTo(Outcome.Accepted(listOf(event)))
-        assertThat(evolve(null, event, 1)?.zustand).isEqualTo(Zustand.OHNE_BEWERTUNGEN)
+        assertThat(outcome).isEqualTo(ActionOutcome.Accepted(listOf(event)))
+        assertThat(evolve(null, event, 1)?.zustand).isEqualTo(ZustandPruefung.OHNE_BEWERTUNGEN)
     }
 
     @Test
     fun `an existing Pruefung cannot be created again`() {
-        val existing = Pruefung(PRUEFUNG_ID, STAMMDATEN, version = 1)
+        val existing = PruefungBewertungen(PRUEFUNG_ID, STAMMDATEN, version = 1)
         assertThat(decide(existing, command))
-            .isEqualTo(Outcome.Rejected(CommandRejection.PRUEFUNG_EXISTS))
+            .isEqualTo(ActionOutcome.Rejected(CommandRejection.PRUEFUNG_EXISTS))
     }
 
     @Test
     fun `the Zustand follows from Bewertungen and Abschluss`() {
         val bewertungen = mapOf(matrikelnummer("1") to GueltigeBewertung(Bewertung.KRANK, 2))
-        val pruefung = Pruefung(PRUEFUNG_ID, STAMMDATEN, 2, bewertungen, hatteBewertungen = true)
+        val pruefung =
+            PruefungBewertungen(PRUEFUNG_ID, STAMMDATEN, 2, bewertungen, hatteBewertungen = true)
 
-        assertThat(pruefung.zustand).isEqualTo(Zustand.BEWERTUNGEN_EINGETRAGEN)
-        assertThat(pruefung.copy(abgeschlossen = true).zustand).isEqualTo(Zustand.ABGESCHLOSSEN)
+        assertThat(pruefung.zustand).isEqualTo(ZustandPruefung.BEWERTUNGEN_EINGETRAGEN)
+        assertThat(
+            pruefung.copy(abgeschlossen = true).zustand,
+        ).isEqualTo(ZustandPruefung.ABGESCHLOSSEN)
         // After the last one has been deleted.
         assertThat(pruefung.copy(bewertungen = emptyMap()).zustand)
-            .isEqualTo(Zustand.OHNE_BEWERTUNGEN)
+            .isEqualTo(ZustandPruefung.OHNE_BEWERTUNGEN)
     }
 }

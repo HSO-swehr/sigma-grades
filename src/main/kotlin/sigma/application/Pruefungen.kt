@@ -3,8 +3,8 @@ package sigma.application
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.PruefungId
-import sigma.domain.Stammdaten
-import sigma.domain.Zustand
+import sigma.domain.PruefungStammdaten
+import sigma.domain.ZustandPruefung
 import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungRepository
 
@@ -35,8 +35,8 @@ class Pruefungen(
 
 class PruefungAnsicht(
     val id: PruefungId,
-    val stammdaten: Stammdaten,
-    val zustand: Zustand,
+    val stammdaten: PruefungStammdaten,
+    val zustand: ZustandPruefung,
     /** With `null` for those who are missing in the Benutzerdatenbank. */
     val pruefer: Map<Benutzerkennung, Benutzer?>,
 )

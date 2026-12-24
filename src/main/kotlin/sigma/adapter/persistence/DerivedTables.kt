@@ -16,10 +16,10 @@ import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
 import sigma.domain.Matrikelnummer
-import sigma.domain.Pruefung
 import sigma.domain.PruefungAbgeschlossen
 import sigma.domain.PruefungAbschlussAufgehoben
 import sigma.domain.PruefungAngelegt
+import sigma.domain.PruefungBewertungen
 import sigma.domain.PruefungEntfernt
 import sigma.domain.PruefungEvent
 import sigma.domain.PruefungId
@@ -32,7 +32,7 @@ internal class DerivedTables(
     /** The [events] with their numbers have led to the state [after]. */
     fun update(
         id: PruefungId,
-        after: Pruefung?,
+        after: PruefungBewertungen?,
         events: List<Pair<Int, PruefungEvent>>,
     ) {
         // A Pruefung with a Bewertung cannot be removed, so the last table is not affected.
@@ -62,7 +62,7 @@ internal class DerivedTables(
             .execute()
     }
 
-    private fun writePruefung(pruefung: Pruefung) {
+    private fun writePruefung(pruefung: PruefungBewertungen) {
         val semester = pruefung.id.semester.toString()
         val nummer = pruefung.id.nummer.value
         val stammdaten = pruefung.stammdaten

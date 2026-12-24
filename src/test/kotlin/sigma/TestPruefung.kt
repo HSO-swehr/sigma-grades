@@ -4,9 +4,9 @@ import sigma.domain.Benutzerkennung
 import sigma.domain.BewertungArt
 import sigma.domain.Matrikelnummer
 import sigma.domain.PruefungId
+import sigma.domain.PruefungStammdaten
 import sigma.domain.Pruefungsnummer
 import sigma.domain.Semester
-import sigma.domain.Stammdaten
 import java.time.LocalDate
 
 val WS_2026 = Semester.of("2026-WS")!!
@@ -14,7 +14,7 @@ val WS_2026 = Semester.of("2026-WS")!!
 val PRUEFUNG_ID = pruefungId("INF 007a")
 
 val STAMMDATEN =
-    Stammdaten(
+    PruefungStammdaten(
         datum = LocalDate.of(2027, 2, 1),
         name = "Einführung in die Informatik",
         pruefer = setOf(kennung("amüller"), kennung("pmeier")),
@@ -23,7 +23,7 @@ val STAMMDATEN =
     )
 
 val OTHER_STAMMDATEN =
-    Stammdaten(
+    PruefungStammdaten(
         datum = LocalDate.of(2027, 2, 8),
         name = "Projektarbeit",
         pruefer = emptySet(),
