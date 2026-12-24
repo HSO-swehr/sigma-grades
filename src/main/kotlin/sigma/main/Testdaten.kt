@@ -42,7 +42,7 @@ fun resetToTestdaten(database: MaintenanceDatabase) {
 
 /** The invented people of the test data. */
 internal fun testusers(): List<Benutzer> {
-    val source = CsvBenutzerSource(studiengaenge()) { resource("/sigma/testusers.csv") }
+    val source = CsvBenutzerSource(studiengaenge()) { resource("/sigma/test_users.csv") }
     val result = source.read()
     check(result is BenutzerSourceResult.Valid) { "The test users are invalid: $result" }
     return result.benutzer
@@ -50,7 +50,7 @@ internal fun testusers(): List<Benutzer> {
 
 /** The Pruefungen of the test data, which refer to the [testusers]. */
 internal fun testpruefungen(): List<PruefungInput> =
-    resource("/sigma/testpruefungen.csv").bufferedReader().use { reader ->
+    resource("/sigma/test_pruefungen.csv").bufferedReader().use { reader ->
         CSVParser.parse(reader, FORMAT).map(::pruefungInput)
     }
 

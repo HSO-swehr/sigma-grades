@@ -45,12 +45,12 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 - **Reason of a failure:** `journalctl -u sigma-update`, or the output of `update`
 - **Logs of the containers:** `docker compose -p sigma logs`
 - **Log in:** with a Kennung from
-  [testusers.csv](../src/main/resources/sigma/testusers.csv) or an imported file. The password is
+  [test_users.csv](../src/main/resources/sigma/test_users.csv) or an imported file. The password is
   the same for everyone, see `SIGMA_TEST_PASSWORD`.
 - **Reset the test data:** `/opt/sigma/reset-test-data` deletes **all** data, runs the migrations
   again and loads the invented people from
-  [testusers.csv](../src/main/resources/sigma/testusers.csv) and the Prüfungen from
-  [testpruefungen.csv](../src/main/resources/sigma/testpruefungen.csv). The version stays the
+  [test_users.csv](../src/main/resources/sigma/test_users.csv) and the Prüfungen from
+  [test_pruefungen.csv](../src/main/resources/sigma/test_pruefungen.csv). The version stays the
   same. A deployment never loads test data, so run this once after the setup. It refuses if the
   login or the marking of the database is not the one for tests. It also refuses after a failed
   deployment or an interrupted reset. Then run `setup` first.
