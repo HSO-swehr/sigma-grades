@@ -231,15 +231,15 @@ Braucht: U7
 Als Prüfungsamt möchte ich den Prüfungsplan als Datei einlesen, damit ich nicht jede Prüfung von
 Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U7, U19
 
-**Format der Datei** (Stand: Prüfungsplan für das Wintersemester 2026/27)
+**Format der Datei** (Stand: Prüfungsplan für das Wintersemester 2026/27, noch ohne IDs)
 
 - Gelesen wird das erste Tabellenblatt einer `.xlsx`-Datei. Die Überschriften stehen in der ersten
-  Zeile: Block, Datum, Tag, Von, Bis, Fach, Semester, Prüfer*in, Raum, Update. Gebraucht werden nur
-  Block, Datum, Fach, Semester und Prüfer*in.
+  Zeile: Block, Datum, Tag, Von, Bis, Fach, Semester, Prüfer*in, Raum, Update und künftig ID.
+  Gebraucht werden nur ID, Block, Datum, Fach, Semester und Prüfer*in.
 - Zeilen mit demselben Block und denselben Prüfern sind eine Prüfung. Eine Zeile ohne Block ist eine
   eigene Prüfung.
-- **ID:** Der Plan enthält keine, das System vergibt sie. Sie hängt nur vom Inhalt des Plans ab,
-  derselbe Plan ergibt also immer dieselben IDs. Sie enthält keine Namen von Prüfern.
+- **ID:** steht in jeder Zeile. Alle Zeilen einer Prüfung haben dieselbe ID, verschiedene Prüfungen
+  verschiedene. Diese Regel und der Name der Spalte sind vorläufig, bis ein Plan mit IDs vorliegt.
 - **Name:** steht in Fach. Weg fallen "WPF" am Anfang und Zusätze wie `_20202` am Ende. Haben die
   Zeilen einer Prüfung verschiedene Namen, gilt der erste, und die Vorschau zeigt auch die anderen.
 - **Studiengänge:** stehen in Semester, getrennt durch Kommas, oft mit einem Fachsemester dahinter
@@ -268,13 +268,14 @@ Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U7, U19
   keinen Zugriff.
 - Offene Zuordnungen stehen danach mit Prüfung und Nachname in einer Liste, auch zum Herunterladen.
   Das gilt auch, wenn nur einer von mehreren Prüfern offen ist.
-- Existiert eine ID im Semester schon, wird nichts importiert, also auch nicht derselbe Plan ein
-  zweites Mal. Dasselbe gilt bei einem Fehler in der letzten Zeile und wenn die ID erst nach der
-  Vorschau vergeben wurde. Eine früher entfernte ID ist erlaubt.
+- Existiert eine ID im Semester schon, fehlt sie in einer Zeile oder verletzt der Plan die Regel für
+  IDs, wird nichts importiert. Dasselbe gilt bei einem Fehler in der letzten Zeile und wenn die ID
+  erst nach der Vorschau vergeben wurde. Eine früher entfernte ID ist erlaubt.
 - Sind einzelne Prüfungen schon von Hand angelegt, lässt sich der um sie gekürzte Plan importieren.
   Die vorhandenen Prüfungen ändern sich dadurch nicht.
 - Ein Plan mit 1300 Prüfungen, doppelt so vielen wie im Wintersemester 2026/27, lässt sich in einem
   Schritt bestätigen.
+- Die Vorschau zeigt einen echten Plan mit IDs ohne Fehler an. *(von Hand)*
 - Tastatur und Screenreader sind geprüft, falls U26 schon abgeschlossen ist. *(von Hand)*
 
 ### U8 Excel-Datei mit Bewertungen prüfen

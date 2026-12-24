@@ -572,7 +572,7 @@ Bewusst zurückgestellt sind:
 - **Gesperrt:** Zustand einer Person mit ungeklärtem Konflikt
 - **Fachsemester:** wie lange ein Student schon in seinem Studiengang ist, zum Beispiel 3 bei
   AI-B3
-- **ID einer Prüfung:** beliebiger Text, eindeutig innerhalb eines Semesters. Im Code
+- **ID einer Prüfung:** Text aus dem Prüfungsplan, eindeutig innerhalb eines Semesters. Im Code
   `Pruefungsnummer`, zusammen mit dem Semester `PruefungId`
 - **Inaktiv:** Person in der Benutzerdatenbank, die in deren Quelle fehlt. Im Benutzerverzeichnis
   kommen davon nur Studenten vor

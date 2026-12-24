@@ -87,7 +87,7 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
   Studiengänge.
 - **ID:** Sie ist ein beliebiger Text, Groß- und Kleinschreibung und führende Nullen zählen. Sie ist
   nur innerhalb eines Semesters eindeutig. Eine Prüfung wird deshalb durch Semester und ID bestimmt.
-  Der Prüfungsplan enthält keine IDs, beim Import vergibt sie das System.
+  Beim Import kommt die ID aus dem Prüfungsplan.
 - **Zuordnung beim Import:** Prüfer stehen im Prüfungsplan nur mit Nachnamen, bei gleichen
   Nachnamen mit dem Anfang des Vornamens. Das System schlägt Zuordnungen zu Kennungen vor, das
   Prüfungsamt bestätigt sie vor dem Import. Nicht eindeutige Zuordnungen bleiben zunächst leer, das

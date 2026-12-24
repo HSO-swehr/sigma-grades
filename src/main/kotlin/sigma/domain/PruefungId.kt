@@ -56,9 +56,7 @@ enum class Semesterart(
     WINTERSEMESTER("WS"),
 }
 
-/**
- * The ID of a Pruefung, which can be any text. Leading zeros and upper and lower case matter.
- */
+/** The ID of a Pruefung can be any text. Leading zeros and upper and lower case matter. */
 @JvmInline
 value class Pruefungsnummer private constructor(
     val value: String,
