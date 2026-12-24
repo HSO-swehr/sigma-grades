@@ -56,35 +56,22 @@ class BenutzerTest {
     }
 
     @Test
-    fun `Studiengang and Fachsemester may be missing`() {
-        assertThat(student(null, null).studiengang).isNull()
-        assertThat(student("AI", null).fachsemester).isNull()
-        assertThat(student("AI", 3).fachsemester).isEqualTo(3)
-    }
-
-    @Test
-    fun `a Fachsemester is positive and belongs to a Studiengang`() {
-        assertThatIllegalArgumentException().isThrownBy { student("AI", 0) }
-        assertThatIllegalArgumentException().isThrownBy { student(null, 3) }
+    fun `a Fachsemester is positive but may be missing`() {
+        val studiengang = studiengangId("AI")
+        assertThat(Studium(studiengang).fachsemester).isNull()
+        assertThat(Studium(studiengang, 3).fachsemester).isEqualTo(3)
+        assertThatIllegalArgumentException().isThrownBy { Studium(studiengang, 0) }
     }
 
     @Test
     fun `the texts for logs contain no personal data except the Kennung`() {
-        val student = student("AI", 3)
+        val nummer = Matrikelnummer.of("123456")!!
+        val student = BenutzerRolle.Student(nummer, Studium(studiengangId("AI"), 3))
 
         assertThat(student.toString()).isEqualTo("Student")
         assertThat(benutzer(student).toString()).isEqualTo("Benutzer(kennung)")
     }
 
-    private fun student(
-        studiengang: String?,
-        fachsemester: Int?,
-    ) = Rolle.Student(
-        Matrikelnummer.of("123456")!!,
-        studiengang?.let(::studiengangId),
-        fachsemester,
-    )
-
-    private fun benutzer(rolle: Rolle?) =
+    private fun benutzer(rolle: BenutzerRolle?) =
         Benutzer(Benutzerkennung.of("kennung")!!, "Vera", "Beispiel", rolle)
 }

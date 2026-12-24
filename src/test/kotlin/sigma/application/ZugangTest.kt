@@ -8,28 +8,28 @@ import sigma.application.DenialReason.NO_ROLLE
 import sigma.application.DenialReason.UNKNOWN
 import sigma.domain.Authentication
 import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Rolle
 
 private val KENNUNG = Benutzerkennung.of("kennung")!!
 private val NUMMER = Matrikelnummer.of("123")!!
 private val OTHER_NUMMER = Matrikelnummer.of("456")!!
-private val STUDENT = Rolle.Student(NUMMER, null)
+private val STUDENT = BenutzerRolle.Student(NUMMER, null)
 
 class ZugangTest {
     // ---------- Pruefungsamt from the configuration (requirements, section 6.2) ----------
 
     @Test
     fun `the configuration gives the Rolle to a Benutzer without one`() {
-        assertThat(rolle(benutzer(null), configured = true)).isEqualTo(Rolle.Pruefungsamt)
+        assertThat(rolle(benutzer(null), configured = true)).isEqualTo(BenutzerRolle.Pruefungsamt)
         assertThat(errors(benutzer(null))).isEmpty()
         assertThat(rolle(benutzer(null), configured = false)).isNull()
     }
 
     @Test
     fun `a Benutzer keeps the Rolle Student or Pruefer, and the entry is an error`() {
-        listOf(STUDENT, Rolle.Pruefer).forEach {
+        listOf(STUDENT, BenutzerRolle.Pruefer).forEach {
             assertThat(rolle(benutzer(it), configured = true)).isEqualTo(it)
             assertThat(errors(benutzer(it)).single()).contains("Kennung kennung", "keeps it")
         }
@@ -37,9 +37,9 @@ class ZugangTest {
 
     @Test
     fun `the entry has no effect for a member of the Pruefungsamt`() {
-        val member = benutzer(Rolle.Pruefungsamt)
+        val member = benutzer(BenutzerRolle.Pruefungsamt)
 
-        assertThat(rolle(member, configured = true)).isEqualTo(Rolle.Pruefungsamt)
+        assertThat(rolle(member, configured = true)).isEqualTo(BenutzerRolle.Pruefungsamt)
         assertThat(errors(member)).isEmpty()
     }
 
@@ -54,11 +54,13 @@ class ZugangTest {
     @Test
     fun `everybody with a Rolle gets access`() {
         assertThat(login(benutzer(STUDENT), NUMMER)).isEqualTo(granted(STUDENT))
-        assertThat(login(benutzer(Rolle.Pruefer), null)).isEqualTo(granted(Rolle.Pruefer))
-        assertThat(login(benutzer(Rolle.Pruefungsamt), null))
-            .isEqualTo(granted(Rolle.Pruefungsamt))
+        assertThat(
+            login(benutzer(BenutzerRolle.Pruefer), null),
+        ).isEqualTo(granted(BenutzerRolle.Pruefer))
+        assertThat(login(benutzer(BenutzerRolle.Pruefungsamt), null))
+            .isEqualTo(granted(BenutzerRolle.Pruefungsamt))
         assertThat(login(benutzer(null), null, configured = true))
-            .isEqualTo(granted(Rolle.Pruefungsamt))
+            .isEqualTo(granted(BenutzerRolle.Pruefungsamt))
     }
 
     @Test
@@ -76,7 +78,7 @@ class ZugangTest {
 
     @Test
     fun `passes on that the login has failed or is unavailable`() {
-        val directory = directory(benutzer(Rolle.Pruefer))
+        val directory = directory(benutzer(BenutzerRolle.Pruefer))
         val none = Pruefungsamt(emptySet())
 
         assertThat(Zugang({ _, _ -> Authentication.Failed }, directory, none).login("a", "b"))
@@ -89,7 +91,9 @@ class ZugangTest {
 
     @Test
     fun `uses the current Rolle for every request`() {
-        assertThat(check(benutzer(Rolle.Pruefer), null)).isEqualTo(granted(Rolle.Pruefer))
+        assertThat(
+            check(benutzer(BenutzerRolle.Pruefer), null),
+        ).isEqualTo(granted(BenutzerRolle.Pruefer))
         assertThat(check(benutzer(null), null)).isEqualTo(denied(NO_ROLLE))
         assertThat(check(null, null)).isEqualTo(denied(UNKNOWN))
     }
@@ -100,7 +104,7 @@ class ZugangTest {
         val different = denied(DIFFERENT_MATRIKELNUMMER)
         assertThat(check(benutzer(STUDENT), OTHER_NUMMER)).isEqualTo(different)
         assertThat(check(benutzer(STUDENT), null)).isEqualTo(different)
-        assertThat(check(benutzer(Rolle.Pruefer), NUMMER)).isEqualTo(different)
+        assertThat(check(benutzer(BenutzerRolle.Pruefer), NUMMER)).isEqualTo(different)
     }
 
     @Test
@@ -109,7 +113,7 @@ class ZugangTest {
         assertThat(Authentication.Successful(KENNUNG, NUMMER).toString()).doesNotContain("123")
     }
 
-    private fun benutzer(rolle: Rolle?) = Benutzer(KENNUNG, "Vera", "Beispiel", rolle)
+    private fun benutzer(rolle: BenutzerRolle?) = Benutzer(KENNUNG, "Vera", "Beispiel", rolle)
 
     private fun directory(benutzer: Benutzer?) =
         TestBenutzerDirectory(*listOfNotNull(benutzer).toTypedArray())
@@ -140,7 +144,7 @@ class ZugangTest {
     ) = Zugang({ _, _ -> Authentication.Failed }, directory(benutzer), pruefungsamt(false))
         .check(KENNUNG, matrikelnummer)
 
-    private fun granted(rolle: Rolle) =
+    private fun granted(rolle: BenutzerRolle) =
         AccessResult.Granted(AngemeldeterBenutzer(KENNUNG, "Vera", "Beispiel", rolle))
 
     private fun denied(reason: DenialReason) = AccessResult.Denied(KENNUNG, reason)

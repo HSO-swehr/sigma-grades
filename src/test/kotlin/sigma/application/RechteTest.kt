@@ -4,9 +4,9 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Rolle
 
 private val KENNUNG = Benutzerkennung.of("kennung")!!
 private val OTHER = Benutzerkennung.of("other")!!
@@ -34,9 +34,9 @@ class RechteTest {
     ) {
         val expected =
             mapOf(
-                Rolle.Student(Matrikelnummer.of("1")!!, null) to student,
-                Rolle.Pruefer to pruefer,
-                Rolle.Pruefungsamt to pruefungsamt,
+                BenutzerRolle.Student(Matrikelnummer.of("1")!!, null) to student,
+                BenutzerRolle.Pruefer to pruefer,
+                BenutzerRolle.Pruefungsamt to pruefungsamt,
             )
         expected.forEach { (rolle, umfang) ->
             val benutzer = AngemeldeterBenutzer(KENNUNG, "Vera", "Beispiel", rolle)

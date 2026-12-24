@@ -9,9 +9,10 @@ import sigma.adapter.directory.CsvStudiengangDirectory
 import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Invalid
 import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Valid
 import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Rolle
+import sigma.domain.Studium
 import sigma.studiengangId
 
 private const val HEADER = "kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
@@ -35,8 +36,8 @@ class CsvBenutzerSourceTest {
 
         assertThat(benutzer).containsExactly(
             benutzer("vbeispiel", "Vera", "Beispiel", student("123456", "AI", 3)),
-            benutzer("pmuster", "Paul", "Müster", Rolle.Pruefer),
-            benutzer("amt", "Anton", "Amtmann", Rolle.Pruefungsamt),
+            benutzer("pmuster", "Paul", "Müster", BenutzerRolle.Pruefer),
+            benutzer("amt", "Anton", "Amtmann", BenutzerRolle.Pruefungsamt),
             benutzer("nora", "Nora", "Niemand", null),
         )
     }
@@ -261,16 +262,15 @@ class CsvBenutzerSourceTest {
         kennung: String,
         vorname: String,
         nachname: String,
-        rolle: Rolle?,
+        rolle: BenutzerRolle?,
     ) = Benutzer(Benutzerkennung.of(kennung)!!, vorname, nachname, rolle)
 
     private fun student(
         matrikelnummer: String,
         studiengang: String? = null,
         fachsemester: Int? = null,
-    ) = Rolle.Student(
+    ) = BenutzerRolle.Student(
         Matrikelnummer.of(matrikelnummer)!!,
-        studiengang?.let(::studiengangId),
-        fachsemester,
+        studiengang?.let { Studium(studiengangId(it), fachsemester) },
     )
 }

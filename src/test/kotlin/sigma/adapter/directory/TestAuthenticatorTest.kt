@@ -8,14 +8,14 @@ import org.junit.jupiter.params.provider.CsvSource
 import sigma.TestBenutzerDirectory
 import sigma.domain.Authentication
 import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Rolle
 
 class TestAuthenticatorTest {
     private val nummer = Matrikelnummer.of("123")!!
     private val student =
-        Benutzer(kennung("student"), "Vera", "Beispiel", Rolle.Student(nummer, null))
+        Benutzer(kennung("student"), "Vera", "Beispiel", BenutzerRolle.Student(nummer, null))
     private val authenticator = TestAuthenticator("right", TestBenutzerDirectory(student))
 
     @Test

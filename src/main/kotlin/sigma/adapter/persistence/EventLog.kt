@@ -3,11 +3,11 @@ package sigma.adapter.persistence
 import org.jooq.DSLContext
 import sigma.adapter.persistence.jooq.tables.records.EventsRecord
 import sigma.adapter.persistence.jooq.tables.references.EVENTS
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.EventNr
 import sigma.domain.PruefungEvent
 import sigma.domain.PruefungId
-import sigma.domain.Rolle
 import sigma.domain.Vorgang
 import java.time.Instant
 import java.time.ZoneOffset
@@ -119,17 +119,17 @@ internal class EventLog(
                 ),
             rolle =
                 when (record.rolle) {
-                    PRUEFER -> Rolle.Pruefer
-                    PRUEFUNGSAMT -> Rolle.Pruefungsamt
+                    PRUEFER -> BenutzerRolle.Pruefer
+                    PRUEFUNGSAMT -> BenutzerRolle.Pruefungsamt
                     else -> error("Unknown Rolle")
                 },
             begruendung = checkNotNull(record.begruendung),
         )
 
-    private fun name(rolle: Rolle) =
+    private fun name(rolle: BenutzerRolle) =
         when (rolle) {
-            is Rolle.Student -> error("Students cannot change a Pruefung")
-            Rolle.Pruefer -> PRUEFER
-            Rolle.Pruefungsamt -> PRUEFUNGSAMT
+            is BenutzerRolle.Student -> error("Students cannot change a Pruefung")
+            BenutzerRolle.Pruefer -> PRUEFER
+            BenutzerRolle.Pruefungsamt -> PRUEFUNGSAMT
         }
 }

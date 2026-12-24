@@ -1,9 +1,9 @@
 package sigma.application
 
 import sigma.domain.Authentication
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Rolle
 import sigma.ports.Authenticator
 import sigma.ports.BenutzerDirectory
 
@@ -23,7 +23,7 @@ class Zugang(
             is Authentication.Successful ->
                 access(result.kennung) { benutzer ->
                     // Only students need a Matrikelnummer.
-                    benutzer.rolle !is Rolle.Student ||
+                    benutzer.rolle !is BenutzerRolle.Student ||
                         benutzer.matrikelnummer == result.matrikelnummer
                 }
         }

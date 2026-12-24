@@ -9,8 +9,8 @@ import sigma.adapter.persistence.STUDENT
 import sigma.adapter.persistence.jooq.tables.records.BenutzerRecord
 import sigma.adapter.persistence.jooq.tables.references.BENUTZER
 import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
-import sigma.domain.Rolle
 import javax.sql.DataSource
 
 /** The Matrikelnummer of [kennung] cannot be saved, because it already belongs to [owner]. */
@@ -84,17 +84,19 @@ class JooqBenutzerRepository(
             nachname = benutzer.nachname,
             rolle = benutzer.rolle?.let(::name),
             matrikelnummer = benutzer.student?.matrikelnummer?.value,
-            studiengang = benutzer.student?.studiengang?.value,
-            fachsemester = benutzer.student?.fachsemester,
+            studiengang = benutzer.studium?.studiengang?.value,
+            fachsemester = benutzer.studium?.fachsemester,
             aktiv = true,
         )
 
-    private val Benutzer.student get() = rolle as? Rolle.Student
+    private val Benutzer.student get() = rolle as? BenutzerRolle.Student
 
-    private fun name(rolle: Rolle): String =
+    private val Benutzer.studium get() = student?.studium
+
+    private fun name(rolle: BenutzerRolle): String =
         when (rolle) {
-            is Rolle.Student -> STUDENT
-            Rolle.Pruefer -> PRUEFER
-            Rolle.Pruefungsamt -> PRUEFUNGSAMT
+            is BenutzerRolle.Student -> STUDENT
+            BenutzerRolle.Pruefer -> PRUEFER
+            BenutzerRolle.Pruefungsamt -> PRUEFUNGSAMT
         }
 }

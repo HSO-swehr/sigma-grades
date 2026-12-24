@@ -5,10 +5,11 @@ import org.apache.commons.csv.CSVParser
 import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Invalid
 import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Valid
 import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Rolle
 import sigma.domain.StudiengangId
+import sigma.domain.Studium
 import sigma.ports.StudiengangDirectory
 import java.io.InputStream
 import java.io.UncheckedIOException
@@ -190,17 +191,17 @@ private class CsvContent(
         val match = STUDIENGANG_FORMAT.matchEntire(studiengangText)
         val studiengang =
             match?.let { StudiengangId.of(it.groupValues[1]) }?.let(studiengaenge::find)?.id
-        val fachsemester = studiengang?.let { match.groupValues[2].toIntOrNull() }
-        if (studiengang == null && studiengangText.isNotEmpty()) {
+        val studium = studiengang?.let { Studium(it, match.groupValues[2].toIntOrNull()) }
+        if (studium == null && studiengangText.isNotEmpty()) {
             error(STUDIENGANG, "must be a known ID, optionally with a Fachsemester")
         }
 
-        fun student(): Rolle? {
+        fun student(): BenutzerRolle? {
             if (nummer.isEmpty()) error(MATRIKELNUMMER, "is missing for a student")
-            return matrikelnummer?.let { Rolle.Student(it, studiengang, fachsemester) }
+            return matrikelnummer?.let { BenutzerRolle.Student(it, studium) }
         }
 
-        fun notStudent(rolle: Rolle?): Rolle? {
+        fun notStudent(rolle: BenutzerRolle?): BenutzerRolle? {
             if (nummer.isNotEmpty()) error(MATRIKELNUMMER, "is only allowed for a student")
             if (studiengangText.isNotEmpty()) error(STUDIENGANG, "is only allowed for a student")
             return rolle
@@ -211,8 +212,8 @@ private class CsvContent(
             when (rolleText) {
                 "" -> notStudent(null)
                 "student" -> student()
-                "pruefer" -> notStudent(Rolle.Pruefer)
-                "pruefungsamt" -> notStudent(Rolle.Pruefungsamt)
+                "pruefer" -> notStudent(BenutzerRolle.Pruefer)
+                "pruefungsamt" -> notStudent(BenutzerRolle.Pruefungsamt)
                 else -> {
                     // It is not clear whether this is a student, so nothing else is checked.
                     error(ROLLE, if (',' in rolleText) "contains several Rollen" else "is unknown")

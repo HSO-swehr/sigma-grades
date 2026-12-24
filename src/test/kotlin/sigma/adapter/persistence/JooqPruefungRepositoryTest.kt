@@ -18,6 +18,7 @@ import sigma.domain.AbweichenderNameBestaetigt
 import sigma.domain.ActionOutcome
 import sigma.domain.ActionOutcome.Accepted
 import sigma.domain.ActionOutcome.Rejected
+import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung.BESTANDEN
 import sigma.domain.Bewertung.KRANK
 import sigma.domain.Bewertung.NOTE_1_3
@@ -36,7 +37,6 @@ import sigma.domain.PruefungEvent
 import sigma.domain.PruefungId
 import sigma.domain.PruefungStammdatenGeaendert
 import sigma.domain.RejectionReason
-import sigma.domain.Rolle
 import sigma.domain.Semester
 import sigma.domain.Vorgang
 import sigma.execute
@@ -51,7 +51,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 private val NOW = Instant.parse("2027-02-03T10:15:30.123456Z")
-private val VORGANG = Vorgang(kennung("amt"), Rolle.Pruefungsamt, "Prüfung angelegt")
+private val VORGANG = Vorgang(kennung("amt"), BenutzerRolle.Pruefungsamt, "Prüfung angelegt")
 private val A = matrikelnummer("1111")
 private val B = matrikelnummer("2222")
 private val ANGELEGT = PruefungAngelegt(STAMMDATEN)
@@ -86,7 +86,7 @@ class JooqPruefungRepositoryTest {
             )
         assertThat((first + second).map { it::class }.toSet())
             .isEqualTo(PruefungEvent::class.sealedSubclasses.toSet())
-        val upload = Vorgang(kennung("pmeier"), Rolle.Pruefer, "Datei hochgeladen")
+        val upload = Vorgang(kennung("pmeier"), BenutzerRolle.Pruefer, "Datei hochgeladen")
 
         change(*first.toTypedArray())
         change(*second.toTypedArray(), vorgang = upload)
@@ -286,7 +286,7 @@ class JooqPruefungRepositoryTest {
         }
         assertThatIllegalStateException()
             .isThrownBy {
-                val student = Vorgang(kennung("vb"), Rolle.Student(A, null), "Test")
+                val student = Vorgang(kennung("vb"), BenutzerRolle.Student(A, null), "Test")
                 change(BewertungEingetragen(A, NOTE_1_3), vorgang = student)
             }.withMessage("Students cannot change a Pruefung")
         assertThatIllegalStateException()

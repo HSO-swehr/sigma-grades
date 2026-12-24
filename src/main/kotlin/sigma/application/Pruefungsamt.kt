@@ -1,8 +1,8 @@
 package sigma.application
 
 import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
-import sigma.domain.Rolle
 import sigma.ports.BenutzerDirectory
 
 /**
@@ -12,9 +12,9 @@ import sigma.ports.BenutzerDirectory
 class Pruefungsamt(
     private val kennungen: Set<Benutzerkennung>,
 ) {
-    fun rolle(benutzer: Benutzer): Rolle? =
+    fun rolle(benutzer: Benutzer): BenutzerRolle? =
         benutzer.rolle
-            ?: Rolle.Pruefungsamt.takeIf { benutzer.kennung in kennungen }
+            ?: BenutzerRolle.Pruefungsamt.takeIf { benutzer.kennung in kennungen }
 
     /** The entries without the intended effect. The messages only contain Kennungen. */
     fun errors(directory: BenutzerDirectory): List<String> =
@@ -23,7 +23,7 @@ class Pruefungsamt(
             val reason =
                 when {
                     benutzer == null -> "is missing in the Benutzerverzeichnis"
-                    rolle(benutzer) == Rolle.Pruefungsamt -> null
+                    rolle(benutzer) == BenutzerRolle.Pruefungsamt -> null
                     else -> "already has a different Rolle and keeps it"
                 }
             reason?.let { "Kennung ${kennung.value} from the configuration $it" }

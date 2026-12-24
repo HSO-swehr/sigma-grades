@@ -6,7 +6,7 @@ package sigma.domain
  */
 data class Vorgang(
     val kennung: Benutzerkennung,
-    val rolle: Rolle,
+    val rolle: BenutzerRolle,
     val begruendung: String,
 ) {
     init {

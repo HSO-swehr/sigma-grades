@@ -13,7 +13,8 @@ import sigma.application.Pruefungsamt
 import sigma.application.Zugang
 import sigma.domain.Authentication
 import sigma.domain.Benutzer
-import sigma.domain.Rolle
+import sigma.domain.BenutzerRolle
+import sigma.domain.Studium
 import sigma.execute
 import sigma.kennung
 import sigma.matrikelnummer
@@ -26,11 +27,11 @@ class JooqBenutzerDirectoryTest {
 
     private val people =
         listOf(
-            Rolle.Student(matrikelnummer("123"), studiengangId("AI"), 3),
-            Rolle.Student(matrikelnummer("125"), studiengangId("WIN")),
-            Rolle.Student(matrikelnummer("124"), null),
-            Rolle.Pruefer,
-            Rolle.Pruefungsamt,
+            BenutzerRolle.Student(matrikelnummer("123"), Studium(studiengangId("AI"), 3)),
+            BenutzerRolle.Student(matrikelnummer("125"), Studium(studiengangId("WIN"))),
+            BenutzerRolle.Student(matrikelnummer("124"), null),
+            BenutzerRolle.Pruefer,
+            BenutzerRolle.Pruefungsamt,
             null,
         ).mapIndexed { i, rolle -> Benutzer(kennung("benutzer$i"), "Vera", "Müster", rolle) }
 

@@ -12,10 +12,10 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.JooqPruefungRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.BenutzerRolle
 import sigma.domain.EventNr
 import sigma.domain.PruefungAngelegt
 import sigma.domain.PruefungEntfernt
-import sigma.domain.Rolle
 import sigma.domain.Vorgang
 import sigma.main.studiengaenge
 import java.net.http.HttpResponse
@@ -162,7 +162,7 @@ class PruefungAnlegenTest {
     @Test
     fun `the ID of a removed Pruefung can be used again`() {
         create(valid)
-        val vorgang = Vorgang(kennung("uhoffmann"), Rolle.Pruefungsamt, "Entfernt")
+        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Entfernt")
         repository.change(PRUEFUNG_ID, vorgang) {
             ActionOutcome.Accepted(listOf(PruefungEntfernt(it!!.stammdaten)))
         }
@@ -297,7 +297,7 @@ class PruefungAnlegenTest {
 
     @Test
     fun `a Studiengang that is not in the list any more is shown with its ID`() {
-        val vorgang = Vorgang(kennung("uhoffmann"), Rolle.Pruefungsamt, "Angelegt")
+        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
         repository.change(PRUEFUNG_ID, vorgang) {
             val stammdaten = STAMMDATEN.copy(studiengaenge = studiengangIds("AI", "ALT"))
             ActionOutcome.Accepted(listOf(PruefungAngelegt(stammdaten)))

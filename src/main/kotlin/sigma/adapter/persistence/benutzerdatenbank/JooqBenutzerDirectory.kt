@@ -8,10 +8,11 @@ import sigma.adapter.persistence.STUDENT
 import sigma.adapter.persistence.jooq.tables.records.BenutzerRecord
 import sigma.adapter.persistence.jooq.tables.references.BENUTZER
 import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Rolle
 import sigma.domain.StudiengangId
+import sigma.domain.Studium
 import sigma.ports.BenutzerDirectory
 import javax.sql.DataSource
 
@@ -39,7 +40,7 @@ class JooqBenutzerDirectory(
             // Only one parameter, however many there are.
             .where(BENUTZER.MATRIKELNUMMER.eq(DSL.any(*nummern)))
             .fetch(::benutzer)
-            .associateBy { (it.rolle as Rolle.Student).matrikelnummer }
+            .associateBy { (it.rolle as BenutzerRolle.Student).matrikelnummer }
     }
 
     override fun searchPruefer(
@@ -74,19 +75,19 @@ private fun benutzer(record: BenutzerRecord) =
 private fun rolle(
     name: String,
     record: BenutzerRecord,
-): Rolle =
+): BenutzerRolle =
     when (name) {
         STUDENT -> {
             val nummer = record.matrikelnummer?.let(Matrikelnummer::of)
-            Rolle.Student(
+            BenutzerRolle.Student(
                 checkNotNull(nummer) { "Invalid Matrikelnummer" },
                 record.studiengang?.let {
-                    checkNotNull(StudiengangId.of(it)) { "Invalid Studiengang" }
+                    val id = checkNotNull(StudiengangId.of(it)) { "Invalid Studiengang" }
+                    Studium(id, record.fachsemester)
                 },
-                record.fachsemester,
             )
         }
-        PRUEFER -> Rolle.Pruefer
-        PRUEFUNGSAMT -> Rolle.Pruefungsamt
+        PRUEFER -> BenutzerRolle.Pruefer
+        PRUEFUNGSAMT -> BenutzerRolle.Pruefungsamt
         else -> error("Unknown Rolle in the Benutzerdatenbank")
     }

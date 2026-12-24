@@ -2,13 +2,13 @@ package sigma.application
 
 import sigma.domain.ActionOutcome
 import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.BewertungArt
 import sigma.domain.PruefungAnlegen
 import sigma.domain.PruefungId
 import sigma.domain.PruefungStammdaten
 import sigma.domain.Pruefungsnummer
-import sigma.domain.Rolle
 import sigma.domain.Semester
 import sigma.domain.Studiengang
 import sigma.domain.StudiengangId
@@ -110,7 +110,7 @@ class Katalog(
         Benutzerkennung
             .of(kennung)
             ?.let(directory::find)
-            ?.takeIf { it.rolle == Rolle.Pruefer }
+            ?.takeIf { it.rolle == BenutzerRolle.Pruefer }
 
     private fun findStudiengang(id: String): Studiengang? =
         StudiengangId.of(id)?.let(studiengaenge::find)

@@ -4,7 +4,7 @@ import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.MediaType
 import org.springframework.security.web.csrf.CsrfToken
 import sigma.application.AngemeldeterBenutzer
-import sigma.domain.Rolle
+import sigma.domain.BenutzerRolle
 
 const val HTML = "${MediaType.TEXT_HTML_VALUE};charset=UTF-8"
 
@@ -23,9 +23,9 @@ class Page(
     val rolle: String
         get() =
             when (benutzer?.rolle) {
-                is Rolle.Student -> "Studierende"
-                Rolle.Pruefer -> "Prüfer*innen"
-                Rolle.Pruefungsamt -> "Prüfungsamt"
+                is BenutzerRolle.Student -> "Studierende"
+                BenutzerRolle.Pruefer -> "Prüfer*innen"
+                BenutzerRolle.Pruefungsamt -> "Prüfungsamt"
                 null -> ""
             }
 }

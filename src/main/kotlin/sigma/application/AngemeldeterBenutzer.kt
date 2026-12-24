@@ -1,17 +1,17 @@
 package sigma.application
 
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Rolle
 
 /** Who carries out a use case. The Rolle was read for the current request (ADR 10). */
 data class AngemeldeterBenutzer(
     val kennung: Benutzerkennung,
     val vorname: String,
     val nachname: String,
-    val rolle: Rolle,
+    val rolle: BenutzerRolle,
 ) {
-    val matrikelnummer: Matrikelnummer? get() = (rolle as? Rolle.Student)?.matrikelnummer
+    val matrikelnummer: Matrikelnummer? get() = (rolle as? BenutzerRolle.Student)?.matrikelnummer
 
     /** Only the Kennung, because logs must not contain names or Matrikelnummern. */
     override fun toString() = "AngemeldeterBenutzer(${kennung.value})"

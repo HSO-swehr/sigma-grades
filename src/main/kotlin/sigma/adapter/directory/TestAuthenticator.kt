@@ -1,8 +1,8 @@
 package sigma.adapter.directory
 
 import sigma.domain.Authentication
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
-import sigma.domain.Rolle
 import sigma.ports.Authenticator
 import sigma.ports.BenutzerDirectory
 import java.security.MessageDigest
@@ -26,7 +26,7 @@ class TestAuthenticator(
     ): Authentication {
         val valid = Benutzerkennung.of(kennung)
         if (valid == null || !isCorrect(password)) return Authentication.Failed
-        val student = directory.find(valid)?.rolle as? Rolle.Student
+        val student = directory.find(valid)?.rolle as? BenutzerRolle.Student
         return Authentication.Successful(valid, student?.matrikelnummer)
     }
 

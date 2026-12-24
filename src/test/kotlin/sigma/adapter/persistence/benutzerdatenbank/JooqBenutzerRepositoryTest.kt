@@ -10,9 +10,10 @@ import sigma.TestDatabase
 import sigma.adapter.persistence.maintenanceDataSource
 import sigma.benutzer
 import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.Rolle
+import sigma.domain.Studium
 import sigma.execute
 import sigma.studiengangId
 
@@ -27,8 +28,8 @@ class JooqBenutzerRepositoryTest {
             repository.addOrUpdate(
                 listOf(
                     student("vb", "123"),
-                    Benutzer(kennung("pm"), "Paul", "Müster", Rolle.Pruefer),
-                    Benutzer(kennung("amt"), "Anton", "Amtmann", Rolle.Pruefungsamt),
+                    Benutzer(kennung("pm"), "Paul", "Müster", BenutzerRolle.Pruefer),
+                    Benutzer(kennung("amt"), "Anton", "Amtmann", BenutzerRolle.Pruefungsamt),
                     Benutzer(kennung("nora"), "Nora", "Niemand", null),
                 ),
             )
@@ -48,7 +49,7 @@ class JooqBenutzerRepositoryTest {
 
         repository.addOrUpdate(
             listOf(
-                Benutzer(kennung("a"), "Neu", "Name", Rolle.Pruefer),
+                Benutzer(kennung("a"), "Neu", "Name", BenutzerRolle.Pruefer),
                 student("c", "3"),
             ),
         )
@@ -185,6 +186,6 @@ class JooqBenutzerRepositoryTest {
         kennung(kennung),
         "Vera",
         "Beispiel",
-        Rolle.Student(Matrikelnummer.of(nummer)!!, studiengangId("AI"), 3),
+        BenutzerRolle.Student(Matrikelnummer.of(nummer)!!, Studium(studiengangId("AI"), 3)),
     )
 }

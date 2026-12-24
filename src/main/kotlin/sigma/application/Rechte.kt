@@ -3,8 +3,8 @@ package sigma.application
 import sigma.application.Umfang.EIGENE
 import sigma.application.Umfang.JA
 import sigma.application.Umfang.NEIN
+import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
-import sigma.domain.Rolle
 
 /** The rows of the table of permissions (requirements, section 2.2). */
 enum class Aktion(
@@ -24,11 +24,11 @@ enum class Aktion(
     KATALOG_BEARBEITEN(NEIN, NEIN, JA),
     ;
 
-    internal fun umfang(rolle: Rolle): Umfang =
+    internal fun umfang(rolle: BenutzerRolle): Umfang =
         when (rolle) {
-            is Rolle.Student -> student
-            Rolle.Pruefer -> pruefer
-            Rolle.Pruefungsamt -> pruefungsamt
+            is BenutzerRolle.Student -> student
+            BenutzerRolle.Pruefer -> pruefer
+            BenutzerRolle.Pruefungsamt -> pruefungsamt
         }
 }
 

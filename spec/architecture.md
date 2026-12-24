@@ -585,6 +585,8 @@ Bewusst zurückgestellt sind:
 - **Prüfungsamt:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte). Bezeichnet auch die
   einzelne Person mit dieser Rolle
 - **Prüfungsplan:** Datei der Hochschule, aus der der Katalog importiert wird
+- **Rolle:** Student, Prüfer oder Prüfungsamt, siehe [Rechtetabelle](requirements.md#22-rechte). Im
+  Code `BenutzerRolle`
 - **Semester:** Sommer- oder Wintersemester eines Jahres, geschrieben `2026-SS` oder `2026-WS`. Beim
   Wintersemester zählt das Jahr, in dem es beginnt
 - **Sitzung:** Zeit vom Login bis zum Abmelden oder bis zum automatischen Ende (U4)
@@ -596,6 +598,7 @@ Bewusst zurückgestellt sind:
 - **Studiengang:** Eintrag einer festen Liste mit ID und Name
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Die ID heißt im Code
   `StudiengangId`
+- **Studium:** Studiengang eines Studenten und, falls bekannt, sein Fachsemester
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird

@@ -3,7 +3,7 @@ package sigma.main
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult
-import sigma.domain.Rolle
+import sigma.domain.BenutzerRolle
 
 /** Later tests and the test system rely on these cases (user story U3). */
 class TestdatenTest {
@@ -13,13 +13,13 @@ class TestdatenTest {
     @Test
     fun `contain every Rolle and a Benutzer without one`() {
         assertThat(benutzer.map { it.rolle })
-            .hasAtLeastOneElementOfType(Rolle.Student::class.java)
-            .contains(Rolle.Pruefer, Rolle.Pruefungsamt, null)
+            .hasAtLeastOneElementOfType(BenutzerRolle.Student::class.java)
+            .contains(BenutzerRolle.Pruefer, BenutzerRolle.Pruefungsamt, null)
     }
 
     @Test
     fun `contain two Pruefer with the same Nachname`() {
-        val nachnamen = benutzer.filter { it.rolle == Rolle.Pruefer }.map { it.nachname }
+        val nachnamen = benutzer.filter { it.rolle == BenutzerRolle.Pruefer }.map { it.nachname }
         assertThat(nachnamen.groupBy { it }.values.map { it.size }).contains(2)
     }
 
@@ -33,9 +33,9 @@ class TestdatenTest {
 
     @Test
     fun `contain students with and without Studiengang and Fachsemester`() {
-        val students = benutzer.mapNotNull { it.rolle as? Rolle.Student }
-        assertThat(students).anyMatch { it.studiengang == null }
-        assertThat(students).anyMatch { it.studiengang != null && it.fachsemester == null }
-        assertThat(students).anyMatch { it.studiengang != null && it.fachsemester != null }
+        val students = benutzer.mapNotNull { it.rolle as? BenutzerRolle.Student }
+        assertThat(students).anyMatch { it.studium == null }
+        assertThat(students).anyMatch { it.studium != null && it.studium.fachsemester == null }
+        assertThat(students).anyMatch { it.studium?.fachsemester != null }
     }
 }

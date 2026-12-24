@@ -5,7 +5,7 @@ data class Benutzer(
     val kennung: Benutzerkennung,
     val vorname: String,
     val nachname: String,
-    val rolle: Rolle?,
+    val rolle: BenutzerRolle?,
 ) {
     init {
         require(vorname.isNotBlank()) { "The Vorname is empty" }
