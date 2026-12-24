@@ -49,7 +49,7 @@ It can be repeated: existing settings are kept and only missing ones are added. 
   the same for everyone, see `SIGMA_TEST_PASSWORD`.
 - **Reset the test data:** `/opt/sigma/reset-test-data` deletes **all** data, runs the migrations
   again and loads the invented people from
-  [test_users.csv](../src/main/resources/sigma/test_users.csv) and the Prüfungen from
+  [test_users.csv](../src/main/resources/sigma/test_users.csv) and the Prüfungsblöcke from
   [test_pruefungen.csv](../src/main/resources/sigma/test_pruefungen.csv). The version stays the
   same. A deployment never loads test data, so run this once after the setup. It refuses if the
   login or the marking of the database is not the one for tests. It also refuses after a failed

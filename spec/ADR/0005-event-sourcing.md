@@ -12,7 +12,12 @@ protokolliert.
 
 Prüfungskatalog und Bewertungen werden als Events gespeichert. Das Eventlog ist die einzige Quelle
 der Wahrheit. Für Abfragen gibt es Tabellen mit dem aktuellen Stand, die in derselben Transaktion
-aktualisiert werden. Entscheidungen beruhen immer auf den Events, nie auf diesen Tabellen.
+aktualisiert werden. Entscheidungen beruhen auf den Events, nicht auf diesen Tabellen.
+
+Die einzige Ausnahme: Ob es einen Prüfungsblock schon gibt
+([requirements.md, Abschnitt 4.1](../requirements.md#41-prüfungskatalog)), wird beim Anlegen und
+beim Import in den abgeleiteten Tabellen nachgesehen. Die Frage betrifft alle Prüfungsblöcke eines
+Semesters und ist keine Regel der Events eines einzelnen.
 
 Nicht im Eventlog stehen Sitzungen, das aktuelle Semester und die Personendaten aus dem
 Benutzerverzeichnis ([ADR 8](0008-benutzerverzeichnis.md)). Sie gehören der Hochschule.
@@ -31,3 +36,6 @@ Benutzerverzeichnis ([ADR 8](0008-benutzerverzeichnis.md)). Sie gehören der Hoc
 - Das Löschen personenbezogener Daten nach Ablauf der Fristen braucht ein eigenes Verfahren. Es ist
   noch offen.
 - Probebuchungen im Produktivsystem gibt es nicht, weil Events dauerhaft sind.
+- Legen zwei Personen gleichzeitig denselben Prüfungsblock an, kann er doppelt entstehen. Das
+  schadet nicht: Das Prüfungsamt entfernt den zweiten, solange er keine Bewertungen hat. Deshalb
+  gibt es dafür weder einen eindeutigen Index noch eine Sperre.

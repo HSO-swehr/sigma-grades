@@ -38,20 +38,20 @@ Für diese Rollen gilt:
 
 ### 2.2 Rechte
 
-| Aktion                                             | Student | Prüfer | Prüfungsamt |
-|----------------------------------------------------|---------|--------|-------------|
-| Eigene Bewertungen abgeschlossener Prüfungen sehen | ja      | nein   | nein        |
-| Prüfungen mit Zustand sehen                        | nein    | eigene | alle        |
-| Bewertungen einer Prüfung sehen                    | nein    | eigene | alle        |
-| Datei hochladen, Prüfung abschließen               | nein    | eigene | alle        |
-| Abschluss aufheben                                 | nein    | nein   | alle        |
-| Einzelne Bewertung hinzufügen, ändern, löschen     | nein    | nein   | alle        |
-| Gelöschte Bewertungen sehen                        | nein    | nein   | alle        |
-| Historie einer Bewertung sehen                     | nein    | nein   | alle        |
-| Studenten suchen, Übersicht pro Person             | nein    | nein   | alle        |
-| Prüfungskatalog bearbeiten und importieren         | nein    | nein   | ja          |
+| Aktion                                                  | Student | Prüfer | Prüfungsamt |
+|---------------------------------------------------------|---------|--------|-------------|
+| Eigene Bewertungen abgeschlossener Prüfungsblöcke sehen | ja      | nein   | nein        |
+| Prüfungsblöcke mit Zustand sehen                        | nein    | eigene | alle        |
+| Bewertungen eines Prüfungsblocks sehen                  | nein    | eigene | alle        |
+| Datei hochladen, Prüfungsblock abschließen              | nein    | eigene | alle        |
+| Abschluss aufheben                                      | nein    | nein   | alle        |
+| Einzelne Bewertung hinzufügen, ändern, löschen          | nein    | nein   | alle        |
+| Gelöschte Bewertungen sehen                             | nein    | nein   | alle        |
+| Historie einer Bewertung sehen                          | nein    | nein   | alle        |
+| Studenten suchen, Übersicht pro Person                  | nein    | nein   | alle        |
+| Prüfungskatalog bearbeiten und importieren              | nein    | nein   | ja          |
 
-"Eigene" heißt beim Prüfer: Er ist der Prüfung zugeordnet.
+"Eigene" heißt beim Prüfer: Er ist dem Prüfungsblock zugeordnet.
 
 ## 3. Randbedingungen
 
@@ -71,8 +71,8 @@ Für diese Rollen gilt:
   Hauptsystem gibt es einen vollständigen Export.
 - **Nicht verwaltet** werden Prüfungsanmeldungen, Benutzerkonten und Passwörter.
 - **Pilot:** Vor der Freigabe für alle läuft ein Pilot auf dem Produktivsystem, mit ausgewählten
-  echten Prüfungen und echten Noten. Probebuchungen gibt es nicht, weil jede Änderung dauerhaft
-  protokolliert wird.
+  echten Prüfungsblöcken und echten Noten. Probebuchungen gibt es nicht, weil jede Änderung
+  dauerhaft protokolliert wird.
   - Der Kreis der Benutzer ist nicht eingeschränkt. Studenten sehen ihre Noten wie sonst auch direkt
     nach dem Abschluss.
   - Die betroffenen Studenten werden vorher informiert.
@@ -81,13 +81,21 @@ Für diese Rollen gilt:
 
 ### 4.1 Prüfungskatalog
 
-Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstellt.
+Der Katalog enthält die Prüfungsblöcke ([Glossar](architecture.md#12-glossar)) und wird vorab aus
+dem Prüfungsplan erstellt. Art der Bewertung, Prüfer, Upload und Abschluss gibt es einmal pro
+Prüfungsblock.
 
-- **Informationen pro Prüfung:** ID, Datum, Name, verantwortliche Prüfer, Art der Bewertung,
-  Studiengänge.
-- **ID:** Sie ist ein beliebiger Text, Groß- und Kleinschreibung und führende Nullen zählen. Sie ist
-  nur innerhalb eines Semesters eindeutig. Eine Prüfung wird deshalb durch Semester und ID bestimmt.
-  Beim Import kommt die ID aus dem Prüfungsplan.
+- **Informationen pro Prüfungsblock:** Semester, Datum, Beginn, Namen, verantwortliche Prüfer, Art
+  der Bewertung, Studiengänge. Prüfer und Studiengänge dürfen fehlen.
+- **Beginn:** die Uhrzeit, auf die Minute genau.
+- **Namen:** Ein Prüfungsblock hat einen oder mehrere Namen. Prüfer und Studenten sehen alle davon.
+- **Keine ID von außen:** Der Prüfungsplan enthält keine IDs, weder für die Prüfungen des
+  Hauptsystems noch für die Prüfungsblöcke. Man findet einen Prüfungsblock über seine Namen, sein
+  Datum und seine Prüfer.
+- **Schon vorhanden:** Einen Prüfungsblock gibt es schon, wenn das Semester einen mit denselben
+  Prüfern, demselben Datum und demselben Beginn hat. Die Reihenfolge der Prüfer zählt nicht. Ein
+  Prüfungsblock ohne Prüfer gleicht keinem anderen. Was es schon gibt, wird nicht noch einmal
+  angelegt, weder von Hand noch beim Import.
 - **Zuordnung beim Import:** Prüfer stehen im Prüfungsplan nur mit Nachnamen, bei gleichen
   Nachnamen mit dem Anfang des Vornamens. Das System schlägt Zuordnungen zu Kennungen vor, das
   Prüfungsamt bestätigt sie vor dem Import. Nicht eindeutige Zuordnungen bleiben zunächst leer, das
@@ -98,13 +106,13 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
   Rolle Prüfer.
 - **Studiengänge** haben eine ID und einen Namen, zum Beispiel AI-B und Angewandte Informatik. Es
   gibt eine feste, kleine Liste, nur daraus kann gewählt werden. Gespeichert wird nur die ID.
-- **Bearbeiten:** Die Informationen sind durch das Prüfungsamt editierbar, außer ID und
-  Semester. Die Art der Bewertung ist gesperrt, solange Bewertungen vorhanden sind. Nach dem Löschen
-  der letzten ist sie wieder änderbar.
-- **Entfernen:** Eine irrtümlich angelegte Prüfung kann das Prüfungsamt entfernen, wenn sie
-  nie Bewertungen hatte. Danach kann eine Prüfung mit derselben ID neu angelegt werden.
+- **Bearbeiten:** Alle Informationen sind durch das Prüfungsamt editierbar, auch das Semester. Die
+  Art der Bewertung ist gesperrt, solange Bewertungen vorhanden sind. Nach dem Löschen der letzten
+  ist sie wieder änderbar.
+- **Entfernen:** Einen irrtümlich angelegten Prüfungsblock kann das Prüfungsamt entfernen, wenn er
+  nie Bewertungen hatte. Er bleibt entfernt: Wer ihn noch einmal anlegt, legt einen neuen an.
 
-### 4.2 Zustände einer Prüfung
+### 4.2 Zustände eines Prüfungsblocks
 
 - **Ohne Bewertungen:** noch keine Daten eingetragen
 - **Bewertungen eingetragen:** mindestens eine Bewertung, aber noch nicht abgeschlossen
@@ -112,19 +120,20 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
 
 ### 4.3 Bewertungen hochladen
 
-Ein Prüfer lädt pro Prüfung ein Excel-Spreadsheet hoch.
+Ein Prüfer lädt pro Prüfungsblock ein Excel-Spreadsheet hoch.
 
-**Auswahl der Prüfung:** Der Prüfer wählt vorher aus dem Katalog die passende Prüfung aus. Der
-Katalog ist vorab gefiltert auf die Prüfungen, die der Prüfer editieren darf.
+**Auswahl des Prüfungsblocks:** Der Prüfer wählt vorher aus dem Katalog den passenden
+Prüfungsblock aus. Der Katalog ist vorab gefiltert auf die Prüfungsblöcke, die der Prüfer editieren
+darf.
 
-**Inhalt der Datei:** Sie enthält pro an der Prüfung teilnehmendem Studenten Vorname, Nachname,
-Matrikelnummer und Bewertung. Weitere Spalten dürfen enthalten sein.
+**Inhalt der Datei:** Sie enthält pro teilnehmendem Studenten Vorname, Nachname, Matrikelnummer und
+Bewertung. Weitere Spalten dürfen enthalten sein.
 
-**Prüfung der Datei:**
+**Was an der Datei geprüft wird:**
 
 - Vorname, Nachname und Matrikelnummer werden auf Plausibilität gegen das Benutzerverzeichnis
   (Abschnitt 6.2) geprüft.
-- Die Bewertung wird gegen die Art der Bewertung der Prüfung geprüft.
+- Die Bewertung wird gegen die Art der Bewertung des Prüfungsblocks geprüft.
 
 **Fehler:** In diesen Fällen wird die gesamte Datei abgelehnt:
 
@@ -144,11 +153,12 @@ die Anzahl der Einträge zur Bestätigung.
 **Erneutes Hochladen:** Damit kann der Prüfer die Daten korrigieren. Es überschreibt alles, deshalb
 wird nach einer Bestätigung gefragt. Bei fehlenden Datensätzen wird eine extra Warnung angezeigt.
 
-### 4.4 Prüfung abschließen
+### 4.4 Prüfungsblock abschließen
 
-Der Prüfer kann die Eingabe der Daten für eine Prüfung "abschließen".
+Der Prüfer kann die Eingabe der Daten für einen Prüfungsblock "abschließen".
 
-- Das geht nur mit mindestens einer Bewertung und nur, solange die Prüfung nicht abgeschlossen ist.
+- Das geht nur mit mindestens einer Bewertung und nur, solange der Prüfungsblock nicht
+  abgeschlossen ist.
 - Danach sind durch Prüfer keine Änderungen mehr möglich und durch niemanden mehr Uploads.
 - Erst nach Abschluss sehen Studenten die Bewertung.
 - Der Prüfer und das Prüfungsamt sehen die Bewertungen weiterhin, der Prüfer kann sie
@@ -156,24 +166,24 @@ Der Prüfer kann die Eingabe der Daten für eine Prüfung "abschließen".
 
 ### 4.5 Ansicht für Prüfer
 
-- Der Prüfer sieht in seiner Liste alle ihm zugeordneten Prüfungen des gewählten Semesters mit ihrem
-  Zustand.
+- Der Prüfer sieht in seiner Liste alle ihm zugeordneten Prüfungsblöcke des gewählten Semesters mit
+  ihrem Zustand.
 - Prüfer können zwischen dem aktuellen, dem vorigen und dem kommenden Semester auswählen. Default
   ist das aktuelle Semester.
 - Das begrenzt nur die Liste: Über einen gespeicherten Link erreichen sie auch ihre älteren
-  Prüfungen.
+  Prüfungsblöcke.
 
 ### 4.6 Prüfungsamt
 
-Das Prüfungsamt hat Zugriff auf alle Prüfungen eines Semesters.
+Das Prüfungsamt hat Zugriff auf alle Prüfungsblöcke.
 
 **Ansehen und suchen:**
 
 - Es kann zwischen dem aktuellen, dem vorigen, dem kommenden und allen Semestern auswählen. Default
   ist das aktuelle Semester.
-- Es kann die Liste der Prüfungen nach Studiengang filtern und mittels Suche über den Namen nach
-  einer Prüfung suchen.
-- Es sieht, in welchem Zustand eine Prüfung ist.
+- Es kann die Liste der Prüfungsblöcke nach Studiengang filtern und mittels Suche über die Namen
+  nach einem Prüfungsblock suchen.
+- Es sieht, in welchem Zustand ein Prüfungsblock ist.
 - Es kann nach Studenten über Name, Vorname, Matrikelnummer suchen.
 - Es bekommt pro Student eine Übersicht aller Bewertungen angezeigt, nach Semester geordnet.
 - Es kann sich für eine Bewertung die Historie anzeigen lassen.
@@ -181,20 +191,20 @@ Das Prüfungsamt hat Zugriff auf alle Prüfungen eines Semesters.
 
 **Vor dem Abschluss:**
 
-- Es kann Bewertungen hochladen und Prüfungen abschließen, nach denselben Regeln wie Prüfer.
+- Es kann Bewertungen hochladen und Prüfungsblöcke abschließen, nach denselben Regeln wie Prüfer.
 - Auch das Prüfungsamt korrigiert hier nur per Upload, weil der nächste Upload des Prüfers einzelne
   Änderungen unbemerkt überschreiben würde.
 
 **Nach dem Abschluss:**
 
 - Erst jetzt kann es einzelne Bewertungen ändern, hinzufügen und löschen, jeweils mit Begründung.
-- Löscht es die letzte Bewertung einer Prüfung, wird auch der Abschluss aufgehoben.
+- Löscht es die letzte Bewertung eines Prüfungsblocks, wird auch der Abschluss aufgehoben.
 - Es kann einen irrtümlichen Abschluss mit Begründung aufheben. Studenten sehen die Bewertungen dann
   nicht mehr, und ein neuer Upload ist möglich.
 
 ## 5. Art der Bewertung
 
-Eine Prüfung ist benotet oder unbenotet. Danach richten sich die erlaubten Bewertungen:
+Ein Prüfungsblock ist benotet oder unbenotet. Danach richten sich die erlaubten Bewertungen:
 
 - **Benotet:** 1,0; 1,3; 1,7; 2,0; 2,3; 2,7; 3,0; 3,3; 3,7; 4,0; 4,3; 4,7; 5,0; krank; fehlt;
   taeuschung

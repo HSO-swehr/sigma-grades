@@ -4,8 +4,8 @@ Status: angenommen (22.12.2026), geändert (24.12.2026)
 
 ## Kontext
 
-Noten hängen an der Matrikelnummer, Prüfungen an der Kennung des Prüfers. Wird eine davon neu
-vergeben, bekäme die neue Person fremde Noten oder Rechte.
+Noten hängen an der Matrikelnummer, Prüfungsblöcke an der Kennung des Prüfers. Wird eine davon
+neu vergeben, bekäme die neue Person fremde Noten oder Rechte.
 
 Annahme: Eine vergebene Kennung wird nie an eine andere Person vergeben. Die Hochschule hat das
 noch nicht bestätigt. Für Matrikelnummern hat das Rechenzentrum es bestätigt

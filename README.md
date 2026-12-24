@@ -10,9 +10,9 @@ The commands run in the [devcontainer](.devcontainer/README.md) without further 
 - `./gradlew check` builds everything and runs all automatic checks.
 - `./gradlew ktlintFormat` formats the Kotlin code.
 - `tools/run-local start` runs the current state at <http://localhost:8080/>, with
-  invented people and Prüfungen as test data. `tools/run-local stop` ends it. Log in with a Kennung
-  from [test_users.csv](src/main/resources/sigma/test_users.csv), for example `aahorn` (Student),
-  `sfink` (Prüfer) or `bbutterblume` (Prüfungsamt), and the password `test`.
+  invented people and Prüfungsblöcke as test data. `tools/run-local stop` ends it. Log in with a
+  Kennung from [test_users.csv](src/main/resources/sigma/test_users.csv), for example `aahorn`
+  (Student), `sfink` (Prüfer) or `bbutterblume` (Prüfungsamt), and the password `test`.
 
 Every push to `main` that passes all checks is deployed to the test system.
 [deploy/README.md](deploy/README.md) explains how it is set up and used.

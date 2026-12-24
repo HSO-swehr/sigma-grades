@@ -35,8 +35,8 @@ Produktivsystem arbeitet, entscheidet sich mit der Quelle.
 - Eine andere Quelle ändert weder Regeln noch Oberfläche.
 - Lieferungen, Konflikte und inaktive Personen kennt nur die Benutzerdatenbank, nicht die übrige
   Anwendung.
-- Wer im Verzeichnis fehlt, hat keinen Zugang. Steht er schon in einer Prüfung, erscheint nur seine
-  Kennung oder Matrikelnummer.
+- Wer im Verzeichnis fehlt, hat keinen Zugang. Steht er schon in einem Prüfungsblock, erscheint nur
+  seine Kennung oder Matrikelnummer.
 - Kann die Quelle nicht nach Namen suchen, brauchen die Auswahl der Prüfer (U6), die Suche nach
   Studenten (U17) und der Import des Prüfungsplans (U20) einen Ersatz, zum Beispiel die Eingabe der
   Kennung.

@@ -92,7 +92,8 @@ same words (ubiquitous language). Everything else in the code is English.
   [glossary](spec/architecture.md#12-glossar) is authoritative, and new domain terms are added there
   first. If a term has a different name in the code, the glossary says so.
 - **Identifiers** contain domain terms without umlauts, and without a linking "s" before a technical
-  suffix: `Pruefung`, `PruefungRepository`, `BewertungController`.
+  suffix: `Pruefungsblock`, `PruefungsblockRepository`, `BewertungController`. The "s" in
+  `Pruefungsblock` is part of the German word.
 - **Events and domain commands** have entirely German names: `BewertungGeaendert`, not
   `BewertungChanged`.
 - **Terms for people:** Internal documentation and code use the masculine form. The user interface

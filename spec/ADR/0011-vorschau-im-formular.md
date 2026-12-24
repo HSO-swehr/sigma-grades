@@ -1,6 +1,6 @@
 # ADR 11: Vorschau vollständig im Formular, ohne Signatur
 
-Status: angenommen (22.12.2026)
+Status: angenommen (22.12.2026), geändert (24.12.2026)
 
 ## Kontext
 
@@ -10,8 +10,8 @@ danach wissen, was bestätigt wurde.
 ## Entscheidung
 
 Die Vorschau steht vollständig im Bestätigungsformular, der Server merkt sich nichts. Die Zeilen
-stehen als ein einziges JSON-Feld im Formular. Bei der Bestätigung führt der Server alle Prüfungen
-erneut aus. Kommt etwas anderes heraus als angezeigt, wird nicht gespeichert, sondern eine neue
+stehen als ein einziges JSON-Feld im Formular. Bei der Bestätigung prüft der Server alles
+erneut. Kommt etwas anderes heraus als angezeigt, wird nicht gespeichert, sondern eine neue
 Vorschau gezeigt.
 
 **Nicht gewählt:** die Vorschau zu signieren oder auf dem Server zu speichern. Wer das Formular

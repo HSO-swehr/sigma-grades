@@ -1,12 +1,12 @@
 # ADR 15: Update hinter einer Wartungsseite, danach eingeschränkte Rückkehr
 
-Status: angenommen (22.12.2026)
+Status: angenommen (22.12.2026), geändert (24.12.2026)
 
 ## Kontext
 
 Schlägt ein Update fehl, soll eine Rückkehr zur vorigen Version ohne Datenverlust möglich sein. Eine
-ältere Version der Anwendung kann aber keine Prüfung laden, in der ein neuer Eventtyp oder eine neue
-Eventversion steht.
+ältere Version der Anwendung kann aber keinen Prüfungsblock laden, in dem ein neuer Eventtyp oder
+eine neue Eventversion steht.
 
 ## Entscheidung
 

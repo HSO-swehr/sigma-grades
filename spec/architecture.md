@@ -87,15 +87,15 @@ Arbeitsweise, Definition of Done, Sprache und Regeln für Markdown stehen in
 
 - **Student**
   - Eingabe in das System: Login
-  - Ausgabe des Systems: eigene Bewertungen abgeschlossener Prüfungen
+  - Ausgabe des Systems: eigene Bewertungen abgeschlossener Prüfungsblöcke
 - **Prüfer**
   - Eingabe in das System: Excel-Datei mit Bewertungen, Bestätigungen, Abschluss
-  - Ausgabe des Systems: eigene Prüfungen mit Zustand und Bewertungen, Fehlerliste, Vorschau, leere
-    Vorlage
+  - Ausgabe des Systems: eigene Prüfungsblöcke mit Zustand und Bewertungen, Fehlerliste, Vorschau,
+    leere Vorlage
 - **Prüfungsamt**
-  - Eingabe in das System: Prüfungsplan, Angaben zu Prüfungen, Excel-Dateien, Korrekturen mit
-    Begründung, Abschluss und dessen Aufhebung
-  - Ausgabe des Systems: alle Prüfungen und Bewertungen, Übersicht pro Person, Historie, Liste
+  - Eingabe in das System: Prüfungsplan, Angaben zu Prüfungsblöcken, Excel-Dateien, Korrekturen
+    mit Begründung, Abschluss und dessen Aufhebung
+  - Ausgabe des Systems: alle Prüfungsblöcke und Bewertungen, Übersicht pro Person, Historie, Liste
     offener Zuordnungen
 - **LDAP der Hochschule**
   - Eingabe in das System: Ergebnis der Anmeldung, Kennung, bei Studenten die Matrikelnummer
@@ -175,9 +175,10 @@ Pfeile zeigen in Richtung der Abhängigkeit. `main` verbindet alle Teile und feh
 Der Code folgt der **hexagonalen Architektur** ([ADR 4](ADR/0004-hexagonale-architektur.md)). Es
 ist ein einziges Gradle-Projekt.
 
-- **`domain`:** Datenmodell, Events und die Regeln der Hochschule über Prüfungen und Noten.
+- **`domain`:** Datenmodell, Events und die Regeln der Hochschule über Prüfungsblöcke und Noten.
   Importiert nichts aus dem Projekt.
-- **`ports`:** nur Interfaces, z. B. `PruefungRepository`, `BenutzerDirectory`. Importiert `domain`.
+- **`ports`:** nur Interfaces, z. B. `PruefungsblockRepository`, `BenutzerDirectory`. Importiert
+  `domain`.
 - **`application`:** Anwendungsfälle, also die Schritte einer Aktion: Rechte prüfen, laden, Regel
   aufrufen, speichern. Importiert `domain` und `ports`.
 - **`adapter.persistence`:** Eventlog, abgeleitete Tabellen, Benutzerdatenbank mit ihrem Import
@@ -194,13 +195,18 @@ Adapter importieren sich nicht gegenseitig.
 
 #### 5.2.1 `domain`: Datenmodell
 
-- **PruefungBewertungen** ist das Aggregate: Stammdaten, Bewertungen, Abschluss und Version. Zu den
-  Stammdaten gehört die ID aus Semester und Nummer, die sich nie ändert. Die Version ist die Nummer
-  des letzten Events.
+- **PruefungsblockBewertungen** ist das Aggregate: Stammdaten, Bewertungen, Abschluss und Version.
+  Die Version ist die Nummer des letzten Events.
+- Die **ID** eines Prüfungsblocks ist eine UUID, die sigma beim Anlegen erzeugt
+  ([ADR 6](ADR/0006-events-pro-pruefungsblock.md)). Sie gehört nicht zu den Stammdaten, sondern ist
+  der Schlüssel, unter dem seine Events gespeichert sind.
+- Die **Stammdaten** sind die Angaben aus
+  [requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog), auch das Semester. Alle
+  sind änderbar.
 - Pro Matrikelnummer gibt es höchstens eine gültige **Bewertung**. Die möglichen Werte sind als
   geschlossener Typ modelliert.
-- Der Zustand einer Prüfung wird berechnet
-  ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-einer-prüfung)).
+- Der Zustand eines Prüfungsblocks wird berechnet
+  ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-eines-prüfungsblocks)).
 - Wertklassen wie `Matrikelnummer` und `Benutzerkennung` prüfen und vereinheitlichen ihre
   Schreibweise beim Erzeugen. Ungültige Werte können nicht entstehen, und Upload, Login und
   Benutzerverzeichnis verwenden dieselbe Schreibweise.
@@ -209,45 +215,54 @@ Adapter importieren sich nicht gegenseitig.
 
 #### 5.2.2 `domain`: Events
 
-Jede Prüfung ist ein Stream ([ADR 6](ADR/0006-eine-pruefung-ein-stream.md)).
+Jedes Event gehört zu genau einem Prüfungsblock
+([ADR 6](ADR/0006-events-pro-pruefungsblock.md)).
 
-| Event                         | Daten                                   |
-|-------------------------------|-----------------------------------------|
-| `PruefungAngelegt`            | alle Stammdaten                         |
-| `PruefungStammdatenGeaendert` | alte und neue Stammdaten                |
-| `PruefungEntfernt`            | alte Stammdaten                         |
-| `BewertungEingetragen`        | Matrikelnummer, Bewertung               |
-| `BewertungGeaendert`          | Matrikelnummer, alte und neue Bewertung |
-| `BewertungGeloescht`          | Matrikelnummer, alte Bewertung          |
-| `AbweichenderNameBestaetigt`  | Matrikelnummer, Name aus der Datei      |
-| `PruefungAbgeschlossen`       | Anzahl der Bewertungen                  |
-| `PruefungAbschlussAufgehoben` | keine weiteren                          |
+| Event                               | Daten                                   |
+|-------------------------------------|-----------------------------------------|
+| `PruefungsblockAngelegt`            | alle Stammdaten                         |
+| `PruefungsblockStammdatenGeaendert` | alte und neue Stammdaten                |
+| `PruefungsblockEntfernt`            | alte Stammdaten                         |
+| `BewertungEingetragen`              | Matrikelnummer, Bewertung               |
+| `BewertungGeaendert`                | Matrikelnummer, alte und neue Bewertung |
+| `BewertungGeloescht`                | Matrikelnummer, alte Bewertung          |
+| `AbweichenderNameBestaetigt`        | Matrikelnummer, Name aus der Datei      |
+| `PruefungsblockAbgeschlossen`       | Anzahl der Bewertungen                  |
+| `PruefungsblockAbschlussAufgehoben` | keine weiteren                          |
 
-Jedes Event enthält außerdem: globale ID, Stream und Nummer im Stream, Zeitpunkt (vom Server),
-Kennung und Rolle des Benutzers, Begründung und eine Vorgangs-ID. Alle Events einer Aktion haben
-dieselbe Vorgangs-ID.
+Jedes Event enthält außerdem: globale ID, ID des Prüfungsblocks und Nummer innerhalb seiner Events,
+Zeitpunkt (vom Server), Kennung und Rolle des Benutzers, Begründung und eine Vorgangs-ID. Alle
+Events einer Aktion haben dieselbe Vorgangs-ID.
 
 #### 5.2.3 `domain`: Befehle und Regeln
 
 ```kotlin
-fun decide(state: PruefungBewertungen?, command: Command): ActionOutcome<List<PruefungEvent>>
-fun evolve(state: PruefungBewertungen?, event: PruefungEvent, nr: EventNr): PruefungBewertungen?
+fun decide(state: PruefungsblockBewertungen?, command: Command):
+    ActionOutcome<List<PruefungsblockEvent>>
+fun evolve(state: PruefungsblockBewertungen?, event: PruefungsblockEvent, nr: EventNr):
+    PruefungsblockBewertungen
 ```
 
 - Ein Befehl beschreibt, was jemand tun möchte, und kann abgelehnt werden. Ein Event beschreibt, was
   passiert ist, und wird nie zurückgenommen.
 - `decide` prüft alle Regeln und liefert neue Events oder einen fachlichen Fehler. `evolve`
-  berechnet den nächsten Stand. `state` ist `null`, solange es die Prüfung noch nicht gibt.
+  berechnet den nächsten Stand. `state` ist `null`, solange es den Prüfungsblock noch nicht gibt.
+- Ein entfernter Prüfungsblock bleibt entfernt: Sein Stand sagt das, und danach ist kein Befehl und
+  kein Event mehr gültig.
 - Regeln, die das Benutzerverzeichnis oder die Liste der Studiengänge brauchen, prüft `application`
   vorher: Zugeordnete Personen haben die Rolle Prüfer, und Bewertungen werden nur für bekannte
   Matrikelnummern eingetragen. Löschen geht auch bei unbekannten.
+- Auch ob es einen Prüfungsblock schon gibt, prüft `application` vorher, und zwar als einzige Regel
+  mit den abgeleiteten Tabellen ([ADR 5](ADR/0005-event-sourcing.md)).
 - Welche Regeln gelten, steht in [requirements.md](requirements.md).
 
 #### 5.2.4 `adapter.persistence`: Tabellen
 
-- **`events`** enthält alle Events, ihre fachlichen Daten als `jsonb`.
-- **Abgeleitet** sind `pruefung`, `pruefung_pruefer`, `pruefung_studiengang` und `bewertung`.
-  Gelöschte Bewertungen bleiben mit einer Markierung stehen.
+- **`events`** enthält alle Events, ihre fachlichen Daten als `jsonb`. Die ID des Prüfungsblocks
+  und die Nummer des Events sind zusammen eindeutig.
+- **Abgeleitet** sind `pruefungsblock`, `pruefungsblock_pruefer`, `pruefungsblock_studiengang` und
+  `bewertung`. Die Namen eines Prüfungsblocks stehen als Liste in `pruefungsblock`. Gelöschte
+  Bewertungen bleiben mit einer Markierung stehen.
 - **Nicht aus Events** stammt `benutzer` (die Benutzerdatenbank). Die Anwendung darf sie nur
   lesen, geändert wird sie per Wartungsbefehl.
 - **`umgebung`** enthält die Markierung der Datenbank als Test oder Produktion (U4). Die Anwendung
@@ -272,8 +287,9 @@ im Repository, ändert sich also nur mit einer neuen Version.
 #### 5.2.6 `adapter.excel` und `adapter.web`
 
 `adapter.excel` übersetzt eine Datei in Zeilen aus Name, Matrikelnummer und Bewertung oder in eine
-Liste von Fehlern. Regeln zu Prüfungen kennt es nicht. `adapter.web` enthält die Seiten, gemeinsame
-Regeln dafür stehen in Abschnitt 8.7. Dateiformat und Inhalt der Seiten stehen in den User Stories.
+Liste von Fehlern. Regeln zu Prüfungsblöcken kennt es nicht. `adapter.web` enthält die Seiten,
+gemeinsame Regeln dafür stehen in Abschnitt 8.7. Dateiformat und Inhalt der Seiten stehen in den
+User Stories.
 
 ## 6. Laufzeitsicht
 
@@ -285,7 +301,7 @@ sequenceDiagram
   participant A as Anwendungsfall
   participant D as Datenbank
   W->>A: Befehl und Benutzer
-  A->>D: Prüfung sperren, Events laden
+  A->>D: Prüfungsblock sperren, Events laden
   A->>A: Stand berechnen, Rechte prüfen, decide()
   alt erlaubt
     A->>D: Events mit nächster Nummer anlegen, abgeleitete Tabellen aktualisieren
@@ -366,8 +382,8 @@ Teil des Images der Anwendung und passen dadurch immer zur Version.
 ### 8.1 Event Sourcing
 
 Alle fachlichen Daten werden als Events gespeichert. Wie Eventlog und abgeleitete Tabellen
-zusammenspielen, beschreibt [ADR 5](ADR/0005-event-sourcing.md), was ein Stream ist,
-[ADR 6](ADR/0006-eine-pruefung-ein-stream.md).
+zusammenspielen, beschreibt [ADR 5](ADR/0005-event-sourcing.md), welche Events zusammengehören,
+[ADR 6](ADR/0006-events-pro-pruefungsblock.md).
 
 Das aktuelle Semester ist nur eine Einstellung und kein Event, weil keine Regel davon abhängt.
 
@@ -407,7 +423,7 @@ Wer was darf, steht in der Rechtetabelle in
 [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md). Außerdem gilt:
 
 - Die Matrikelnummer für die Notenansicht stammt immer aus der Sitzung, nie aus der Anfrage.
-- Fehlt das Recht, ist die Antwort dieselbe wie bei einer nicht vorhandenen Prüfung.
+- Fehlt das Recht, ist die Antwort dieselbe wie bei einem nicht vorhandenen Prüfungsblock.
 
 ### 8.6 Sicherheit
 
@@ -440,8 +456,8 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
 
 ### 8.8 Tests
 
-`./gradlew check` führt alle automatischen Prüfungen aus, lokal und in der CI gleich. Coding Agenten
-sollen damit weitestgehend selbstständig arbeiten können.
+`./gradlew check` führt alle automatischen Kontrollen aus, lokal und in der CI gleich. Coding
+Agenten sollen damit weitestgehend selbstständig arbeiten können.
 
 - **Unit-Tests** prüfen vor allem Regeln, Events, Rechte und Excel, ohne weitere Voraussetzungen.
 - **Datenbanktests** starten selbst eine leere Postgres-Instanz und spielen alle Migrationen ein.
@@ -453,7 +469,7 @@ sollen damit weitestgehend selbstständig arbeiten können.
 Außerdem prüft der Befehl mit ArchUnit die Regeln aus Abschnitt 5.1 und mit ktlint die
 [Formatierung](../CONTRIBUTING.md#kotlin).
 
-axe findet nur einen Teil der Probleme. Deshalb kommt eine Prüfung von Hand dazu (U26).
+axe findet nur einen Teil der Probleme. Deshalb kommt eine Kontrolle von Hand dazu (U26).
 
 Welche Tests eine User Story braucht, steht in der Definition of Done in
 [CONTRIBUTING.md](../CONTRIBUTING.md#definition-of-done).
@@ -524,7 +540,7 @@ Prüfbare Szenarien sind die Kriterien der [User Stories](user-stories.md). Die 
   - Umgang damit: [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md), aber nur mit einer eigenen
     Benutzerdatenbank
   - Lücke: Bekommt ein Beschäftigter die Kennung eines früheren mit gleichem Vor- oder Nachnamen,
-    fällt das nicht auf, und er erhält dessen Prüfungen
+    fällt das nicht auf, und er erhält dessen Prüfungsblöcke
   - Annahme: Eine vergebene Kennung wird nie an eine andere Person vergeben
     ([requirements.md, Abschnitt 7.1](requirements.md#71-rechenzentrum-ldap)). Events und Rechte
     beruhen darauf. Vor dem Piloten ist sie bestätigt, oder das Risiko wird dort schriftlich in
@@ -558,13 +574,14 @@ Bewusst zurückgestellt sind:
 
 - **Abgeleitete Tabellen:** Tabellen mit dem aktuellen Stand, berechnet aus dem Eventlog
 - **Abgelöst:** frühere Kennung oder Matrikelnummer derselben Person
-- **Abschluss:** beendet die Eingabe der Bewertungen einer Prüfung
-  ([requirements.md, Abschnitt 4.4](requirements.md#44-prüfung-abschließen))
+- **Abschluss:** beendet die Eingabe der Bewertungen eines Prüfungsblocks
+  ([requirements.md, Abschnitt 4.4](requirements.md#44-prüfungsblock-abschließen))
 - **Adapter:** Baustein, der die Anwendung mit Datenbank, LDAP, Excel oder Browser verbindet
-- **Aggregate:** Prüfung mit allen ihren Bewertungen. Wird als Ganzes geprüft und gespeichert. Im
-  Code `PruefungBewertungen`
+- **Aggregate:** Prüfungsblock mit allen seinen Bewertungen. Wird als Ganzes geprüft und
+  gespeichert. Im Code `PruefungsblockBewertungen`
 - **Art der Bewertung:** benotet oder unbenotet. Im Code `BewertungArt`
 - **Befehl:** beschreibt, was jemand tun möchte. Kann abgelehnt werden. Im Code `Command`
+- **Beginn:** Uhrzeit, zu der ein Prüfungsblock anfängt, auf die Minute genau
 - **Benutzer:** Person aus dem Benutzerverzeichnis, mit Kennung, Name und höchstens einer Rolle
 - **Benutzerdatenbank:** eigene Tabelle mit Personendaten, eine mögliche Umsetzung des
   Benutzerverzeichnisses
@@ -572,36 +589,44 @@ Bewusst zurückgestellt sind:
 - **Benutzerverzeichnis:** beantwortet Fragen nach einzelnen Personen, liefert aber nie alle
   ([ADR 8](ADR/0008-benutzerverzeichnis.md)). Im Code `BenutzerDirectory`
 - **Betrieb:** Personen, die VM und Anwendung betreuen. Wer das ist, steht noch nicht endgültig fest
-- **Bewertung:** Ergebnis eines Studenten in einer Prüfung, nicht immer eine Note
+- **Bewertung:** Ergebnis eines Studenten in einem Prüfungsblock, nicht immer eine Note
   ([requirements.md, Abschnitt 5](requirements.md#5-art-der-bewertung))
 - **Event:** beschreibt, was passiert ist
 - **Eventlog:** alle Events
 - **Gesperrt:** Zustand einer Person mit ungeklärtem Konflikt
 - **Fachsemester:** wie lange ein Student schon in seinem Studiengang ist, zum Beispiel 3 bei
   AI-B3
-- **ID einer Prüfung:** Text aus dem Prüfungsplan, eindeutig innerhalb eines Semesters. Im Code
-  `Pruefungsnummer`, zusammen mit dem Semester `PruefungId`
+- **Hauptsystem:** das ausgefallene System der Hochschule für Prüfungen und Noten, in das die Daten
+  später zurückkehren ([requirements.md, Abschnitt 1](requirements.md#1-ziel))
+- **Historie eines Prüfungsblocks:** alle seine Events, fortlaufend nummeriert. Die Nummer heißt im
+  Code `EventNr`. Die Historie einer Bewertung ist der Teil davon, der sie betrifft
 - **Inaktiv:** Person in der Benutzerdatenbank, die in deren Quelle fehlt. Im Benutzerverzeichnis
   kommen davon nur Studenten vor
-- **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
+- **Katalog:** alle Prüfungsblöcke mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
   ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))
 - **Markierung:** legt für eine Datenbank dauerhaft fest, ob sie zum Test oder zur Produktion
   gehört. Im Code `Umgebung`
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
 - **Prüfer:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
+- **Prüfung:** eine Prüfung des Hauptsystems, mit eigener ID dort. sigma kennt sie nicht, sondern
+  nur Prüfungsblöcke
 - **Prüfungsamt:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte). Bezeichnet auch die
   einzelne Person mit dieser Rolle
+- **Prüfungsblock:** Was dieselben Prüfer am selben Tag zur selben Uhrzeit abnehmen. Jeder Block
+  des Prüfungsplans wird ein Prüfungsblock. Er hat einen oder mehrere Namen, weil das Hauptsystem
+  dafür oft mehrere Prüfungen führt, je Studiengang eine oder mehr. Diese einzelnen Prüfungen kennt
+  sigma nicht, weil es keine Prüfungsanmeldungen verwaltet. Seine ID heißt im Code
+  `PruefungsblockId`
 - **Prüfungsplan:** Datei der Hochschule, aus der der Katalog importiert wird
 - **Rolle:** Student, Prüfer oder Prüfungsamt, siehe [Rechtetabelle](requirements.md#22-rechte). Im
   Code `BenutzerRolle`
 - **Semester:** Sommer- oder Wintersemester eines Jahres, geschrieben `2026-SS` oder `2026-WS`. Beim
   Wintersemester zählt das Jahr, in dem es beginnt
 - **Sitzung:** Zeit vom Login bis zum Abmelden oder bis zum automatischen Ende (U4)
-- **Stammdaten:** alle Angaben zu einer Prüfung, auch Semester und ID
+- **Stammdaten:** alle Angaben zu einem Prüfungsblock, auch das Semester
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Im Code
-  `PruefungStammdaten`
-- **Stream:** alle Events einer Prüfung, fortlaufend nummeriert. Die Nummer heißt im Code `EventNr`
+  `PruefungsblockStammdaten`
 - **Student:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
 - **Studiengang:** Eintrag einer festen Liste mit ID und Name
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Die ID heißt im Code
@@ -610,6 +635,6 @@ Bewusst zurückgestellt sind:
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird
-- **Zustand einer Prüfung:** ohne Bewertungen, Bewertungen eingetragen oder abgeschlossen
-  ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-einer-prüfung)). Im Code
-  `ZustandPruefung`
+- **Zustand eines Prüfungsblocks:** ohne Bewertungen, Bewertungen eingetragen oder abgeschlossen
+  ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-eines-prüfungsblocks)). Im Code
+  `ZustandPruefungsblock`

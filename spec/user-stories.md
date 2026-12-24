@@ -18,7 +18,7 @@ ist entfallen. Eine Nummer bleibt für immer bei ihrer Story, die Reihenfolge st
   Vorgänger.
 - Wartet eine Story auf etwas Externes, geht es mit der nächsten weiter, deren Vorgänger fertig
   sind.
-- Offene Prüfungen von Hand halten nachfolgende Stories nicht auf, außer den Piloten (U27). Sie
+- Offene Kontrollen von Hand halten nachfolgende Stories nicht auf, außer den Piloten (U27). Sie
   stehen nicht hier, siehe [Definition of Done](../CONTRIBUTING.md#definition-of-done).
 
 ## Übersicht
@@ -30,15 +30,15 @@ ist entfallen. Eine Nummer bleibt für immer bei ihrer Story, die Reihenfolge st
 - [x] U3 Benutzerdatenbank aus Datei füllen
 - [x] U4 Testlogin, Rollen und Sitzungen
 - [x] U5 Events speichern und lesen
-- [x] U6 Prüfung anlegen
-- [ ] U7 Prüfer sieht seine Prüfungen
-- [ ] U19 Prüfung ändern und entfernen
+- [x] U6 Prüfungsblock anlegen
+- [ ] U7 Prüfer sieht seine Prüfungsblöcke
+- [ ] U19 Prüfungsblock ändern und entfernen
 - [ ] U20 Prüfungsplan importieren
 - [ ] U8 Excel-Datei mit Bewertungen prüfen
 - [ ] U9 Vorschau bestätigen und Bewertungen speichern
-- [ ] U10 Prüfung abschließen
+- [ ] U10 Prüfungsblock abschließen
 - [ ] U11 Student sieht seine Noten
-- [ ] U14 Prüfungsamt findet Prüfungen
+- [ ] U14 Prüfungsamt findet Prüfungsblöcke
 - [ ] U15 Einzelne Bewertungen ändern
 - [ ] U16 Abschluss aufheben
 - [ ] U17 Studenten suchen, Übersicht pro Person
@@ -92,7 +92,7 @@ Als Entwickler möchte ich den aktuellen Stand immer im Browser sehen, damit ich
 Arch. 7.1, 7.2, 8.9 · ADR 13, ADR 14 · Braucht: U1
 
 - Images und Deployment des Testsystems funktionieren wie in ADR 14. *(von Hand)*
-- Schlägt eine Prüfung in der CI fehl, entsteht kein Image. *(von Hand)*
+- Schlägt ein Schritt der CI fehl, entsteht kein Image. *(von Hand)*
 - Vor dem Start einer neuen Version laufen die Migrationen wie in ADR 13. *(von Hand)*
 - Ein fehlgeschlagenes Deployment ist sichtbar. *(von Hand)*
 - Die Daten bleiben beim Deployment erhalten. *(von Hand)* Ein Befehl setzt sie auf die
@@ -176,22 +176,28 @@ revisionssicher sind. Arch. 5.2.2, 5.2.4, 6.1, 8.1 bis 8.3 · ADR 5, ADR 6, ADR 
 Braucht: U3
 
 - Events enthalten die Angaben aus Arch. 5.2.2.
-- Tests belegen ADR 7: Zwei gleichzeitige Änderungen derselben Prüfung laufen nacheinander, und die
-  Datenbank weist ein zweites Event mit gleichem Stream und gleicher Nummer zurück.
+- Tests belegen ADR 7: Zwei gleichzeitige Änderungen desselben Prüfungsblocks laufen nacheinander,
+  und die Datenbank weist ein zweites Event mit gleichem Prüfungsblock und gleicher Nummer zurück.
 - Der Test aus ADR 13 zu den Rechten auf `events` besteht.
 - Schlägt das Aktualisieren der abgeleiteten Tabellen fehl, wird auch kein Event gespeichert.
 - Ein Test belegt den Umgang mit unbekannten und ungültigen Events (Arch. 8.3).
 - Das Repository listet alle Eventtypen und ihre Versionen. Kommt etwas hinzu, verlangt ein Test den
   Eintrag in den Notizen zum Release aus ADR 15.
 
-### U6 Prüfung anlegen
+### U6 Prüfungsblock anlegen
 
-Als Prüfungsamt möchte ich eine einzelne Prüfung anlegen, damit Prüfer Bewertungen hochladen können.
-Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
+Als Prüfungsamt möchte ich einen einzelnen Prüfungsblock anlegen, damit Prüfer Bewertungen
+hochladen können. Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.5, 8.7 · ADR 5, ADR 6 · Braucht: U4, U5
 
-- Eingegeben werden das Semester und alle Informationen aus Req. 4.1. Das aktuelle Semester ist
-  vorbelegt.
+- Eingegeben werden alle Informationen aus Req. 4.1. Das aktuelle Semester ist vorbelegt.
+- Eine ID gibt niemand ein. sigma erzeugt sie (ADR 6), und sie steht in der Adresse der Seite des
+  Prüfungsblocks. Eine ungültige, eine unbekannte und eine fremde ID liefern dieselbe Antwort
+  (Arch. 8.5).
 - Zur Wahl stehen das vorige, das aktuelle und das kommende Semester, andere werden abgelehnt.
+- **Beginn:** eine Uhrzeit aus Stunde und Minute, zum Beispiel 08:00.
+- **Namen:** ein Textfeld mit einem Namen pro Zeile. Leerzeichen am Rand und leere Zeilen zählen
+  nicht, ein doppelter Name zählt einmal, die Reihenfolge bleibt. Nötig ist mindestens ein Name,
+  erlaubt sind höchstens 20. Ein Name hat höchstens 200 Zeichen und keine unsichtbaren.
 - Prüfer werden über eine Suche nach Name oder Kennung gewählt. Unbekannte Personen und solche ohne
   Rolle Prüfer werden abgelehnt, auch bei verändertem Formular.
 - Die Studiengänge aus der festen Liste stehen alle mit Name und ID zum Ankreuzen da. Andere werden
@@ -203,28 +209,34 @@ Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
   sortiert nach Namen. Die ID ist das Kürzel aus dem Prüfungsplan ohne das Fachsemester. Ein
   Bachelor endet auf -B, ein Master auf -M, zum Beispiel AI-B und WIN-M. Nur DEN, MI und mgp stehen
   dort ohne Endung. Auch am Namen ist zu erkennen, ob ein Master gemeint ist.
-- Fehlt ein gespeicherter Studiengang später in der Liste, zeigt die Prüfung nur seine ID.
-- Prüfer und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht. Die Seite der Prüfung
-  sagt deutlich, wenn kein Prüfer zugeordnet ist.
-- ID und Name haben höchstens 200 Zeichen und keine unsichtbaren.
+- Fehlt ein gespeicherter Studiengang später in der Liste, zeigt der Prüfungsblock nur seine ID.
+- Prüfer und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht. Die Seite des
+  Prüfungsblocks sagt deutlich, wenn kein Prüfer zugeordnet ist.
+- Die Seite des Prüfungsblocks zeigt alle Namen als Überschrift, getrennt durch Kommas.
+- **Schon vorhanden:** Gibt es den Prüfungsblock schon (Req. 4.1), wird die Eingabe abgelehnt, und
+  die Meldung verweist auf den vorhandenen. Geprüft wird in den abgeleiteten Tabellen (ADR 5).
+  Tests belegen:
+  - Dieselben Prüfer in anderer Reihenfolge gelten als gleich.
+  - Ein anderes Semester, ein anderes Datum, ein anderer Beginn und mehr oder weniger Prüfer
+    ergeben einen neuen Prüfungsblock.
+  - Zwei Prüfungsblöcke ohne Prüfer zur selben Zeit entstehen beide.
 - Eine Suche zeigt höchstens 20 Treffer und weist darauf hin, wenn es mehr gibt. Jedes Wort muss
   vorkommen, Groß- und Kleinschreibung zählen nicht.
 - Alle Fehler stehen gleichzeitig da, die Eingaben bleiben erhalten.
-- Tests belegen, dass die ID nur innerhalb eines Semesters eindeutig sein muss.
-- Die neue Prüfung hat den Zustand *ohne Bewertungen*.
-- Zu den Testdaten (U3) gehören zehn Prüfungen, mindestens eine für jeden Prüfer. Sie entstehen nach
-  denselben Regeln wie über das Formular.
+- Der neue Prüfungsblock hat den Zustand *ohne Bewertungen*.
+- Zu den Testdaten (U3) gehören zehn Prüfungsblöcke, mindestens einer für jeden Prüfer und
+  mindestens einer mit mehreren Namen. Sie entstehen nach denselben Regeln wie über das Formular.
 
-### U7 Prüfer sieht seine Prüfungen
+### U7 Prüfer sieht seine Prüfungsblöcke
 
-Als Prüfer möchte ich meine Prüfungen mit ihrem Zustand sehen, damit ich weiß, was noch fehlt.
+Als Prüfer möchte ich meine Prüfungsblöcke mit ihrem Zustand sehen, damit ich weiß, was noch fehlt.
 Req. 4.2, 4.5 · Arch. 5.2.1, 8.5 · Braucht: U6
 
 - Liste, Auswahl des Semesters und Zugriff über den Link verhalten sich wie in Req. 4.5.
-- Tests belegen für jede Aktion, dass eine fremde und eine nicht vorhandene Prüfung dieselbe Antwort
-  liefern (Arch. 8.5).
+- Tests belegen für jede Aktion, dass ein fremder und ein nicht vorhandener Prüfungsblock dieselbe
+  Antwort liefern (Arch. 8.5).
 
-### U19 Prüfung ändern und entfernen
+### U19 Prüfungsblock ändern und entfernen
 
 Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 4.1 · Arch. 5.2.3, 8.2 ·
 Braucht: U7
@@ -232,26 +244,27 @@ Braucht: U7
 - Tests belegen die Regeln aus Req. 4.1 zum Bearbeiten und Entfernen. Was von Bewertungen abhängt,
   belegen hier nur Tests von `decide`, den ganzen Ablauf testen U9 und U15.
 - Tests belegen ADR 7 für zwei gleichzeitige Änderungen.
+- Auch das Semester ist änderbar (Req. 4.1).
 - Eine neue Zuordnung gibt einem Prüfer sofort Zugriff, eine entfernte entzieht ihn sofort.
-- Wird eine entfernte Prüfung neu angelegt, wird ein vorher geöffnetes Formular zum Ändern oder
-  Entfernen abgelehnt, auch bei gleichen Angaben (ADR 6).
+- Ein entfernter Prüfungsblock bleibt entfernt (ADR 6). Ein vorher geöffnetes Formular zum Ändern
+  oder Entfernen wird abgelehnt, auch wenn inzwischen ein neuer mit denselben Angaben angelegt
+  wurde.
 
 ### U20 Prüfungsplan importieren
 
-Als Prüfungsamt möchte ich den Prüfungsplan als Datei einlesen, damit ich nicht jede Prüfung von
-Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U7, U19
+Als Prüfungsamt möchte ich den Prüfungsplan als Datei einlesen, damit ich nicht jeden
+Prüfungsblock von Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U7, U19
 
-**Format der Datei** (Stand: Prüfungsplan für das Wintersemester 2026/27, noch ohne IDs)
+**Format der Datei** (Stand: Prüfungsplan für das Wintersemester 2026/27)
 
 - Gelesen wird das erste Tabellenblatt einer `.xlsx`-Datei. Die Überschriften stehen in der ersten
-  Zeile: Block, Datum, Tag, Von, Bis, Fach, Semester, Prüfer*in, Raum, Update und künftig ID.
-  Gebraucht werden nur ID, Block, Datum, Fach, Semester und Prüfer*in.
-- Zeilen mit demselben Block und denselben Prüfern sind eine Prüfung. Eine Zeile ohne Block ist eine
-  eigene Prüfung.
-- **ID:** steht in jeder Zeile. Alle Zeilen einer Prüfung haben dieselbe ID, verschiedene Prüfungen
-  verschiedene. Diese Regel und der Name der Spalte sind vorläufig, bis ein Plan mit IDs vorliegt.
-- **Name:** steht in Fach. Weg fallen "WPF" am Anfang und Zusätze wie `_20202` am Ende. Haben die
-  Zeilen einer Prüfung verschiedene Namen, gilt der erste, und die Vorschau zeigt auch die anderen.
+  Zeile: Block, Datum, Tag, Von, Bis, Fach, Semester, Prüfer*in, Raum und Update. Gebraucht werden
+  nur Datum, Von, Fach, Semester und Prüfer*in. IDs enthält der Plan nicht.
+- Zeilen mit denselben Prüfern, demselben Datum und demselben Beginn (Von) sind ein Prüfungsblock.
+  Die Reihenfolge der Prüfer zählt nicht, Bis und Block auch nicht.
+- **Namen:** stehen in Fach. Weg fallen "WPF" am Anfang und Zusätze wie `_20202` am Ende. Haben die
+  Zeilen eines Prüfungsblocks verschiedene Namen, bleiben alle erhalten, in der Reihenfolge der
+  Zeilen.
 - **Studiengänge:** stehen in Semester, getrennt durch Kommas, oft mit einem Fachsemester dahinter
   (AI-B3, MUK-B4bis7). Das Fachsemester wird ignoriert. SZ (Sprachenzentrum) und StartING sind keine
   Studiengänge und werden übergangen, jedes andere unbekannte Kürzel ist ein Fehler.
@@ -266,26 +279,25 @@ Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U7, U19
 - Prüfer werden nach Req. 4.1 vorgeschlagen. Gesucht wird unter allen Personen mit der Rolle
   Prüfer, mit der Vereinheitlichung, die U8 für den Namensabgleich beschreibt. Genau ein Treffer
   wird vorgeschlagen.
-- Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung) und Art
-  der Bewertung. Vorschläge lassen sich abwählen, die Art der Bewertung ändern. Ein Vorschlag
-  kann falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist.
+- Die Vorschau zeigt alle Prüfungsblöcke mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung)
+  und Art der Bewertung. Vorschläge lassen sich abwählen, die Art der Bewertung ändern. Ein
+  Vorschlag kann falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist.
 - Das Semester ist wählbar, vorbelegt ist das aktuelle. Als Art der Bewertung ist "benotet"
   vorbelegt, und ein Hinweis erscheint.
 - Verliert ein vorgeschlagener Prüfer vor der Bestätigung seine Rolle, fehlt er dann im
   Benutzerverzeichnis oder ist sein Nachname nicht mehr eindeutig, wird nichts importiert, sondern
   eine neue Vorschau gezeigt.
-- Vor der Bestätigung entstehen weder Prüfungen noch Rechte. Ein abgewählter Prüfer hat auch danach
-  keinen Zugriff.
-- Offene Zuordnungen stehen danach mit Prüfung und Nachname in einer Liste, auch zum Herunterladen.
-  Das gilt auch, wenn nur einer von mehreren Prüfern offen ist.
-- Existiert eine ID im Semester schon, fehlt sie in einer Zeile oder verletzt der Plan die Regel für
-  IDs, wird nichts importiert. Dasselbe gilt bei einem Fehler in der letzten Zeile und wenn die ID
-  erst nach der Vorschau vergeben wurde. Eine früher entfernte ID ist erlaubt.
-- Sind einzelne Prüfungen schon von Hand angelegt, lässt sich der um sie gekürzte Plan importieren.
-  Die vorhandenen Prüfungen ändern sich dadurch nicht.
-- Ein Plan mit 1300 Prüfungen, doppelt so vielen wie im Wintersemester 2026/27, lässt sich in einem
-  Schritt bestätigen.
-- Die Vorschau zeigt einen echten Plan mit IDs ohne Fehler an. *(von Hand)*
+- Vor der Bestätigung entstehen weder Prüfungsblöcke noch Rechte. Ein abgewählter Prüfer hat auch
+  danach keinen Zugriff.
+- Offene Zuordnungen stehen danach mit Prüfungsblock und Nachname in einer Liste, auch zum
+  Herunterladen. Das gilt auch, wenn nur einer von mehreren Prüfern offen ist.
+- Der Import legt keinen Prüfungsblock an, den es schon gibt (Req. 4.1), auch wenn er erst nach der
+  Vorschau entstanden ist. Bei einem Fehler in der letzten Zeile wird nichts importiert.
+- Sind einzelne Prüfungsblöcke schon von Hand angelegt, lässt sich der um sie gekürzte Plan
+  importieren. Die vorhandenen Prüfungsblöcke ändern sich dadurch nicht.
+- Ein Plan mit 1300 Prüfungsblöcken, doppelt so vielen wie im Wintersemester 2026/27, lässt sich in
+  einem Schritt bestätigen.
+- Die Vorschau zeigt den echten Plan ohne Fehler an. *(von Hand)*
 - Tastatur und Screenreader sind geprüft, falls U26 schon abgeschlossen ist. *(von Hand)*
 
 ### U8 Excel-Datei mit Bewertungen prüfen
@@ -326,7 +338,7 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
 - Jeder dieser Fälle ist durch einen Test mit einer Datei abgedeckt, auch zusätzliche Spalten und
   ein zweites Tabellenblatt.
 
-**Prüfung der Zeilen**
+**Was an den Zeilen geprüft wird**
 
 - Tests belegen jeden Fehler aus Req. 4.3. Alle Fehler einer Datei stehen gleichzeitig da, mit
   Zeilennummer, außer sie betreffen die ganze Datei.
@@ -353,8 +365,8 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
 Als Prüfer möchte ich vor dem Speichern sehen, was sich ändert, damit ich Verwechslungen bemerke.
 Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Braucht: U8
 
-- Die Vorschau zeigt Name, ID und Datum der Prüfung, die Anzahl der Einträge, alle Bewertungen,
-  neue, geänderte und wegfallende Einträge sowie abweichende Namen im Vergleich.
+- Die Vorschau zeigt Namen, Datum und Beginn des Prüfungsblocks, die Anzahl der Einträge, alle
+  Bewertungen, neue, geänderte und wegfallende Einträge sowie abweichende Namen im Vergleich.
 - Abweichende Namen und wegfallende Einträge müssen getrennt bestätigt werden. Die eine Bestätigung
   ersetzt die andere nicht.
 - Vor der Bestätigung wird nichts gespeichert.
@@ -363,47 +375,48 @@ Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Brauch
 - Ein Test lädt eine Datei mit neuem, geändertem, wegfallendem und gleichem Eintrag hoch. Schlägt
   der letzte Schreibschritt fehl, bleibt alles unverändert.
 - Auch ein geänderter Name im Benutzerverzeichnis führt zu einer neuen Vorschau (ADR 11).
-- Tests belegen die erneute Prüfung beim Bestätigen mit einer leeren Liste, doppelten und
-  unbekannten Matrikelnummern, unzulässigen Bewertungen und einer falschen Prüfung im Formular.
+- Tests belegen, dass beim Bestätigen erneut geprüft wird: mit einer leeren Liste, doppelten und
+  unbekannten Matrikelnummern, unzulässigen Bewertungen und einem falschen Prüfungsblock im
+  Formular.
 - Doppelte Matrikelnummern werden gesucht, bevor aus den Zeilen eine `Map` entsteht, beim Lesen der
   Datei und des Formulars. Sonst ginge eine Zeile unbemerkt verloren.
 - Das Formular enthält zu jeder Abweichung die Matrikelnummer und den angezeigten Namen aus dem
   Benutzerverzeichnis. Nur wenn beides noch stimmt, gilt sie als bestätigt. `decide` vergleicht die
   Namen selbst und lehnt unbestätigte Abweichungen ab.
 - Verliert der Prüfer nach der Vorschau die Zuordnung, sieht er beim Bestätigen keine Daten mehr.
-  Wurde die Prüfung inzwischen abgeschlossen, wird abgelehnt.
+  Wurde der Prüfungsblock inzwischen abgeschlossen, wird abgelehnt.
 - Tests belegen die Folgen aus ADR 11 für zwei Tabs und für 2000 Zeilen.
-- Nach dem Speichern erscheinen alle Bewertungen der Prüfung.
-- Ab jetzt lässt sich die Art der Bewertung nicht mehr ändern und die Prüfung nicht mehr entfernen
-  (Req. 4.1).
+- Nach dem Speichern erscheinen alle Bewertungen des Prüfungsblocks.
+- Ab jetzt lässt sich die Art der Bewertung nicht mehr ändern und der Prüfungsblock nicht mehr
+  entfernen (Req. 4.1).
 
-### U10 Prüfung abschließen
+### U10 Prüfungsblock abschließen
 
-Als Prüfer möchte ich eine Prüfung abschließen, damit Studenten ihre Noten sehen. Req. 4.4 ·
+Als Prüfer möchte ich einen Prüfungsblock abschließen, damit Studenten ihre Noten sehen. Req. 4.4 ·
 Arch. 5.2.3, 6.1, 8.2 · Braucht: U9
 
 - Tests belegen alle Regeln aus Req. 4.4, für Prüfer und Prüfungsamt.
 - Der Abschluss wird auch abgelehnt, wenn sich seit der Anzeige nur die Stammdaten geändert haben
   (ADR 7).
-- Upload und Abschluss gelingen über den Link auch bei einer Prüfung außerhalb der drei Semester
-  (Req. 4.5).
+- Upload und Abschluss gelingen über den Link auch bei einem Prüfungsblock außerhalb der drei
+  Semester (Req. 4.5).
 
 ### U11 Student sieht seine Noten
 
-Als Student möchte ich meine Noten sehen, sobald eine Prüfung abgeschlossen ist. Req. 2.2, 4.4 ·
-Arch. 8.5 · Braucht: U10
+Als Student möchte ich meine Noten sehen, sobald ein Prüfungsblock abgeschlossen ist. Req. 2.2,
+4.4 · Arch. 8.5 · Braucht: U10
 
-- Zwei Studenten derselben Prüfung sehen vor dem Abschluss nichts, danach jeder genau die eigene
-  Note.
+- Zwei Studenten desselben Prüfungsblocks sehen vor dem Abschluss nichts, danach jeder genau die
+  eigene Note.
 - Eine Matrikelnummer in der Anfrage hat keine Wirkung (Arch. 8.5).
 - Gelöschte Bewertungen erscheinen nicht.
 - Ein Test enthält einen nicht mehr aktiven Studenten (Req. 6.2).
 - Ein UI-Test spielt den ganzen Ablauf durch: anlegen, hochladen, abschließen, Note ansehen.
 
-### U14 Prüfungsamt findet Prüfungen
+### U14 Prüfungsamt findet Prüfungsblöcke
 
-Als Prüfungsamt möchte ich alle Prüfungen filtern und durchsuchen, damit ich den Stand überblicke.
-Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U7
+Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, damit ich den Stand
+überblicke. Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U7
 
 - Auswahl, Filter und Suche entsprechen Req. 4.6. Dazu kommt ein Filter nach fehlendem Prüfer. Alle
   lassen sich kombinieren.
@@ -420,7 +433,7 @@ damit Fehler korrigiert werden können. Req. 4.6 · Arch. 5.2.3, 6.1, 8.2 · Bra
   aktiven Studenten (Req. 6.2).
 - Tests belegen ADR 7 für alle drei Aktionen, für dieselbe und für verschiedene Bewertungen.
 - Beim Löschen der letzten Bewertung wird der Abschluss im selben Vorgang aufgehoben, mit derselben
-  Begründung. Der Dialog kündigt das an. Die Prüfung ist danach *ohne Bewertungen*, und die
+  Begründung. Der Dialog kündigt das an. Der Prüfungsblock ist danach *ohne Bewertungen*, und die
   Neuberechnung aus den Events ergibt denselben Stand.
 - Zwei Personen löschen gleichzeitig verschiedene Bewertungen. Gibt es genau zwei, wird die zweite
   Löschung zunächst abgelehnt und der Dialog mit der Ankündigung neu gezeigt, die Begründung bleibt
@@ -428,7 +441,7 @@ damit Fehler korrigiert werden können. Req. 4.6 · Arch. 5.2.3, 6.1, 8.2 · Bra
 - Wurde eine Bewertung gelöscht und gleich wieder hinzugefügt, scheitert ein altes Formular zum
   Ändern.
 - Nach dem Löschen der letzten Bewertung ist die Art der Bewertung wieder änderbar. Entfernen lässt
-  sich die Prüfung trotzdem nicht (Req. 4.1).
+  sich der Prüfungsblock trotzdem nicht (Req. 4.1).
 - Studenten sehen nach einer Korrektur sofort den neuen Wert.
 - Wird der Person die Rolle Prüfungsamt entzogen, während ein Formular offen ist, entsteht beim
   Absenden kein Event.
@@ -438,7 +451,7 @@ damit Fehler korrigiert werden können. Req. 4.6 · Arch. 5.2.3, 6.1, 8.2 · Bra
 Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der Prüfer neu hochladen
 kann. Req. 4.6 · Arch. 5.2.3, 8.2 · Braucht: U15
 
-- Aufheben geht nur bei abgeschlossenen Prüfungen.
+- Aufheben geht nur bei abgeschlossenen Prüfungsblöcken.
 - Ein Test spielt den ganzen Ablauf durch: abschließen (Note sichtbar), aufheben (unsichtbar), neu
   hochladen (weiter unsichtbar), erneut abschließen (neuer Wert sichtbar). Ein vor dem Aufheben
   geöffneter Dialog zum Aufheben wird danach abgelehnt, die Noten bleiben sichtbar.
@@ -449,7 +462,8 @@ kann. Req. 4.6 · Arch. 5.2.3, 8.2 · Braucht: U15
 Als Prüfungsamt möchte ich zu einer Person alle Bewertungen sehen, damit ich Auskunft geben kann.
 Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U15
 
-- Suche und Übersicht entsprechen Req. 4.6. Die Übersicht zeigt auch den Zustand jeder Prüfung.
+- Suche und Übersicht entsprechen Req. 4.6. Die Übersicht zeigt auch den Zustand jedes
+  Prüfungsblocks.
 - Nach Löschen und erneutem Hinzufügen erscheint genau eine gültige Bewertung.
 - Auch nicht mehr aktive Studenten werden gefunden, solange das Benutzerverzeichnis sie kennt.
 
@@ -484,7 +498,8 @@ Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert 
 Arch. 5.2.2, 5.2.4 · Braucht: U15
 
 - Die Historie zeigt alle Angaben, die Req. 3 verlangt, und bestätigte abweichende Namen (ADR 12).
-- Gelöschte Bewertungen stehen auf der Seite der Prüfung. Auch ihre Historie lässt sich öffnen.
+- Gelöschte Bewertungen stehen auf der Seite des Prüfungsblocks. Auch ihre Historie lässt sich
+  öffnen.
 
 ### U21 Benutzerdatenbank sicher aktualisieren
 
@@ -498,9 +513,9 @@ angepasst.
 
 - Wer in der Datei fehlt, wird inaktiv. Studenten bleiben im Benutzerverzeichnis, alle anderen
   verlieren ihre Rolle und kommen dort nicht mehr vor (ADR 8). Frühere Prüfer erscheinen in ihren
-  Prüfungen deshalb nur noch mit ihrer Kennung.
+  Prüfungsblöcken deshalb nur noch mit ihrer Kennung.
 - Fallen mehr als 5 % der aktiven Personen weg, bricht die Aktualisierung ab und nichts ändert sich.
-  Genau 5 % sind erlaubt, die Schwelle ist eine Einstellung. Nach Prüfung von Hand erlaubt ein
+  Genau 5 % sind erlaubt, die Schwelle ist eine Einstellung. Nach Kontrolle von Hand erlaubt ein
   Schalter die Aktualisierung trotzdem, zum Beispiel zum Semesterwechsel. Die Konfliktprüfung hebt
   er nicht auf.
 - Verglichen wird wie in ADR 9. Ein Konflikt liegt vor, wenn
@@ -510,7 +525,7 @@ angepasst.
   - eine Kennung oder Matrikelnummer bereits abgelöst ist.
 - Tests belegen jeden dieser Konflikte. Alle anderen Personen werden trotzdem übernommen.
 - Taucht die Matrikelnummer einer früheren Person bei einer neuen auf, sieht die neue deren Noten
-  nicht, mit und ohne Schalter. Dasselbe gilt für Prüfungen bei einer neu vergebenen
+  nicht, mit und ohne Schalter. Dasselbe gilt für Prüfungsblöcke bei einer neu vergebenen
   Prüferkennung.
 - Im ersten Fall wird nur die neue Kennung nicht angelegt. Die frühere Person wird inaktiv, wenn sie
   in der Datei fehlt, und sieht ihre Noten weiterhin.
@@ -521,13 +536,14 @@ angepasst.
 - Ein Wartungsbefehl löst einen Konflikt für eine einzelne Person auf, zum Beispiel bei neuer
   Kennung nach einer Heirat. Die alte Kennung oder Matrikelnummer wird danach nie wieder angenommen.
   Er kann auch eine Sperre aufheben, wenn die Lieferung falsch war.
-- Bei neuer Kennung und gleicher Nummer bleiben die Noten sichtbar. Prüfungen eines Prüfers müssen
-  neu zugeordnet werden.
-- Bei neuer Matrikelnummer nennt der Befehl die betroffenen Prüfungen. Bewertungen unter der alten
-  Nummer lassen sich weiterhin löschen. Tests spielen die Korrektur durch: bei einer abgeschlossenen
-  Prüfung mit nur einer Note erst neu eintragen, dann die alte löschen, der Abschluss bleibt
-  bestehen. Bei einer offenen Prüfung durch erneuten Upload. Am Ende sieht die Person genau eine
-  Note, und die Historie der alten bleibt erreichbar. Die Betriebsanleitung beschreibt das Vorgehen.
+- Bei neuer Kennung und gleicher Nummer bleiben die Noten sichtbar. Prüfungsblöcke eines Prüfers
+  müssen neu zugeordnet werden.
+- Bei neuer Matrikelnummer nennt der Befehl die betroffenen Prüfungsblöcke. Bewertungen unter der
+  alten Nummer lassen sich weiterhin löschen. Tests spielen die Korrektur durch: bei einem
+  abgeschlossenen Prüfungsblock mit nur einer Note erst neu eintragen, dann die alte löschen, der
+  Abschluss bleibt bestehen. Bei einem offenen Prüfungsblock durch erneuten Upload. Am Ende sieht
+  die Person genau eine Note, und die Historie der alten bleibt erreichbar. Die Betriebsanleitung
+  beschreibt das Vorgehen.
 - In Produktion läuft die Aktualisierung zeitgesteuert, sobald die Quelle feststeht. Das hält andere
   Stories nicht auf, muss aber vor dem Piloten einmal erfolgreich gelaufen sein. *(von Hand)*
 
@@ -587,12 +603,12 @@ Braucht: U2, U12, U22, U24
 - Ein Update hält die Bedingungen aus ADR 1 und ADR 14 ein. *(von Hand)* Der Ablauf:
   1. Wartungsseite einschalten
   2. Backup, Migration, neue Version starten
-  3. Prüfen: Vergleich mit dem Eventlog, Login, Anzeige einer Prüfung
+  3. Prüfen: Vergleich mit dem Eventlog, Login, Anzeige eines Prüfungsblocks
   4. Freigabe: Wartungsseite abschalten
 - Solange die Wartungsseite aktiv ist, kann niemand etwas ändern. Für Schritt 3 erreicht nur der
   Betrieb die Anwendung, über einen Zugang auf der VM. *(von Hand)*
-- Bei der Erstinstallation gibt es noch keine Prüfung. Statt ihrer Anzeige wird die leere Liste
-  geprüft, ohne etwas anzulegen. *(von Hand)*
+- Bei der Erstinstallation gibt es noch keinen Prüfungsblock. Statt seiner Anzeige wird die leere
+  Liste geprüft, ohne etwas anzulegen. *(von Hand)*
 - Zwei Fälle sind auf dem Testsystem geprobt *(von Hand)*:
   - Ein Fehler vor der Freigabe: Nach Backup und voriger Version ist der Stand wie vor dem Update.
   - Ein Fehler nach der Freigabe und einer neuen Eingabe: Die Eingabe bleibt erhalten, entweder mit
@@ -652,9 +668,9 @@ Arch. 8.7, 8.8 · Braucht: alle Stories mit Oberfläche, die im Piloten genutzt 
 
 ### U27 Pilot
 
-Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungen erproben, bevor es alle nutzen.
-Braucht: U1 bis U19, U22 bis U26, U29, ein Benutzerverzeichnis mit echten Daten (U21 oder S3) und
-die dort noch offenen Prüfungen von Hand
+Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungsblöcken erproben, bevor es alle
+nutzen. Braucht: U1 bis U19, U22 bis U26, U29, ein Benutzerverzeichnis mit echten Daten (U21 oder
+S3) und die dort noch offenen Kontrollen von Hand
 
 - Der Pilot läuft wie in Req. 3 beschrieben. *(von Hand)*
 - Einbezogen sind das Prüfungsamt und einige Prüfer mit ihren echten Dateien. *(von Hand)*
@@ -666,7 +682,7 @@ die dort noch offenen Prüfungen von Hand
   offenen externen Fragen aus Req. 7 für den Piloten bewertet. *(von Hand)*
 - Ergebnis und offene Fehler sind festgehalten. *(von Hand)*
 
-Ist U20 noch nicht fertig, werden die Prüfungen für den Piloten von Hand angelegt (U6).
+Ist U20 noch nicht fertig, werden die Prüfungsblöcke für den Piloten von Hand angelegt (U6).
 
 ### U28 Für alle freigeben
 
@@ -675,7 +691,7 @@ Als Hochschule möchte ich das System zum Termin für alle nutzen. Req. 1 · Bra
 - Die in U27 benannte Person hat anhand der Ergebnisse des Piloten die Freigabe erteilt. *(von
   Hand)*
 - Fehler aus dem Piloten, die Noten, Rechte oder Bedienbarkeit betreffen, sind behoben.
-- Alle Prüfungen des Semesters sind im Katalog, per Import (U20) oder von Hand. *(von Hand)*
+- Alle Prüfungsblöcke des Semesters sind im Katalog, per Import (U20) oder von Hand. *(von Hand)*
 - Die Vertretung des Betriebs ist benannt und kann das System neu starten und ein Backup einspielen.
   *(von Hand)*
 
@@ -688,8 +704,8 @@ ergänzt.
   exportieren, damit sie ins Hauptsystem zurückkönnen. Der Export enthält alle Events als JSON und
   alle aktuellen Bewertungen mit Namen als Excel-Datei. Zu klären ist, wie das Prüfungsamt ihn
   sicher erhält. Arch. 8.9
-- **S2 Historie des Prüfungskatalogs:** Als Prüfungsamt möchte ich sehen, wer eine Prüfung wann
-  geändert hat. Die Daten entstehen schon ab U6, es fehlt nur die Ansicht.
+- **S2 Historie des Prüfungskatalogs:** Als Prüfungsamt möchte ich sehen, wer einen Prüfungsblock
+  wann geändert hat. Die Daten entstehen schon ab U6, es fehlt nur die Ansicht.
 - **S3 LDAP als Benutzerverzeichnis:** Als Betrieb möchte ich keine Dateien einspielen müssen. Das
   LDAP beantwortet dann alle Fragen aus ADR 8, oder es füllt die Benutzerdatenbank. Ist das LDAP die
   Quelle für den Start, rückt die Story nach vorn.
