@@ -28,6 +28,20 @@ Benutzerverzeichnis ([ADR 8](0008-benutzerverzeichnis.md)). Sie gehören der Hoc
 - Die Tabellen mit dem aktuellen Stand sind jederzeit neu berechenbar. Ein Vergleich mit dem
   Eventlog läuft jede Nacht und nach jedem Update.
 - Alte Events müssen dauerhaft lesbar bleiben. Jede Version hat ein Beispiel als Testdatei.
+- **Strengere Regeln:** Beim Lesen entstehen die Werte eines Events mit den heutigen Typen, zum
+  Beispiel Semester, Kennung, Matrikelnummer und ID eines Studiengangs. Wird dort eine Regel
+  strenger, ist ein altes Event nicht mehr lesbar, und ein einziges unlesbares Event sperrt seinen
+  ganzen Prüfungsblock. Deshalb werden diese Typen nur großzügiger, oder das Format bekommt eine
+  eigene Funktion zum Lesen. Eine neue Einschränkung für Eingaben gehört in `decide` oder in den
+  Anwendungsfall.
+- **Großzügigere Regeln:** Ein neuer Wert einer Bewertung oder eine gelockerte Regel ändert, was
+  die vorige Version lesen kann, obwohl Typ und Version des Formats gleich bleiben. Immer wenn sich
+  ändert, welche Werte sigma annimmt, wird deshalb die Rückkehr zur vorigen Version bewertet
+  ([ADR 15](0015-update-hinter-wartungsseite.md)). Das Ergebnis steht in den
+  [Notizen zu den Releases](../../deploy/RELEASES.md).
+- **Unlesbares Event in Produktion:** Die Zeile wird nie korrigiert. Eine neue Version von sigma
+  bekommt eine Funktion, die sie liest. Bis dahin meldet jede Seite des betroffenen Prüfungsblocks
+  einen technischen Fehler.
 - Bis zum ersten Event in Produktion, das im Piloten entsteht (U27), dürfen ein Format und sein
   Beispiel an Ort und Stelle geändert werden. Das Testsystem wird nach einer solchen Änderung
   zurückgesetzt.

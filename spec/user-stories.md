@@ -681,6 +681,24 @@ S3) und die dort noch offenen Kontrollen von Hand
 - Vor dem Start steht fest, wer über Beginn und Freigabe für alle entscheidet. Diese Person hat die
   offenen externen Fragen aus Req. 7 für den Piloten bewertet. *(von Hand)*
 - Ergebnis und offene Fehler sind festgehalten. *(von Hand)*
+- **Eventformate vor dem Start:** Die Formate und ihre Beispiele werden einmal durchgesehen. Mit dem
+  ersten Event des Piloten gilt die Regel der
+  [Definition of Done](../CONTRIBUTING.md#definition-of-done) ohne Ausnahme: Ein Format wird nicht
+  mehr geändert, sondern bekommt eine neue Version (ADR 5). *(von Hand)* Die Durchsicht beantwortet:
+  - Muss die Historie (U18) zeigen, welche Aktion ein Event geschrieben hat? Dieselben Typen
+    entstehen bei verschiedenen Aktionen: eine Bewertung beim Upload (U9) oder bei einer einzelnen
+    Änderung (U15), ein Prüfungsblock über das Formular (U6) oder den Import (U20). Bisher
+    unterscheidet sie nur der Wortlaut der erzeugten Begründung, und denselben Satz kann jemand
+    eintippen. Wenn ja, bekommen die Events eine Spalte mit einem Namen aus einer festen Liste. Die
+    erzeugte Begründung aus Req. 3 bleibt. Ein Event, das ohne die Spalte entsteht, bekommt sie nie.
+  - Soll ein Event die Version von sigma nennen, die es geschrieben hat? Das hilft, die Events einer
+    fehlerhaften Version zu finden.
+  - Hat jeder Text in einem Event eine Höchstlänge?
+- **Gespeicherte Folgen von Events:** Sobald die Formate feststehen, entstehen einige Folgen von
+  Events mit ihrem erwarteten Endstand. Ein Test liest sie über die echte Datenbank und vergleicht
+  den Stand und die abgeleiteten Tabellen. Die Beispieldateien prüfen je ein Format. Dieser Test
+  prüft, dass Lesen, `evolve` und die abgeleiteten Tabellen nach einer Änderung noch
+  zusammenpassen.
 
 Ist U20 noch nicht fertig, werden die Prüfungsblöcke für den Piloten von Hand angelegt (U6).
 

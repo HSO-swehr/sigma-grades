@@ -400,6 +400,8 @@ ist (Optimistic Concurrency Control, [ADR 7](ADR/0007-gleichzeitige-aenderungen.
   umgewandelt.
 - Ändert sich das Format eines Events, steigt dessen Version. In welcher Version der Anwendung ein
   Format hinzukam, steht in den [Notizen zu den Releases](../deploy/RELEASES.md).
+- Jedes gespeicherte Event bleibt lesbar, auch wenn sich später ändert, welche Werte sigma annimmt
+  ([ADR 5](ADR/0005-event-sourcing.md)).
 - Ungültige Daten und unbekannte Events führen zu einem Fehler und werden nie stillschweigend
   übernommen.
 

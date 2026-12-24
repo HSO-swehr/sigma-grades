@@ -9,6 +9,10 @@ possible if there are none, because the previous version cannot read new formats
 
 A test compares the lines with the formats in the code, so every format appears exactly once.
 
+A section also says if its version changes which values an existing format accepts, for example a
+new Bewertung. The list of formats stays the same then, but the previous version may not be able to
+read such a value ([ADR 5](../spec/ADR/0005-event-sourcing.md)).
+
 ## Unreleased
 
 This will be the first version in production, so there is no previous one to return to.
