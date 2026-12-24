@@ -16,6 +16,7 @@ import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
 import sigma.domain.BenutzerRolle
 import sigma.domain.PruefungsblockAngelegt
+import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.Vorgang
 import java.time.Clock
 
@@ -108,12 +109,7 @@ class PruefungsblockAnlegenUiTest {
 
     @Test
     fun `the error about an existing Pruefungsblock leads to it`() {
-        val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-        val existing = STAMMDATEN.copy(pruefer = setOf(kennung("tfischer")))
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
-        repository.change(PRUEFUNGSBLOCK_ID, vorgang) {
-            ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(existing)))
-        }
+        create(STAMMDATEN.copy(pruefer = setOf(kennung("tfischer"))))
         openForm(javaScript = true)
         enterDatumAndBeginn()
         tabTo(field("Namen", exact = true))
@@ -144,6 +140,45 @@ class PruefungsblockAnlegenUiTest {
         assertThat(page.url()).endsWith("/pruefungsblock/$PRUEFUNGSBLOCK_ID")
     }
 
+    @Test
+    fun `a narrow screen needs no horizontal scrolling`() {
+        // German has long words, and a heading has large letters.
+        val longWord = "Wirtschaftsingenieurwesen/Elektrotechnik"
+        create(STAMMDATEN.copy(namen = listOf(longWord), pruefer = setOf(kennung("tfischer"))))
+
+        // WCAG 2.1 asks for this at a width of 320 CSS pixels (criterion 1.4.10).
+        openForm(javaScript = true, width = 320)
+        assertFitsScreen(320)
+
+        page.navigate(server.url() + "/pruefungsblock/$PRUEFUNGSBLOCK_ID")
+        assertThat(heading()).hasText(longWord)
+        assertFitsScreen(320)
+    }
+
+    private fun assertFitsScreen(width: Int) {
+        // A heading is there before the stylesheet.
+        page.waitForLoadState()
+        val tooWide =
+            page.evaluate(
+                """
+                [...document.querySelectorAll('body *')]
+                    .filter(e => e.getBoundingClientRect().right > innerWidth)
+                    .map(e => e.id || e.tagName)
+                """,
+            )
+        assertThat(tooWide as List<*>).isEmpty()
+        // Text that sticks out of its element.
+        assertThat(page.evaluate("document.documentElement.scrollWidth")).isEqualTo(width)
+    }
+
+    private fun create(stammdaten: PruefungsblockStammdaten) {
+        val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
+        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
+        repository.change(PRUEFUNGSBLOCK_ID, vorgang) {
+            ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(stammdaten)))
+        }
+    }
+
     /** The order of the parts of a date or time depends on the language of the browser. */
     private fun enterDatumAndBeginn() {
         tabTo(field("Datum"))
@@ -161,8 +196,12 @@ class PruefungsblockAnlegenUiTest {
         page.keyboard().press("Space")
     }
 
-    private fun openForm(javaScript: Boolean) {
-        val options = Browser.NewContextOptions().setJavaScriptEnabled(javaScript)
+    private fun openForm(
+        javaScript: Boolean,
+        width: Int = 1280,
+    ) {
+        val options =
+            Browser.NewContextOptions().setJavaScriptEnabled(javaScript).setViewportSize(width, 720)
         page = browser.newContext(options).newPage()
         page.navigate(server.url())
         field("Kennung").fill("uhoffmann")

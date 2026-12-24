@@ -4,3 +4,22 @@
     top: 0;
     background: white;
 }
+
+/*
+ * No page needs horizontal scrolling on a narrow screen (WCAG 2.1, criterion 1.4.10): a field is
+ * never wider than the page, and a long word such as "Elektrotechnik/Informationstechnik"
+ * continues in the next line.
+ */
+body {
+    overflow-wrap: break-word;
+}
+
+textarea {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+/* Otherwise a fieldset does not get narrower than its longest word. */
+fieldset {
+    min-width: 0;
+}
