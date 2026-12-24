@@ -25,7 +25,6 @@ class Pruefungen(
         val stammdaten = pruefung.stammdaten
         if (!Rechte.darf(benutzer, Aktion.PRUEFUNGEN_SEHEN, stammdaten.pruefer)) return null
         return PruefungAnsicht(
-            id,
             stammdaten,
             pruefung.zustand,
             stammdaten.pruefer.associateWith(directory::find),
@@ -34,9 +33,10 @@ class Pruefungen(
 }
 
 class PruefungAnsicht(
-    val id: PruefungId,
     val stammdaten: PruefungStammdaten,
     val zustand: ZustandPruefung,
     /** With `null` for those who are missing in the Benutzerdatenbank. */
     val pruefer: Map<Benutzerkennung, Benutzer?>,
-)
+) {
+    val id: PruefungId get() = stammdaten.id
+}

@@ -7,7 +7,6 @@ sealed class PruefungEvent {
 }
 
 data class PruefungAngelegt(
-    val id: PruefungId,
     val stammdaten: PruefungStammdaten,
 ) : PruefungEvent()
 
@@ -16,6 +15,7 @@ data class PruefungStammdatenGeaendert(
     val neu: PruefungStammdaten,
 ) : PruefungEvent() {
     init {
+        require(alt.id == neu.id) { "The ID is different" }
         require(alt != neu) { "The Stammdaten are the same" }
     }
 }

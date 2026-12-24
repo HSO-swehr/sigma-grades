@@ -2,7 +2,6 @@ package sigma.domain
 
 /** The current state of a Pruefung with its Bewertungen, computed from its events by [evolve]. */
 data class PruefungBewertungen(
-    val id: PruefungId,
     val stammdaten: PruefungStammdaten,
     /** The number of its last event. */
     val version: EventNr,
@@ -12,6 +11,8 @@ data class PruefungBewertungen(
     val hatteBewertungen: Boolean = false,
     val abgeschlossen: Boolean = false,
 ) {
+    val id: PruefungId get() = stammdaten.id
+
     val zustand: ZustandPruefung
         get() =
             when {
@@ -51,7 +52,7 @@ fun evolve(
 ): PruefungBewertungen? {
     if (event is PruefungAngelegt) {
         check(state == null) { message(event, nr, "the Pruefung already exists") }
-        return PruefungBewertungen(event.id, event.stammdaten, version = nr)
+        return PruefungBewertungen(event.stammdaten, version = nr)
     }
     checkNotNull(state) { message(event, nr, "the Pruefung does not exist") }
     check(nr == state.version.next) { message(event, nr, "it does not follow ${state.version}") }

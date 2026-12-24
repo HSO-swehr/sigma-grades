@@ -5,24 +5,23 @@ import org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import org.assertj.core.api.Assertions.assertThatIllegalStateException
 import org.junit.jupiter.api.Test
 import sigma.OTHER_STAMMDATEN
-import sigma.PRUEFUNG_ID
 import sigma.STAMMDATEN
 import sigma.domain.Bewertung.BESTANDEN
 import sigma.domain.Bewertung.KRANK
 import sigma.domain.Bewertung.NOTE_1_3
 import sigma.domain.Bewertung.NOTE_2_0
 import sigma.matrikelnummer
+import sigma.pruefungId
 
 private val A = matrikelnummer("1111")
 private val B = matrikelnummer("2222")
-private val ANGELEGT = PruefungAngelegt(PRUEFUNG_ID, STAMMDATEN)
+private val ANGELEGT = PruefungAngelegt(STAMMDATEN)
 
 class EvolveTest {
     @Test
     fun `a new Pruefung has no Bewertungen and is not abgeschlossen`() {
         assertThat(replay(ANGELEGT)).isEqualTo(
             PruefungBewertungen(
-                id = PRUEFUNG_ID,
                 stammdaten = STAMMDATEN,
                 version = EventNr(1),
                 bewertungen = emptyMap(),
@@ -36,9 +35,7 @@ class EvolveTest {
     fun `changes the Stammdaten`() {
         val state = replay(ANGELEGT, PruefungStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN))
 
-        assertThat(
-            state,
-        ).isEqualTo(PruefungBewertungen(PRUEFUNG_ID, OTHER_STAMMDATEN, version = EventNr(2)))
+        assertThat(state).isEqualTo(PruefungBewertungen(OTHER_STAMMDATEN, version = EventNr(2)))
     }
 
     @Test
@@ -131,8 +128,8 @@ class EvolveTest {
         val removed = arrayOf(ANGELEGT, PruefungEntfernt(STAMMDATEN))
 
         assertThat(replay(*removed)).isNull()
-        assertThat(replay(*removed, PruefungAngelegt(PRUEFUNG_ID, OTHER_STAMMDATEN)))
-            .isEqualTo(PruefungBewertungen(PRUEFUNG_ID, OTHER_STAMMDATEN, version = EventNr(3)))
+        assertThat(replay(*removed, PruefungAngelegt(OTHER_STAMMDATEN)))
+            .isEqualTo(PruefungBewertungen(OTHER_STAMMDATEN, version = EventNr(3)))
     }
 
     @Test
@@ -209,6 +206,15 @@ class EvolveTest {
             PruefungAbgeschlossen(1),
         )
         assertDoesNotFit("not abgeschlossen", ANGELEGT, PruefungAbschlussAufgehoben)
+    }
+
+    @Test
+    fun `the ID never changes`() {
+        val other = STAMMDATEN.copy(id = pruefungId("other"))
+
+        assertThatIllegalArgumentException()
+            .isThrownBy { PruefungStammdatenGeaendert(STAMMDATEN, other) }
+        assertDoesNotFit("Stammdaten differ", ANGELEGT, PruefungEntfernt(other))
     }
 
     @Test

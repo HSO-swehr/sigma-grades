@@ -54,7 +54,7 @@ private val NOW = Instant.parse("2027-02-03T10:15:30.123456Z")
 private val VORGANG = Vorgang(kennung("amt"), Rolle.Pruefungsamt, "Prüfung angelegt")
 private val A = matrikelnummer("1111")
 private val B = matrikelnummer("2222")
-private val ANGELEGT = PruefungAngelegt(PRUEFUNG_ID, STAMMDATEN)
+private val ANGELEGT = PruefungAngelegt(STAMMDATEN)
 private val TABLES =
     listOf("events", "pruefung", "pruefung_pruefer", "pruefung_studiengang", "bewertung")
 
@@ -114,7 +114,6 @@ class JooqPruefungRepositoryTest {
 
         val expected =
             PruefungBewertungen(
-                PRUEFUNG_ID,
                 STAMMDATEN,
                 version = EventNr(3),
                 bewertungen =
@@ -149,12 +148,12 @@ class JooqPruefungRepositoryTest {
     fun `Pruefungen with the same ID in different Semester are independent`() {
         val other = pruefungId("INF 007a", Semester.of("2027-SS")!!)
         change(ANGELEGT)
-        change(PruefungAngelegt(other, OTHER_STAMMDATEN), id = other)
+        change(PruefungAngelegt(OTHER_STAMMDATEN.copy(id = other)), id = other)
 
         change(BewertungEingetragen(A, BESTANDEN), id = other)
 
         assertThat(repository.find(PRUEFUNG_ID))
-            .isEqualTo(PruefungBewertungen(PRUEFUNG_ID, STAMMDATEN, EventNr(1)))
+            .isEqualTo(PruefungBewertungen(STAMMDATEN, EventNr(1)))
         assertThat(repository.find(other)?.version).isEqualTo(EventNr(2))
         assertThat(rows("pruefung")).hasSize(2)
         assertThat(rows("pruefung_pruefer")).hasSize(2)
@@ -275,6 +274,16 @@ class JooqPruefungRepositoryTest {
         assertThatIllegalStateException()
             .isThrownBy { change(ANGELEGT, id = otherPruefung) }
             .withMessageContaining("another Pruefung")
+        // The stored format does not contain the ID, so the difference would get lost.
+        val foreign = STAMMDATEN.copy(id = otherPruefung)
+        listOf(
+            PruefungEntfernt(foreign),
+            PruefungStammdatenGeaendert(foreign, foreign.copy(name = "Neu")),
+        ).forEach {
+            assertThatIllegalStateException()
+                .isThrownBy { change(it) }
+                .withMessageContaining("Stammdaten differ")
+        }
         assertThatIllegalStateException()
             .isThrownBy {
                 val student = Vorgang(kennung("vb"), Rolle.Student(A, null), "Test")
@@ -319,7 +328,7 @@ class JooqPruefungRepositoryTest {
             assertThat(secondSaw).isNull()
             // Another Pruefung is not affected.
             val other = pruefungId("other")
-            change(PruefungAngelegt(other, STAMMDATEN), id = other)
+            change(PruefungAngelegt(STAMMDATEN.copy(id = other)), id = other)
 
             firstMayContinue.countDown()
             first.get(30, TimeUnit.SECONDS)
@@ -369,7 +378,7 @@ class JooqPruefungRepositoryTest {
         ) {
             val id = pruefungId(nummer)
             change(
-                PruefungAngelegt(id, STAMMDATEN),
+                PruefungAngelegt(STAMMDATEN.copy(id = id)),
                 BewertungEingetragen(matrikelnummer("987654"), NOTE_1_3),
                 id = id,
             )

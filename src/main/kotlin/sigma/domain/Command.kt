@@ -4,10 +4,9 @@ package sigma.domain
 sealed interface Command
 
 data class PruefungAnlegen(
-    val id: PruefungId,
     val stammdaten: PruefungStammdaten,
 ) : Command {
-    override fun toString() = "PruefungAnlegen($id)"
+    override fun toString() = "PruefungAnlegen(${stammdaten.id})"
 }
 
 /** Why [decide] rejects a command. */
@@ -26,7 +25,7 @@ fun decide(
     when (command) {
         is PruefungAnlegen ->
             if (state == null) {
-                ActionOutcome.Accepted(listOf(PruefungAngelegt(command.id, command.stammdaten)))
+                ActionOutcome.Accepted(listOf(PruefungAngelegt(command.stammdaten)))
             } else {
                 ActionOutcome.Rejected(CommandRejection.PRUEFUNG_EXISTS)
             }

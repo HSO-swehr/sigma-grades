@@ -23,6 +23,7 @@ import sigma.domain.PruefungEntfernt
 import sigma.domain.PruefungEvent
 import sigma.domain.PruefungStammdatenGeaendert
 import sigma.matrikelnummer
+import sigma.pruefungId
 import tools.jackson.databind.json.JsonMapper
 import java.nio.file.Path
 import kotlin.io.path.listDirectoryEntries
@@ -34,7 +35,7 @@ private val NUMMER = matrikelnummer("123456")
 /** The expected objects for the examples. The files are never changed or deleted. */
 private val EXAMPLES: Map<Pair<String, Int>, PruefungEvent> =
     mapOf(
-        "PruefungAngelegt" to 1 to PruefungAngelegt(PRUEFUNG_ID, STAMMDATEN),
+        "PruefungAngelegt" to 1 to PruefungAngelegt(STAMMDATEN),
         "PruefungStammdatenGeaendert" to 1 to
             PruefungStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN),
         "PruefungEntfernt" to 1 to PruefungEntfernt(STAMMDATEN),
@@ -71,7 +72,16 @@ class EventFormatTest {
     internal fun `reads all examples`(format: EventFormat) {
         val json = EventJson(format.typ, format.version, example(format))
 
-        assertThat(fromJson(json)).isEqualTo(EXAMPLES[format.typ to format.version])
+        assertThat(fromJson(PRUEFUNG_ID, json)).isEqualTo(EXAMPLES[format.typ to format.version])
+    }
+
+    @Test
+    fun `the ID of a changed or removed Pruefung comes from the stream`() {
+        val other = pruefungId("other")
+        val format = EventFormat.PRUEFUNG_ENTFERNT_1
+        val json = EventJson(format.typ, format.version, example(format))
+
+        assertThat(fromJson(other, json)).isEqualTo(PruefungEntfernt(STAMMDATEN.copy(id = other)))
     }
 
     @ParameterizedTest
@@ -97,7 +107,7 @@ class EventFormatTest {
         assertThat(Bewertung.entries.map(::name)).isEqualTo(names.split(";"))
         Bewertung.entries.forEach {
             val event = BewertungEingetragen(NUMMER, it)
-            assertThat(fromJson(toJson(event))).isEqualTo(event)
+            assertThat(fromJson(PRUEFUNG_ID, toJson(event))).isEqualTo(event)
         }
     }
 
@@ -110,6 +120,7 @@ class EventFormatTest {
         assertThatIllegalStateException()
             .isThrownBy {
                 fromJson(
+                    PRUEFUNG_ID,
                     EventJson(typ, version, example(EventFormat.BEWERTUNG_EINGETRAGEN_1)),
                 )
             }.withMessage("Unknown event $typ version $version")
@@ -204,9 +215,14 @@ class EventFormatTest {
         format: EventFormat,
         daten: String,
     ) {
+        val json = EventJson(format.typ, format.version, JSONB.valueOf(daten))
         assertThatIllegalStateException()
-            .isThrownBy { fromJson(EventJson(format.typ, format.version, JSONB.valueOf(daten))) }
-            .withMessage("Invalid data in event ${format.typ} version ${format.version}")
+            .isThrownBy {
+                fromJson(
+                    PRUEFUNG_ID,
+                    EventJson(format.typ, format.version, JSONB.valueOf(daten)),
+                )
+            }.withMessage("Invalid data in event ${format.typ} version ${format.version}")
             .withNoCause()
     }
 

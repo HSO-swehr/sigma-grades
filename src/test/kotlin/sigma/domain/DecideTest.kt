@@ -2,27 +2,25 @@ package sigma.domain
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import sigma.PRUEFUNG_ID
 import sigma.STAMMDATEN
 import sigma.matrikelnummer
 
 class DecideTest {
-    private val command = PruefungAnlegen(PRUEFUNG_ID, STAMMDATEN)
+    private val command = PruefungAnlegen(STAMMDATEN)
 
     @Test
     fun `a new Pruefung has no Bewertungen`() {
         val outcome = decide(null, command)
 
-        val event = PruefungAngelegt(PRUEFUNG_ID, STAMMDATEN)
+        val event = PruefungAngelegt(STAMMDATEN)
         assertThat(outcome).isEqualTo(ActionOutcome.Accepted(listOf(event)))
-        assertThat(
-            evolve(null, event, EventNr(1))?.zustand,
-        ).isEqualTo(ZustandPruefung.OHNE_BEWERTUNGEN)
+        assertThat(evolve(null, event, EventNr(1))?.zustand)
+            .isEqualTo(ZustandPruefung.OHNE_BEWERTUNGEN)
     }
 
     @Test
     fun `an existing Pruefung cannot be created again`() {
-        val existing = PruefungBewertungen(PRUEFUNG_ID, STAMMDATEN, version = EventNr(1))
+        val existing = PruefungBewertungen(STAMMDATEN, version = EventNr(1))
         assertThat(decide(existing, command))
             .isEqualTo(ActionOutcome.Rejected(CommandRejection.PRUEFUNG_EXISTS))
     }
@@ -35,7 +33,6 @@ class DecideTest {
             )
         val pruefung =
             PruefungBewertungen(
-                PRUEFUNG_ID,
                 STAMMDATEN,
                 EventNr(2),
                 bewertungen,

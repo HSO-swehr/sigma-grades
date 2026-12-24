@@ -89,6 +89,7 @@ class Katalog(
         }
         val stammdaten =
             PruefungStammdaten(
+                id = id,
                 datum = datum,
                 name = name,
                 pruefer = pruefer.filterNotNull().toSet(),
@@ -97,7 +98,7 @@ class Katalog(
             )
         val vorgang = Vorgang(benutzer.kennung, benutzer.rolle, "Prüfung angelegt")
         val outcome =
-            repository.change(id, vorgang) { decide(it, PruefungAnlegen(id, stammdaten)) }
+            repository.change(id, vorgang) { decide(it, PruefungAnlegen(stammdaten)) }
         return when (outcome) {
             is ActionOutcome.Accepted -> CreateResult.Created(id)
             // Somebody else was faster.

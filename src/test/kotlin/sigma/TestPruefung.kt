@@ -15,6 +15,7 @@ val PRUEFUNG_ID = pruefungId("INF 007a")
 
 val STAMMDATEN =
     PruefungStammdaten(
+        id = PRUEFUNG_ID,
         datum = LocalDate.of(2027, 2, 1),
         name = "Einführung in die Informatik",
         pruefer = setOf(kennung("amüller"), kennung("pmeier")),
@@ -24,6 +25,7 @@ val STAMMDATEN =
 
 val OTHER_STAMMDATEN =
     PruefungStammdaten(
+        id = PRUEFUNG_ID,
         datum = LocalDate.of(2027, 2, 8),
         name = "Projektarbeit",
         pruefer = emptySet(),

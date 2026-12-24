@@ -70,7 +70,8 @@ class JooqPruefungRepository(
         event: PruefungEvent,
     ): PruefungBewertungen? =
         withContext(id, nr) {
-            check(event !is PruefungAngelegt || event.id == id) { "It belongs to another Pruefung" }
+            val sameId = event !is PruefungAngelegt || event.stammdaten.id == id
+            check(sameId) { "It belongs to another Pruefung" }
             evolve(state, event, nr)
         }
 }

@@ -74,10 +74,15 @@ internal fun toJson(event: PruefungEvent): EventJson {
 }
 
 /**
+ * Reads an event from the stream of the [pruefung]. Most formats do not repeat the ID of the stream.
+ *
  * Fails if the type or version is unknown, or if the data does not have exactly the expected format.
  * The message does not contain the data, because logs must not contain personal data.
  */
-internal fun fromJson(json: EventJson): PruefungEvent {
+internal fun fromJson(
+    pruefung: PruefungId,
+    json: EventJson,
+): PruefungEvent {
     val format =
         EventFormat.entries.find { it.typ == json.typ && it.version == json.version }
             ?: error("Unknown event ${json.typ} version ${json.version}")
@@ -86,7 +91,7 @@ internal fun fromJson(json: EventJson): PruefungEvent {
         val data = mapper.treeToValue(tree, format.type.java)
         // Jackson converts some wrong types silently, for example numbers into texts.
         check(mapper.valueToTree<JsonNode>(data) == tree) { "The format differs" }
-        event(data)
+        event(pruefung, data)
     } catch (_: Exception) {
         // Without the cause, because its message can contain the data.
         error("Invalid data in event ${json.typ} version ${json.version}")
@@ -149,12 +154,10 @@ internal class PruefungAbschlussAufgehobenV1 : EventData
 
 private fun data(event: PruefungEvent): EventData =
     when (event) {
-        is PruefungAngelegt ->
-            PruefungAngelegtV1(
-                event.id.semester.toString(),
-                event.id.nummer.value,
-                data(event.stammdaten),
-            )
+        is PruefungAngelegt -> {
+            val id = event.stammdaten.id
+            PruefungAngelegtV1(id.semester.toString(), id.nummer.value, data(event.stammdaten))
+        }
         is PruefungStammdatenGeaendert ->
             PruefungStammdatenGeaendertV1(data(event.alt), data(event.neu))
         is PruefungEntfernt -> PruefungEntferntV1(data(event.stammdaten))
@@ -170,16 +173,21 @@ private fun data(event: PruefungEvent): EventData =
         PruefungAbschlussAufgehoben -> PruefungAbschlussAufgehobenV1()
     }
 
-private fun event(data: EventData): PruefungEvent =
+private fun event(
+    pruefung: PruefungId,
+    data: EventData,
+): PruefungEvent =
     when (data) {
         is PruefungAngelegtV1 ->
             PruefungAngelegt(
-                pruefungId(data.semester, data.pruefungsnummer),
-                stammdaten(data.stammdaten),
+                stammdaten(pruefungId(data.semester, data.pruefungsnummer), data.stammdaten),
             )
         is PruefungStammdatenGeaendertV1 ->
-            PruefungStammdatenGeaendert(stammdaten(data.alt), stammdaten(data.neu))
-        is PruefungEntferntV1 -> PruefungEntfernt(stammdaten(data.stammdaten))
+            PruefungStammdatenGeaendert(
+                stammdaten(pruefung, data.alt),
+                stammdaten(pruefung, data.neu),
+            )
+        is PruefungEntferntV1 -> PruefungEntfernt(stammdaten(pruefung, data.stammdaten))
         is BewertungEingetragenV1 ->
             BewertungEingetragen(matrikelnummer(data.matrikelnummer), bewertung(data.bewertung))
         is BewertungGeaendertV1 ->
@@ -209,22 +217,20 @@ private fun data(stammdaten: PruefungStammdaten) =
         studiengaenge = stammdaten.studiengaenge.sorted(),
     )
 
-private fun stammdaten(data: StammdatenV1) =
-    PruefungStammdaten(
-        datum = LocalDate.parse(data.datum),
-        name = data.name,
-        pruefer =
-            data.pruefer
-                .map {
-                    exact(
-                        it,
-                        Benutzerkennung::of,
-                        Benutzerkennung::value,
-                    )
-                }.distinctSet(),
-        art = ARTEN.getValue(data.art),
-        studiengaenge = data.studiengaenge.distinctSet(),
-    )
+private fun stammdaten(
+    id: PruefungId,
+    data: StammdatenV1,
+) = PruefungStammdaten(
+    id = id,
+    datum = LocalDate.parse(data.datum),
+    name = data.name,
+    pruefer =
+        data.pruefer
+            .map { exact(it, Benutzerkennung::of, Benutzerkennung::value) }
+            .distinctSet(),
+    art = ARTEN.getValue(data.art),
+    studiengaenge = data.studiengaenge.distinctSet(),
+)
 
 private fun <T> List<T>.distinctSet(): Set<T> =
     toSet().also { check(it.size == size) { "Duplicate value" } }

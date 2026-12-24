@@ -98,6 +98,7 @@ internal class EventLog(
                 vorgangId = checkNotNull(record.vorgangId),
                 event =
                     fromJson(
+                        pruefung,
                         EventJson(
                             checkNotNull(record.typ),
                             checkNotNull(record.version),

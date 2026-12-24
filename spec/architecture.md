@@ -193,8 +193,9 @@ Adapter importieren sich nicht gegenseitig.
 
 #### 5.2.1 `domain`: Datenmodell
 
-- **PruefungBewertungen** ist das Aggregate: Id, Stammdaten, Bewertungen, Abschluss und Version. Die
-  Id besteht aus Semester und Nummer, die Version ist die Nummer des letzten Events.
+- **PruefungBewertungen** ist das Aggregate: Stammdaten, Bewertungen, Abschluss und Version. Zu den
+  Stammdaten gehört die ID aus Semester und Nummer, die sich nie ändert. Die Version ist die Nummer
+  des letzten Events.
 - Pro Matrikelnummer gibt es höchstens eine gültige **Bewertung**. Die möglichen Werte sind als
   geschlossener Typ modelliert.
 - Der Zustand einer Prüfung wird berechnet
@@ -211,7 +212,7 @@ Jede Prüfung ist ein Stream ([ADR 6](ADR/0006-eine-pruefung-ein-stream.md)).
 
 | Event                         | Daten                                   |
 |-------------------------------|-----------------------------------------|
-| `PruefungAngelegt`            | ID, alle Stammdaten                     |
+| `PruefungAngelegt`            | alle Stammdaten                         |
 | `PruefungStammdatenGeaendert` | alte und neue Stammdaten                |
 | `PruefungEntfernt`            | alte Stammdaten                         |
 | `BewertungEingetragen`        | Matrikelnummer, Bewertung               |
@@ -578,7 +579,7 @@ Bewusst zurückgestellt sind:
 - **Semester:** Sommer- oder Wintersemester eines Jahres, geschrieben `2026-SS` oder `2026-WS`. Beim
   Wintersemester zählt das Jahr, in dem es beginnt
 - **Sitzung:** Zeit vom Login bis zum Abmelden oder bis zum automatischen Ende (U4)
-- **Stammdaten:** alle Angaben zu einer Prüfung außer Semester und ID
+- **Stammdaten:** alle Angaben zu einer Prüfung, auch Semester und ID
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Im Code
   `PruefungStammdaten`
 - **Stream:** alle Events einer Prüfung, fortlaufend nummeriert. Die Nummer heißt im Code `EventNr`
