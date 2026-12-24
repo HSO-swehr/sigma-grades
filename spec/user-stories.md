@@ -162,7 +162,8 @@ Arch. 8.4, 8.5 · Braucht: U3
   vorhanden ist und nicht zu `Host` passt. Fehlen beide, wird es angenommen: Browser senden mit
   einem Formular mindestens einen davon, Werkzeuge wie curl keinen.
 - Eine Anfrage ohne Login legt auf dem Server nichts an. Ein Test belegt für jede Adresse der
-  Anwendung, dass sie kein Cookie setzt und der Server danach keine Sitzungsdaten hält.
+  Anwendung und jede HTTP-Methode, dass sie kein Cookie setzt und der Server danach keine
+  Sitzungsdaten hält.
 - Nach dem Login öffnet sich die Seite, die jemand ohne Login aufgerufen hat. Sie steht als
   Parameter `ziel` in der Adresse der Login-Seite. Verwendet wird nur ein Pfad von sigma mit
   höchstens 500 Zeichen, sonst öffnet sich die Startseite. Tests belegen das auch für `//host` und

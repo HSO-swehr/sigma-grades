@@ -28,11 +28,13 @@ class NoSessionWithoutLoginTest {
 
     @Test
     fun `no request without a login creates a session`() {
-        val mapped = mappedRequests()
-        // The list really comes from the server, so new pages are covered without a change here.
+        // The paths really come from the server, so new pages are covered without a change here.
+        // Each gets every method, also those it does not answer: the check of a CSRF token comes
+        // before the search for a page, and it creates a session.
+        val mapped = mappedPaths().flatMap { path -> METHODS.map { "$it $path" } }
         assertThat(mapped)
-            .contains("GET /", "GET /login", "POST /login", "POST /logout", "GET /sitzung")
-            .contains("PUT /error")
+            .contains("GET /", "GET /login", "POST /login", "PUT /login", "PATCH /login")
+            .contains("POST /logout", "GET /sitzung", "DELETE /error")
         val others =
             listOf(
                 "GET /assets/sitzung.js",
@@ -42,6 +44,9 @@ class NoSessionWithoutLoginTest {
                 "POST /unknown",
                 "GET /login?meldung=inaktiv&ziel=%2Funknown",
                 "GET /login?ziel=%2F%2Fexample.org",
+                "PUT /login?ziel=%2Funknown",
+                "DELETE /login/",
+                "PATCH /unknown",
                 "GET /" + "a".repeat(7000),
                 "GET /?a=" + "a".repeat(7000),
             )
@@ -86,20 +91,13 @@ class NoSessionWithoutLoginTest {
         assertThat(sessions()).isZero()
     }
 
-    /** Like `GET /login`. A pattern without methods accepts all of them. */
-    private fun mappedRequests(): List<String> {
+    private fun mappedPaths(): List<String> {
         val mapping =
             server.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping::class.java)
-        return mapping.handlerMethods.keys.flatMap { info ->
-            val methods =
-                info.methodsCondition.methods
-                    .map { it.name }
-                    .ifEmpty { listOf("GET", "POST", "PUT", "DELETE") }
-            info.patternValues.flatMap { pattern ->
-                val path = pattern.replace(Regex("\\{[^}]*}"), SAMPLE_ID)
-                methods.map { "$it $path" }
-            }
-        }
+        return mapping.handlerMethods.keys
+            .flatMap { it.patternValues }
+            .map { it.replace(Regex("\\{[^}]*}"), SAMPLE_ID) }
+            .distinct()
     }
 
     private fun send(
@@ -109,9 +107,9 @@ class NoSessionWithoutLoginTest {
         val (method, path) = request.split(" ")
         val builder = HttpRequest.newBuilder(URI(server.url() + path))
         accept?.let { builder.header("Accept", it) }
-        val body =
-            if (method == "GET") BodyPublishers.noBody() else BodyPublishers.ofString("a=1")
-        if (method != "GET") builder.header("Content-Type", "application/x-www-form-urlencoded")
+        val hasBody = method !in WITHOUT_BODY
+        val body = if (hasBody) BodyPublishers.ofString("a=1") else BodyPublishers.noBody()
+        if (hasBody) builder.header("Content-Type", "application/x-www-form-urlencoded")
         return http.send(builder.method(method, body).build(), BodyHandlers.ofString())
     }
 
@@ -123,6 +121,9 @@ class NoSessionWithoutLoginTest {
     }
 
     private companion object {
+        val WITHOUT_BODY = listOf("GET", "HEAD", "OPTIONS", "TRACE")
+        val METHODS = WITHOUT_BODY + listOf("POST", "PUT", "PATCH", "DELETE")
+
         /** Stands for the variable part of a path. */
         const val SAMPLE_ID = "0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b"
     }

@@ -28,7 +28,13 @@ class SitzungFilter(
     private val clock: Clock,
 ) : OncePerRequestFilter() {
     private val assets = pathPattern(HttpMethod.GET, "/assets/**")
-    private val login = pathPattern("/login")
+
+    /**
+     * The page of the login and its form, nothing else: Spring checks the CSRF token of every
+     * other writing request, and that check creates a session.
+     */
+    private val login =
+        listOf(HttpMethod.GET, HttpMethod.HEAD, HttpMethod.POST).map { pathPattern(it, "/login") }
     private val status = pathPattern(HttpMethod.GET, "/sitzung")
 
     override fun shouldNotFilter(request: HttpServletRequest) = assets.matches(request)
@@ -39,7 +45,7 @@ class SitzungFilter(
         chain: FilterChain,
     ) {
         val ended = checkSitzung(request)
-        if (request.benutzer != null || login.matches(request)) {
+        if (request.benutzer != null || login.any { it.matches(request) }) {
             chain.doFilter(request, response)
         } else {
             response.sendRedirect(loginUrl(ended, requestedPage(request)))
