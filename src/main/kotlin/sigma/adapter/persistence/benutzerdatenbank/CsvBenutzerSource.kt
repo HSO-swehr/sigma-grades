@@ -71,7 +71,7 @@ class CsvBenutzerSource(
         }
 }
 
-/** The ID of a Studiengang, which may be followed by the Fachsemester: `AI` or `AI3`. */
+/** The ID of a Studiengang, which may be followed by the Fachsemester: `AI-B` or `AI-B3`. */
 private val STUDIENGANG_FORMAT = Regex("(.*?)([1-9][0-9]?)?")
 
 private class Line(

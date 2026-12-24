@@ -38,7 +38,7 @@ class PruefungAnlegenTest {
             "datum" to "2027-02-01",
             "art" to "benotet",
             "pruefer" to "tfischer",
-            "studiengang" to "AI",
+            "studiengang" to "AI-B",
         )
 
     @BeforeEach
@@ -56,7 +56,7 @@ class PruefungAnlegenTest {
     @Test
     fun `creates a Pruefung with a complete event`() {
         val response =
-            create(valid + ("pruefer" to "cdupont") + ("studiengang" to "WIN"))
+            create(valid + ("pruefer" to "cdupont") + ("studiengang" to "WIN-B"))
 
         assertThat(response.statusCode()).isEqualTo(303)
         assertThat(response.location).isEqualTo("/pruefung?semester=2026-WS&id=INF+007a")
@@ -74,7 +74,7 @@ class PruefungAnlegenTest {
             STAMMDATEN.copy(
                 name = "Einführung",
                 pruefer = setOf(kennung("tfischer"), kennung("cdupont")),
-                studiengaenge = studiengangIds("AI", "WIN"),
+                studiengaenge = studiengangIds("AI-B", "WIN-B"),
             ),
         )
         assertThat(rows("SELECT name, art, abgeschlossen, version FROM pruefung"))
@@ -96,7 +96,7 @@ class PruefungAnlegenTest {
             "01.02.2027",
             "benotet",
             "Thomas Fischer (tfischer)",
-            "Angewandte Informatik (AI)",
+            "Angewandte Informatik (AI-B)",
         )
         assertThat(client.get(url).body()).doesNotContain("Die Prüfung wurde angelegt.")
     }
@@ -195,9 +195,9 @@ class PruefungAnlegenTest {
         "pruefer,  orollenlos, Prüfer*innen: Mindestens",
         "pruefer,  unknown,    Prüfer*innen: Mindestens",
         "pruefer,  a b,        Prüfer*innen: Mindestens",
-        "studiengang, AI3,     Studiengänge: Mindestens",
+        "studiengang, AI-B3,   Studiengänge: Mindestens",
         "studiengang, XY,      Studiengänge: Mindestens",
-        "studiengang, ai,      Studiengänge: Mindestens",
+        "studiengang, ai-b,    Studiengänge: Mindestens",
     )
     fun `rejects invalid values, also in a manipulated form`(
         field: String,
@@ -259,8 +259,8 @@ class PruefungAnlegenTest {
         assertThat(create(fields).body())
             .contains("<option value=\"2027-SS\" selected>", "value=\"INF 007a\"")
             .contains("value=\"Einführung\"", "value=\"unbenotet\" checked")
-            .contains("value=\"tfischer\" checked", "value=\"AI\" checked")
-            .doesNotContain("value=\"WIN\" checked")
+            .contains("value=\"tfischer\" checked", "value=\"AI-B\" checked")
+            .doesNotContain("value=\"WIN-B\" checked")
             .contains("value=\"dupont\"", "Chloé Dupont-Lang (cdupont)")
     }
 
@@ -299,12 +299,12 @@ class PruefungAnlegenTest {
     fun `a Studiengang that is not in the list any more is shown with its ID`() {
         val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
         repository.change(PRUEFUNG_ID, vorgang) {
-            val stammdaten = STAMMDATEN.copy(studiengaenge = studiengangIds("AI", "ALT"))
+            val stammdaten = STAMMDATEN.copy(studiengaenge = studiengangIds("AI-B", "ALT"))
             ActionOutcome.Accepted(listOf(PruefungAngelegt(stammdaten)))
         }
 
         assertThat(client.get("/pruefung?semester=2026-WS&id=INF+007a").body())
-            .contains("<dd>Angewandte Informatik (AI)</dd>", "<dd>ALT</dd>")
+            .contains("<dd>Angewandte Informatik (AI-B)</dd>", "<dd>ALT</dd>")
     }
 
     @Test
@@ -315,7 +315,7 @@ class PruefungAnlegenTest {
 
         assertThat(html)
             .contains("value=\"INF 007a\"", "value=\"tfischer\" checked")
-            .contains("value=\"AI\" checked", "Sabine Fischer (sfischer)")
+            .contains("value=\"AI-B\" checked", "Sabine Fischer (sfischer)")
             .doesNotContain("Die Prüfung wurde nicht angelegt")
         // The selected one is not offered a second time.
         assertThat(html.split("value=\"tfischer\"")).hasSize(2)

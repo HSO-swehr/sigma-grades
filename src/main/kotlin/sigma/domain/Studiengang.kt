@@ -14,7 +14,7 @@ data class Studiengang(
  * The ID of a Studiengang. Students and Pruefungen only refer to it, so they stay readable if the
  * Studiengang is removed from the list. It was in the list when it was entered.
  *
- * It never ends with a digit, because the digits at the end of `AI3` are the Fachsemester of a
+ * It never ends with a digit, because the digits at the end of `AI-B3` are the Fachsemester of a
  * student.
  */
 @JvmInline

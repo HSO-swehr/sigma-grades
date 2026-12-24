@@ -111,7 +111,7 @@ Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · ADR 8 · Braucht: U1
   Spaltennamen `kennung`, `vorname`, `nachname`, `rolle`, `matrikelnummer`, `studiengang`.
   - Pflicht sind Kennung, Vor- und Nachname. Der Studiengang darf fehlen.
   - `studiengang` enthält die ID des Studiengangs, direkt dahinter kann das Fachsemester stehen, zum
-    Beispiel `AI` oder `AI3`.
+    Beispiel `AI-B` oder `AI-B3`.
   - Die Rolle ist `student`, `pruefer` oder `pruefungsamt`.
 - Abgelehnt werden doppelte Kennungen und Matrikelnummern, leere Pflichtfelder, unbekannte oder
   mehrere Rollen, unbekannte Studiengänge, eine fehlende Matrikelnummer bei Rolle `student` sowie
@@ -185,9 +185,10 @@ Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
 - Die Liste ist eine CSV-Datei im Repository mit den Spalten `id` und `name`, in UTF-8 mit
   Semikolon. Eine ID endet nie mit einer Ziffer, damit das Fachsemester erkennbar ist (U3). Eine
   ungültige Liste verhindert den Start.
-- Sie enthält die Studiengänge aus § 1 der Studien- und Prüfungsordnungen, sortiert nach Namen. Die
-  ID ist das Kürzel, das im Prüfungsplan vor dem Fachsemester steht, also MA und nicht MA-B. Am
-  Namen ist zu erkennen, ob ein Master gemeint ist.
+- Sie enthält die Studiengänge aus dem Prüfungsplan und aus § 1 der Studien- und Prüfungsordnungen,
+  sortiert nach Namen. Die ID ist das Kürzel aus dem Prüfungsplan ohne das Fachsemester. Ein
+  Bachelor endet auf -B, ein Master auf -M, zum Beispiel AI-B und WIN-M. Nur DEN, MI und mgp stehen
+  dort ohne Endung. Auch am Namen ist zu erkennen, ob ein Master gemeint ist.
 - Fehlt ein gespeicherter Studiengang später in der Liste, zeigt die Prüfung nur seine ID.
 - Prüfer und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht. Die Seite der Prüfung
   sagt deutlich, wenn kein Prüfer zugeordnet ist.

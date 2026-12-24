@@ -9,8 +9,8 @@ class StudiengaengeTest {
     @Test
     fun `the list of the release is valid`() {
         assertThat(studiengaenge().all()).contains(
-            Studiengang(studiengangId("AI"), "Angewandte Informatik"),
-            Studiengang(studiengangId("WIN"), "Wirtschaftsinformatik"),
+            Studiengang(studiengangId("AI-B"), "Angewandte Informatik"),
+            Studiengang(studiengangId("WIN-B"), "Wirtschaftsinformatik"),
         )
     }
 

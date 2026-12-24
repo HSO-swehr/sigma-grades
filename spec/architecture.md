@@ -570,7 +570,8 @@ Bewusst zurückgestellt sind:
 - **Event:** beschreibt, was passiert ist
 - **Eventlog:** alle Events
 - **Gesperrt:** Zustand einer Person mit ungeklärtem Konflikt
-- **Fachsemester:** wie lange ein Student schon in seinem Studiengang ist, zum Beispiel 3 bei AI3
+- **Fachsemester:** wie lange ein Student schon in seinem Studiengang ist, zum Beispiel 3 bei
+  AI-B3
 - **ID einer Prüfung:** beliebiger Text, eindeutig innerhalb eines Semesters. Im Code
   `Pruefungsnummer`, zusammen mit dem Semester `PruefungId`
 - **Inaktiv:** Person in der Benutzerdatenbank, die in deren Quelle fehlt. Im Benutzerverzeichnis

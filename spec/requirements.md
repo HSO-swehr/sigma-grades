@@ -96,8 +96,8 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
   dem Import fest.
 - **Prüfer** werden mit ihrer Kennung zugeordnet. Zugeordnet werden können nur Personen mit der
   Rolle Prüfer.
-- **Studiengänge** haben eine ID und einen Namen, zum Beispiel AI und Angewandte Informatik. Es gibt
-  eine feste, kleine Liste, nur daraus kann gewählt werden. Gespeichert wird nur die ID.
+- **Studiengänge** haben eine ID und einen Namen, zum Beispiel AI-B und Angewandte Informatik. Es
+  gibt eine feste, kleine Liste, nur daraus kann gewählt werden. Gespeichert wird nur die ID.
 - **Bearbeiten:** Die Informationen sind durch das Prüfungsamt editierbar, außer ID und
   Semester. Die Art der Bewertung ist gesperrt, solange Bewertungen vorhanden sind. Nach dem Löschen
   der letzten ist sie wieder änderbar.

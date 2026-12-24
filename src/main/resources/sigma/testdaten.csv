@@ -1,19 +1,19 @@
 kennung;vorname;nachname;rolle;matrikelnummer;studiengang
-amueller;Anna;Müller;student;100001;AI1
-rlefevre;René;Lefèvre;student;100002;AI3
-ksschulz;Karl-Heinz;Schmidt-Schulz;student;100003;AI
-mlweber;Maria Luisa;Weber;student;100004;AI5
-jgross;Jörg;Groß;student;100005;AI7
-ayildiz;Ayşe;Yıldız;student;100006;WIN7
-tnguyen;Thi Mai;Nguyen;student;100007;WIN2
-lvdberg;Lars;van den Berg;student;100008;WIN
-sobrien;Sean;O'Brien;student;100009;WIN4
-pkowalski;Paweł;Kowalski;student;100010;AI1
-emaier;Emma;Maier;student;100011;AI
-emeier;Emma;Meier;student;100012;AI6
-fbecker;Felix Johannes Maximilian;Becker;student;100013;AI12
-hvogel;Hannah;Vogel;student;100014;WIN3
-dkaiser;David;Kaiser;student;100015;WIN
+amueller;Anna;Müller;student;100001;AI-B1
+rlefevre;René;Lefèvre;student;100002;AI-B3
+ksschulz;Karl-Heinz;Schmidt-Schulz;student;100003;AI-B
+mlweber;Maria Luisa;Weber;student;100004;AI-B5
+jgross;Jörg;Groß;student;100005;AI-B7
+ayildiz;Ayşe;Yıldız;student;100006;WIN-B7
+tnguyen;Thi Mai;Nguyen;student;100007;WIN-B2
+lvdberg;Lars;van den Berg;student;100008;WIN-B
+sobrien;Sean;O'Brien;student;100009;WIN-B4
+pkowalski;Paweł;Kowalski;student;100010;AI-B1
+emaier;Emma;Maier;student;100011;AI-B
+emeier;Emma;Meier;student;100012;AI-B6
+fbecker;Felix Johannes Maximilian;Becker;student;100013;AI-B12
+hvogel;Hannah;Vogel;student;100014;WIN-B3
+dkaiser;David;Kaiser;student;100015;WIN-B
 nohnefach;Nina;Ohnefach;student;100016;
 tfischer;Thomas;Fischer;pruefer;;
 sfischer;Sabine;Fischer;pruefer;;

@@ -53,9 +53,9 @@ class PruefungAnlegenUiTest {
         tabTo(field("Thomas Fischer (tfischer)"), maxTabs = 5)
         page.keyboard().press("Space")
 
-        tabTo(field("Angewandte Informatik (AI)"))
+        tabTo(field("Angewandte Informatik (AI-B)"))
         page.keyboard().press("Space")
-        tabTo(field("Wirtschaftsinformatik (WIN)"))
+        tabTo(field("Wirtschaftsinformatik (WIN-B)"))
         page.keyboard().press("Space")
         tabTo(button("Prüfung anlegen"))
         page.keyboard().press("Enter")
@@ -67,8 +67,8 @@ class PruefungAnlegenUiTest {
             "INF/1",
             "01.02.2027",
             "Thomas Fischer (tfischer)",
-            "Angewandte Informatik (AI)",
-            "Wirtschaftsinformatik (WIN)",
+            "Angewandte Informatik (AI-B)",
+            "Wirtschaftsinformatik (WIN-B)",
         ).forEach { assertThat(page.getByText(it, exactText())).isVisible() }
         assertThat(page.getByText("Sabine Fischer")).hasCount(0)
         assertAccessible(javaScript)

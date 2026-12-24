@@ -1,58 +1,66 @@
 id;name
-aBM;Angewandte Biomechanik
-AI;Angewandte Informatik
-AKI;Angewandte Künstliche Intelligenz
-MAR;Applied Research, Master
-BW;Betriebswirtschaft
-BWM;Betriebswirtschaft, Master
-BM;Biomechanik
-BT;Biotechnologie
-MBT;Biotechnology, Master
-CME;Communication and Media Engineering, Master
-DEC;Dialogmarketing und E-Commerce, Master
-DPMC;Digital Public Management and Consulting
+aBM-B;Angewandte Biomechanik
+AI-B;Angewandte Informatik
+AKI-B;Angewandte Künstliche Intelligenz
+AR-M;Applied Research, Master
+BW-B;Betriebswirtschaft
+BW-M;Betriebswirtschaft, Master
+LH-B;Betriebswirtschaft/Logistik und Handel
+BM-B;Biomechanik
+BT-B;Biotechnologie
+BT-M;Biotechnology, Master
+CME-M;Communication and Media Engineering, Master
+DEC-M;Dialogmarketing und E-Commerce, Master
+DEN;Digital Engineering
+DPMC-B;Digital Public Management and Consulting
 DT-M;Digitale Technologien im Maschinenbau, Master
-DiW;Digitale Wirtschaft/Industrie 4.0, Master
-DME;Digitales Management und E-Commerce, Master
-EP;Elektrische Energietechnik/Physik
-EI;Elektrotechnik/Informationstechnik
-EI-3nat;Elektrotechnik/Informationstechnik 3nat
-EI-plus;Elektrotechnik/Informationstechnik plus
-EIM;Elektrotechnik/Informationstechnik, Master
-EGTB;Energie- und Gebäudetechnik
-ES;Energiesystemtechnik
-ECM;Energy Conversion and Management, Master
-ENITS;Enterprise and IT Security, Master
-FRI;Finance, Risk and Insurance, Master
-DH;Gesundheitsmanagement und Digital Health
-INFM;Informatik, Master
-IBC;International Business Consulting, Master
-IML;International Management Logistics
-MA;Maschinenbau
-MME;Maschinenbau/Mechanical Engineering, Master
-ME;Maschinenbau/Werkstofftechnik
-PGM;Master of Business Administration (Part-time Program)
-MSE;Mechanical Systems Engineering
-MK-plus;Mechatronik plus
-MKA;Mechatronik und Autonome Systeme
-MMR;Mechatronik und Robotik, Master
-mukB;medien und kommunikation
-MuK;Medien und Kommunikation, Master
-MGP;Mediengestaltung und Produktion
-MW-plus;Medientechnik/Wirtschaft plus
-MT;Medizintechnik
-MTM;Medizintechnik, Master
-NES;Nachhaltige Energiesysteme
-MPE;Process Engineering, Master
-RED;Renewable Energy and Data Engineering, Master
-SBD;Sustainable Business Development, Master
-UT;Umwelttechnologie
-UNITS;Unternehmens- und IT-Sicherheit
-ViW;Virtuelle Welten und Game Technologies
-WIN;Wirtschaftsinformatik
-WIN-plus;Wirtschaftsinformatik plus
-WINM;Wirtschaftsinformatik, Master
-WI;Wirtschaftsingenieurwesen
-WIM;Wirtschaftsingenieurwesen, Master
-WP;Wirtschaftspsychologie
-WPM;Wirtschaftspsychologie, Master
+DiW-M;Digitale Wirtschaft/Industrie 4.0, Master
+DME-M;Digitales Management und E-Commerce, Master
+EP-B;Elektrische Energietechnik/Physik
+EI-B;Elektrotechnik/Informationstechnik
+EI-3nat-B;Elektrotechnik/Informationstechnik 3nat
+EIp-B;Elektrotechnik/Informationstechnik plus
+EI-M;Elektrotechnik/Informationstechnik, Master
+EGT-B;Energie- und Gebäudetechnik
+ES-B;Energiesystemtechnik
+ECM-M;Energy Conversion and Management, Master
+ENITS-M;Enterprise and IT Security, Master
+FRI-M;Finance, Risk and Insurance, Master
+DH-B;Gesundheitsmanagement und Digital Health
+EI-BS-M;Höheres Lehramt an Beruflichen Schulen (Elektrotechnik/Informationstechnik), Master
+IW-BS-M;Höheres Lehramt an Beruflichen Schulen (Informatik/Wirtschaft), Master
+MK-BS-M;Höheres Lehramt an Beruflichen Schulen (Mechatronik), Master
+MW-BS-M;Höheres Lehramt an Beruflichen Schulen (Medientechnik/Wirtschaft), Master
+INF-M;Informatik, Master
+IBC-M;International Business Consulting, Master
+IML-B;International Management Logistics
+MA-B;Maschinenbau
+MME-M;Maschinenbau/Mechanical Engineering, Master
+ME-B;Maschinenbau/Werkstofftechnik
+GM-M;Master of Business Administration (Part-time Program)
+MSE-B;Mechanical Systems Engineering
+MKp-B;Mechatronik plus
+MKA-B;Mechatronik und Autonome Systeme
+MR-M;Mechatronik und Robotik, Master
+MI;Medien und Informationswesen
+MUK-B;medien und kommunikation
+MUK-M;Medien und Kommunikation, Master
+mgp;mediengestaltung produktion film animation grafik interaktion
+MGP-B;Mediengestaltung und Produktion
+MWp-B;Medientechnik/Wirtschaft plus
+MT-B;Medizintechnik
+MT-M;Medizintechnik, Master
+NES-B;Nachhaltige Energiesysteme
+PE-M;Process Engineering, Master
+RED-M;Renewable Energy and Data Engineering, Master
+SBD-M;Sustainable Business Development, Master
+UT-B;Umwelttechnologie
+UNITS-B;Unternehmens- und IT-Sicherheit
+VIW-B;Virtuelle Welten und Game Technologies
+WIN-B;Wirtschaftsinformatik
+WINp-B;Wirtschaftsinformatik plus
+WIN-M;Wirtschaftsinformatik, Master
+WI-B;Wirtschaftsingenieurwesen
+WI-M;Wirtschaftsingenieurwesen, Master
+WP-B;Wirtschaftspsychologie
+WP-M;Wirtschaftspsychologie, Master
