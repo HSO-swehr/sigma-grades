@@ -12,6 +12,7 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.JooqPruefungRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.EventNr
 import sigma.domain.PruefungEntfernt
 import sigma.domain.Rolle
 import sigma.domain.Vorgang
@@ -69,7 +70,7 @@ class PruefungAnlegenTest {
             "2026-WS|INF 007a|1|PruefungAngelegt|1|t|uhoffmann|pruefungsamt|Prüfung angelegt|t",
         )
         val pruefung = repository.find(PRUEFUNG_ID)!!
-        assertThat(pruefung.version).isEqualTo(1)
+        assertThat(pruefung.version).isEqualTo(EventNr(1))
         assertThat(pruefung.stammdaten).isEqualTo(
             STAMMDATEN.copy(
                 name = "Einführung",

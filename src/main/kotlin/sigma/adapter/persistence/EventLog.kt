@@ -4,6 +4,7 @@ import org.jooq.DSLContext
 import sigma.adapter.persistence.jooq.tables.records.EventsRecord
 import sigma.adapter.persistence.jooq.tables.references.EVENTS
 import sigma.domain.Benutzerkennung
+import sigma.domain.EventNr
 import sigma.domain.PruefungEvent
 import sigma.domain.PruefungId
 import sigma.domain.Rolle
@@ -19,7 +20,7 @@ internal const val ROWS_PER_STATEMENT = 1000
 internal data class StoredEvent(
     val id: Long,
     val pruefung: PruefungId,
-    val nr: Int,
+    val nr: EventNr,
     val zeitpunkt: Instant,
     val vorgang: Vorgang,
     val vorgangId: UUID,
@@ -44,22 +45,21 @@ internal class EventLog(
             .orderBy(EVENTS.NR)
             .fetch { storedEvent(pruefung, it) }
 
-    /** Adds the events with the numbers from [firstNr] on. */
+    /** Adds the [events] with their numbers. */
     fun append(
         pruefung: PruefungId,
-        firstNr: Int,
         zeitpunkt: Instant,
         vorgang: Vorgang,
-        events: List<PruefungEvent>,
+        events: List<Pair<EventNr, PruefungEvent>>,
     ) {
         val vorgangId = UUID.randomUUID()
         val records =
-            events.mapIndexed { index, event ->
+            events.map { (nr, event) ->
                 val json = toJson(event)
                 EventsRecord().apply {
                     semester = pruefung.semester.toString()
                     pruefungsnummer = pruefung.nummer.value
-                    nr = firstNr + index
+                    this.nr = nr.value
                     typ = json.typ
                     version = json.version
                     this.zeitpunkt = zeitpunkt.atOffset(ZoneOffset.UTC)
@@ -87,7 +87,7 @@ internal class EventLog(
         pruefung: PruefungId,
         record: EventsRecord,
     ): StoredEvent {
-        val nr = checkNotNull(record.nr)
+        val nr = EventNr(checkNotNull(record.nr))
         return withContext(pruefung, nr) {
             StoredEvent(
                 id = checkNotNull(record.id),

@@ -3,6 +3,7 @@ package sigma.adapter.persistence
 import org.jooq.SQLDialect
 import org.jooq.impl.DSL
 import sigma.domain.ActionOutcome
+import sigma.domain.EventNr
 import sigma.domain.PruefungAngelegt
 import sigma.domain.PruefungBewertungen
 import sigma.domain.PruefungEvent
@@ -39,12 +40,13 @@ class JooqPruefungRepository(
                 is ActionOutcome.Accepted -> {
                     val events = outcome.value
                     val firstNr = old.size + 1
-                    val numbered = events.mapIndexed { index, event -> firstNr + index to event }
+                    val numbered =
+                        events.mapIndexed { index, event -> EventNr(firstNr + index) to event }
                     val after = numbered.fold(before) { state, (nr, e) -> next(id, state, nr, e) }
                     if (events.isNotEmpty()) {
                         // As precise as the database.
                         val now = clock.instant().truncatedTo(ChronoUnit.MICROS)
-                        eventLog.append(id, firstNr, now, vorgang, events)
+                        eventLog.append(id, now, vorgang, numbered)
                         DerivedTables(db).update(id, after, numbered)
                     }
                     ActionOutcome.Accepted(after)
@@ -57,14 +59,14 @@ class JooqPruefungRepository(
         events: List<StoredEvent>,
     ): PruefungBewertungen? =
         events.foldIndexed(null as PruefungBewertungen?) { index, state, stored ->
-            check(stored.nr == index + 1) { "Pruefung $id: event ${index + 1} is missing" }
+            check(stored.nr == EventNr(index + 1)) { "Pruefung $id: event ${index + 1} is missing" }
             next(id, state, stored.nr, stored.event)
         }
 
     private fun next(
         id: PruefungId,
         state: PruefungBewertungen?,
-        nr: Int,
+        nr: EventNr,
         event: PruefungEvent,
     ): PruefungBewertungen? =
         withContext(id, nr) {
@@ -76,7 +78,7 @@ class JooqPruefungRepository(
 /** Adds to errors which event is affected. */
 internal fun <T> withContext(
     pruefung: PruefungId,
-    nr: Int,
+    nr: EventNr,
     action: () -> T,
 ): T =
     try {

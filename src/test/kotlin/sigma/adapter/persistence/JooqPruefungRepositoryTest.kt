@@ -25,6 +25,7 @@ import sigma.domain.Bewertung.NOTE_2_0
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
+import sigma.domain.EventNr
 import sigma.domain.GueltigeBewertung
 import sigma.domain.PruefungAbgeschlossen
 import sigma.domain.PruefungAbschlussAufgehoben
@@ -92,7 +93,7 @@ class JooqPruefungRepositoryTest {
 
         val stored = events()
         assertThat(stored.map { it.event }).isEqualTo(first + second)
-        assertThat(stored.map { it.nr }).isEqualTo((1..10).toList())
+        assertThat(stored.map { it.nr.value }).isEqualTo((1..10).toList())
         assertThat(stored.map { it.id }).doesNotHaveDuplicates().isSorted()
         assertThat(stored).allSatisfy {
             assertThat(it.pruefung).isEqualTo(PRUEFUNG_ID)
@@ -115,9 +116,12 @@ class JooqPruefungRepositoryTest {
             PruefungBewertungen(
                 PRUEFUNG_ID,
                 STAMMDATEN,
-                version = 3,
+                version = EventNr(3),
                 bewertungen =
-                    mapOf(A to GueltigeBewertung(NOTE_1_3, 2), B to GueltigeBewertung(KRANK, 3)),
+                    mapOf(
+                        A to GueltigeBewertung(NOTE_1_3, EventNr(2)),
+                        B to GueltigeBewertung(KRANK, EventNr(3)),
+                    ),
                 hatteBewertungen = true,
             )
         assertThat(changed).isEqualTo(expected)
@@ -138,7 +142,7 @@ class JooqPruefungRepositoryTest {
 
         assertThat(pruefung.stammdaten).isEqualTo(STAMMDATEN)
         assertThat(pruefung.bewertungen[A]?.bewertung).isEqualTo(NOTE_1_3)
-        assertThat(pruefung.version).isEqualTo(2)
+        assertThat(pruefung.version).isEqualTo(EventNr(2))
     }
 
     @Test
@@ -149,10 +153,9 @@ class JooqPruefungRepositoryTest {
 
         change(BewertungEingetragen(A, BESTANDEN), id = other)
 
-        assertThat(
-            repository.find(PRUEFUNG_ID),
-        ).isEqualTo(PruefungBewertungen(PRUEFUNG_ID, STAMMDATEN, 1))
-        assertThat(repository.find(other)?.version).isEqualTo(2)
+        assertThat(repository.find(PRUEFUNG_ID))
+            .isEqualTo(PruefungBewertungen(PRUEFUNG_ID, STAMMDATEN, EventNr(1)))
+        assertThat(repository.find(other)?.version).isEqualTo(EventNr(2))
         assertThat(rows("pruefung")).hasSize(2)
         assertThat(rows("pruefung_pruefer")).hasSize(2)
     }
@@ -325,8 +328,12 @@ class JooqPruefungRepositoryTest {
             firstMayContinue.countDown()
         }
 
-        assertThat(secondSaw?.bewertungen).isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, 2)))
-        assertThat(events().map { it.nr }).containsExactly(1, 2, 3)
+        assertThat(secondSaw?.bewertungen).isEqualTo(
+            mapOf(
+                A to GueltigeBewertung(NOTE_1_3, EventNr(2)),
+            ),
+        )
+        assertThat(events().map { it.nr.value }).containsExactly(1, 2, 3)
     }
 
     @Test

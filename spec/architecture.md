@@ -229,7 +229,7 @@ dieselbe Vorgangs-ID.
 
 ```kotlin
 fun decide(state: PruefungBewertungen?, command: Command): ActionOutcome<List<PruefungEvent>>
-fun evolve(state: PruefungBewertungen?, event: PruefungEvent, nr: Int): PruefungBewertungen?
+fun evolve(state: PruefungBewertungen?, event: PruefungEvent, nr: EventNr): PruefungBewertungen?
 ```
 
 - Ein Befehl beschreibt, was jemand tun möchte, und kann abgelehnt werden. Ein Event beschreibt, was
@@ -581,7 +581,7 @@ Bewusst zurückgestellt sind:
 - **Stammdaten:** alle Angaben zu einer Prüfung außer Semester und ID
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Im Code
   `PruefungStammdaten`
-- **Stream:** alle Events einer Prüfung, fortlaufend nummeriert
+- **Stream:** alle Events einer Prüfung, fortlaufend nummeriert. Die Nummer heißt im Code `EventNr`
 - **Student:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung

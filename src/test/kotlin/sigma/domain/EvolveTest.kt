@@ -24,7 +24,7 @@ class EvolveTest {
             PruefungBewertungen(
                 id = PRUEFUNG_ID,
                 stammdaten = STAMMDATEN,
-                version = 1,
+                version = EventNr(1),
                 bewertungen = emptyMap(),
                 hatteBewertungen = false,
                 abgeschlossen = false,
@@ -36,7 +36,9 @@ class EvolveTest {
     fun `changes the Stammdaten`() {
         val state = replay(ANGELEGT, PruefungStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN))
 
-        assertThat(state).isEqualTo(PruefungBewertungen(PRUEFUNG_ID, OTHER_STAMMDATEN, version = 2))
+        assertThat(
+            state,
+        ).isEqualTo(PruefungBewertungen(PRUEFUNG_ID, OTHER_STAMMDATEN, version = EventNr(2)))
     }
 
     @Test
@@ -50,10 +52,13 @@ class EvolveTest {
             )!!
 
         assertThat(state.bewertungen).isEqualTo(
-            mapOf(A to GueltigeBewertung(NOTE_2_0, 4), B to GueltigeBewertung(KRANK, 3)),
+            mapOf(
+                A to GueltigeBewertung(NOTE_2_0, EventNr(4)),
+                B to GueltigeBewertung(KRANK, EventNr(3)),
+            ),
         )
         assertThat(state.hatteBewertungen).isTrue()
-        assertThat(state.version).isEqualTo(4)
+        assertThat(state.version).isEqualTo(EventNr(4))
     }
 
     @Test
@@ -65,8 +70,8 @@ class EvolveTest {
                 AbweichenderNameBestaetigt(A, "Vera", "Beispiel"),
             )!!
 
-        assertThat(state.bewertungen).isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, 2)))
-        assertThat(state.version).isEqualTo(3)
+        assertThat(state.bewertungen).isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, EventNr(2))))
+        assertThat(state.version).isEqualTo(EventNr(3))
     }
 
     @Test
@@ -77,7 +82,7 @@ class EvolveTest {
         assertThat(replay(*deleted)!!.bewertungen).isEmpty()
         assertThat(replay(*deleted)!!.hatteBewertungen).isTrue()
         assertThat(replay(*deleted, BewertungEingetragen(A, NOTE_1_3))!!.bewertungen)
-            .isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, 4)))
+            .isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, EventNr(4))))
     }
 
     @Test
@@ -91,7 +96,9 @@ class EvolveTest {
                 BewertungEingetragen(A, BESTANDEN),
             )!!
 
-        assertThat(state.bewertungen).isEqualTo(mapOf(A to GueltigeBewertung(BESTANDEN, 5)))
+        assertThat(
+            state.bewertungen,
+        ).isEqualTo(mapOf(A to GueltigeBewertung(BESTANDEN, EventNr(5))))
     }
 
     @Test
@@ -125,7 +132,7 @@ class EvolveTest {
 
         assertThat(replay(*removed)).isNull()
         assertThat(replay(*removed, PruefungAngelegt(PRUEFUNG_ID, OTHER_STAMMDATEN)))
-            .isEqualTo(PruefungBewertungen(PRUEFUNG_ID, OTHER_STAMMDATEN, version = 3))
+            .isEqualTo(PruefungBewertungen(PRUEFUNG_ID, OTHER_STAMMDATEN, version = EventNr(3)))
     }
 
     @Test
@@ -206,13 +213,18 @@ class EvolveTest {
 
     @Test
     fun `fails if a number is missing or repeated`() {
-        val state = evolve(null, ANGELEGT, 1)
+        val state = evolve(null, ANGELEGT, EventNr(1))
 
         listOf(1, 3).forEach { nr ->
             assertThatIllegalStateException()
-                .isThrownBy { evolve(state, BewertungEingetragen(A, NOTE_1_3), nr) }
+                .isThrownBy { evolve(state, BewertungEingetragen(A, NOTE_1_3), EventNr(nr)) }
                 .withMessageContaining("does not follow 1")
         }
+    }
+
+    @Test
+    fun `the numbers of the events begin with 1`() {
+        listOf(0, -1).forEach { assertThatIllegalArgumentException().isThrownBy { EventNr(it) } }
     }
 
     @Test
@@ -240,11 +252,7 @@ class EvolveTest {
 
     private fun replay(vararg events: PruefungEvent): PruefungBewertungen? =
         events.foldIndexed(null as PruefungBewertungen?) { i, state, event ->
-            evolve(
-                state,
-                event,
-                i + 1,
-            )
+            evolve(state, event, EventNr(i + 1))
         }
 
     /** The last event does not fit, all others do. */
@@ -255,7 +263,7 @@ class EvolveTest {
         val state = replay(*events.dropLast(1).toTypedArray())
         assertThatIllegalStateException()
             .describedAs("${events.toList()}")
-            .isThrownBy { evolve(state, events.last(), events.size) }
+            .isThrownBy { evolve(state, events.last(), EventNr(events.size)) }
             .withMessageContaining(problem)
             .withMessageNotContainingAny("1111", "2222", "NOTE", "Vera", "Beispiel", "Anders")
     }

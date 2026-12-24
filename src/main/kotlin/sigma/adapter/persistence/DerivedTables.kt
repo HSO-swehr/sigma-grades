@@ -15,6 +15,7 @@ import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
+import sigma.domain.EventNr
 import sigma.domain.Matrikelnummer
 import sigma.domain.PruefungAbgeschlossen
 import sigma.domain.PruefungAbschlussAufgehoben
@@ -33,7 +34,7 @@ internal class DerivedTables(
     fun update(
         id: PruefungId,
         after: PruefungBewertungen?,
-        events: List<Pair<Int, PruefungEvent>>,
+        events: List<Pair<EventNr, PruefungEvent>>,
     ) {
         // A Pruefung with a Bewertung cannot be removed, so the last table is not affected.
         deletePrueferAndStudiengaenge(id)
@@ -76,7 +77,7 @@ internal class DerivedTables(
                     name = stammdaten.name,
                     art = name(stammdaten.art),
                     abgeschlossen = pruefung.abgeschlossen,
-                    version = pruefung.version,
+                    version = pruefung.version.value,
                 ),
             ).onConflict(PRUEFUNG.SEMESTER, PRUEFUNG.PRUEFUNGSNUMMER)
             .doUpdate()
@@ -98,7 +99,7 @@ internal class DerivedTables(
 
     private fun writeBewertungen(
         id: PruefungId,
-        events: List<Pair<Int, PruefungEvent>>,
+        events: List<Pair<EventNr, PruefungEvent>>,
     ) {
         // Only the last event of a Matrikelnummer counts, the later entry replaces the earlier one.
         val records =
@@ -121,7 +122,7 @@ internal class DerivedTables(
 
     private fun bewertungRecord(
         id: PruefungId,
-        nr: Int,
+        nr: EventNr,
         event: PruefungEvent,
     ): BewertungRecord? {
         fun record(
@@ -134,7 +135,7 @@ internal class DerivedTables(
             matrikelnummer = matrikelnummer.value,
             bewertung = name(bewertung),
             geloescht = geloescht,
-            lastEvent = nr,
+            lastEvent = nr.value,
         )
         return when (event) {
             is BewertungEingetragen ->

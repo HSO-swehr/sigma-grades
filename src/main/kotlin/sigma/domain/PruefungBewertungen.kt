@@ -5,7 +5,7 @@ data class PruefungBewertungen(
     val id: PruefungId,
     val stammdaten: PruefungStammdaten,
     /** The number of its last event. */
-    val version: Int,
+    val version: EventNr,
     /** Only the valid ones, without those that have been deleted. */
     val bewertungen: Map<Matrikelnummer, GueltigeBewertung> = emptyMap(),
     /** Stays true after the last Bewertung has been deleted. */
@@ -34,7 +34,7 @@ enum class ZustandPruefung {
 data class GueltigeBewertung(
     val bewertung: Bewertung,
     /** The number of the event that has set this value. */
-    val lastEvent: Int,
+    val lastEvent: EventNr,
 ) {
     override fun toString() = "GueltigeBewertung(event $lastEvent)"
 }
@@ -47,14 +47,14 @@ data class GueltigeBewertung(
 fun evolve(
     state: PruefungBewertungen?,
     event: PruefungEvent,
-    nr: Int,
+    nr: EventNr,
 ): PruefungBewertungen? {
     if (event is PruefungAngelegt) {
         check(state == null) { message(event, nr, "the Pruefung already exists") }
         return PruefungBewertungen(event.id, event.stammdaten, version = nr)
     }
     checkNotNull(state) { message(event, nr, "the Pruefung does not exist") }
-    check(nr == state.version + 1) { message(event, nr, "it does not follow ${state.version}") }
+    check(nr == state.version.next) { message(event, nr, "it does not follow ${state.version}") }
     return EventOnPruefung(state, event, nr).apply()?.copy(version = nr)
 }
 
@@ -62,7 +62,7 @@ fun evolve(
 private class EventOnPruefung(
     private val state: PruefungBewertungen,
     private val event: PruefungEvent,
-    private val nr: Int,
+    private val nr: EventNr,
 ) {
     fun apply(): PruefungBewertungen? =
         when (event) {
@@ -138,6 +138,6 @@ private class EventOnPruefung(
 /** Must not contain personal data, because it is written to the log. */
 private fun message(
     event: PruefungEvent,
-    nr: Int,
+    nr: EventNr,
     problem: String,
 ) = "Event $nr ($event) does not fit: $problem"
