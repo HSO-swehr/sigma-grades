@@ -20,6 +20,8 @@ ist entfallen. Eine Nummer bleibt für immer bei ihrer Story, die Reihenfolge st
   sind.
 - Offene Kontrollen von Hand halten nachfolgende Stories nicht auf, außer den Piloten (U27). Sie
   stehen nicht hier, siehe [Definition of Done](../CONTRIBUTING.md#definition-of-done).
+- Unter "Bei der Planung zu klären" stehen Hinweise aus Reviews. Sie sind keine Kriterien. Wer die
+  Story plant, entscheidet darüber. Was daraus folgt, wird ein Kriterium, und der Hinweis entfällt.
 
 ## Übersicht
 
@@ -236,6 +238,16 @@ Req. 4.2, 4.5 · Arch. 5.2.1, 8.5 · Braucht: U6
 - Tests belegen für jede Aktion, dass ein fremder und ein nicht vorhandener Prüfungsblock dieselbe
   Antwort liefern (Arch. 8.5).
 
+**Bei der Planung zu klären**
+
+- Die Listen in U7, U11, U14 und U17 brauchen den ersten Port, der die abgeleiteten Tabellen liest.
+  Vorschlag: Seine Funktionen nehmen den Umfang als Parameter, und nur `Rechte` erzeugt ihn. Der
+  Umfang ist alles, die Prüfungsblöcke einer Kennung oder die Matrikelnummer der Sitzung. Eine
+  Abfrage ohne Einschränkung lässt sich dann nicht aus Versehen schreiben. Bisher liefert
+  `Rechte.umfang` nur einen Wert von `Umfang`.
+- Ein Prüfungsblock hat mehrere Namen (Req. 4.1). Jede Liste zeigt alle, auch die neben der Note
+  eines Studenten (U11), und die Suche in U14 sucht in allen.
+
 ### U19 Prüfungsblock ändern und entfernen
 
 Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 4.1 · Arch. 5.2.3, 8.2 ·
@@ -249,6 +261,17 @@ Braucht: U7
 - Ein entfernter Prüfungsblock bleibt entfernt (ADR 6). Ein vorher geöffnetes Formular zum Ändern
   oder Entfernen wird abgelehnt, auch wenn inzwischen ein neuer mit denselben Angaben angelegt
   wurde.
+
+**Bei der Planung zu klären**
+
+- Die Regeln für die Eingabe (Länge, unsichtbare Zeichen, Anzahl der Namen) stehen in `Katalog`.
+  Ändern und Importieren brauchen dieselben. Eine Funktion macht aus der Eingabe Stammdaten oder
+  Fehler, für U6, U19 und U20.
+- Diese Regeln bleiben außerhalb der Typen, mit denen Events gelesen werden. Sonst ließe sich eine
+  Grenze nie mehr senken (ADR 5).
+- Welche Semester sind beim Ändern erlaubt? U6 bietet das vorige, das aktuelle und das kommende an.
+- Darf eine Änderung einen Prüfungsblock einem anderen gleich machen (Req. 4.1, "Schon vorhanden")?
+  Am einfachsten gilt dieselbe Kontrolle wie beim Anlegen.
 
 ### U20 Prüfungsplan importieren
 
@@ -299,6 +322,49 @@ Prüfungsblock von Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U7, U19
   einem Schritt bestätigen.
 - Die Vorschau zeigt den echten Plan ohne Fehler an. *(von Hand)*
 - Tastatur und Screenreader sind geprüft, falls U26 schon abgeschlossen ist. *(von Hand)*
+
+**Bei der Planung zu klären**
+
+- **Zahlen aus dem echten Plan** für das Wintersemester 2026/27, nur zu seinem Aufbau:
+  - 1064 Zeilen ergeben 640 Prüfungsblöcke. Die Regel dieser Story und die frühere (derselbe Wert in
+    Block, dieselben Prüfer) ergeben dieselben Gruppen.
+  - In 7 Prüfungsblöcken stehen dieselben Prüfer in anderer Reihenfolge. In 36 enden die Zeilen zu
+    verschiedenen Zeiten. 284 Zeilen haben keinen Wert in Block, und 84 Werte von Block kommen mit
+    verschiedenen Prüfern vor.
+  - Namen pro Prüfungsblock nach der Bereinigung dieser Story: 501 haben einen, 90 zwei, 33 drei, 9
+    vier, 4 fünf und 3 sechs. Ganz ohne Bereinigung haben 179 mehrere Namen.
+  - In 12 Zeilen enthält der Eintrag für die Prüfer ein Leerzeichen.
+  - 45 Zeilen haben einen Wert in Update: Der Plan ändert sich, nachdem er veröffentlicht ist.
+- **Bereinigung der Namen:** Nicht erfasst sind Zusätze nach "WPF" (`WPF 20172_ …`,
+  `WPF_ab 20202 …`), außerdem `_vor 20202`, `_bis 20211`, `_ab 20202` und die 15 Formen von
+  `_temp …` am Ende, zum Beispiel `_temp statt HA`. Zu entscheiden ist, ob die Zusätze überhaupt
+  wegfallen. Sie unterscheiden die Prüfungen des Hauptsystems innerhalb eines Prüfungsblocks. Ohne
+  alle Zusätze haben noch 93 Prüfungsblöcke mehrere Namen.
+- **Offene Prüfer:** Die Liste der offenen Zuordnungen nennt den Nachnamen aus dem Plan. Die
+  Stammdaten haben dafür keinen Platz. Entweder gibt es die Liste nur einmal, direkt nach dem
+  Import, oder die Nachnamen sind Daten des Prüfungsblocks und gehören in ein Event.
+- **Wiedererkennen:** Ein Prüfungsblock mit offenen Prüfern lässt sich nicht wiedererkennen
+  (Req. 4.1), ein zweiter Import kann ihn also doppelt anlegen. Ein neuer Plan mit geändertem Datum
+  oder Beginn legt einen neuen Prüfungsblock an, und der alte bleibt, bis das Prüfungsamt ihn ändert
+  oder entfernt.
+- **Vorhandene Prüfungsblöcke:** Überspringt der Import sie, oder lehnt er den ganzen Plan ab, bis
+  er um sie gekürzt ist?
+- **Suche nach Prüfern:** "Genau ein Treffer" muss unter allen Personen mit der Rolle Prüfer gelten.
+  Die Grenze von 20 Treffern aus U6 darf diese Suche nicht abschneiden, und eine Quelle kennt die
+  Vereinheitlichung aus U8 nicht. ADR 8 nennt die Abfrage, die der Import verwendet.
+- **Kürzel der Studiengänge:** Der Plan schreibt `AI-B3` und `MUK-B4bis7`. Vorschlag: Der Adapter
+  für den Plan sucht einen solchen Wert in der Liste der Studiengänge. Ein Kürzel, das genau passt,
+  gewinnt. Sonst zählt eines, das am Anfang steht und nur ein Fachsemester übrig lässt. Sind zwei
+  Lesarten möglich, meldet er einen Fehler und rät nicht. Die Regel "keine Ziffer am Ende" verlässt
+  dann `StudiengangId` und U6. Im echten Plan endet keines der 59 Kürzel mit einer Ziffer, einige
+  enthalten aber eine (`EI-3nat-B`).
+- **Ein Vorgang über viele Prüfungsblöcke:** `EventLog.append` erzeugt die Vorgangs-ID, und
+  `PruefungsblockRepository.change` bearbeitet einen Prüfungsblock pro Transaktion. Der Import
+  braucht eine Transaktion, eine Vorgangs-ID und einen Zeitpunkt für bis zu 1300 Prüfungsblöcke, mit
+  Sperren in fester Reihenfolge.
+- Das Gruppieren der Zeilen bleibt ganz im Adapter für den Plan. Der Kern bekommt Kandidaten für
+  Prüfungsblöcke.
+- Die Vereinheitlichung von Namen: siehe U8.
 
 ### U8 Excel-Datei mit Bewertungen prüfen
 
@@ -360,6 +426,19 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
   Ausgefüllt wird sie ohne Fehler angenommen.
 
+**Bei der Planung zu klären**
+
+- Die Grenze von 5 MB muss wirken, bevor die Datei gespeichert ist. Der Container der Anwendung ist
+  schreibgeschützt und `/tmp` ein `tmpfs`, temporäre Dateien eines Uploads belegen also den
+  Arbeitsspeicher der VM. Zu setzen sind die Grenzen des Uploads selbst, für die Datei und für die
+  ganze Anfrage.
+- Optional: Die Zeilen einer Datei und ihre Fehler sind die nächsten technischen Typen, die in
+  `domain` landen würden, weil `ports` nur Interfaces enthalten darf. Diese Konvention lässt sich
+  lockern, wenn ein solcher Typ keinen sinnvollen Platz in der Domäne hat. `Authentication` und
+  `Umgebung` liegen aus diesem Grund dort.
+- Die Vereinheitlichung von Namen brauchen U8, U20 und U21. Eine reine Funktion in `domain` dient
+  allen dreien.
+
 ### U9 Vorschau bestätigen und Bewertungen speichern
 
 Als Prüfer möchte ich vor dem Speichern sehen, was sich ändert, damit ich Verwechslungen bemerke.
@@ -390,6 +469,16 @@ Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Brauch
 - Ab jetzt lässt sich die Art der Bewertung nicht mehr ändern und der Prüfungsblock nicht mehr
   entfernen (Req. 4.1).
 
+**Bei der Planung zu klären**
+
+- Die Namen in `AbweichenderNameBestaetigt` kommen aus Zellen der Datei und bleiben für immer. Sie
+  brauchen eine Höchstlänge und die Regel für unsichtbare Zeichen, bevor sie in ein Event gelangen.
+  Eine Zelle fasst 32.767 Zeichen.
+- Optional: Ein Upload hinterlässt kein eigenes Event, und ein Upload, der nichts ändert,
+  hinterlässt keine Spur. Sollen Prüfer und Prüfungsamt später klären können, welche Datei
+  hochgeladen wurde, kann der Vorgang den SHA-256-Wert der Datei festhalten. Für vergangene Uploads
+  lässt sich das nicht nachholen.
+
 ### U10 Prüfungsblock abschließen
 
 Als Prüfer möchte ich einen Prüfungsblock abschließen, damit Studenten ihre Noten sehen. Req. 4.4 ·
@@ -413,6 +502,10 @@ Als Student möchte ich meine Noten sehen, sobald ein Prüfungsblock abgeschloss
 - Ein Test enthält einen nicht mehr aktiven Studenten (Req. 6.2).
 - Ein UI-Test spielt den ganzen Ablauf durch: anlegen, hochladen, abschließen, Note ansehen.
 
+**Bei der Planung zu klären**
+
+- Der Port für die Listen und die Namen eines Prüfungsblocks: siehe U7.
+
 ### U14 Prüfungsamt findet Prüfungsblöcke
 
 Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, damit ich den Stand
@@ -421,6 +514,10 @@ Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, dami
 - Auswahl, Filter und Suche entsprechen Req. 4.6. Dazu kommt ein Filter nach fehlendem Prüfer. Alle
   lassen sich kombinieren.
 - Ein Test belegt Filter und Suche ohne JavaScript (ADR 3).
+
+**Bei der Planung zu klären**
+
+- Der Port für die Listen und die Namen eines Prüfungsblocks: siehe U7.
 
 ### U15 Einzelne Bewertungen ändern
 
@@ -446,6 +543,13 @@ damit Fehler korrigiert werden können. Req. 4.6 · Arch. 5.2.3, 6.1, 8.2 · Bra
 - Wird der Person die Rolle Prüfungsamt entzogen, während ein Formular offen ist, entsteht beim
   Absenden kein Event.
 
+**Bei der Planung zu klären**
+
+- Die Begründung ist freier Text und bleibt für immer. Sie braucht eine Höchstlänge, eine Regel für
+  Zeilenumbrüche und im Formular den Hinweis, keine Namen und keine gesundheitlichen Gründe
+  hineinzuschreiben.
+- Postgres kann das Zeichen U+0000 nicht speichern, die Eingabe lehnt es also ab.
+
 ### U16 Abschluss aufheben
 
 Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der Prüfer neu hochladen
@@ -466,6 +570,11 @@ Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U15
   Prüfungsblocks.
 - Nach Löschen und erneutem Hinzufügen erscheint genau eine gültige Bewertung.
 - Auch nicht mehr aktive Studenten werden gefunden, solange das Benutzerverzeichnis sie kennt.
+
+**Bei der Planung zu klären**
+
+- Der Port für die Listen und die Namen eines Prüfungsblocks: siehe U7.
+- Die Übersicht zeigt Studiengang und Fachsemester der Person (Req. 6.2).
 
 ## Pilot
 
@@ -492,6 +601,12 @@ ADR 8 · Braucht: U4
   aber noch keine fertige Produktivinstallation. Es soll früh geschehen, hält andere Stories nicht
   auf und muss vor dem Piloten erledigt sein.
 
+**Bei der Planung zu klären**
+
+- Zeitgrenzen für den Aufbau der Verbindung und für die Antwort fehlen in der Story. Ohne sie hält
+  ein Verzeichnis, das Verbindungen annimmt, aber nicht antwortet, pro Login einen Thread des
+  Servers fest.
+
 ### U18 Historie und gelöschte Bewertungen
 
 Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert hat. Req. 3, 4.6 ·
@@ -500,6 +615,13 @@ Arch. 5.2.2, 5.2.4 · Braucht: U15
 - Die Historie zeigt alle Angaben, die Req. 3 verlangt, und bestätigte abweichende Namen (ADR 12).
 - Gelöschte Bewertungen stehen auf der Seite des Prüfungsblocks. Auch ihre Historie lässt sich
   öffnen.
+
+**Bei der Planung zu klären**
+
+- Der Port liefert nur den Stand eines Prüfungsblocks. Zeitpunkt, Vorgang und Vorgangs-ID stehen in
+  `StoredEvent`, das zum Adapter gehört. Die Historie braucht einen solchen Typ im Kern.
+- Mit dieser Story zeigt sich, ob die Historie Aktionen unterscheiden muss (U27, "Eventformate vor
+  dem Start").
 
 ### U21 Benutzerdatenbank sicher aktualisieren
 
@@ -547,6 +669,24 @@ angepasst.
 - In Produktion läuft die Aktualisierung zeitgesteuert, sobald die Quelle feststeht. Das hält andere
   Stories nicht auf, muss aber vor dem Piloten einmal erfolgreich gelaufen sein. *(von Hand)*
 
+**Bei der Planung zu klären**
+
+- Die Regeln aus ADR 9 sind der Schutz für den Fall, dass die Annahme über Kennungen (Req. 7.1)
+  nicht stimmt. Ihre bekannte Lücke (Arch. 11.1) ist mit der Annahme hingenommen.
+- Die Regeln aus ADR 9 entscheiden, wer Zugang bekommt. Sie sollen Funktionen sein, die ohne
+  CSV-Datei und ohne Datenbank getestet werden. Bisher verwendet `UpdateBenutzerdatenbank` die
+  Klassen für die Datei und für die Tabelle direkt. Ein weiteres Interface ist nur nötig, wenn es
+  dabei hilft.
+- Jeder Wartungsbefehl läuft als `sigma_migration`, dem Eigentümer der Events
+  (`deploy/compose.yaml`). Läuft die Aktualisierung in Produktion zeitgesteuert, liest sie fremde
+  Eingaben unbeaufsichtigt mit diesem Benutzer. Vorschlag: ein eigener Datenbankbenutzer, der
+  `benutzer` schreiben darf und sonst nichts.
+- Ein unbekanntes Kürzel eines Studiengangs verwirft die ganze Datei, auch ihre Prüfer (U3). Vor der
+  ersten echten Lieferung ist zu entscheiden, ob die Datei, die Zeile oder nur der Wert verworfen
+  wird. Verwendet die Datei der Personen andere Kürzel als die Liste der Studiengänge, bekommt die
+  Liste eine Spalte dafür.
+- Die Vereinheitlichung von Namen: siehe U8.
+
 ### U22 Abgeleitete Tabellen prüfen und neu berechnen
 
 Als Betrieb möchte ich nachweisen können, dass die angezeigten Daten dem Eventlog entsprechen.
@@ -559,6 +699,11 @@ Arch. 5.2.4, 8.9 · ADR 5 · Braucht: U10
   Vergleich meldet jede Abweichung, die Neuberechnung behebt sie, und der nächste Vergleich ist
   sauber.
 - Der Vergleich läuft so oft wie in ADR 5 festgelegt. *(von Hand)*
+
+**Bei der Planung zu klären**
+
+- `DerivedTables` schreibt direkt in die Tabellen. Eine reine Funktion von Events zu den erwarteten
+  Zeilen würde dem Aktualisieren, dem Neuberechnen und dem Vergleichen dienen.
 
 ### U29 Studiengänge ohne neue Version ändern
 
@@ -575,6 +720,13 @@ keine neue Version braucht. Req. 4.1 · Arch. 5.2.5, 7.2 · Braucht: U2, U6
 - Die Wartungsbefehle verwenden dieselbe Datei.
 - Anwendung und Container dürfen die Datei nur lesen.
 - Arch. 5.2.5, U6 und [deploy/README.md](../deploy/README.md) beschreiben danach den neuen Stand.
+
+**Bei der Planung zu klären**
+
+- Events enthalten nur die ID eines Studiengangs, die Liste ist also ihr Wörterbuch. Ab dieser Story
+  bearbeitet der Betrieb sie auf der VM. Die Betriebsanleitung braucht die Regel: Eine ID ändert
+  sich nie und geht nie an einen anderen Studiengang. Benennt eine Quelle ihr Kürzel um, ändert sich
+  nur die Spalte für diese Quelle.
 
 ### U24 Backup und Wiederherstellung
 
@@ -630,6 +782,23 @@ Braucht: U2, U12, U22, U24
     Personen wegfallen, und Konflikte bei Kennungen auflösen
   - Vorgehen bei unbekannter Matrikelnummer
 
+**Bei der Planung zu klären**
+
+- Der Workflow der CI läuft für jeden Branch mit einem Token, das Pakete schreiben darf
+  (`.github/workflows/check.yaml`). Wer einen Branch pushen kann, kann also ein Image unter dem Tag
+  `main` veröffentlichen, und dessen Skripte laufen als root auf einer VM, die `main` folgt. Mit
+  dieser Story werden die Rechte der CI und der Registry durchgesehen. Das ist gelesen, nicht
+  ausprobiert.
+- Optional: `header Strict-Transport-Security` im Caddyfile, sobald das echte Zertifikat da ist.
+- `/deployment` ist ohne Login sichtbar. Bisher zeigt die Seite nur feste Texte, die Zeit und den
+  Commit. Das soll eine Regel werden: keine Ausgabe eines Befehls und keine Einstellung auf dieser
+  Seite.
+- Betriebsanleitung: Fest eingetragene Versionen bekommen von selbst keine Sicherheitsupdates.
+  Jemand muss danach sehen.
+- Optional: Der Server fragt beim Start die Datenbank, ob sein eigener Benutzer Events ändern oder
+  löschen darf (`has_table_privilege`), und startet dann nicht. Das ersetzt die Kontrolle von Hand
+  "ADR 13 eingehalten".
+
 ### U25 Überwachung und Benachrichtigung
 
 Als Betrieb möchte ich Probleme erfahren, bevor Benutzer sie melden. Arch. 8.11 ·
@@ -652,6 +821,11 @@ Braucht: U12, U22 bis U24
 - Abgelehnte Logins wegen der Matrikelnummer werden pro Kennung höchstens einmal am Tag gemeldet.
 - Ein anderes System meldet den Ausfall der VM. *(von Hand)*
 - Jede Benachrichtigung ist einmal ausgelöst und angekommen. *(von Hand)*
+
+**Bei der Planung zu klären**
+
+- Ein Neustart des Containers `app` fehlt in der Liste der Benachrichtigungen. Er ist die Folge
+  eines vollen Arbeitsspeichers und dessen einziges Zeichen.
 
 ### U26 Pflichtseiten und Barrierefreiheit
 
@@ -722,13 +896,30 @@ ergänzt.
   exportieren, damit sie ins Hauptsystem zurückkönnen. Der Export enthält alle Events als JSON und
   alle aktuellen Bewertungen mit Namen als Excel-Datei. Zu klären ist, wie das Prüfungsamt ihn
   sicher erhält. Arch. 8.9
+  - Bei der Planung zu klären:
+    - Die globale ID der Events kommt aus einer Sequenz. Ihre Reihenfolge ist nicht die der Commits,
+      "alle Events nach ID n" kann also Events auslassen. Eine Reihenfolge ist nur innerhalb eines
+      Prüfungsblocks festgelegt.
+    - Der Export braucht eine Beschreibung der Formate, die ohne den Code auskommt.
+    - Die Excel-Datei zeigt Studiengang und Fachsemester der Studenten (Req. 6.2).
 - **S2 Historie des Prüfungskatalogs:** Als Prüfungsamt möchte ich sehen, wer einen Prüfungsblock
   wann geändert hat. Die Daten entstehen schon ab U6, es fehlt nur die Ansicht.
 - **S3 LDAP als Benutzerverzeichnis:** Als Betrieb möchte ich keine Dateien einspielen müssen. Das
   LDAP beantwortet dann alle Fragen aus ADR 8, oder es füllt die Benutzerdatenbank. Ist das LDAP die
   Quelle für den Start, rückt die Story nach vorn.
+  - Bei der Planung zu klären:
+    - Ohne die Benutzerdatenbank gibt es keinen Schutz, falls die Annahme über Kennungen (Req. 7.1)
+      nicht stimmt (ADR 9).
+    - Jede Anfrage liest das Benutzerverzeichnis, und die Seite eines Prüfungsblocks liest es einmal
+      pro Prüfer (`Pruefungsbloecke`). Eine entfernte Quelle braucht eine Abfrage für mehrere
+      Kennungen auf einmal und eine Regel für "nicht erreichbar".
 - **S4 Daten löschen:** Als Datenschutzbeauftragter möchte ich, dass personenbezogene Daten nach
   Ablauf der Fristen verschwinden. Die Fristen sind noch festzulegen.
+  - Bei der Planung zu klären:
+    - Das Semester ist änderbar. Löschen nach Semester richtet sich deshalb nach den aktuellen
+      Stammdaten eines Prüfungsblocks, auch bei einem entfernten.
+    - Der Name einer Person oder eine Begründung lässt sich ohne Schaden durch eine Markierung
+      ersetzen, weil keine Regel von ihrem Inhalt abhängt.
 - **S5 Lesende Zugriffe protokollieren:** nur, falls der Datenschutzbeauftragte es verlangt.
   Verlangt er es schon zum Start, rückt die Story nach vorn.
 - **S6 Bewertungen interaktiv eingeben:** Als Prüfer möchte ich Bewertungen direkt im Browser
