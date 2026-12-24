@@ -87,10 +87,13 @@ Der Katalog der Prüfungen pro Semester wird vorab aus dem Prüfungsplan erstell
   Studiengänge.
 - **ID:** Sie ist ein beliebiger Text, Groß- und Kleinschreibung und führende Nullen zählen. Sie ist
   nur innerhalb eines Semesters eindeutig. Eine Prüfung wird deshalb durch Semester und ID bestimmt.
-- **Zuordnung beim Import:** Prüfer stehen im Prüfungsplan nur mit Nachnamen. Das System schlägt
-  Zuordnungen zu Kennungen vor, das Prüfungsamt bestätigt sie zusammen mit der Art der Bewertung vor
-  dem Import. Nicht eindeutige Zuordnungen bleiben zunächst leer, das Prüfungsamt ergänzt sie
-  danach.
+  Der Prüfungsplan enthält keine IDs, beim Import vergibt sie das System.
+- **Zuordnung beim Import:** Prüfer stehen im Prüfungsplan nur mit Nachnamen, bei gleichen
+  Nachnamen mit dem Anfang des Vornamens. Das System schlägt Zuordnungen zu Kennungen vor, das
+  Prüfungsamt bestätigt sie vor dem Import. Nicht eindeutige Zuordnungen bleiben zunächst leer, das
+  Prüfungsamt ergänzt sie danach.
+- **Art der Bewertung beim Import:** Sie steht nicht im Prüfungsplan. Das Prüfungsamt legt sie vor
+  dem Import fest.
 - **Prüfer** werden mit ihrer Kennung zugeordnet. Zugeordnet werden können nur Personen mit der
   Rolle Prüfer.
 - **Studiengänge** haben eine ID und einen Namen, zum Beispiel AI und Angewandte Informatik. Es gibt
@@ -121,7 +124,7 @@ Matrikelnummer und Bewertung. Weitere Spalten dürfen enthalten sein.
 
 - Vorname, Nachname und Matrikelnummer werden auf Plausibilität gegen das Benutzerverzeichnis
   (Abschnitt 6.2) geprüft.
-- Die Bewertung wird gegen die Art der Bewertung aus dem Prüfungsplan geprüft.
+- Die Bewertung wird gegen die Art der Bewertung der Prüfung geprüft.
 
 **Fehler:** In diesen Fällen wird die gesamte Datei abgelehnt:
 

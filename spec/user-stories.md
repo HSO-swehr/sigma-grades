@@ -6,8 +6,9 @@ verweisen darauf. "Req." steht für [requirements.md](requirements.md), "Arch." 
 [architecture.md](architecture.md), "ADR" mit Nummer für eine Datei in [ADR/](ADR/). Die genannten
 Abschnitte und ADRs gehören zur Aufgabe.
 
-Kürzel: U1 bis U28 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
-ist entfallen.
+Kürzel: U1 bis U29 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
+ist entfallen. Eine Nummer bleibt für immer bei ihrer Story, die Reihenfolge steht nur in der
+Übersicht.
 
 **Für jede Story gilt:**
 
@@ -22,7 +23,7 @@ ist entfallen.
 
 ## Übersicht
 
-**Bis zum Produktivstart**
+**Bis zum Produktivstart: MVP**
 
 - [x] U1 Projektgerüst mit einem Prüfbefehl
 - [x] U2 Testsystem mit automatischem Deployment
@@ -31,21 +32,25 @@ ist entfallen.
 - [x] U5 Events speichern und lesen
 - [x] U6 Prüfung anlegen
 - [ ] U7 Prüfer sieht seine Prüfungen
-- [ ] U8 Excel-Datei prüfen
+- [ ] U19 Prüfung ändern und entfernen
+- [ ] U20 Prüfungsplan importieren
+- [ ] U8 Excel-Datei mit Bewertungen prüfen
 - [ ] U9 Vorschau bestätigen und Bewertungen speichern
 - [ ] U10 Prüfung abschließen
 - [ ] U11 Student sieht seine Noten
-- [ ] U12 Login über LDAP
 - [ ] U14 Prüfungsamt findet Prüfungen
 - [ ] U15 Einzelne Bewertungen ändern
 - [ ] U16 Abschluss aufheben
 - [ ] U17 Studenten suchen, Übersicht pro Person
+
+**Bis zum Produktivstart: Pilot**
+
+- [ ] U12 Login über LDAP
 - [ ] U18 Historie und gelöschte Bewertungen
-- [ ] U19 Prüfung ändern und entfernen
-- [ ] U20 Prüfungsplan importieren (wartet auf die Beispieldatei, blockiert U21 bis U27 nicht)
 - [ ] U21 Benutzerdatenbank sicher aktualisieren (wartet auf die Quelle der Personendaten, blockiert
-  U22 bis U26 nicht)
+  die anderen Stories bis U26 nicht)
 - [ ] U22 Abgeleitete Tabellen prüfen und neu berechnen
+- [ ] U29 Studiengänge ohne neue Version ändern
 - [ ] U24 Backup und Wiederherstellung
 - [ ] U23 Produktivsystem aufsetzen und aktualisieren
 - [ ] U25 Überwachung und Benachrichtigung
@@ -62,7 +67,7 @@ ist entfallen.
 - [ ] S5 Lesende Zugriffe protokollieren (nur falls verlangt)
 - [ ] S6 Bewertungen interaktiv eingeben
 
-## Gerüst
+## MVP
 
 ### U1 Projektgerüst mit einem Prüfbefehl
 
@@ -150,8 +155,6 @@ Arch. 8.4, 8.5 · Braucht: U3
   wird später für Dateiinhalte (U8) und Begründungen (U15) geprüft.
 - Die Rechtetabelle (Req. 2.2) ist wie in ADR 10 umgesetzt.
 
-## Durchstich
-
 ### U5 Events speichern und lesen
 
 Als Prüfungsamt möchte ich, dass jede Änderung unveränderlich festgehalten wird, damit Noten
@@ -204,7 +207,70 @@ Req. 4.2, 4.5 · Arch. 5.2.1, 8.5 · Braucht: U6
 - Tests belegen für jede Aktion, dass eine fremde und eine nicht vorhandene Prüfung dieselbe Antwort
   liefern (Arch. 8.5).
 
-### U8 Excel-Datei prüfen
+### U19 Prüfung ändern und entfernen
+
+Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 4.1 · Arch. 5.2.3, 8.2 ·
+Braucht: U7
+
+- Tests belegen die Regeln aus Req. 4.1 zum Bearbeiten und Entfernen. Was von Bewertungen abhängt,
+  belegen hier nur Tests von `decide`, den ganzen Ablauf testen U9 und U15.
+- Tests belegen ADR 7 für zwei gleichzeitige Änderungen.
+- Eine neue Zuordnung gibt einem Prüfer sofort Zugriff, eine entfernte entzieht ihn sofort.
+- Wird eine entfernte Prüfung neu angelegt, wird ein vorher geöffnetes Formular zum Ändern oder
+  Entfernen abgelehnt, auch bei gleichen Angaben (ADR 6).
+
+### U20 Prüfungsplan importieren
+
+Als Prüfungsamt möchte ich den Prüfungsplan als Datei einlesen, damit ich nicht jede Prüfung von
+Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U7, U19
+
+**Format der Datei** (Stand: Prüfungsplan für das Wintersemester 2026/27)
+
+- Gelesen wird das erste Tabellenblatt einer `.xlsx`-Datei. Die Überschriften stehen in der ersten
+  Zeile: Block, Datum, Tag, Von, Bis, Fach, Semester, Prüfer*in, Raum, Update. Gebraucht werden nur
+  Block, Datum, Fach, Semester und Prüfer*in.
+- Zeilen mit demselben Block und denselben Prüfern sind eine Prüfung. Eine Zeile ohne Block ist eine
+  eigene Prüfung.
+- **ID:** Der Plan enthält keine, das System vergibt sie. Sie hängt nur vom Inhalt des Plans ab,
+  derselbe Plan ergibt also immer dieselben IDs. Sie enthält keine Namen von Prüfern.
+- **Name:** steht in Fach. Weg fallen "WPF" am Anfang und Zusätze wie `_20202` am Ende. Haben die
+  Zeilen einer Prüfung verschiedene Namen, gilt der erste, und die Vorschau zeigt auch die anderen.
+- **Studiengänge:** stehen in Semester, getrennt durch Kommas, oft mit einem Fachsemester dahinter
+  (AI-B3, MUK-B4bis7). Das Fachsemester wird ignoriert. SZ (Sprachenzentrum) und StartING sind keine
+  Studiengänge und werden übergangen, jedes andere unbekannte Kürzel ist ein Fehler.
+- **Prüfer:** nur Nachnamen, getrennt durch Kommas. Teilen sich mehrere einen Nachnamen, steht der
+  Anfang des Vornamens dahinter (FinkS).
+- **Art der Bewertung:** fehlt.
+- Die Beispieldatei für die Tests entsteht mit dieser Story und enthält nur erfundene Namen. Der
+  echte Plan kommt nicht ins Repository.
+
+**Vorschau und Import**
+
+- Prüfer werden nach Req. 4.1 vorgeschlagen. Gesucht wird unter allen Personen mit der Rolle
+  Prüfer, mit der Vereinheitlichung, die U8 für den Namensabgleich beschreibt. Genau ein Treffer
+  wird vorgeschlagen.
+- Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung) und Art
+  der Bewertung. Vorschläge lassen sich abwählen, die Art der Bewertung ändern. Ein Vorschlag
+  kann falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist.
+- Das Semester ist wählbar, vorbelegt ist das aktuelle. Als Art der Bewertung ist "benotet"
+  vorbelegt, und ein Hinweis erscheint.
+- Verliert ein vorgeschlagener Prüfer vor der Bestätigung seine Rolle, fehlt er dann im
+  Benutzerverzeichnis oder ist sein Nachname nicht mehr eindeutig, wird nichts importiert, sondern
+  eine neue Vorschau gezeigt.
+- Vor der Bestätigung entstehen weder Prüfungen noch Rechte. Ein abgewählter Prüfer hat auch danach
+  keinen Zugriff.
+- Offene Zuordnungen stehen danach mit Prüfung und Nachname in einer Liste, auch zum Herunterladen.
+  Das gilt auch, wenn nur einer von mehreren Prüfern offen ist.
+- Existiert eine ID im Semester schon, wird nichts importiert, also auch nicht derselbe Plan ein
+  zweites Mal. Dasselbe gilt bei einem Fehler in der letzten Zeile und wenn die ID erst nach der
+  Vorschau vergeben wurde. Eine früher entfernte ID ist erlaubt.
+- Sind einzelne Prüfungen schon von Hand angelegt, lässt sich der um sie gekürzte Plan importieren.
+  Die vorhandenen Prüfungen ändern sich dadurch nicht.
+- Ein Plan mit 1300 Prüfungen, doppelt so vielen wie im Wintersemester 2026/27, lässt sich in einem
+  Schritt bestätigen.
+- Tastatur und Screenreader sind geprüft, falls U26 schon abgeschlossen ist. *(von Hand)*
+
+### U8 Excel-Datei mit Bewertungen prüfen
 
 Als Prüfer möchte ich bei einer fehlerhaften Datei alle Fehler auf einmal sehen, damit ich sie in
 einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
@@ -254,7 +320,7 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
 - Tests belegen für jede Art der Bewertung alle erlaubten Werte aus Req. 5 und dass andere Noten wie
   1,5 und Werte der falschen Art Fehler sind.
 - Der Namensabgleich soll eine falsche Matrikelnummer erkennen, nicht jede andere Schreibweise.
-  Meldet er zu viel, geht der echte Zahlendreher unter. Die Testdaten bilden alle Fälle nach.
+  Meldet er zu viel, geht der echte Zahlendreher unter. Die Tests bilden alle Fälle nach.
   - Keine Abweichung: Groß- und Kleinschreibung, zusätzliche Leerzeichen, Bindestrich statt
     Leerzeichen, Umlaute und Akzente (Müller und Mueller, René und Rene), nur ein Teil der
     Vornamen, wenn mindestens einer übereinstimmt, vertauschter Vor- und Nachname
@@ -290,6 +356,8 @@ Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Brauch
   Wurde die Prüfung inzwischen abgeschlossen, wird abgelehnt.
 - Tests belegen die Folgen aus ADR 11 für zwei Tabs und für 2000 Zeilen.
 - Nach dem Speichern erscheinen alle Bewertungen der Prüfung.
+- Ab jetzt lässt sich die Art der Bewertung nicht mehr ändern und die Prüfung nicht mehr entfernen
+  (Req. 4.1).
 
 ### U10 Prüfung abschließen
 
@@ -313,33 +381,6 @@ Arch. 8.5 · Braucht: U10
 - Gelöschte Bewertungen erscheinen nicht.
 - Ein Test enthält einen nicht mehr aktiven Studenten (Req. 6.2).
 - Ein UI-Test spielt den ganzen Ablauf durch: anlegen, hochladen, abschließen, Note ansehen.
-
-## Login
-
-### U12 Login über LDAP
-
-Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Req. 6 · Arch. 5.2.5, 8.4, 8.8 ·
-ADR 8 · Braucht: U4
-
-- Der Ablauf ist wie bei Praktomat: DN zur Kennung suchen, genau ein Treffer, dann mit DN und
-  Passwort anmelden.
-- Leere Passwörter werden abgelehnt, ohne das LDAP zu fragen. Sonderzeichen in der Kennung verändern
-  den Suchfilter nicht. Kein oder mehr als ein Treffer führt zur Ablehnung.
-- Ein falsches Passwort ergibt auch bei eindeutigem Treffer keine Sitzung.
-- Rolle, Matrikelnummer und Sitzung richten sich nach der `uid` aus dem LDAP-Eintrag, nicht nach
-  der Eingabe. Fehlt diese Kennung im Benutzerverzeichnis, entsteht weder Sitzung noch Benutzer.
-- Ein ungültiges Zertifikat verhindert die Verbindung.
-- Bei Studenten wird abgelehnt, wenn das LDAP keine, eine ungültige, mehrere oder eine andere
-  Matrikelnummer liefert als das Benutzerverzeichnis. Nicht mehr aktive Studenten mit passender
-  Nummer und Beschäftigte ohne Matrikelnummer können sich anmelden.
-- Ist das LDAP nicht erreichbar, lautet die Meldung "Anmeldung zurzeit nicht möglich" und nicht
-  "Kennung oder Passwort falsch".
-- Der Login gelingt von der Produktiv-VM aus, auch mit einem echten studentischen Konto. *(von
-  Hand)* Das braucht VM, Netzfreigabe, CA-Zertifikat und einen Eintrag im Benutzerverzeichnis,
-  aber noch keine fertige Produktivinstallation. Es soll früh geschehen, hält andere Stories nicht
-  auf und muss vor dem Piloten erledigt sein.
-
-## Prüfungsamt
 
 ### U14 Prüfungsamt findet Prüfungen
 
@@ -368,6 +409,8 @@ damit Fehler korrigiert werden können. Req. 4.6 · Arch. 5.2.3, 6.1, 8.2 · Bra
   erhalten. Gibt es drei, gelingen beide ohne Rückfrage.
 - Wurde eine Bewertung gelöscht und gleich wieder hinzugefügt, scheitert ein altes Formular zum
   Ändern.
+- Nach dem Löschen der letzten Bewertung ist die Art der Bewertung wieder änderbar. Entfernen lässt
+  sich die Prüfung trotzdem nicht (Req. 4.1).
 - Studenten sehen nach einer Korrektur sofort den neuen Wert.
 - Wird der Person die Rolle Prüfungsamt entzogen, während ein Formular offen ist, entsteht beim
   Absenden kein Event.
@@ -392,6 +435,31 @@ Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U15
 - Nach Löschen und erneutem Hinzufügen erscheint genau eine gültige Bewertung.
 - Auch nicht mehr aktive Studenten werden gefunden, solange das Benutzerverzeichnis sie kennt.
 
+## Pilot
+
+### U12 Login über LDAP
+
+Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Req. 6 · Arch. 5.2.5, 8.4, 8.8 ·
+ADR 8 · Braucht: U4
+
+- Der Ablauf ist wie bei Praktomat: DN zur Kennung suchen, genau ein Treffer, dann mit DN und
+  Passwort anmelden.
+- Leere Passwörter werden abgelehnt, ohne das LDAP zu fragen. Sonderzeichen in der Kennung verändern
+  den Suchfilter nicht. Kein oder mehr als ein Treffer führt zur Ablehnung.
+- Ein falsches Passwort ergibt auch bei eindeutigem Treffer keine Sitzung.
+- Rolle, Matrikelnummer und Sitzung richten sich nach der `uid` aus dem LDAP-Eintrag, nicht nach
+  der Eingabe. Fehlt diese Kennung im Benutzerverzeichnis, entsteht weder Sitzung noch Benutzer.
+- Ein ungültiges Zertifikat verhindert die Verbindung.
+- Bei Studenten wird abgelehnt, wenn das LDAP keine, eine ungültige, mehrere oder eine andere
+  Matrikelnummer liefert als das Benutzerverzeichnis. Nicht mehr aktive Studenten mit passender
+  Nummer und Beschäftigte ohne Matrikelnummer können sich anmelden.
+- Ist das LDAP nicht erreichbar, lautet die Meldung "Anmeldung zurzeit nicht möglich" und nicht
+  "Kennung oder Passwort falsch".
+- Der Login gelingt von der Produktiv-VM aus, auch mit einem echten studentischen Konto. *(von
+  Hand)* Das braucht VM, Netzfreigabe, CA-Zertifikat und einen Eintrag im Benutzerverzeichnis,
+  aber noch keine fertige Produktivinstallation. Es soll früh geschehen, hält andere Stories nicht
+  auf und muss vor dem Piloten erledigt sein.
+
 ### U18 Historie und gelöschte Bewertungen
 
 Als Prüfungsamt möchte ich sehen, wer eine Bewertung wann und warum geändert hat. Req. 3, 4.6 ·
@@ -399,54 +467,6 @@ Arch. 5.2.2, 5.2.4 · Braucht: U15
 
 - Die Historie zeigt alle Angaben, die Req. 3 verlangt, und bestätigte abweichende Namen (ADR 12).
 - Gelöschte Bewertungen stehen auf der Seite der Prüfung. Auch ihre Historie lässt sich öffnen.
-
-## Katalog
-
-### U19 Prüfung ändern und entfernen
-
-Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 4.1 · Arch. 5.2.3, 8.2 ·
-Braucht: U15
-
-- Tests belegen die Regeln aus Req. 4.1 zum Bearbeiten und Entfernen. Entfernen geht auch dann
-  nicht, wenn die letzte Bewertung wieder gelöscht wurde.
-- Tests belegen ADR 7 für zwei gleichzeitige Änderungen.
-- Eine neue Zuordnung gibt einem Prüfer sofort Zugriff, eine entfernte entzieht ihn sofort.
-- Wird eine entfernte Prüfung neu angelegt, wird ein vorher geöffnetes Formular zum Ändern oder
-  Entfernen abgelehnt, auch bei gleichen Angaben (ADR 6).
-
-### U20 Prüfungsplan importieren
-
-Als Prüfungsamt möchte ich den Prüfungsplan als Datei einlesen, damit ich nicht jede Prüfung von
-Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U19 und eine Beispieldatei des Prüfungsplans
-
-- Vor dem Bau wird das Dateiformat hier festgehalten: Spalten für ID, Datum, Name, Prüfer und
-  Studiengänge, Trennzeichen bei mehreren Prüfern oder Studiengängen, und ob die Art der Bewertung
-  enthalten ist. Die Beispieldatei liegt mit erfundenen Namen als Testdatei im Repository.
-- Prüfer werden nach Req. 4.1 vorgeschlagen. Gesucht wird unter allen Personen mit der Rolle
-  Prüfer, mit derselben Vereinheitlichung wie beim Namensabgleich (U8). Genau ein Treffer wird
-  vorgeschlagen.
-- Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung) und Art
-  der Bewertung. Vorschläge lassen sich abwählen, die Art der Bewertung ändern. Ein Vorschlag
-  kann falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist.
-- Das Semester ist wählbar, vorbelegt ist das aktuelle. Fehlt die Art der Bewertung im Plan, ist
-  "benotet" vorbelegt und ein Hinweis erscheint.
-- Verliert ein vorgeschlagener Prüfer vor der Bestätigung seine Rolle, fehlt er dann im
-  Benutzerverzeichnis oder ist sein Nachname nicht mehr eindeutig, wird nichts importiert, sondern
-  eine neue Vorschau gezeigt.
-- Vor der Bestätigung entstehen weder Prüfungen noch Rechte. Ein abgewählter Prüfer hat auch danach
-  keinen Zugriff.
-- Offene Zuordnungen stehen danach mit Prüfung und Nachname in einer Liste, auch zum Herunterladen.
-  Das gilt auch, wenn nur einer von mehreren Prüfern offen ist.
-- Existiert eine ID im Semester schon oder steht sie doppelt im Plan, wird nichts importiert.
-  Dasselbe gilt bei einem Fehler in der letzten Zeile und wenn die ID erst nach der Vorschau
-  vergeben wurde. Eine früher entfernte ID ist erlaubt.
-- Sind einzelne Prüfungen schon von Hand angelegt und bewertet, lässt sich der um sie gekürzte Plan
-  importieren. Die vorhandenen Prüfungen ändern sich dadurch nicht.
-- Ein Plan mit doppelt so vielen Prüfungen wie in einem echten Semester lässt sich in einem Schritt
-  bestätigen. Die Zahl wird mit der Beispieldatei festgelegt.
-- Tastatur und Screenreader sind geprüft, falls U26 schon abgeschlossen ist. *(von Hand)*
-
-## Betrieb
 
 ### U21 Benutzerdatenbank sicher aktualisieren
 
@@ -506,6 +526,22 @@ Arch. 5.2.4, 8.9 · ADR 5 · Braucht: U10
   sauber.
 - Der Vergleich läuft so oft wie in ADR 5 festgelegt. *(von Hand)*
 
+### U29 Studiengänge ohne neue Version ändern
+
+Als Betrieb möchte ich die Liste der Studiengänge auf der VM bearbeiten, damit ein neuer Studiengang
+keine neue Version braucht. Req. 4.1 · Arch. 5.2.5, 7.2 · Braucht: U2, U6
+
+- Die Liste ist eine CSV-Datei auf der VM, im Format aus U6. `setup` legt sie mit dem Inhalt aus dem
+  Repository an, falls sie fehlt. Danach ändert sie nur noch der Betrieb, weder `setup` noch ein
+  Deployment überschreibt sie.
+- Nach dem Speichern gilt die neue Liste innerhalb einer Minute, ohne Neustart. Ein Test ersetzt die
+  Datei dafür durch eine neue, denn so speichern viele Editoren.
+- Ist die neue Fassung ungültig, gilt die bisherige Liste weiter. Das Log nennt die Zeile und den
+  Fehler, aber nur einmal pro Änderung.
+- Die Wartungsbefehle verwenden dieselbe Datei.
+- Anwendung und Container dürfen die Datei nur lesen.
+- Arch. 5.2.5, U6 und [deploy/README.md](../deploy/README.md) beschreiben danach den neuen Stand.
+
 ### U24 Backup und Wiederherstellung
 
 Als Betrieb möchte ich das System nach einem Ausfall wiederherstellen können. Arch. 8.10 ·
@@ -513,7 +549,8 @@ Braucht: U22
 
 - Die Story wird auf Testrechnern mit erfundenen Daten nachgewiesen, die Einrichtung in Produktion
   gehört zu U23.
-- Das Backup erfüllt alle Punkte aus Arch. 8.10. *(von Hand)*
+- Das Backup erfüllt alle Punkte aus Arch. 8.10 und enthält auch die Liste der Studiengänge (U29).
+  *(von Hand)*
 - Die Wiederherstellung ist auf einem anderen Rechner geprobt. *(von Hand)* Danach
   - ist eine vorher notierte letzte Änderung vorhanden, sofern sie älter ist als der in Arch. 8.10
     erlaubte Verlust,
@@ -548,6 +585,7 @@ Braucht: U2, U12, U22, U24
 - Eine kurze Betriebsanleitung im Repository beschreibt:
   - starten, aktualisieren, Backup einspielen
   - Semester umstellen
+  - Studiengänge ändern (U29)
   - Zugangsdaten erneuern
   - falls U21 umgesetzt ist: Benutzerdatenbank aktualisieren, auch zum Semesterwechsel, wenn viele
     Personen wegfallen, und Konflikte bei Kennungen auflösen
@@ -592,8 +630,8 @@ Arch. 8.7, 8.8 · Braucht: alle Stories mit Oberfläche, die im Piloten genutzt 
 ### U27 Pilot
 
 Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungen erproben, bevor es alle nutzen.
-Braucht: U1 bis U19, U22 bis U26, ein Benutzerverzeichnis mit echten Daten (U21 oder S3) und die
-dort noch offenen Prüfungen von Hand
+Braucht: U1 bis U19, U22 bis U26, U29, ein Benutzerverzeichnis mit echten Daten (U21 oder S3) und
+die dort noch offenen Prüfungen von Hand
 
 - Der Pilot läuft wie in Req. 3 beschrieben. *(von Hand)*
 - Einbezogen sind das Prüfungsamt und einige Prüfer mit ihren echten Dateien. *(von Hand)*

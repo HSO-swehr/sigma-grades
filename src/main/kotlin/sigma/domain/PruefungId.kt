@@ -57,8 +57,7 @@ enum class Semesterart(
 }
 
 /**
- * The ID of a Pruefung in the Pruefungsplan, which can be any text. Leading zeros and upper and lower
- * case matter.
+ * The ID of a Pruefung, which can be any text. Leading zeros and upper and lower case matter.
  */
 @JvmInline
 value class Pruefungsnummer private constructor(
