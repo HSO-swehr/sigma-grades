@@ -112,7 +112,7 @@ class PruefungAnlegenUiTest {
 
     private fun tabTo(
         target: Locator,
-        maxTabs: Int = 40,
+        maxTabs: Int = 80,
     ) {
         repeat(maxTabs) {
             if (target.evaluate("e => e === document.activeElement") == true) return

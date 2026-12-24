@@ -13,4 +13,9 @@ class StudiengaengeTest {
             Studiengang(studiengangId("WIN"), "Wirtschaftsinformatik"),
         )
     }
+
+    @Test
+    fun `the name tells a Bachelor from a Master`() {
+        assertThat(studiengaenge().all().map { it.name.lowercase() }).doesNotHaveDuplicates()
+    }
 }
