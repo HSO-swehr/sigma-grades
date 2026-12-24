@@ -9,20 +9,20 @@ import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
 import sigma.domain.Matrikelnummer
-import sigma.domain.PruefungAbgeschlossen
-import sigma.domain.PruefungAbschlussAufgehoben
-import sigma.domain.PruefungAngelegt
-import sigma.domain.PruefungEntfernt
-import sigma.domain.PruefungEvent
-import sigma.domain.PruefungId
-import sigma.domain.PruefungStammdaten
-import sigma.domain.PruefungStammdatenGeaendert
-import sigma.domain.Pruefungsnummer
+import sigma.domain.PruefungsblockAbgeschlossen
+import sigma.domain.PruefungsblockAbschlussAufgehoben
+import sigma.domain.PruefungsblockAngelegt
+import sigma.domain.PruefungsblockEntfernt
+import sigma.domain.PruefungsblockEvent
+import sigma.domain.PruefungsblockStammdaten
+import sigma.domain.PruefungsblockStammdatenGeaendert
 import sigma.domain.Semester
 import sigma.domain.StudiengangId
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.jacksonMapperBuilder
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import kotlin.reflect.KClass
 
 /**
@@ -36,13 +36,13 @@ internal enum class EventFormat(
     val version: Int,
     val type: KClass<out EventData>,
 ) {
-    PRUEFUNG_ANGELEGT_1("PruefungAngelegt", 1, PruefungAngelegtV1::class),
-    PRUEFUNG_STAMMDATEN_GEAENDERT_1(
-        "PruefungStammdatenGeaendert",
+    PRUEFUNGSBLOCK_ANGELEGT_1("PruefungsblockAngelegt", 1, PruefungsblockAngelegtV1::class),
+    PRUEFUNGSBLOCK_STAMMDATEN_GEAENDERT_1(
+        "PruefungsblockStammdatenGeaendert",
         1,
-        PruefungStammdatenGeaendertV1::class,
+        PruefungsblockStammdatenGeaendertV1::class,
     ),
-    PRUEFUNG_ENTFERNT_1("PruefungEntfernt", 1, PruefungEntferntV1::class),
+    PRUEFUNGSBLOCK_ENTFERNT_1("PruefungsblockEntfernt", 1, PruefungsblockEntferntV1::class),
     BEWERTUNG_EINGETRAGEN_1("BewertungEingetragen", 1, BewertungEingetragenV1::class),
     BEWERTUNG_GEAENDERT_1("BewertungGeaendert", 1, BewertungGeaendertV1::class),
     BEWERTUNG_GELOESCHT_1("BewertungGeloescht", 1, BewertungGeloeschtV1::class),
@@ -51,11 +51,15 @@ internal enum class EventFormat(
         1,
         AbweichenderNameBestaetigtV1::class,
     ),
-    PRUEFUNG_ABGESCHLOSSEN_1("PruefungAbgeschlossen", 1, PruefungAbgeschlossenV1::class),
-    PRUEFUNG_ABSCHLUSS_AUFGEHOBEN_1(
-        "PruefungAbschlussAufgehoben",
+    PRUEFUNGSBLOCK_ABGESCHLOSSEN_1(
+        "PruefungsblockAbgeschlossen",
         1,
-        PruefungAbschlussAufgehobenV1::class,
+        PruefungsblockAbgeschlossenV1::class,
+    ),
+    PRUEFUNGSBLOCK_ABSCHLUSS_AUFGEHOBEN_1(
+        "PruefungsblockAbschlussAufgehoben",
+        1,
+        PruefungsblockAbschlussAufgehobenV1::class,
     ),
 }
 
@@ -68,22 +72,22 @@ internal class EventJson(
 
 private val mapper = jacksonMapperBuilder().build()
 
-internal fun toJson(event: PruefungEvent): EventJson {
+/** The notation of the Beginn. Reading is stricter, see [exact]. */
+private val HOURS_AND_MINUTES = DateTimeFormatter.ofPattern("HH:mm")
+
+internal fun toJson(event: PruefungsblockEvent): EventJson {
     val data = data(event)
     val format = EventFormat.entries.single { it.type == data::class }
     return EventJson(format.typ, format.version, JSONB.valueOf(mapper.writeValueAsString(data)))
 }
 
 /**
- * Reads an event from the stream of the [pruefung]. Most formats do not repeat the ID of the stream.
+ * Reads an event. No format contains the ID of its Pruefungsblock, which is a column of the table.
  *
  * Fails if the type or version is unknown, or if the data does not have exactly the expected format.
  * The message does not contain the data, because logs must not contain personal data.
  */
-internal fun fromJson(
-    pruefung: PruefungId,
-    json: EventJson,
-): PruefungEvent {
+internal fun fromJson(json: EventJson): PruefungsblockEvent {
     val format =
         EventFormat.entries.find { it.typ == json.typ && it.version == json.version }
             ?: error("Unknown event ${json.typ} version ${json.version}")
@@ -92,7 +96,7 @@ internal fun fromJson(
         val data = mapper.treeToValue(tree, format.type.java)
         // Jackson converts some wrong types silently, for example numbers into texts.
         check(mapper.valueToTree<JsonNode>(data) == tree) { "The format differs" }
-        event(pruefung, data)
+        event(data)
     } catch (_: Exception) {
         // Without the cause, because its message can contain the data.
         error("Invalid data in event ${json.typ} version ${json.version}")
@@ -103,25 +107,26 @@ internal fun fromJson(
 internal sealed interface EventData
 
 internal data class StammdatenV1(
+    val semester: String,
     val datum: String,
-    val name: String,
+    /** Hours and minutes, for example `08:00`. */
+    val beginn: String,
+    val namen: List<String>,
     val pruefer: List<String>,
     val art: String,
     val studiengaenge: List<String>,
 )
 
-internal data class PruefungAngelegtV1(
-    val semester: String,
-    val pruefungsnummer: String,
+internal data class PruefungsblockAngelegtV1(
     val stammdaten: StammdatenV1,
 ) : EventData
 
-internal data class PruefungStammdatenGeaendertV1(
+internal data class PruefungsblockStammdatenGeaendertV1(
     val alt: StammdatenV1,
     val neu: StammdatenV1,
 ) : EventData
 
-internal data class PruefungEntferntV1(
+internal data class PruefungsblockEntferntV1(
     val stammdaten: StammdatenV1,
 ) : EventData
 
@@ -147,21 +152,18 @@ internal data class AbweichenderNameBestaetigtV1(
     val nachname: String,
 ) : EventData
 
-internal data class PruefungAbgeschlossenV1(
+internal data class PruefungsblockAbgeschlossenV1(
     val anzahlBewertungen: Int,
 ) : EventData
 
-internal class PruefungAbschlussAufgehobenV1 : EventData
+internal class PruefungsblockAbschlussAufgehobenV1 : EventData
 
-private fun data(event: PruefungEvent): EventData =
+private fun data(event: PruefungsblockEvent): EventData =
     when (event) {
-        is PruefungAngelegt -> {
-            val id = event.stammdaten.id
-            PruefungAngelegtV1(id.semester.toString(), id.nummer.value, data(event.stammdaten))
-        }
-        is PruefungStammdatenGeaendert ->
-            PruefungStammdatenGeaendertV1(data(event.alt), data(event.neu))
-        is PruefungEntfernt -> PruefungEntferntV1(data(event.stammdaten))
+        is PruefungsblockAngelegt -> PruefungsblockAngelegtV1(data(event.stammdaten))
+        is PruefungsblockStammdatenGeaendert ->
+            PruefungsblockStammdatenGeaendertV1(data(event.alt), data(event.neu))
+        is PruefungsblockEntfernt -> PruefungsblockEntferntV1(data(event.stammdaten))
         is BewertungEingetragen ->
             BewertungEingetragenV1(event.matrikelnummer.value, name(event.bewertung))
         is BewertungGeaendert ->
@@ -170,25 +172,16 @@ private fun data(event: PruefungEvent): EventData =
             BewertungGeloeschtV1(event.matrikelnummer.value, name(event.bewertung))
         is AbweichenderNameBestaetigt ->
             AbweichenderNameBestaetigtV1(event.matrikelnummer.value, event.vorname, event.nachname)
-        is PruefungAbgeschlossen -> PruefungAbgeschlossenV1(event.anzahlBewertungen)
-        PruefungAbschlussAufgehoben -> PruefungAbschlussAufgehobenV1()
+        is PruefungsblockAbgeschlossen -> PruefungsblockAbgeschlossenV1(event.anzahlBewertungen)
+        PruefungsblockAbschlussAufgehoben -> PruefungsblockAbschlussAufgehobenV1()
     }
 
-private fun event(
-    pruefung: PruefungId,
-    data: EventData,
-): PruefungEvent =
+private fun event(data: EventData): PruefungsblockEvent =
     when (data) {
-        is PruefungAngelegtV1 ->
-            PruefungAngelegt(
-                stammdaten(pruefungId(data.semester, data.pruefungsnummer), data.stammdaten),
-            )
-        is PruefungStammdatenGeaendertV1 ->
-            PruefungStammdatenGeaendert(
-                stammdaten(pruefung, data.alt),
-                stammdaten(pruefung, data.neu),
-            )
-        is PruefungEntferntV1 -> PruefungEntfernt(stammdaten(pruefung, data.stammdaten))
+        is PruefungsblockAngelegtV1 -> PruefungsblockAngelegt(stammdaten(data.stammdaten))
+        is PruefungsblockStammdatenGeaendertV1 ->
+            PruefungsblockStammdatenGeaendert(stammdaten(data.alt), stammdaten(data.neu))
+        is PruefungsblockEntferntV1 -> PruefungsblockEntfernt(stammdaten(data.stammdaten))
         is BewertungEingetragenV1 ->
             BewertungEingetragen(matrikelnummer(data.matrikelnummer), bewertung(data.bewertung))
         is BewertungGeaendertV1 ->
@@ -205,47 +198,43 @@ private fun event(
                 data.vorname,
                 data.nachname,
             )
-        is PruefungAbgeschlossenV1 -> PruefungAbgeschlossen(data.anzahlBewertungen)
-        is PruefungAbschlussAufgehobenV1 -> PruefungAbschlussAufgehoben
+        is PruefungsblockAbgeschlossenV1 -> PruefungsblockAbgeschlossen(data.anzahlBewertungen)
+        is PruefungsblockAbschlussAufgehobenV1 -> PruefungsblockAbschlussAufgehoben
     }
 
-private fun data(stammdaten: PruefungStammdaten) =
+private fun data(stammdaten: PruefungsblockStammdaten) =
     StammdatenV1(
+        semester = stammdaten.semester.toString(),
         datum = stammdaten.datum.toString(),
-        name = stammdaten.name,
+        beginn = beginn(stammdaten.beginn),
+        namen = stammdaten.namen,
         pruefer = stammdaten.pruefer.map { it.value }.sorted(),
         art = name(stammdaten.art),
         studiengaenge = stammdaten.studiengaenge.map { it.value }.sorted(),
     )
 
-private fun stammdaten(
-    id: PruefungId,
-    data: StammdatenV1,
-) = PruefungStammdaten(
-    id = id,
-    datum = LocalDate.parse(data.datum),
-    name = data.name,
-    pruefer =
-        data.pruefer
-            .map { exact(it, Benutzerkennung::of, Benutzerkennung::value) }
-            .distinctSet(),
-    art = ARTEN.getValue(data.art),
-    studiengaenge =
-        data.studiengaenge
-            .map { exact(it, StudiengangId::of, StudiengangId::value) }
-            .distinctSet(),
-)
+/** The type itself rejects an empty list of names, blank names and duplicates. */
+private fun stammdaten(data: StammdatenV1) =
+    PruefungsblockStammdaten(
+        semester = exact(data.semester, Semester::of, Semester::toString),
+        datum = LocalDate.parse(data.datum),
+        beginn = exact(data.beginn, { LocalTime.parse(it) }, ::beginn),
+        namen = data.namen,
+        pruefer =
+            data.pruefer
+                .map { exact(it, Benutzerkennung::of, Benutzerkennung::value) }
+                .distinctSet(),
+        art = ARTEN.getValue(data.art),
+        studiengaenge =
+            data.studiengaenge
+                .map { exact(it, StudiengangId::of, StudiengangId::value) }
+                .distinctSet(),
+    )
+
+private fun beginn(time: LocalTime): String = time.format(HOURS_AND_MINUTES)
 
 private fun <T> List<T>.distinctSet(): Set<T> =
     toSet().also { check(it.size == size) { "Duplicate value" } }
-
-private fun pruefungId(
-    semester: String,
-    pruefungsnummer: String,
-) = PruefungId(
-    checkNotNull(Semester.of(semester)),
-    exact(pruefungsnummer, Pruefungsnummer::of, Pruefungsnummer::value),
-)
 
 private fun matrikelnummer(text: String) = exact(text, Matrikelnummer::of, Matrikelnummer::value)
 

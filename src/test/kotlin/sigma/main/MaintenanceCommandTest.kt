@@ -12,14 +12,14 @@ import kotlin.io.path.writeText
 
 private const val HEADER = "kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
 
-private const val PRUEFUNGEN =
+private const val PRUEFUNGSBLOECKE =
     """
-    SELECT concat_ws('|', semester, pruefungsnummer, datum, name, art,
-        (SELECT string_agg(kennung, ',' ORDER BY kennung) FROM pruefung_pruefer
-            WHERE (semester, pruefungsnummer) = (p.semester, p.pruefungsnummer)),
-        (SELECT string_agg(studiengang, ',' ORDER BY studiengang) FROM pruefung_studiengang
-            WHERE (semester, pruefungsnummer) = (p.semester, p.pruefungsnummer)))
-    FROM pruefung p ORDER BY semester, pruefungsnummer
+    SELECT concat_ws('|', semester, datum, beginn, array_to_string(namen, ' + '), art,
+        (SELECT string_agg(kennung, ',' ORDER BY kennung) FROM pruefungsblock_pruefer
+            WHERE pruefungsblock_id = p.id),
+        (SELECT string_agg(studiengang, ',' ORDER BY studiengang)
+            FROM pruefungsblock_studiengang WHERE pruefungsblock_id = p.id))
+    FROM pruefungsblock p ORDER BY datum, beginn, namen
     """
 
 private const val EVENTS =
@@ -43,28 +43,37 @@ class MaintenanceCommandTest {
         assertThat(run("mark-database").code).isZero()
         assertThat(run("reset-test-data").code).isZero()
         val initial = database.benutzer()
-        val pruefungen = rows(PRUEFUNGEN)
+        val pruefungsbloecke = rows(PRUEFUNGSBLOECKE)
+        val ids = rows("SELECT id FROM pruefungsblock ORDER BY id")
         assertThat(initial).hasSize(22)
-        assertThat(pruefungen)
+        assertThat(pruefungsbloecke)
             .hasSize(10)
             .contains(
-                "2026-WS|AE|2027-02-05|Anwendungsentwicklung|unbenotet|sfink,sfink2|" +
+                "2026-WS|2027-02-05|10:30:00|Anwendungsentwicklung|unbenotet|sfink,sfink2|" +
+                    "AI-B,AKI-B,WIN-B",
+                "2026-WS|2027-01-29|10:30:00|Datenbanksysteme 1 + Datenbanken|benotet|sfink|" +
                     "AI-B,AKI-B,WIN-B",
             )
-        assertThat(rows(EVENTS))
-            .containsExactly("PruefungAngelegt|1|bbutterblume|pruefungsamt|Prüfung angelegt|10")
+        assertThat(ids).hasSize(10)
+        assertThat(rows(EVENTS)).containsExactly(
+            "PruefungsblockAngelegt|1|bbutterblume|pruefungsamt|Prüfungsblock angelegt|10",
+        )
         file.writeText("$HEADER\nAAhorn;Neu;Name;;;\nextra;Eva;Extra;student;4711;\n")
         assertThat(run("update-benutzerdatenbank").code).isZero()
         assertThat(database.benutzer())
             .hasSize(initial.size + 1)
             .contains("aahorn|Neu|Name|null|null|null", "extra|Eva|Extra|student|4711|null")
 
-        execute(database.asMigration(), "UPDATE pruefung SET name = 'Anders'")
+        execute(database.asMigration(), "UPDATE pruefungsblock SET namen = '{Anders}'")
 
         assertThat(run("reset-test-data").code).isZero()
 
         assertThat(database.benutzer()).isEqualTo(initial)
-        assertThat(rows(PRUEFUNGEN)).isEqualTo(pruefungen)
+        assertThat(rows(PRUEFUNGSBLOECKE)).isEqualTo(pruefungsbloecke)
+        // The IDs are random, so every reset creates new ones.
+        assertThat(rows("SELECT id FROM pruefungsblock ORDER BY id"))
+            .hasSize(10)
+            .doesNotContainAnyElementsOf(ids)
         assertThat(rows(EVENTS)).singleElement().asString().endsWith("|10")
     }
 

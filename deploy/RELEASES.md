@@ -15,12 +15,12 @@ This will be the first version in production, so there is no previous one to ret
 
 New event formats:
 
-- `PruefungAngelegt` version 1
-- `PruefungStammdatenGeaendert` version 1
-- `PruefungEntfernt` version 1
+- `PruefungsblockAngelegt` version 1
+- `PruefungsblockStammdatenGeaendert` version 1
+- `PruefungsblockEntfernt` version 1
 - `BewertungEingetragen` version 1
 - `BewertungGeaendert` version 1
 - `BewertungGeloescht` version 1
 - `AbweichenderNameBestaetigt` version 1
-- `PruefungAbgeschlossen` version 1
-- `PruefungAbschlussAufgehoben` version 1
+- `PruefungsblockAbgeschlossen` version 1
+- `PruefungsblockAbschlussAufgehoben` version 1

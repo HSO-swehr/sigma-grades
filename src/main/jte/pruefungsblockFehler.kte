@@ -1,0 +1,13 @@
+@import sigma.adapter.web.FieldError
+
+@param errors: List<FieldError>
+@param field: String
+
+@for(error in errors.filter { it.field == field })
+    <p id="${field}-fehler">
+        <strong>Fehler: ${error.text}</strong>
+        @if(error.existingUrl != null)
+            <a href="${error.existingUrl}">Vorhandenen Prüfungsblock öffnen</a>
+        @endif
+    </p>
+@endfor

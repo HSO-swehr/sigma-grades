@@ -1,8 +1,11 @@
 package sigma.domain
 
-/** The current state of a Pruefung with its Bewertungen, computed from its events by [evolve]. */
-data class PruefungBewertungen(
-    val stammdaten: PruefungStammdaten,
+/**
+ * The current state of a Pruefungsblock with its Bewertungen, computed from its events by
+ * [evolve]. It does not contain its ID, which is the key under which the events are stored.
+ */
+data class PruefungsblockBewertungen(
+    val stammdaten: PruefungsblockStammdaten,
     /** The number of its last event. */
     val version: EventNr,
     /** Only the valid ones, without those that have been deleted. */
@@ -10,23 +13,23 @@ data class PruefungBewertungen(
     /** Stays true after the last Bewertung has been deleted. */
     val hatteBewertungen: Boolean = false,
     val abgeschlossen: Boolean = false,
+    /** A removed Pruefungsblock stays removed (ADR 6). The [stammdaten] are the last ones. */
+    val entfernt: Boolean = false,
 ) {
-    val id: PruefungId get() = stammdaten.id
-
-    val zustand: ZustandPruefung
+    val zustand: ZustandPruefungsblock
         get() =
             when {
-                abgeschlossen -> ZustandPruefung.ABGESCHLOSSEN
-                bewertungen.isNotEmpty() -> ZustandPruefung.BEWERTUNGEN_EINGETRAGEN
-                else -> ZustandPruefung.OHNE_BEWERTUNGEN
+                abgeschlossen -> ZustandPruefungsblock.ABGESCHLOSSEN
+                bewertungen.isNotEmpty() -> ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
+                else -> ZustandPruefungsblock.OHNE_BEWERTUNGEN
             }
 
-    /** Without the data, because logs must not contain Bewertungen or Matrikelnummern. */
-    override fun toString() = "PruefungBewertungen($id, version $version)"
+    /** Without the data, because logs must not contain Bewertungen, names or Matrikelnummern. */
+    override fun toString() = "PruefungsblockBewertungen(version $version)"
 }
 
 /** See requirements, section 4.2. */
-enum class ZustandPruefung {
+enum class ZustandPruefungsblock {
     OHNE_BEWERTUNGEN,
     BEWERTUNGEN_EINGETRAGEN,
     ABGESCHLOSSEN,
@@ -42,37 +45,40 @@ data class GueltigeBewertung(
 
 /**
  * Computes the state after the [event] with the number [nr]. The state is `null` as long as the
- * Pruefung does not exist, and after it has been removed. Fails if the event does not fit the state:
- * then the events are damaged, or a rule for creating them is wrong.
+ * Pruefungsblock has no events. Fails if the event does not fit the state: then the events are
+ * damaged, or a rule for creating them is wrong.
  */
 fun evolve(
-    state: PruefungBewertungen?,
-    event: PruefungEvent,
+    state: PruefungsblockBewertungen?,
+    event: PruefungsblockEvent,
     nr: EventNr,
-): PruefungBewertungen? {
-    if (event is PruefungAngelegt) {
-        check(state == null) { message(event, nr, "the Pruefung already exists") }
-        return PruefungBewertungen(event.stammdaten, version = nr)
+): PruefungsblockBewertungen {
+    if (state == null) {
+        check(event is PruefungsblockAngelegt) {
+            message(event, nr, "the Pruefungsblock does not exist")
+        }
+        check(nr == EventNr.FIRST) { message(event, nr, "it is not the first event") }
+        return PruefungsblockBewertungen(event.stammdaten, version = nr)
     }
-    checkNotNull(state) { message(event, nr, "the Pruefung does not exist") }
     check(nr == state.version.next) { message(event, nr, "it does not follow ${state.version}") }
-    return EventOnPruefung(state, event, nr).apply()?.copy(version = nr)
+    check(!state.entfernt) { message(event, nr, "the Pruefungsblock has been removed") }
+    return EventOnPruefungsblock(state, event, nr).apply().copy(version = nr)
 }
 
-/** An event for a Pruefung that already exists. */
-private class EventOnPruefung(
-    private val state: PruefungBewertungen,
-    private val event: PruefungEvent,
+/** An event for a Pruefungsblock that exists and has not been removed. */
+private class EventOnPruefungsblock(
+    private val state: PruefungsblockBewertungen,
+    private val event: PruefungsblockEvent,
     private val nr: EventNr,
 ) {
-    fun apply(): PruefungBewertungen? =
+    fun apply(): PruefungsblockBewertungen =
         when (event) {
-            is PruefungAngelegt -> error("Already handled")
-            is PruefungStammdatenGeaendert -> change(event)
-            is PruefungEntfernt -> {
+            is PruefungsblockAngelegt -> fail("the Pruefungsblock already exists")
+            is PruefungsblockStammdatenGeaendert -> change(event)
+            is PruefungsblockEntfernt -> {
                 checkFits(event.stammdaten == state.stammdaten) { "the Stammdaten differ" }
                 checkFits(!state.hatteBewertungen) { "there have been Bewertungen" }
-                null
+                state.copy(entfernt = true)
             }
             is BewertungEingetragen -> {
                 val exists = event.matrikelnummer in state.bewertungen
@@ -92,19 +98,19 @@ private class EventOnPruefung(
                 checkFits(exists) { "the Bewertung does not exist" }
                 state
             }
-            is PruefungAbgeschlossen -> {
-                checkFits(!state.abgeschlossen) { "the Pruefung is already abgeschlossen" }
+            is PruefungsblockAbgeschlossen -> {
+                checkFits(!state.abgeschlossen) { "the Pruefungsblock is already abgeschlossen" }
                 val sameNumber = event.anzahlBewertungen == state.bewertungen.size
                 checkFits(sameNumber) { "the number of Bewertungen differs" }
                 state.copy(abgeschlossen = true)
             }
-            PruefungAbschlussAufgehoben -> {
-                checkFits(state.abgeschlossen) { "the Pruefung is not abgeschlossen" }
+            PruefungsblockAbschlussAufgehoben -> {
+                checkFits(state.abgeschlossen) { "the Pruefungsblock is not abgeschlossen" }
                 state.copy(abgeschlossen = false)
             }
         }
 
-    private fun change(event: PruefungStammdatenGeaendert): PruefungBewertungen {
+    private fun change(event: PruefungsblockStammdatenGeaendert): PruefungsblockBewertungen {
         checkFits(event.alt == state.stammdaten) { "the old Stammdaten differ" }
         val sameArt = event.neu.art == state.stammdaten.art
         checkFits(sameArt || state.bewertungen.isEmpty()) { "there are Bewertungen" }
@@ -114,7 +120,7 @@ private class EventOnPruefung(
     private fun set(
         matrikelnummer: Matrikelnummer,
         bewertung: Bewertung,
-    ): PruefungBewertungen {
+    ): PruefungsblockBewertungen {
         val allowed = state.stammdaten.art in bewertung.arten
         checkFits(allowed) { "the Art der Bewertung does not allow the value" }
         return state.copy(
@@ -134,11 +140,13 @@ private class EventOnPruefung(
         condition: Boolean,
         problem: () -> String,
     ) = check(condition) { message(event, nr, problem()) }
+
+    private fun fail(problem: String): Nothing = error(message(event, nr, problem))
 }
 
 /** Must not contain personal data, because it is written to the log. */
 private fun message(
-    event: PruefungEvent,
+    event: PruefungsblockEvent,
     nr: EventNr,
     problem: String,
 ) = "Event $nr ($event) does not fit: $problem"

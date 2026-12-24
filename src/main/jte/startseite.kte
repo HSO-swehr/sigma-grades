@@ -6,6 +6,6 @@
 @template.layout(title = "Startseite", page = page, content = @`
     <p>sigma ist die einfache Notenverwaltung der Hochschule.</p>
     @if(editsKatalog)
-        <p><a href="/pruefung/anlegen">Prüfung anlegen</a></p>
+        <p><a href="/pruefungsblock/anlegen">Prüfungsblock anlegen</a></p>
     @endif
 `)

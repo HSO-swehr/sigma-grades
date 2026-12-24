@@ -11,31 +11,34 @@ import sigma.domain.Bewertung.KRANK
 import sigma.domain.Bewertung.NOTE_1_3
 import sigma.domain.Bewertung.NOTE_2_0
 import sigma.matrikelnummer
-import sigma.pruefungId
 
 private val A = matrikelnummer("1111")
 private val B = matrikelnummer("2222")
-private val ANGELEGT = PruefungAngelegt(STAMMDATEN)
+private val ANGELEGT = PruefungsblockAngelegt(STAMMDATEN)
 
 class EvolveTest {
     @Test
-    fun `a new Pruefung has no Bewertungen and is not abgeschlossen`() {
+    fun `a new Pruefungsblock has no Bewertungen and is not abgeschlossen`() {
         assertThat(replay(ANGELEGT)).isEqualTo(
-            PruefungBewertungen(
+            PruefungsblockBewertungen(
                 stammdaten = STAMMDATEN,
                 version = EventNr(1),
                 bewertungen = emptyMap(),
                 hatteBewertungen = false,
                 abgeschlossen = false,
+                entfernt = false,
             ),
         )
     }
 
     @Test
-    fun `changes the Stammdaten`() {
-        val state = replay(ANGELEGT, PruefungStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN))
+    fun `changes the Stammdaten, also the Semester`() {
+        val state =
+            replay(ANGELEGT, PruefungsblockStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN))
 
-        assertThat(state).isEqualTo(PruefungBewertungen(OTHER_STAMMDATEN, version = EventNr(2)))
+        assertThat(
+            state,
+        ).isEqualTo(PruefungsblockBewertungen(OTHER_STAMMDATEN, version = EventNr(2)))
     }
 
     @Test
@@ -46,7 +49,7 @@ class EvolveTest {
                 BewertungEingetragen(A, NOTE_1_3),
                 BewertungEingetragen(B, KRANK),
                 BewertungGeaendert(A, NOTE_1_3, NOTE_2_0),
-            )!!
+            )
 
         assertThat(state.bewertungen).isEqualTo(
             mapOf(
@@ -65,7 +68,7 @@ class EvolveTest {
                 ANGELEGT,
                 BewertungEingetragen(A, NOTE_1_3),
                 AbweichenderNameBestaetigt(A, "Vera", "Beispiel"),
-            )!!
+            )
 
         assertThat(state.bewertungen).isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, EventNr(2))))
         assertThat(state.version).isEqualTo(EventNr(3))
@@ -76,9 +79,9 @@ class EvolveTest {
         val deleted =
             arrayOf(ANGELEGT, BewertungEingetragen(A, NOTE_1_3), BewertungGeloescht(A, NOTE_1_3))
 
-        assertThat(replay(*deleted)!!.bewertungen).isEmpty()
-        assertThat(replay(*deleted)!!.hatteBewertungen).isTrue()
-        assertThat(replay(*deleted, BewertungEingetragen(A, NOTE_1_3))!!.bewertungen)
+        assertThat(replay(*deleted).bewertungen).isEmpty()
+        assertThat(replay(*deleted).hatteBewertungen).isTrue()
+        assertThat(replay(*deleted, BewertungEingetragen(A, NOTE_1_3)).bewertungen)
             .isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, EventNr(4))))
     }
 
@@ -89,9 +92,9 @@ class EvolveTest {
                 ANGELEGT,
                 BewertungEingetragen(A, NOTE_1_3),
                 BewertungGeloescht(A, NOTE_1_3),
-                PruefungStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN),
+                PruefungsblockStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN),
                 BewertungEingetragen(A, BESTANDEN),
-            )!!
+            )
 
         assertThat(
             state.bewertungen,
@@ -100,12 +103,14 @@ class EvolveTest {
 
     @Test
     fun `the Abschluss can be revoked and repeated`() {
-        val events = arrayOf(ANGELEGT, BewertungEingetragen(A, NOTE_1_3), PruefungAbgeschlossen(1))
+        val events =
+            arrayOf(ANGELEGT, BewertungEingetragen(A, NOTE_1_3), PruefungsblockAbgeschlossen(1))
 
-        assertThat(replay(*events)!!.abgeschlossen).isTrue()
-        assertThat(replay(*events, PruefungAbschlussAufgehoben)!!.abgeschlossen).isFalse()
-        val repeated = replay(*events, PruefungAbschlussAufgehoben, PruefungAbgeschlossen(1))
-        assertThat(repeated!!.abgeschlossen).isTrue()
+        assertThat(replay(*events).abgeschlossen).isTrue()
+        assertThat(replay(*events, PruefungsblockAbschlussAufgehoben).abgeschlossen).isFalse()
+        val repeated =
+            replay(*events, PruefungsblockAbschlussAufgehoben, PruefungsblockAbgeschlossen(1))
+        assertThat(repeated.abgeschlossen).isTrue()
     }
 
     @Test
@@ -114,62 +119,81 @@ class EvolveTest {
             replay(
                 ANGELEGT,
                 BewertungEingetragen(A, NOTE_1_3),
-                PruefungAbgeschlossen(1),
+                PruefungsblockAbgeschlossen(1),
                 BewertungGeloescht(A, NOTE_1_3),
-                PruefungAbschlussAufgehoben,
-            )!!
+                PruefungsblockAbschlussAufgehoben,
+            )
 
         assertThat(state.abgeschlossen).isFalse()
         assertThat(state.bewertungen).isEmpty()
     }
 
     @Test
-    fun `a removed Pruefung can be created again and the numbers continue`() {
-        val removed = arrayOf(ANGELEGT, PruefungEntfernt(STAMMDATEN))
+    fun `a removed Pruefungsblock stays removed`() {
+        val removed = arrayOf(ANGELEGT, PruefungsblockEntfernt(STAMMDATEN))
 
-        assertThat(replay(*removed)).isNull()
-        assertThat(replay(*removed, PruefungAngelegt(OTHER_STAMMDATEN)))
-            .isEqualTo(PruefungBewertungen(OTHER_STAMMDATEN, version = EventNr(3)))
-    }
-
-    @Test
-    fun `fails if the Pruefung does not exist`() {
+        assertThat(replay(*removed)).isEqualTo(
+            PruefungsblockBewertungen(STAMMDATEN, version = EventNr(2), entfernt = true),
+        )
         listOf(
-            PruefungStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN),
-            PruefungEntfernt(STAMMDATEN),
+            ANGELEGT,
+            PruefungsblockAngelegt(OTHER_STAMMDATEN),
+            PruefungsblockStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN),
+            PruefungsblockEntfernt(STAMMDATEN),
             BewertungEingetragen(A, NOTE_1_3),
             BewertungGeaendert(A, NOTE_1_3, NOTE_2_0),
             BewertungGeloescht(A, NOTE_1_3),
             AbweichenderNameBestaetigt(A, "Vera", "Beispiel"),
-            PruefungAbgeschlossen(1),
-            PruefungAbschlussAufgehoben,
+            PruefungsblockAbgeschlossen(1),
+            PruefungsblockAbschlussAufgehoben,
+        ).forEach { assertDoesNotFit("has been removed", *removed, it) }
+    }
+
+    @Test
+    fun `fails if the Pruefungsblock does not exist`() {
+        listOf(
+            PruefungsblockStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN),
+            PruefungsblockEntfernt(STAMMDATEN),
+            BewertungEingetragen(A, NOTE_1_3),
+            BewertungGeaendert(A, NOTE_1_3, NOTE_2_0),
+            BewertungGeloescht(A, NOTE_1_3),
+            AbweichenderNameBestaetigt(A, "Vera", "Beispiel"),
+            PruefungsblockAbgeschlossen(1),
+            PruefungsblockAbschlussAufgehoben,
         ).forEach { assertDoesNotFit("does not exist", it) }
+    }
+
+    @Test
+    fun `the first event has the number 1`() {
+        assertThatIllegalStateException()
+            .isThrownBy { evolve(null, ANGELEGT, EventNr(2)) }
+            .withMessageContaining("not the first event")
     }
 
     @Test
     fun `fails if the event does not fit the state`() {
         val eingetragen = BewertungEingetragen(A, NOTE_1_3)
-        val otherName = STAMMDATEN.copy(name = "Anders")
+        val otherName = STAMMDATEN.copy(namen = listOf("Anders"))
 
         assertDoesNotFit("already exists", ANGELEGT, ANGELEGT)
         assertDoesNotFit(
             "old Stammdaten differ",
             ANGELEGT,
-            PruefungStammdatenGeaendert(otherName, STAMMDATEN),
+            PruefungsblockStammdatenGeaendert(otherName, STAMMDATEN),
         )
         assertDoesNotFit(
             "there are Bewertungen",
             ANGELEGT,
             eingetragen,
-            PruefungStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN),
+            PruefungsblockStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN),
         )
-        assertDoesNotFit("Stammdaten differ", ANGELEGT, PruefungEntfernt(otherName))
+        assertDoesNotFit("Stammdaten differ", ANGELEGT, PruefungsblockEntfernt(otherName))
         assertDoesNotFit(
             "there have been Bewertungen",
             ANGELEGT,
             eingetragen,
             BewertungGeloescht(A, NOTE_1_3),
-            PruefungEntfernt(STAMMDATEN),
+            PruefungsblockEntfernt(STAMMDATEN),
         )
         assertDoesNotFit("already exists", ANGELEGT, eingetragen, eingetragen)
         assertDoesNotFit("does not allow", ANGELEGT, BewertungEingetragen(A, BESTANDEN))
@@ -197,24 +221,15 @@ class EvolveTest {
             eingetragen,
             AbweichenderNameBestaetigt(B, "Vera", "Beispiel"),
         )
-        assertDoesNotFit("number of", ANGELEGT, eingetragen, PruefungAbgeschlossen(2))
+        assertDoesNotFit("number of", ANGELEGT, eingetragen, PruefungsblockAbgeschlossen(2))
         assertDoesNotFit(
             "already abgeschlossen",
             ANGELEGT,
             eingetragen,
-            PruefungAbgeschlossen(1),
-            PruefungAbgeschlossen(1),
+            PruefungsblockAbgeschlossen(1),
+            PruefungsblockAbgeschlossen(1),
         )
-        assertDoesNotFit("not abgeschlossen", ANGELEGT, PruefungAbschlussAufgehoben)
-    }
-
-    @Test
-    fun `the ID never changes`() {
-        val other = STAMMDATEN.copy(id = pruefungId("other"))
-
-        assertThatIllegalArgumentException()
-            .isThrownBy { PruefungStammdatenGeaendert(STAMMDATEN, other) }
-        assertDoesNotFit("Stammdaten differ", ANGELEGT, PruefungEntfernt(other))
+        assertDoesNotFit("not abgeschlossen", ANGELEGT, PruefungsblockAbschlussAufgehoben)
     }
 
     @Test
@@ -235,10 +250,10 @@ class EvolveTest {
 
     @Test
     fun `there are no events without a change`() {
-        listOf<() -> PruefungEvent>(
-            { PruefungStammdatenGeaendert(STAMMDATEN, STAMMDATEN) },
+        listOf<() -> PruefungsblockEvent>(
+            { PruefungsblockStammdatenGeaendert(STAMMDATEN, STAMMDATEN) },
             { BewertungGeaendert(A, KRANK, KRANK) },
-            { PruefungAbgeschlossen(0) },
+            { PruefungsblockAbgeschlossen(0) },
             { AbweichenderNameBestaetigt(A, " ", "Beispiel") },
             { AbweichenderNameBestaetigt(A, "Vera", "") },
         ).forEach { assertThatIllegalArgumentException().isThrownBy { it() } }
@@ -246,31 +261,44 @@ class EvolveTest {
 
     @Test
     fun `texts for logs contain no personal data`() {
-        val state = replay(ANGELEGT, BewertungEingetragen(A, NOTE_1_3))!!
+        val state = replay(ANGELEGT, BewertungEingetragen(A, NOTE_1_3))
 
-        assertThat("$state").isEqualTo("PruefungBewertungen(2026-WS/INF 007a, version 2)")
+        assertThat("$state").isEqualTo("PruefungsblockBewertungen(version 2)")
         assertThat("${state.bewertungen.values}").isEqualTo("[GueltigeBewertung(event 2)]")
         assertThat("${BewertungEingetragen(A, NOTE_1_3)}").isEqualTo("BewertungEingetragen")
         assertThat("${AbweichenderNameBestaetigt(A, "Vera", "Beispiel")}")
             .isEqualTo("AbweichenderNameBestaetigt")
-        assertThat("$PruefungAbschlussAufgehoben").isEqualTo("PruefungAbschlussAufgehoben")
+        assertThat(
+            "$PruefungsblockAbschlussAufgehoben",
+        ).isEqualTo("PruefungsblockAbschlussAufgehoben")
     }
 
-    private fun replay(vararg events: PruefungEvent): PruefungBewertungen? =
-        events.foldIndexed(null as PruefungBewertungen?) { i, state, event ->
+    private fun replay(vararg events: PruefungsblockEvent): PruefungsblockBewertungen =
+        checkNotNull(replayOrNull(events.toList())) { "There is no event" }
+
+    private fun replayOrNull(events: List<PruefungsblockEvent>): PruefungsblockBewertungen? =
+        events.foldIndexed(null as PruefungsblockBewertungen?) { i, state, event ->
             evolve(state, event, EventNr(i + 1))
         }
 
     /** The last event does not fit, all others do. */
     private fun assertDoesNotFit(
         problem: String,
-        vararg events: PruefungEvent,
+        vararg events: PruefungsblockEvent,
     ) {
-        val state = replay(*events.dropLast(1).toTypedArray())
+        val state = replayOrNull(events.dropLast(1))
         assertThatIllegalStateException()
             .describedAs("${events.toList()}")
             .isThrownBy { evolve(state, events.last(), EventNr(events.size)) }
             .withMessageContaining(problem)
-            .withMessageNotContainingAny("1111", "2222", "NOTE", "Vera", "Beispiel", "Anders")
+            .withMessageNotContainingAny(
+                "1111",
+                "2222",
+                "NOTE",
+                "Vera",
+                "Beispiel",
+                "Anders",
+                "Informatik",
+            )
     }
 }

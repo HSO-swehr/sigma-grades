@@ -10,7 +10,7 @@ import org.springframework.core.env.Environment
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
 import sigma.adapter.directory.TestAuthenticator
-import sigma.adapter.persistence.JooqPruefungRepository
+import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.adapter.persistence.SchemaCheck
 import sigma.adapter.persistence.UmgebungMarking
 import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerDirectory
@@ -19,21 +19,21 @@ import sigma.adapter.persistence.migrate
 import sigma.adapter.web.ErrorPageController
 import sigma.adapter.web.LoginController
 import sigma.adapter.web.PageFactory
-import sigma.adapter.web.PruefungAnlegenController
-import sigma.adapter.web.PruefungController
+import sigma.adapter.web.PruefungsblockAnlegenController
+import sigma.adapter.web.PruefungsblockController
 import sigma.adapter.web.SitzungController
 import sigma.adapter.web.SitzungFilter
 import sigma.adapter.web.StartseiteController
 import sigma.adapter.web.securityFilterChain
 import sigma.adapter.web.templates.StaticTemplates
 import sigma.application.Katalog
-import sigma.application.Pruefungen
 import sigma.application.Pruefungsamt
+import sigma.application.Pruefungsbloecke
 import sigma.application.Zugang
 import sigma.domain.Authentication
 import sigma.ports.Authenticator
 import sigma.ports.BenutzerDirectory
-import sigma.ports.PruefungRepository
+import sigma.ports.PruefungsblockRepository
 import sigma.ports.StudiengangDirectory
 import java.nio.file.Path
 import java.time.Clock
@@ -99,28 +99,28 @@ class SigmaApplication {
     ) = Zugang(authenticator, directory, pruefungsamt)
 
     @Bean
-    fun pruefungRepository(
+    fun pruefungsblockRepository(
         dataSource: DataSource,
         clock: Clock,
-    ): PruefungRepository = JooqPruefungRepository(dataSource, clock)
+    ): PruefungsblockRepository = JooqPruefungsblockRepository(dataSource, clock)
 
     @Bean
     fun studiengangDirectory(): StudiengangDirectory = studiengaenge()
 
     @Bean
     fun katalog(
-        repository: PruefungRepository,
+        repository: PruefungsblockRepository,
         directory: BenutzerDirectory,
         studiengaenge: StudiengangDirectory,
         settings: ServerSettings,
     ) = Katalog(repository, directory, studiengaenge, settings.semester)
 
     @Bean
-    fun pruefungen(
-        repository: PruefungRepository,
+    fun pruefungsbloecke(
+        repository: PruefungsblockRepository,
         directory: BenutzerDirectory,
         studiengaenge: StudiengangDirectory,
-    ) = Pruefungen(repository, directory, studiengaenge)
+    ) = Pruefungsbloecke(repository, directory, studiengaenge)
 
     @Bean
     fun pageFactory(settings: ServerSettings) =
@@ -138,16 +138,16 @@ class SigmaApplication {
     fun startseiteController(pages: PageFactory) = StartseiteController(templates, pages)
 
     @Bean
-    fun pruefungAnlegenController(
+    fun pruefungsblockAnlegenController(
         pages: PageFactory,
         katalog: Katalog,
-    ) = PruefungAnlegenController(templates, pages, katalog)
+    ) = PruefungsblockAnlegenController(templates, pages, katalog)
 
     @Bean
-    fun pruefungController(
+    fun pruefungsblockController(
         pages: PageFactory,
-        pruefungen: Pruefungen,
-    ) = PruefungController(templates, pages, pruefungen)
+        pruefungsbloecke: Pruefungsbloecke,
+    ) = PruefungsblockController(templates, pages, pruefungsbloecke)
 
     @Bean
     fun loginController(

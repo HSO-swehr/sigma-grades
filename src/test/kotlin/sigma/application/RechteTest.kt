@@ -16,7 +16,7 @@ class RechteTest {
     @ParameterizedTest
     @CsvSource(
         "EIGENE_BEWERTUNGEN_SEHEN,     JA,   NEIN,   NEIN",
-        "PRUEFUNGEN_SEHEN,             NEIN, EIGENE, JA",
+        "PRUEFUNGSBLOECKE_SEHEN,       NEIN, EIGENE, JA",
         "BEWERTUNGEN_SEHEN,            NEIN, EIGENE, JA",
         "HOCHLADEN_UND_ABSCHLIESSEN,   NEIN, EIGENE, JA",
         "ABSCHLUSS_AUFHEBEN,           NEIN, NEIN,   JA",

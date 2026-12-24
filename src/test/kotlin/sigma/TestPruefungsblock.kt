@@ -3,41 +3,42 @@ package sigma
 import sigma.domain.Benutzerkennung
 import sigma.domain.BewertungArt
 import sigma.domain.Matrikelnummer
-import sigma.domain.PruefungId
-import sigma.domain.PruefungStammdaten
-import sigma.domain.Pruefungsnummer
+import sigma.domain.PruefungsblockId
+import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.Semester
 import sigma.domain.StudiengangId
 import java.time.LocalDate
+import java.time.LocalTime
+import java.util.UUID
 
 val WS_2026 = Semester.of("2026-WS")!!
 
-val PRUEFUNG_ID = pruefungId("INF 007a")
+val PRUEFUNGSBLOCK_ID = pruefungsblockId(1)
 
 val STAMMDATEN =
-    PruefungStammdaten(
-        id = PRUEFUNG_ID,
+    PruefungsblockStammdaten(
+        semester = WS_2026,
         datum = LocalDate.of(2027, 2, 1),
-        name = "Einführung in die Informatik",
+        beginn = LocalTime.of(8, 0),
+        namen = listOf("Einführung in die Informatik", "Informatik 1"),
         pruefer = setOf(kennung("amüller"), kennung("pmeier")),
         art = BewertungArt.BENOTET,
-        studiengaenge = studiengangIds("Informatik", "Medientechnik"),
+        studiengaenge = studiengangIds("AI-B", "WIN-B"),
     )
 
 val OTHER_STAMMDATEN =
-    PruefungStammdaten(
-        id = PRUEFUNG_ID,
-        datum = LocalDate.of(2027, 2, 8),
-        name = "Projektarbeit",
+    PruefungsblockStammdaten(
+        semester = Semester.of("2027-SS")!!,
+        datum = LocalDate.of(2027, 7, 8),
+        beginn = LocalTime.of(13, 30),
+        namen = listOf("Projektarbeit"),
         pruefer = emptySet(),
         art = BewertungArt.UNBENOTET,
         studiengaenge = emptySet(),
     )
 
-fun pruefungId(
-    nummer: String,
-    semester: Semester = WS_2026,
-) = PruefungId(semester, Pruefungsnummer.of(nummer)!!)
+/** Always the same ID for the same number. */
+fun pruefungsblockId(number: Int) = PruefungsblockId(UUID(0, number.toLong()))
 
 fun kennung(text: String) = Benutzerkennung.of(text)!!
 

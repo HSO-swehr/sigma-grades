@@ -1,17 +1,20 @@
 {
-  "semester": "2026-WS",
-  "pruefungsnummer": "INF 007a",
   "stammdaten": {
+    "semester": "2026-WS",
     "datum": "2027-02-01",
-    "name": "Einführung in die Informatik",
+    "beginn": "08:00",
+    "namen": [
+      "Einführung in die Informatik",
+      "Informatik 1"
+    ],
     "pruefer": [
       "amüller",
       "pmeier"
     ],
     "art": "benotet",
     "studiengaenge": [
-      "Informatik",
-      "Medientechnik"
+      "AI-B",
+      "WIN-B"
     ]
   }
 }

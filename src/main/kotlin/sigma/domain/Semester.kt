@@ -1,13 +1,5 @@
 package sigma.domain
 
-/** Identifies a Pruefung: its [nummer] is only unique within the [semester]. */
-data class PruefungId(
-    val semester: Semester,
-    val nummer: Pruefungsnummer,
-) {
-    override fun toString() = "$semester/${nummer.value}"
-}
-
 /** The [jahr] of a Wintersemester is the one in which it begins. */
 data class Semester(
     val jahr: Int,
@@ -54,22 +46,4 @@ enum class Semesterart(
 ) {
     SOMMERSEMESTER("SS"),
     WINTERSEMESTER("WS"),
-}
-
-/** The ID of a Pruefung can be any text. Leading zeros and upper and lower case matter. */
-@JvmInline
-value class Pruefungsnummer private constructor(
-    val value: String,
-) {
-    companion object {
-        /**
-         * Ignores spaces around the text. Returns `null` if it is empty or contains control
-         * characters or invisible ones, which would make different IDs look the same.
-         */
-        fun of(text: String): Pruefungsnummer? =
-            text
-                .trim()
-                .takeIf { it.isNotEmpty() && !it.hasInvisibleCharacters() }
-                ?.let(::Pruefungsnummer)
-    }
 }

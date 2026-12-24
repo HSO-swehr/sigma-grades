@@ -3,7 +3,7 @@ package sigma.domain
 import sigma.domain.BewertungArt.BENOTET
 import sigma.domain.BewertungArt.UNBENOTET
 
-/** The Art der Bewertung of a Pruefung. */
+/** The Art der Bewertung of a Pruefungsblock. */
 enum class BewertungArt {
     BENOTET,
     UNBENOTET,

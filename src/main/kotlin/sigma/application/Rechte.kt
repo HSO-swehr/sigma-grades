@@ -13,7 +13,7 @@ enum class Aktion(
     private val pruefungsamt: Umfang,
 ) {
     EIGENE_BEWERTUNGEN_SEHEN(JA, NEIN, NEIN),
-    PRUEFUNGEN_SEHEN(NEIN, EIGENE, JA),
+    PRUEFUNGSBLOECKE_SEHEN(NEIN, EIGENE, JA),
     BEWERTUNGEN_SEHEN(NEIN, EIGENE, JA),
     HOCHLADEN_UND_ABSCHLIESSEN(NEIN, EIGENE, JA),
     ABSCHLUSS_AUFHEBEN(NEIN, NEIN, JA),
@@ -36,7 +36,7 @@ enum class Aktion(
 enum class Umfang {
     NEIN,
 
-    /** Only for a Pruefung to which the Pruefer is assigned. */
+    /** Only for a Pruefungsblock to which the Pruefer is assigned. */
     EIGENE,
     JA,
 }
@@ -49,7 +49,7 @@ object Rechte {
         aktion: Aktion,
     ): Umfang = aktion.umfang(benutzer.rolle)
 
-    /** [pruefer] are those who are assigned to the affected Pruefung, if there is one. */
+    /** [pruefer] are those who are assigned to the affected Pruefungsblock, if there is one. */
     fun darf(
         benutzer: AngemeldeterBenutzer,
         aktion: Aktion,

@@ -1,0 +1,40 @@
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.text
+@import sigma.application.PruefungsblockAnsicht
+
+@param page: Page
+@param pruefungsblock: PruefungsblockAnsicht
+@param isNew: Boolean
+
+@template.layout(title = pruefungsblock.stammdaten.namen.joinToString(", "), page = page, content = @`
+    @if(isNew)
+        <p role="status">Der Prüfungsblock wurde angelegt.</p>
+    @endif
+    <dl>
+        <dt>Zustand</dt>
+        <dd>${pruefungsblock.zustand.text}</dd>
+        <dt>Semester</dt>
+        <dd>${pruefungsblock.stammdaten.semester.text}</dd>
+        <dt>Datum</dt>
+        <dd>${pruefungsblock.stammdaten.datum.text}</dd>
+        <dt>Beginn</dt>
+        <dd>${pruefungsblock.stammdaten.beginn.text}</dd>
+        <dt>Art der Bewertung</dt>
+        <dd>${pruefungsblock.stammdaten.art.text}</dd>
+        <dt>Prüfer*innen</dt>
+        @for(entry in pruefungsblock.pruefer)
+            <dd>${entry.value?.text ?: entry.key.value}</dd>
+        @endfor
+        @if(pruefungsblock.pruefer.isEmpty())
+            <dd><strong>Es sind keine Prüfer*innen zugeordnet.</strong></dd>
+        @endif
+        <dt>Studiengänge</dt>
+        @for(entry in pruefungsblock.studiengaenge)
+            <dd>${entry.value?.text ?: entry.key.value}</dd>
+        @endfor
+        @if(pruefungsblock.studiengaenge.isEmpty())
+            <dd>Es sind keine Studiengänge angegeben.</dd>
+        @endif
+    </dl>
+    <p><a href="/">Zur Startseite</a></p>
+`)

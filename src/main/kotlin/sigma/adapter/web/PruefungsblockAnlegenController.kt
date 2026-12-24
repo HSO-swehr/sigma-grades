@@ -12,47 +12,46 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import sigma.adapter.web.templates.Templates
 import sigma.application.CreateResult
-import sigma.application.InputError
 import sigma.application.Katalog
 
 /**
- * The form for creating a Pruefung. It also contains the search, so that it works without
+ * The form for creating a Pruefungsblock. It also contains the search, so that it works without
  * JavaScript and keeps the input. Names and search terms are never part of a URL.
  */
 @RestController
-class PruefungAnlegenController(
+class PruefungsblockAnlegenController(
     private val templates: Templates,
     private val pages: PageFactory,
     private val katalog: Katalog,
 ) {
-    @GetMapping("/pruefung/anlegen", produces = [HTML])
+    @GetMapping(ANLEGEN, produces = [HTML])
     fun page(request: HttpServletRequest): ResponseEntity<String> =
-        show(request, PruefungForm(LinkedMultiValueMap()))
+        show(request, PruefungsblockForm(LinkedMultiValueMap()))
 
-    @PostMapping("/pruefung/anlegen", produces = [HTML])
+    @PostMapping(ANLEGEN, produces = [HTML])
     fun submit(
         @RequestParam parameters: MultiValueMap<String, String>,
         request: HttpServletRequest,
     ): ResponseEntity<String> {
-        val form = PruefungForm(parameters)
+        val form = PruefungsblockForm(parameters)
         if (!form.create) return show(request, form)
         return when (val result = katalog.create(checkNotNull(request.benutzer), form.input)) {
             is CreateResult.Created -> {
-                request.session.createdPruefung = result.id.toString()
+                request.session.createdPruefungsblock = result.id.toString()
                 ResponseEntity
                     .status(HttpStatus.SEE_OTHER)
                     .header(HttpHeaders.LOCATION, result.id.url)
                     .build()
             }
-            is CreateResult.Rejected -> show(request, form, result.errors)
+            is CreateResult.Rejected -> show(request, form, result)
             CreateResult.NotAllowed -> throw notFound()
         }
     }
 
     private fun show(
         request: HttpServletRequest,
-        form: PruefungForm,
-        errors: Set<InputError> = emptySet(),
+        form: PruefungsblockForm,
+        rejected: CreateResult.Rejected? = null,
     ): ResponseEntity<String> {
         val choices =
             katalog.choices(
@@ -60,9 +59,18 @@ class PruefungAnlegenController(
                 form.input,
                 form.prueferSearch,
             ) ?: throw notFound()
-        val fieldErrors = errors.sorted().map(::FieldError)
+        val errors =
+            rejected
+                ?.errors
+                .orEmpty()
+                .sorted()
+                .map { FieldError(it, rejected?.existing) }
         return ResponseEntity.ok(
-            templates.pruefungAnlegen(pages.page(request), form, choices, fieldErrors).render(),
+            templates.pruefungsblockAnlegen(pages.page(request), form, choices, errors).render(),
         )
+    }
+
+    private companion object {
+        const val ANLEGEN = "/pruefungsblock/anlegen"
     }
 }

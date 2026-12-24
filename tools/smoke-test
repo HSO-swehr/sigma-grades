@@ -192,7 +192,8 @@ expect /login "Version: ${repaired:0:7}" 200
 [ "$(sql "SELECT count(*) FROM benutzer")" -gt 20 ] ||
     fail "The people of the test data are missing"
 [ "$(sql "SELECT umgebung FROM umgebung")" = test ] || fail "The database is not marked as test"
-[ "$(sql "SELECT count(*) FROM pruefung")" = 10 ] || fail "The test Pruefungen are missing"
+[ "$(sql "SELECT count(*) FROM pruefungsblock")" = 10 ] ||
+    fail "The test Pruefungsbloecke are missing"
 [[ "$(log_in bbutterblume)" == *"Berta Butterblume"* ]] || fail "The login does not work"
 # The web server must pass on the headers that the check of the login needs.
 own="Origin: https://localhost:$port"

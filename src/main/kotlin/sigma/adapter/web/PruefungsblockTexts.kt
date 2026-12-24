@@ -2,20 +2,20 @@ package sigma.adapter.web
 
 import sigma.domain.Benutzer
 import sigma.domain.BewertungArt
-import sigma.domain.PruefungId
+import sigma.domain.PruefungsblockId
 import sigma.domain.Semester
 import sigma.domain.Semesterart
 import sigma.domain.Studiengang
-import sigma.domain.ZustandPruefung
-import java.net.URLEncoder
+import sigma.domain.ZustandPruefungsblock
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 private val DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+private val UHRZEIT = DateTimeFormatter.ofPattern("HH:mm")
 
-/** The ID is a parameter, because it can be any text, for example with a slash. */
-val PruefungId.url: String
-    get() = "/pruefung?semester=$semester&id=${URLEncoder.encode(nummer.value, Charsets.UTF_8)}"
+/** The address of a Pruefungsblock contains nothing but its ID (architecture, section 8.7). */
+val PruefungsblockId.url: String get() = "/pruefungsblock/$this"
 
 /** For example "Wintersemester 2026/27". */
 val Semester.text: String
@@ -32,15 +32,18 @@ val BewertungArt.text: String
             BewertungArt.UNBENOTET -> "unbenotet"
         }
 
-val ZustandPruefung.text: String
+val ZustandPruefungsblock.text: String
     get() =
         when (this) {
-            ZustandPruefung.OHNE_BEWERTUNGEN -> "ohne Bewertungen"
-            ZustandPruefung.BEWERTUNGEN_EINGETRAGEN -> "Bewertungen eingetragen"
-            ZustandPruefung.ABGESCHLOSSEN -> "abgeschlossen"
+            ZustandPruefungsblock.OHNE_BEWERTUNGEN -> "ohne Bewertungen"
+            ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN -> "Bewertungen eingetragen"
+            ZustandPruefungsblock.ABGESCHLOSSEN -> "abgeschlossen"
         }
 
 val LocalDate.text: String get() = format(DATUM)
+
+/** For example "08:00 Uhr". */
+val LocalTime.text: String get() = "${format(UHRZEIT)} Uhr"
 
 /** With the Kennung, because several people can have the same name. */
 val Benutzer.text: String get() = "$vorname $nachname (${kennung.value})"

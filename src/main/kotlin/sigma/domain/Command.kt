@@ -1,32 +1,33 @@
 package sigma.domain
 
-/** What somebody wants to do with a Pruefung. The rules can reject it. */
+/** What somebody wants to do with a Pruefungsblock. The rules can reject it. */
 sealed interface Command
 
-data class PruefungAnlegen(
-    val stammdaten: PruefungStammdaten,
+data class PruefungsblockAnlegen(
+    val stammdaten: PruefungsblockStammdaten,
 ) : Command {
-    override fun toString() = "PruefungAnlegen(${stammdaten.id})"
+    /** Without the data, because logs must not contain names. */
+    override fun toString() = "PruefungsblockAnlegen"
 }
 
 /** Why [decide] rejects a command. */
 enum class CommandRejection : RejectionReason {
-    PRUEFUNG_EXISTS,
+    PRUEFUNGSBLOCK_EXISTS,
 }
 
 /**
  * Checks all rules that do not need the Benutzerverzeichnis and returns the new events. The [state]
- * is `null` if the Pruefung does not exist or has been removed.
+ * is `null` if the Pruefungsblock has no events. A removed one has a state: it stays removed.
  */
 fun decide(
-    state: PruefungBewertungen?,
+    state: PruefungsblockBewertungen?,
     command: Command,
-): ActionOutcome<List<PruefungEvent>> =
+): ActionOutcome<List<PruefungsblockEvent>> =
     when (command) {
-        is PruefungAnlegen ->
+        is PruefungsblockAnlegen ->
             if (state == null) {
-                ActionOutcome.Accepted(listOf(PruefungAngelegt(command.stammdaten)))
+                ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(command.stammdaten)))
             } else {
-                ActionOutcome.Rejected(CommandRejection.PRUEFUNG_EXISTS)
+                ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_EXISTS)
             }
     }

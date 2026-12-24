@@ -1,0 +1,31 @@
+{
+  "alt": {
+    "semester": "2026-WS",
+    "datum": "2027-02-01",
+    "beginn": "08:00",
+    "namen": [
+      "Einführung in die Informatik",
+      "Informatik 1"
+    ],
+    "pruefer": [
+      "amüller",
+      "pmeier"
+    ],
+    "art": "benotet",
+    "studiengaenge": [
+      "AI-B",
+      "WIN-B"
+    ]
+  },
+  "neu": {
+    "semester": "2027-SS",
+    "datum": "2027-07-08",
+    "beginn": "13:30",
+    "namen": [
+      "Projektarbeit"
+    ],
+    "pruefer": [],
+    "art": "unbenotet",
+    "studiengaenge": []
+  }
+}

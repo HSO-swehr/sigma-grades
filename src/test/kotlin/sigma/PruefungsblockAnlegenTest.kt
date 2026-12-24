@@ -10,32 +10,35 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
-import sigma.adapter.persistence.JooqPruefungRepository
+import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
 import sigma.domain.BenutzerRolle
 import sigma.domain.EventNr
-import sigma.domain.PruefungAngelegt
-import sigma.domain.PruefungEntfernt
+import sigma.domain.PruefungsblockAngelegt
+import sigma.domain.PruefungsblockEntfernt
+import sigma.domain.PruefungsblockId
 import sigma.domain.Vorgang
 import sigma.main.studiengaenge
 import java.net.http.HttpResponse
 import java.time.Clock
 import java.util.concurrent.CompletableFuture
 
-private const val FORM = "/pruefung/anlegen"
+private const val FORM = "/pruefungsblock/anlegen"
+private const val PAGE = "/pruefungsblock/"
+private const val NAMEN = "Einführung in die Informatik\r\nInformatik 1"
 private val CREATE = "aktion" to "anlegen"
 private val SEARCH = "aktion" to "suchen"
 
-/** Creating and viewing a Pruefung, tested with the complete server. */
-class PruefungAnlegenTest {
+/** Creating and viewing a Pruefungsblock, tested with the complete server. */
+class PruefungsblockAnlegenTest {
     private val client = TestClient(server.url())
 
     private val valid =
         listOf(
             "semester" to "2026-WS",
-            "id" to "INF 007a",
-            "name" to "Einführung",
             "datum" to "2027-02-01",
+            "beginn" to "08:00",
+            "namen" to "Einführung",
             "art" to "benotet",
             "pruefer" to "tfischer",
             "studiengang" to "AI-B",
@@ -45,7 +48,8 @@ class PruefungAnlegenTest {
     fun restoreBenutzer() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefung, pruefung_pruefer, pruefung_studiengang, bewertung, benutzer",
+            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+                "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
         client.login("uhoffmann")
@@ -54,51 +58,59 @@ class PruefungAnlegenTest {
     // ---------- Creating ----------
 
     @Test
-    fun `creates a Pruefung with a complete event`() {
+    fun `creates a Pruefungsblock with a complete event`() {
         val response =
-            create(valid + ("pruefer" to "cdupont") + ("studiengang" to "WIN-B"))
+            create(
+                valid.with("namen", NAMEN) + ("pruefer" to "cdupont") + ("studiengang" to "WIN-B"),
+            )
 
         assertThat(response.statusCode()).isEqualTo(303)
-        assertThat(response.location).isEqualTo("/pruefung?semester=2026-WS&id=INF+007a")
+        val id = id(response)
         assertThat(
             rows(
-                "SELECT semester, pruefungsnummer, nr, typ, version, " +
-                    "zeitpunkt = '2026-12-23T08:00Z', kennung, rolle, begruendung, vorgang_id IS NOT NULL FROM events",
+                "SELECT pruefungsblock_id, nr, typ, version, zeitpunkt = '2026-12-23T08:00Z', " +
+                    "kennung, rolle, begruendung, vorgang_id IS NOT NULL FROM events",
             ),
         ).containsExactly(
-            "2026-WS|INF 007a|1|PruefungAngelegt|1|t|uhoffmann|pruefungsamt|Prüfung angelegt|t",
+            "$id|1|PruefungsblockAngelegt|1|t|uhoffmann|pruefungsamt|Prüfungsblock angelegt|t",
         )
-        val pruefung = repository.find(PRUEFUNG_ID)!!
-        assertThat(pruefung.version).isEqualTo(EventNr(1))
-        assertThat(pruefung.stammdaten).isEqualTo(
-            STAMMDATEN.copy(
-                name = "Einführung",
-                pruefer = setOf(kennung("tfischer"), kennung("cdupont")),
-                studiengaenge = studiengangIds("AI-B", "WIN-B"),
+        val pruefungsblock = repository.find(id)!!
+        assertThat(pruefungsblock.version).isEqualTo(EventNr(1))
+        assertThat(pruefungsblock.stammdaten)
+            .isEqualTo(STAMMDATEN.copy(pruefer = setOf(kennung("tfischer"), kennung("cdupont"))))
+        assertThat(
+            rows(
+                "SELECT id, semester, datum, beginn, array_to_string(namen, ' + '), art, " +
+                    "abgeschlossen, version FROM pruefungsblock",
             ),
+        ).containsExactly(
+            "$id|2026-WS|2027-02-01|08:00:00|Einführung in die Informatik + Informatik 1|" +
+                "benotet|f|1",
         )
-        assertThat(rows("SELECT name, art, abgeschlossen, version FROM pruefung"))
-            .containsExactly("Einführung|benotet|f|1")
+        assertThat(rows("SELECT kennung FROM pruefungsblock_pruefer ORDER BY 1"))
+            .containsExactly("cdupont", "tfischer")
+        assertThat(rows("SELECT studiengang FROM pruefungsblock_studiengang ORDER BY 1"))
+            .containsExactly("AI-B", "WIN-B")
     }
 
     @Test
-    fun `the page of the new Pruefung confirms once and shows everything`() {
-        val url = create(valid).location!!
+    fun `the page of the new Pruefungsblock confirms once and shows everything`() {
+        val url = create(valid.with("namen", NAMEN)).location!!
 
         val html = client.get(url).body()
 
         assertThat(html).contains(
-            "Die Prüfung wurde angelegt.",
-            "<h1>Einführung</h1>",
+            "Der Prüfungsblock wurde angelegt.",
+            "<h1>Einführung in die Informatik, Informatik 1</h1>",
             "ohne Bewertungen",
             "Wintersemester 2026/27",
-            "INF 007a",
             "01.02.2027",
+            "08:00 Uhr",
             "benotet",
             "Thomas Fischer (tfischer)",
             "Angewandte Informatik (AI-B)",
         )
-        assertThat(client.get(url).body()).doesNotContain("Die Prüfung wurde angelegt.")
+        assertThat(client.get(url).body()).doesNotContain("Der Prüfungsblock wurde angelegt.")
     }
 
     @Test
@@ -112,39 +124,120 @@ class PruefungAnlegenTest {
             .contains("Es sind keine Prüfer*innen zugeordnet.", "Es sind keine Studiengänge")
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = ["A/B", "a b", "Ü&1=2?#%", "+", "007", "<b>"])
-    fun `the ID can be any text`(id: String) {
-        val response = create(valid.with("id", " $id "))
+    @Test
+    fun `every line is a name, without blank lines, spaces at the edges and duplicates`() {
+        val namen = "  Informatik 2 \r\n\r\nAlgebra\n \t \nInformatik 2\rZoologie\n"
+
+        val response = create(valid.with("namen", namen))
 
         assertThat(response.statusCode()).isEqualTo(303)
-        assertThat(client.get(response.location!!).statusCode()).isEqualTo(200)
-        assertThat(rows("SELECT pruefungsnummer FROM events")).containsExactly(id)
+        assertThat(repository.find(id(response))?.stammdaten?.namen)
+            .containsExactly("Informatik 2", "Algebra", "Zoologie")
+        assertThat(client.get(response.location!!).body())
+            .contains("<h1>Informatik 2, Algebra, Zoologie</h1>")
     }
 
     @Test
-    fun `the ID is only unique within a Semester`() {
-        listOf("2026-SS", "2026-WS", "2027-SS").forEach {
-            assertThat(create(valid.with("semester", it)).statusCode()).isEqualTo(303)
-        }
-        val before = data()
-        assertThat(before.first()).hasSize(3)
+    fun `accepts 20 names with 200 characters each`() {
+        val namen = (10..29).map { "ü".repeat(198) + it }
 
-        val response = create(valid.with("name", "Andere"))
+        val response = create(valid.with("namen", namen.joinToString("\n")))
+
+        assertThat(response.statusCode()).isEqualTo(303)
+        assertThat(repository.find(id(response))?.stammdaten?.namen).isEqualTo(namen)
+    }
+
+    @Test
+    fun `nobody enters an ID, the address contains a new one`() {
+        assertThat(client.get(FORM).body()).doesNotContain("name=\"id\"", "for=\"id\"")
+
+        val first = create(valid + ("id" to "INF 007a"))
+        val second = create(valid.with("beginn", "10:30"))
+
+        assertThat(first.statusCode()).isEqualTo(303)
+        assertThat(id(first)).isNotEqualTo(id(second))
+        assertThat(rows("SELECT pruefungsblock_id FROM events"))
+            .containsExactlyInAnyOrder("${id(first)}", "${id(second)}")
+    }
+
+    // ---------- Exists already ----------
+
+    @Test
+    fun `rejects a Pruefungsblock that exists already and links to it`() {
+        val existing = id(create(valid))
+        val before = data()
+
+        // Names, Art and Studiengaenge do not matter.
+        val response =
+            create(
+                valid
+                    .with("namen", "Andere")
+                    .with("art", "unbenotet")
+                    .with("studiengang", "WIN-B"),
+            )
 
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.body()).contains(
-            "In diesem Semester gibt es schon eine Prüfung",
-            "href=\"/pruefung?semester=2026-WS&amp;id=INF+007a\"",
-            "value=\"Andere\"",
+            "Der Prüfungsblock wurde nicht angelegt",
+            "Datum: Diesen Prüfungsblock gibt es schon.",
+            "<a href=\"$PAGE$existing\">Vorhandenen Prüfungsblock öffnen</a>",
+            ">Andere</textarea>",
         )
         assertThat(data()).isEqualTo(before)
     }
 
     @Test
-    fun `only one of several simultaneous requests creates the Pruefung`() {
+    fun `the same Pruefer in another order are the same Pruefungsblock`() {
+        val existing = id(create(valid + ("pruefer" to "cdupont")))
+        val before = data()
+
+        val response =
+            create(
+                valid.filterNot { it.first == "pruefer" } + ("pruefer" to "cdupont") +
+                    ("pruefer" to "tfischer"),
+            )
+
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.body()).contains("href=\"$PAGE$existing\"")
+        assertThat(data()).isEqualTo(before)
+    }
+
+    @Test
+    fun `another Semester, Datum or Beginn and more or fewer Pruefer make a new one`() {
+        val both = valid + ("pruefer" to "cdupont")
+        val created =
+            listOf(
+                both,
+                both.with("semester", "2027-SS"),
+                both.with("datum", "2027-02-02"),
+                both.with("beginn", "08:01"),
+                valid,
+                both + ("pruefer" to "sfischer"),
+                valid.with("pruefer", "sfischer"),
+            ).map { create(it) }
+
+        assertThat(created.map { it.statusCode() }).containsOnly(303)
+        assertThat(created.map { it.location }).doesNotHaveDuplicates()
+        assertThat(rows("SELECT id FROM pruefungsblock")).hasSize(7)
+    }
+
+    @Test
+    fun `two Pruefungsbloecke without Pruefer at the same time are both created`() {
+        val without = valid.filterNot { it.first == "pruefer" }
+
+        val first = create(without)
+        val second = create(without)
+
+        assertThat(listOf(first, second).map { it.statusCode() }).containsOnly(303)
+        assertThat(id(first)).isNotEqualTo(id(second))
+        assertThat(rows("SELECT nr FROM events")).containsExactly("1", "1")
+        assertThat(rows("SELECT id FROM pruefungsblock")).hasSize(2)
+    }
+
+    @Test
+    fun `simultaneous requests create Pruefungsbloecke with different IDs`() {
         val csrf = client.csrf("/")
-        val fields = (valid + CREATE + csrf).toTypedArray()
+        val fields = (valid.filterNot { it.first == "pruefer" } + CREATE + csrf).toTypedArray()
         val clients = List(8) { TestClient(server.url()).apply { cookie = client.cookie } }
 
         val responses =
@@ -152,27 +245,28 @@ class PruefungAnlegenTest {
                 .map { CompletableFuture.supplyAsync { it.post(FORM, *fields) } }
                 .map { it.join() }
 
-        assertThat(responses.map { it.statusCode() }.sorted())
-            .isEqualTo(List(7) { 200 } + 303)
-        assertThat(responses.filter { it.statusCode() == 200 })
-            .allMatch { "gibt es schon eine Prüfung" in it.body() }
-        assertThat(rows("SELECT nr FROM events")).containsExactly("1")
+        assertThat(responses.map { it.statusCode() }).containsOnly(303)
+        assertThat(responses.map { it.location }).doesNotHaveDuplicates()
+        assertThat(rows("SELECT nr FROM events")).isEqualTo(List(8) { "1" })
     }
 
     @Test
-    fun `the ID of a removed Pruefung can be used again`() {
-        create(valid)
+    fun `a removed Pruefungsblock stays removed, the same values create a new one`() {
+        val removed = create(valid)
         val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Entfernt")
-        repository.change(PRUEFUNG_ID, vorgang) {
-            ActionOutcome.Accepted(listOf(PruefungEntfernt(it!!.stammdaten)))
+        repository.change(id(removed), vorgang) {
+            ActionOutcome.Accepted(listOf(PruefungsblockEntfernt(it!!.stammdaten)))
         }
-        val url = "/pruefung?semester=2026-WS&id=INF+007a"
-        assertThat(client.get(url).statusCode()).isEqualTo(404)
+        assertThat(client.get(removed.location!!).statusCode()).isEqualTo(404)
 
-        assertThat(create(valid).statusCode()).isEqualTo(303)
+        val new = create(valid)
 
-        assertThat(client.get(url).statusCode()).isEqualTo(200)
-        assertThat(rows("SELECT nr FROM events ORDER BY nr")).containsExactly("1", "2", "3")
+        assertThat(new.statusCode()).isEqualTo(303)
+        assertThat(id(new)).isNotEqualTo(id(removed))
+        assertThat(client.get(new.location!!).statusCode()).isEqualTo(200)
+        assertThat(client.get(removed.location!!).statusCode()).isEqualTo(404)
+        assertThat(rows("SELECT pruefungsblock_id, nr FROM events ORDER BY id"))
+            .containsExactly("${id(removed)}|1", "${id(removed)}|2", "${id(new)}|1")
     }
 
     // ---------- Rejections ----------
@@ -182,12 +276,19 @@ class PruefungAnlegenTest {
         "semester, 2025-WS,    Semester: Bitte wählen",
         "semester, 2027-WS,    Semester: Bitte wählen",
         "semester, '',         Semester: Bitte wählen",
-        "id,       ' ',        ID: Bitte geben",
-        "name,     ' ',        Name: Bitte geben",
         "datum,    '',         Datum: Bitte geben",
         "datum,    2027-02-30, Datum: Bitte geben",
         "datum,    01.02.2027, Datum: Bitte geben",
         "datum,    0027-02-01, Datum: Bitte geben",
+        "beginn,   '',         Beginn: Bitte geben",
+        "beginn,   8:00,       Beginn: Bitte geben",
+        "beginn,   08:00:00,   Beginn: Bitte geben",
+        "beginn,   24:00,      Beginn: Bitte geben",
+        "beginn,   08:60,      Beginn: Bitte geben",
+        "beginn,   08.00,      Beginn: Bitte geben",
+        "beginn,   ' 08:00',   Beginn: Bitte geben",
+        "namen,    '',         Namen: Bitte geben",
+        "namen,    ' ',        Namen: Bitte geben",
         "art,      '',         Art der Bewertung: Bitte",
         "art,      other,      Art der Bewertung: Bitte",
         "pruefer,  amueller,   Prüfer*innen: Mindestens",
@@ -207,16 +308,18 @@ class PruefungAnlegenTest {
         assertRejected(valid.with(field, value), message)
     }
 
-    @ParameterizedTest
-    @CsvSource("id, ID", "name, Name")
-    fun `rejects texts that are too long or contain invisible characters`(
-        field: String,
-        label: String,
-    ) {
-        listOf("x".repeat(201), "a\u0000b", "a\u200Bb", "a\uDB40\uDC61b").forEach {
-            assertRejected(valid.with(field, it), "$label: ")
-        }
-        assertThat(create(valid.with(field, "ü".repeat(200))).statusCode()).isEqualTo(303)
+    @Test
+    fun `rejects no name, too many names, too long ones and invisible characters`() {
+        listOf(
+            "\r\n \n",
+            (1..21).joinToString("\n") { "Name $it" },
+            "x".repeat(201),
+            "Informatik 1\n" + "x".repeat(201),
+            "a\u0000b",
+            "a\tb",
+            "a\u200Bb",
+            "Informatik 1\na\uDB40\uDC61b",
+        ).forEach { assertRejected(valid.with("namen", it), "Namen: Bitte geben") }
     }
 
     @Test
@@ -238,27 +341,54 @@ class PruefungAnlegenTest {
             create(
                 listOf(
                     "semester" to "2026-WS",
-                    "id" to "INF 007a",
                     "pruefer" to "x",
                     "studiengang" to "\t\u0001",
                 ),
             ).body()
 
-        val links = Regex("<li><a href=\"#([a-z]+)\">").findAll(html).map { it.groupValues[1] }
-        assertThat(links.toList())
-            .containsExactly("id", "name", "datum", "art", "pruefer", "studiengaenge")
+        assertThat(errorLinks(html))
+            .containsExactly("datum", "beginn", "namen", "art", "pruefer", "studiengaenge")
         assertThat(rows("SELECT nr FROM events")).hasSize(1)
+    }
+
+    @Test
+    fun `shows an existing Pruefungsblock together with other errors, in the order of the form`() {
+        create(valid)
+
+        val html =
+            create(
+                valid.with("semester", "2026-WS").with("namen", "").with("art", ""),
+            ).body()
+
+        assertThat(errorLinks(html)).containsExactly("datum", "namen", "art")
+        assertThat(html).contains("Diesen Prüfungsblock gibt es schon.", "Namen: Bitte geben")
+        assertThat(rows("SELECT nr FROM events")).hasSize(1)
+    }
+
+    @Test
+    fun `every error is linked to its field and described there`() {
+        val html = create(listOf("semester" to "x", "pruefer" to "x", "studiengang" to "x")).body()
+
+        val fields = errorLinks(html)
+        assertThat(fields).hasSize(7)
+        assertThat(fields).allSatisfy {
+            assertThat(html).contains("id=\"$it\"", "<p id=\"$it-fehler\">")
+        }
+        assertThat(html).contains("aria-describedby=\"namen-hinweis namen-fehler\"")
     }
 
     @Test
     fun `keeps the input after an error`() {
         val fields =
-            valid.with("datum", "").with("semester", "2027-SS").with("art", "unbenotet") +
-                ("prueferSuche" to "dupont")
+            valid
+                .with("datum", "")
+                .with("semester", "2027-SS")
+                .with("art", "unbenotet")
+                .with("namen", NAMEN) + ("prueferSuche" to "dupont")
 
         assertThat(create(fields).body())
-            .contains("<option value=\"2027-SS\" selected>", "value=\"INF 007a\"")
-            .contains("value=\"Einführung\"", "value=\"unbenotet\" checked")
+            .contains("<option value=\"2027-SS\" selected>", "value=\"08:00\"")
+            .contains(">$NAMEN</textarea>", "value=\"unbenotet\" checked")
             .contains("value=\"tfischer\" checked", "value=\"AI-B\" checked")
             .doesNotContain("value=\"WIN-B\" checked")
             .contains("value=\"dupont\"", "Chloé Dupont-Lang (cdupont)")
@@ -298,12 +428,12 @@ class PruefungAnlegenTest {
     @Test
     fun `a Studiengang that is not in the list any more is shown with its ID`() {
         val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
-        repository.change(PRUEFUNG_ID, vorgang) {
+        repository.change(PRUEFUNGSBLOCK_ID, vorgang) {
             val stammdaten = STAMMDATEN.copy(studiengaenge = studiengangIds("AI-B", "ALT"))
-            ActionOutcome.Accepted(listOf(PruefungAngelegt(stammdaten)))
+            ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(stammdaten)))
         }
 
-        assertThat(client.get("/pruefung?semester=2026-WS&id=INF+007a").body())
+        assertThat(client.get("$PAGE$PRUEFUNGSBLOCK_ID").body())
             .contains("<dd>Angewandte Informatik (AI-B)</dd>", "<dd>ALT</dd>")
     }
 
@@ -314,9 +444,9 @@ class PruefungAnlegenTest {
         val html = post(fields + SEARCH).body()
 
         assertThat(html)
-            .contains("value=\"INF 007a\"", "value=\"tfischer\" checked")
+            .contains("value=\"08:00\"", ">Einführung</textarea>", "value=\"tfischer\" checked")
             .contains("value=\"AI-B\" checked", "Sabine Fischer (sfischer)")
-            .doesNotContain("Die Prüfung wurde nicht angelegt")
+            .doesNotContain("Der Prüfungsblock wurde nicht angelegt")
         // The selected one is not offered a second time.
         assertThat(html.split("value=\"tfischer\"")).hasSize(2)
         assertThat(data()).allMatch { it.isEmpty() }
@@ -396,30 +526,48 @@ class PruefungAnlegenTest {
     }
 
     @Test
-    fun `only the Pruefungsamt and assigned Pruefer see a Pruefung`() {
+    fun `only the Pruefungsamt and assigned Pruefer see a Pruefungsblock`() {
         val url = create(valid).location!!
 
         assertThat(client.get(url).statusCode()).isEqualTo(200)
         assertThat(loggedIn("tfischer").get(url).body())
             .contains("<h1>Einführung</h1>")
-            .doesNotContain("Die Prüfung wurde angelegt.")
+            .doesNotContain("Der Prüfungsblock wurde angelegt.")
         listOf("sfischer", "amueller").forEach {
             val other = loggedIn(it)
             val foreign = other.get(url)
-            val missing = other.get("/pruefung?semester=2026-WS&id=missing")
             assertThat(foreign.statusCode()).isEqualTo(404)
-            assertThat(missing.statusCode()).isEqualTo(404)
-            assertThat(withoutToken(foreign)).isEqualTo(withoutToken(missing))
             assertThat(foreign.body()).doesNotContain("Einführung")
         }
     }
 
+    /** Nobody can find out which IDs exist (architecture, section 8.5). */
     @ParameterizedTest
-    @ValueSource(
-        strings = ["", "?semester=2026-WS", "?id=1", "?semester=x&id=1", "?semester=2026-WS&id="],
-    )
-    fun `an incomplete URL leads to no Pruefung`(query: String) {
-        assertThat(client.get("/pruefung$query").statusCode()).isEqualTo(404)
+    @ValueSource(strings = ["uhoffmann", "tfischer", "sfischer", "amueller"])
+    fun `an invalid, an unknown and a foreign ID get the same answer`(kennung: String) {
+        val foreign = id(create(valid.with("pruefer", "cdupont")))
+        val other = loggedIn(kennung)
+        val unknown = other.get("$PAGE${pruefungsblockId(99)}")
+        val answers =
+            listOf(
+                "$PAGE${"$foreign".uppercase()}",
+                "$PAGE${"$foreign".replace("-", "")}",
+                "$PAGE$foreign-",
+                "${PAGE}INF%20007a",
+                "${PAGE}1-2-3-4-5",
+                "$PAGE$foreign/x",
+                PAGE,
+                PAGE.dropLast(1),
+                "/pruefung?semester=2026-WS&id=INF+007a",
+            ).map { other.get(it) } +
+                if (kennung == "uhoffmann") emptyList() else listOf(other.get("$PAGE$foreign"))
+
+        assertThat(unknown.statusCode()).isEqualTo(404)
+        assertThat(unknown.body()).contains("Diese Seite gibt es nicht.")
+        assertThat(answers).allSatisfy {
+            assertThat(it.statusCode()).isEqualTo(404)
+            assertThat(withoutToken(it)).isEqualTo(withoutToken(unknown))
+        }
     }
 
     // ---------- Protection ----------
@@ -431,21 +579,21 @@ class PruefungAnlegenTest {
     ) {
         val html = "<script>x</script>"
         sql("UPDATE benutzer SET nachname = '$html' WHERE kennung = 'tfischer'")
-        val fields = valid.with("name", html).with("id", html)
+        val fields = valid.with("namen", html)
 
         val response = create(fields)
         val pages =
             listOf(
                 client.get(response.location!!),
-                create(fields + ("prueferSuche" to html)),
+                create(fields.with("datum", "") + ("prueferSuche" to html)),
                 post(listOf(SEARCH, "prueferSuche" to "thomas")),
             )
 
         assertThat(pages).allSatisfy {
             assertThat(it.body()).contains("&lt;script&gt;x").doesNotContain("<script>x")
         }
-        val url = create(valid).location!!
-        assertThat(url).doesNotContain("Einf", "Fischer")
+        val url = create(valid.with("beginn", "10:30")).location!!
+        assertThat(url).matches("/pruefungsblock/[0-9a-f-]{36}")
         assertThat(output.all).doesNotContain("Einführung", "Fischer")
     }
 
@@ -456,11 +604,19 @@ class PruefungAnlegenTest {
         val response = create(fields)
 
         assertThat(response.statusCode()).isEqualTo(200)
-        assertThat(response.body()).contains("Die Prüfung wurde nicht angelegt", *texts)
+        assertThat(response.body()).contains("Der Prüfungsblock wurde nicht angelegt", *texts)
         assertThat(data()).allMatch { it.isEmpty() }
     }
 
     private fun create(fields: List<Pair<String, String>>) = post(fields + CREATE)
+
+    /** The ID of the Pruefungsblock that the [response] has created. */
+    private fun id(response: HttpResponse<String>): PruefungsblockId =
+        PruefungsblockId.of(response.location!!.removePrefix(PAGE))!!
+
+    /** The fields to which the list of errors links, in its order. */
+    private fun errorLinks(html: String): List<String> =
+        Regex("<li><a href=\"#([a-z]+)\">").findAll(html).map { it.groupValues[1] }.toList()
 
     private fun post(fields: List<Pair<String, String>>): HttpResponse<String> =
         client.post(FORM, *(fields + client.csrf("/")).toTypedArray())
@@ -477,10 +633,10 @@ class PruefungAnlegenTest {
         value: String,
     ) = filterNot { it.first == name } + (name to value)
 
-    /** Everything that creating a Pruefung can change. */
+    /** Everything that creating a Pruefungsblock can change. */
     private fun data(): List<List<String>> =
-        listOf("events", "pruefung", "pruefung_pruefer", "pruefung_studiengang")
-            .map { rows("SELECT * FROM $it ORDER BY 1, 2, 3") }
+        listOf("events", "pruefungsblock", "pruefungsblock_pruefer", "pruefungsblock_studiengang")
+            .map { rows("SELECT * FROM $it ORDER BY 1, 2") }
 
     /** The values are separated by "|". */
     private fun rows(query: String): List<String> =
@@ -499,7 +655,8 @@ class PruefungAnlegenTest {
     private companion object {
         val database = TestDatabase().ready()
         val server = startServer(database, clock = TestClock())
-        val repository = JooqPruefungRepository(database.asApplication(), Clock.systemUTC())
+        val repository =
+            JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
 
         @JvmStatic
         @AfterAll
