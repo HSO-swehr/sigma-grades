@@ -199,8 +199,10 @@ expect /login "Version: ${repaired:0:7}" 200
 own="Origin: https://localhost:$port"
 [[ "$(log_in bbutterblume --header "$own")" == *"Berta Butterblume"* ]] ||
     fail "The login refuses the form of its own page"
-[[ "$(log_in bbutterblume --header "Origin: https://example.org")" == *"nicht übernommen"* ]] ||
-    fail "The login accepts a form of another website"
+# The answer itself must refuse, not a page after a redirect: curl prints its status at the end.
+foreign="$(log_in bbutterblume --header "Origin: https://example.org" --no-location \
+    --write-out '%{http_code}')"
+[[ "$foreign" == *"nicht übernommen"*403 ]] || fail "The login accepts a form of another website"
 [ "$(sql "SHOW log_error_verbosity")" = terse ] || fail "The log of Postgres may contain names"
 
 echo "=== Update of the Benutzerdatenbank"
