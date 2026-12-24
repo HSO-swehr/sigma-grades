@@ -13,6 +13,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.domain.Authentication
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
+import java.net.URLEncoder
 import java.time.Duration
 
 /** Login, Sitzungen and their protection, tested with the complete server. */
@@ -93,20 +94,79 @@ class LoginTest {
 
     @Test
     fun `opens the requested page after the login`() {
-        assertThat(client.get("/somewhere?a=1&b=2").location).isEqualTo("/login")
+        val login = client.get("/somewhere?a=1&b=%C3%A4").location!!
+        assertThat(login).isEqualTo("/login?ziel=%2Fsomewhere%3Fa%3D1%26b%3D%25C3%25A4")
         // Requests that the browser sends on its own do not count.
-        client.get("/favicon.ico", accept = "image/png")
+        assertThat(client.get("/favicon.ico", accept = "image/png").location).isEqualTo("/login")
+        assertThat(client.post("/somewhere").location).isEqualTo("/login")
+        val target = hiddenTarget(client.get(login).body())
+        assertThat(target).isEqualTo("/somewhere?a=1&b=%C3%A4")
 
-        assertThat(client.login("amueller").location).isEqualTo("/somewhere?a=1&b=2")
+        // The page keeps the target after a failed attempt.
+        val failed = client.login("amueller", "wrong", target).body()
+        assertThat(failed).contains("Kennung oder Passwort falsch.")
+
+        val response = client.login("amueller", target = hiddenTarget(failed))
+        assertThat(response.location).isEqualTo("/somewhere?a=1&b=%C3%A4")
+    }
+
+    @Test
+    fun `the requested page survives the end of a Sitzung`() {
+        client.login("amueller")
+        clock.advance(Duration.ofMinutes(30))
+
+        val login = client.get("/somewhere").location!!
+
+        assertThat(login).isEqualTo("/login?meldung=inaktiv&ziel=%2Fsomewhere")
+        val html = client.get(login).body()
+        assertThat(html).contains("weil Sie 30 Minuten nicht aktiv waren")
+        assertThat(hiddenTarget(html)).isEqualTo("/somewhere")
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["/", "/unknown", "/error", "/sitzung", "/login/x"])
-    fun `nothing except the login page is visible without login`(path: String) {
+    @ValueSource(
+        strings = [
+            "//example.org",
+            "/\\example.org",
+            "https://example.org",
+            "example.org",
+            "/a b",
+            "/a\tb",
+            "",
+        ],
+    )
+    fun `a target that is no path of sigma leads to the Startseite`(target: String) {
+        val html = client.get("/login?ziel=" + URLEncoder.encode(target, Charsets.UTF_8)).body()
+        assertThat(html).contains("Anmeldung").doesNotContain("name=\"ziel\"", "example.org")
+
+        assertThat(client.login("amueller", target = target).location).isEqualTo("/")
+    }
+
+    @Test
+    fun `a target that is too long leads to the Startseite`() {
+        val long = "/" + "a".repeat(500)
+        assertThat(client.get(long).location).isEqualTo("/login")
+        assertThat(client.get("/login?ziel=$long").body()).doesNotContain("name=\"ziel\"")
+
+        assertThat(client.login("amueller", target = long).location).isEqualTo("/")
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "/,        /login",
+        "/unknown, /login?ziel=%2Funknown",
+        "/error,   /login?ziel=%2Ferror",
+        "/sitzung, /login?ziel=%2Fsitzung",
+        "/login/x, /login?ziel=%2Flogin%2Fx",
+    )
+    fun `nothing except the login page is visible without login`(
+        path: String,
+        login: String,
+    ) {
         val response = client.get(path)
 
         assertThat(response.statusCode()).isEqualTo(302)
-        assertThat(response.location).isEqualTo("/login")
+        assertThat(response.location).isEqualTo(login)
         assertThat(response.body()).isEmpty()
     }
 
@@ -266,7 +326,9 @@ class LoginTest {
     @ValueSource(strings = ["/logout", "/sitzung/verlaengern"])
     fun `rejects forms without a valid CSRF token`(path: String) {
         client.login("amueller")
-        val foreign = TestClient(server.url()).csrf("/login")
+        val other = TestClient(server.url()).apply { login("tfischer") }
+        val foreign = other.csrf("/")
+        assertThat(foreign).isNotEqualTo(client.csrf("/"))
 
         listOf(client.post(path), client.post(path, foreign)).forEach {
             assertThat(it.statusCode()).isEqualTo(403)
@@ -276,38 +338,80 @@ class LoginTest {
         assertThat(client.get("/").statusCode()).isEqualTo(200)
     }
 
-    @Test
-    fun `the login needs a CSRF token, too`() {
-        val response =
-            client.post("/login", "kennung" to "amueller", "passwort" to TEST_PASSWORD)
+    @ParameterizedTest
+    @CsvSource(
+        "Sec-Fetch-Site, cross-site",
+        "Sec-Fetch-Site, same-site",
+        "Origin,         https://example.org",
+        "Origin,         null",
+        "Origin,         http://localhost:1",
+    )
+    fun `the login refuses a form that another website has sent`(
+        header: String,
+        value: String,
+    ) {
+        val foreign = TestClient(server.url(), mapOf(header to value))
 
-        assertThat(response.location).isEqualTo("/login?meldung=veraltet")
-        assertThat(client.get("/").location).isEqualTo("/login")
+        val response = foreign.login("amueller")
+
+        assertThat(response.statusCode()).isEqualTo(403)
+        assertThat(response.body()).contains("Ihre Eingabe wurde nicht übernommen")
+        assertThat(response.headers().firstValue("Set-Cookie")).isEmpty()
+        assertThat(foreign.cookie).isNull()
     }
 
     @Test
-    fun `the cookie is protected and has a new value after the login`() {
-        val header =
-            client
-                .get("/login")
-                .headers()
-                .firstValue("Set-Cookie")
-                .get()
-        assertThat(header.split("; "))
-            .contains("Path=/", "Secure", "HttpOnly", "SameSite=Lax")
-        val before = client.cookie
+    fun `the login accepts the form of its own page as browsers send it`() {
+        val origin = server.url().replace("localhost", "LOCALHOST")
+        listOf(
+            mapOf("Origin" to origin, "Sec-Fetch-Site" to "same-origin"),
+            mapOf("Origin" to origin),
+            mapOf("Sec-Fetch-Site" to "same-origin"),
+        ).forEach { headers ->
+            val browser = TestClient(server.url(), headers)
+            assertThat(browser.login("amueller").location).isEqualTo("/")
+            assertThat(browser.get("/").statusCode()).isEqualTo(200)
+        }
+    }
 
-        val afterLogin =
+    @Test
+    fun `the login page contains no CSRF token, because that would need a session`() {
+        val html = client.get("/login").body()
+
+        assertThat(html).contains("action=\"/login\"").doesNotContain("_csrf")
+        assertThat(client.cookie).isNull()
+    }
+
+    @Test
+    fun `the cookie is protected and has a new value after every login`() {
+        // An ID that somebody else has chosen is not taken over.
+        client.cookie = "JSESSIONID=0123456789ABCDEF0123456789ABCDEF"
+        val prepared = client.cookie
+
+        val first =
             client
                 .login("amueller")
                 .headers()
                 .firstValue("Set-Cookie")
                 .get()
 
-        assertThat(afterLogin.split("; ")).contains("Secure", "HttpOnly", "SameSite=Lax")
-        assertThat(client.cookie).isNotEqualTo(before)
-        client.cookie = before
-        assertThat(client.get("/").location).isEqualTo("/login")
+        assertThat(first.split("; ")).contains("Path=/", "Secure", "HttpOnly", "SameSite=Lax")
+        val afterFirst = client.cookie
+        assertThat(afterFirst).isNotEqualTo(prepared).startsWith("JSESSIONID=")
+
+        val second =
+            client
+                .login("amueller")
+                .headers()
+                .firstValue("Set-Cookie")
+                .get()
+
+        assertThat(second.split("; ")).contains("Secure", "HttpOnly", "SameSite=Lax")
+        assertThat(client.cookie).isNotEqualTo(afterFirst)
+        listOf(prepared, afterFirst).forEach {
+            client.cookie = it
+            assertThat(client.get("/").location).isEqualTo("/login")
+        }
     }
 
     @ParameterizedTest
@@ -348,6 +452,14 @@ class LoginTest {
 
     /** Changes the Benutzerdatenbank, which the application itself must not do. */
     private fun sql(sql: String) = execute(database.asMigration(), sql)
+
+    /** The value of the hidden field of the login form. */
+    private fun hiddenTarget(html: String): String? =
+        Regex("name=\"ziel\" value=\"([^\"]*)\"")
+            .find(html)
+            ?.groupValues
+            ?.get(1)
+            ?.replace("&amp;", "&")
 
     private companion object {
         val database = TestDatabase().ready()

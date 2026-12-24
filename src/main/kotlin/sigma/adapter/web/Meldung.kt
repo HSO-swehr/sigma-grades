@@ -11,10 +11,7 @@ enum class Meldung(
     ZUGANG("Ihre Sitzung wurde beendet, weil Sie keinen Zugang mehr haben."),
     MATRIKELNUMMER("Ihre Sitzung wurde beendet, weil sich Ihre Matrikelnummer geändert hat."),
     ABGEMELDET("Sie sind abgemeldet."),
-    VERALTET("Die Anmeldeseite war zu lange geöffnet. Bitte melden Sie sich noch einmal an."),
     ;
-
-    val url get() = "/login?meldung=${name.lowercase()}"
 
     companion object {
         fun of(name: String?): Meldung? = entries.find { it.name.lowercase() == name }

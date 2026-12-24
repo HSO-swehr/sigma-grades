@@ -394,6 +394,10 @@ ist (Optimistic Concurrency Control, [ADR 7](ADR/0007-gleichzeitige-aenderungen.
   [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)
 - **Speicherort der Sitzungen:** [ADR 1](ADR/0001-eine-anwendung-mit-postgres.md)
 - **Dauer der Sitzungen:** U4
+- **Vor dem Login** legt eine Anfrage auf dem Server nichts an, sonst könnte jeder im VPN ohne
+  Passwort den Speicher füllen. Deshalb hat das Login-Formular kein CSRF-Token und wird an seiner
+  Herkunft geprüft, und die angeforderte Seite steht in der Adresse der Login-Seite und wird erst
+  bei der Verwendung geprüft. Einzelheiten in U4.
 - **Testlogin:** [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)
 
 ### 8.5 Rechte

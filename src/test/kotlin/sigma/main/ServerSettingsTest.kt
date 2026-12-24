@@ -75,8 +75,9 @@ class ServerSettingsTest {
     @Test
     fun `insecure cookies are only possible with test users`() {
         val setting = "server.servlet.session.cookie.secure=false"
-        startServer(database(Umgebung.TEST), setting).use {
-            val header = TestClient(it.url()).get("/login").headers().firstValue("Set-Cookie")
+        startServer(TestDatabase().withBenutzer(), setting).use {
+            // Only a login sets the cookie.
+            val header = TestClient(it.url()).login("amueller").headers().firstValue("Set-Cookie")
             assertThat(header.get()).contains("HttpOnly").doesNotContain("Secure")
         }
 

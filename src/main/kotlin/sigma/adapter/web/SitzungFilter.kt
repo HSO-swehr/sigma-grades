@@ -21,7 +21,7 @@ val HttpServletRequest.benutzer: AngemeldeterBenutzer?
 
 /**
  * Lets only logged-in Benutzer pass, except for the login page. Reads the Benutzer again for every
- * request, so that a lost Rolle takes effect immediately (ADR 10).
+ * request, so that a lost Rolle takes effect immediately (ADR 10). Never creates a session.
  */
 class SitzungFilter(
     private val zugang: Zugang,
@@ -42,8 +42,7 @@ class SitzungFilter(
         if (request.benutzer != null || login.matches(request)) {
             chain.doFilter(request, response)
         } else {
-            rememberPage(request)
-            response.sendRedirect(ended?.url ?: "/login")
+            response.sendRedirect(loginUrl(ended, requestedPage(request)))
         }
     }
 
@@ -83,12 +82,15 @@ class SitzungFilter(
             is AccessResult.Denied -> Meldung.of(result.reason)
         }
 
-    /** Only pages, not the requests that the browser or a script sends on its own. */
-    private fun rememberPage(request: HttpServletRequest) {
+    /**
+     * Path and query of the page that opens after the login. Only pages, not the requests that the
+     * browser or a script sends on its own.
+     */
+    private fun requestedPage(request: HttpServletRequest): String? {
         val accept = request.getHeader(HttpHeaders.ACCEPT).orEmpty()
-        if (request.method == HttpMethod.GET.name() && MediaType.TEXT_HTML_VALUE in accept) {
-            val query = request.queryString?.let { "?$it" }.orEmpty()
-            request.getSession(true).requestedPage = request.requestURI + query
+        if (request.method != HttpMethod.GET.name() || MediaType.TEXT_HTML_VALUE !in accept) {
+            return null
         }
+        return request.requestURI + request.queryString?.let { "?$it" }.orEmpty()
     }
 }

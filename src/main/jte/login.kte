@@ -2,14 +2,18 @@
 
 @param page: Page
 @param message: String?
+@param target: String?
 @param kennung: String
 
 @template.layout(title = "Anmeldung", page = page, content = @`
     @if(message != null)
         <p role="alert">${message}</p>
     @endif
+    <%-- Without a CSRF token, because that would create a session. See WebSecurity.kt. --%>
     <form method="post" action="/login">
-        @template.csrf(page = page)
+        @if(target != null)
+            <input type="hidden" name="ziel" value="${target}">
+        @endif
         <p>
             <label for="kennung">Kennung</label>
             <input id="kennung" name="kennung" value="${kennung}" autocomplete="username"

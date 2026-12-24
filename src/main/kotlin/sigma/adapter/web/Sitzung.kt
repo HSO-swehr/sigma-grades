@@ -77,18 +77,15 @@ data class SitzungStatus(
 )
 
 private const val SITZUNG = "sigma.sitzung"
-private const val REQUESTED_PAGE = "sigma.requestedPage"
 
 var HttpSession.sitzung: Sitzung?
     get() = getAttribute(SITZUNG) as Sitzung?
     set(value) = setAttribute(SITZUNG, value)
 
-/** Path and query of the page that opens after the login. */
-var HttpSession.requestedPage: String?
-    get() = getAttribute(REQUESTED_PAGE) as String?
-    set(value) = setAttribute(REQUESTED_PAGE, value)
-
-/** Always a new session with a new ID, so that nobody can prepare one for somebody else. */
+/**
+ * The only place that creates a session, so a request without a login leaves nothing behind.
+ * Always a new session with a new ID, so that nobody can prepare one for somebody else.
+ */
 fun startSitzung(
     request: HttpServletRequest,
     sitzung: Sitzung,

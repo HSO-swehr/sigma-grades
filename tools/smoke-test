@@ -103,16 +103,17 @@ expect() {
     done
 }
 
-# Logs in with a test user and prints the first page.
+# Logs in with a test user and prints the page that follows. The login form has no CSRF token,
+# the server checks where the form comes from instead. Further arguments are passed to curl, for
+# example the header that a browser would send.
 log_in() {
-    local cookies="$work/cookies" login="https://localhost:$port/login" token
+    local kennung="$1" cookies="$work/cookies"
+    shift
     rm -f "$cookies"
-    token="$(curl --silent --insecure --max-time 20 --cookie-jar "$cookies" "$login" |
-        sed -n 's/.*name="_csrf" value="\([^"]*\)".*/\1/p')"
-    curl --silent --insecure --max-time 20 --location --cookie "$cookies" --cookie-jar "$cookies" \
-        --data-urlencode "_csrf=$token" --data-urlencode "kennung=$1" \
+    curl --silent --insecure --max-time 20 --location --cookie-jar "$cookies" "$@" \
+        --data-urlencode "kennung=$kennung" \
         --data-urlencode "passwort=$(sed -n 's/^SIGMA_TEST_PASSWORD=//p' "$dir/settings.env")" \
-        "$login"
+        "https://localhost:$port/login"
 }
 
 sql() {
@@ -193,6 +194,12 @@ expect /login "Version: ${repaired:0:7}" 200
 [ "$(sql "SELECT umgebung FROM umgebung")" = test ] || fail "The database is not marked as test"
 [ "$(sql "SELECT count(*) FROM pruefung")" = 10 ] || fail "The test Pruefungen are missing"
 [[ "$(log_in bbutterblume)" == *"Berta Butterblume"* ]] || fail "The login does not work"
+# The web server must pass on the headers that the check of the login needs.
+own="Origin: https://localhost:$port"
+[[ "$(log_in bbutterblume --header "$own")" == *"Berta Butterblume"* ]] ||
+    fail "The login refuses the form of its own page"
+[[ "$(log_in bbutterblume --header "Origin: https://example.org")" == *"nicht übernommen"* ]] ||
+    fail "The login accepts a form of another website"
 [ "$(sql "SHOW log_error_verbosity")" = terse ] || fail "The log of Postgres may contain names"
 
 echo "=== Update of the Benutzerdatenbank"

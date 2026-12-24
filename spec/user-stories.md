@@ -155,6 +155,17 @@ Arch. 8.4, 8.5 · Braucht: U3
   Hinweis, bei Inaktivität mit einem Knopf zum Verlängern.
 - Formulare ohne gültiges CSRF-Token werden abgelehnt. Cookies sind `SameSite`, `Secure` und
   `HttpOnly`.
+- Die Ausnahme ist das Login-Formular, denn ein Token bräuchte Daten auf dem Server vor dem Login
+  (Arch. 8.4). Es wird stattdessen an seiner Herkunft geprüft und mit dem Status 403 abgelehnt,
+  wenn `Sec-Fetch-Site` vorhanden und weder `same-origin` noch `none` ist, oder wenn `Origin`
+  vorhanden ist und nicht zu `Host` passt. Fehlen beide, wird es angenommen: Browser senden mit
+  einem Formular mindestens einen davon, Werkzeuge wie curl keinen.
+- Eine Anfrage ohne Login legt auf dem Server nichts an. Ein Test belegt für jede Adresse der
+  Anwendung, dass sie kein Cookie setzt und der Server danach keine Sitzungsdaten hält.
+- Nach dem Login öffnet sich die Seite, die jemand ohne Login aufgerufen hat. Sie steht als
+  Parameter `ziel` in der Adresse der Login-Seite. Verwendet wird nur ein Pfad von sigma mit
+  höchstens 500 Zeichen, sonst öffnet sich die Startseite. Tests belegen das auch für `//host` und
+  `/\host`.
 - Die Content Security Policy entspricht ADR 3. Namen mit HTML werden als Text angezeigt. Dasselbe
   wird später für Dateiinhalte (U8) und Begründungen (U15) geprüft.
 - Die Rechtetabelle (Req. 2.2) ist wie in ADR 10 umgesetzt.

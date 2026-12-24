@@ -8,9 +8,13 @@ import java.net.http.HttpRequest.BodyPublishers
 import java.net.http.HttpResponse
 import java.net.http.HttpResponse.BodyHandlers
 
-/** A browser without JavaScript that keeps the cookie of the session but follows no redirects. */
+/**
+ * A browser without JavaScript that keeps the cookie of the session but follows no redirects.
+ * Unlike a browser, it only sends the [headers] that a test names, for example `Origin`.
+ */
 class TestClient(
     private val url: String,
+    private val headers: Map<String, String> = emptyMap(),
 ) {
     /** `NAME=value` */
     var cookie: String? = null
@@ -33,11 +37,18 @@ class TestClient(
         )
     }
 
+    /** The login form has no CSRF token. [target] is its hidden field `ziel`. */
     fun login(
         kennung: String,
         password: String = TEST_PASSWORD,
-    ): HttpResponse<String> =
-        post("/login", csrf("/login"), "kennung" to kennung, "passwort" to password)
+        target: String? = null,
+    ): HttpResponse<String> {
+        val fields = listOfNotNull("kennung" to kennung, "passwort" to password)
+        return post(
+            "/login",
+            *(fields + listOfNotNull(target?.let { "ziel" to it })).toTypedArray(),
+        )
+    }
 
     /** The token of the page as a form field. */
     fun csrf(path: String): Pair<String, String> {
@@ -47,7 +58,10 @@ class TestClient(
     }
 
     private fun request(path: String) =
-        HttpRequest.newBuilder(URI(url + path)).apply { cookie?.let { header("Cookie", it) } }
+        HttpRequest.newBuilder(URI(url + path)).apply {
+            cookie?.let { header("Cookie", it) }
+            headers.forEach { (name, value) -> header(name, value) }
+        }
 
     private fun send(request: HttpRequest.Builder): HttpResponse<String> =
         client.send(request.build(), BodyHandlers.ofString()).also { response ->
