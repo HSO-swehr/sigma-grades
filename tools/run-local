@@ -6,7 +6,7 @@
 #
 # Every start begins with the test data only. If the build fails, a running instance stays as it is.
 # The application listens on all interfaces. All test users, listed in
-# src/main/resources/sigma/testdaten.csv, have the password "test". Environment variables:
+# src/main/resources/sigma/testusers.csv, have the password "test". Environment variables:
 #   SIGMA_LOCAL_PORT  port of the application, default 8080
 #   SIGMA_LOCAL_DIR   directory for the running instance, default /tmp/sigma-local
 set -euo pipefail
@@ -76,7 +76,7 @@ start() {
         running || fail "The application did not start"
         if curl -fs -o /dev/null --max-time 5 "${url}login"; then
             echo "sigma is running at $url, log: $log"
-            echo "Log in with a Kennung from testdaten.csv and the password $test_password"
+            echo "Log in with a Kennung from testusers.csv and the password $test_password"
             return
         fi
     done

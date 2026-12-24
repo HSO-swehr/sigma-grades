@@ -127,8 +127,12 @@ Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · ADR 8 · Braucht: U1
   sind die Testdaten.
 - Ein leeres Feld für die Rolle ist erlaubt. Der Benutzer hat dann ohne Eintrag in der Konfiguration
   keine Rolle.
-- Die Testdaten enthalten alle Rollen, einen Benutzer ohne Rolle, zwei Prüfer mit gleichem
-  Nachnamen sowie Namen mit Umlaut, Akzent, Bindestrich und mehreren Vornamen.
+- Die Testdaten für das Testsystem und lokale Instanzen enthalten zehn Studenten aus drei
+  Studiengängen, drei Personen aus dem Prüfungsamt und neun Prüfer. Die Kennung besteht aus dem
+  ersten Buchstaben des Vornamens und dem Nachnamen. Ist sie schon vergeben, folgt eine Ziffer.
+- Die automatischen Tests haben eigene erfundene Personen: alle Rollen, einen Benutzer ohne Rolle,
+  zwei Prüfer mit gleichem Nachnamen sowie Namen mit Umlaut, Akzent, Bindestrich und mehreren
+  Vornamen.
 
 ### U4 Testlogin, Rollen und Sitzungen
 
@@ -198,6 +202,8 @@ Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
 - Alle Fehler stehen gleichzeitig da, die Eingaben bleiben erhalten.
 - Tests belegen, dass die ID nur innerhalb eines Semesters eindeutig sein muss.
 - Die neue Prüfung hat den Zustand *ohne Bewertungen*.
+- Zu den Testdaten (U3) gehören zehn Prüfungen, mindestens eine für jeden Prüfer. Sie entstehen nach
+  denselben Regeln wie über das Formular.
 
 ### U7 Prüfer sieht seine Prüfungen
 

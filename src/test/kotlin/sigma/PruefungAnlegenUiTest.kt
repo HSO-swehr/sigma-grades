@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource
 
 /** Creating a Pruefung, only operated with the keyboard. */
 class PruefungAnlegenUiTest {
-    private val server = startServer(TestDatabase().withTestdaten())
+    private val server = startServer(TestDatabase().withBenutzer())
     private val playwright = Playwright.create()
     private val browser: Browser = playwright.chromium().launch()
     private lateinit var page: Page

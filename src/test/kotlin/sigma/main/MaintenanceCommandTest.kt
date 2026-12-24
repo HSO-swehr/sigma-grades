@@ -12,6 +12,22 @@ import kotlin.io.path.writeText
 
 private const val HEADER = "kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
 
+private const val PRUEFUNGEN =
+    """
+    SELECT concat_ws('|', semester, pruefungsnummer, datum, name, art,
+        (SELECT string_agg(kennung, ',' ORDER BY kennung) FROM pruefung_pruefer
+            WHERE (semester, pruefungsnummer) = (p.semester, p.pruefungsnummer)),
+        (SELECT string_agg(studiengang, ',' ORDER BY studiengang) FROM pruefung_studiengang
+            WHERE (semester, pruefungsnummer) = (p.semester, p.pruefungsnummer)))
+    FROM pruefung p ORDER BY semester, pruefungsnummer
+    """
+
+private const val EVENTS =
+    """
+    SELECT concat_ws('|', typ, version, kennung, rolle, begruendung, count(*))
+    FROM events GROUP BY typ, version, kennung, rolle, begruendung
+    """
+
 /** Runs the commands like the container `wartung`, with the jar that Gradle has just built. */
 class MaintenanceCommandTest {
     private val database = TestDatabase()
@@ -27,16 +43,29 @@ class MaintenanceCommandTest {
         assertThat(run("mark-database").code).isZero()
         assertThat(run("reset-test-data").code).isZero()
         val initial = database.benutzer()
-        assertThat(initial).hasSizeGreaterThan(20)
-        file.writeText("$HEADER\nAMueller;Neu;Name;;;\nextra;Eva;Extra;student;4711;\n")
+        val pruefungen = rows(PRUEFUNGEN)
+        assertThat(initial).hasSize(22)
+        assertThat(pruefungen)
+            .hasSize(10)
+            .contains(
+                "2026-WS|AE|2027-02-05|Anwendungsentwicklung|unbenotet|sfink,sfink2|" +
+                    "AI-B,AKI-B,WIN-B",
+            )
+        assertThat(rows(EVENTS))
+            .containsExactly("PruefungAngelegt|1|bbutterblume|pruefungsamt|Prüfung angelegt|10")
+        file.writeText("$HEADER\nAAhorn;Neu;Name;;;\nextra;Eva;Extra;student;4711;\n")
         assertThat(run("update-benutzerdatenbank").code).isZero()
         assertThat(database.benutzer())
             .hasSize(initial.size + 1)
-            .contains("amueller|Neu|Name|null|null|null", "extra|Eva|Extra|student|4711|null")
+            .contains("aahorn|Neu|Name|null|null|null", "extra|Eva|Extra|student|4711|null")
+
+        execute(database.asMigration(), "UPDATE pruefung SET name = 'Anders'")
 
         assertThat(run("reset-test-data").code).isZero()
 
         assertThat(database.benutzer()).isEqualTo(initial)
+        assertThat(rows(PRUEFUNGEN)).isEqualTo(pruefungen)
+        assertThat(rows(EVENTS)).singleElement().asString().endsWith("|10")
     }
 
     @Test
@@ -86,6 +115,13 @@ class MaintenanceCommandTest {
         assertThat(result.code).isNotZero()
         assertThat(result.output).contains(file.toString())
     }
+
+    private fun rows(sql: String): List<String> =
+        database.asApplication().connection.use { connection ->
+            connection.createStatement().executeQuery(sql).use {
+                generateSequence { if (it.next()) it.getString(1) else null }.toList()
+            }
+        }
 
     private class Result(
         val code: Int,

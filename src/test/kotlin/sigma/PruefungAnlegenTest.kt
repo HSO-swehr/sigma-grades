@@ -42,12 +42,12 @@ class PruefungAnlegenTest {
         )
 
     @BeforeEach
-    fun restoreTestdaten() {
+    fun restoreBenutzer() {
         execute(
             database.asMigration(),
             "TRUNCATE events, pruefung, pruefung_pruefer, pruefung_studiengang, bewertung, benutzer",
         )
-        database.withTestdaten()
+        database.withBenutzer()
         client.login("uhoffmann")
     }
 

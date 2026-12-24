@@ -3,10 +3,12 @@ package sigma
 import org.postgresql.ds.PGSimpleDataSource
 import sigma.adapter.persistence.UmgebungMarking
 import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult
+import sigma.adapter.persistence.benutzerdatenbank.CsvBenutzerSource
 import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerRepository
 import sigma.adapter.persistence.migrate
+import sigma.domain.Benutzer
 import sigma.domain.Umgebung
-import sigma.main.testdaten
+import sigma.main.studiengaenge
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
@@ -26,12 +28,9 @@ class TestDatabase {
     /** With all migrations and marked as test, so that the server starts. */
     fun ready() = migrated().apply { UmgebungMarking(asMigration()).mark(Umgebung.TEST) }
 
-    /** Also with the test data. */
-    fun withTestdaten() =
-        ready().apply {
-            val repository = JooqBenutzerRepository(asApplication())
-            repository.addOrUpdate((testdaten().read() as BenutzerSourceResult.Valid).benutzer)
-        }
+    /** Also with the [testBenutzer]. */
+    fun withBenutzer() =
+        ready().apply { JooqBenutzerRepository(asApplication()).addOrUpdate(testBenutzer()) }
 
     fun asApplication() = dataSource(url, APPLICATION)
 
@@ -77,6 +76,18 @@ class TestDatabase {
             this.user = user
         }
     }
+}
+
+/**
+ * The invented people of the automated tests. They cover more special cases than the test data of
+ * the test system, which can change without breaking the tests.
+ */
+fun testBenutzer(): List<Benutzer> {
+    val source =
+        CsvBenutzerSource(studiengaenge()) {
+            checkNotNull(TestDatabase::class.java.getResourceAsStream("/benutzer.csv"))
+        }
+    return (source.read() as BenutzerSourceResult.Valid).benutzer
 }
 
 fun execute(

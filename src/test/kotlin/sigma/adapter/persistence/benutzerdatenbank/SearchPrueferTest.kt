@@ -9,7 +9,7 @@ import sigma.execute
 import sigma.kennung
 
 class SearchPrueferTest {
-    private val database = TestDatabase().withTestdaten()
+    private val database = TestDatabase().withBenutzer()
     private val directory = JooqBenutzerDirectory(database.asApplication())
 
     @ParameterizedTest

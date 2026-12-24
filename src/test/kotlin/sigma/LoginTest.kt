@@ -20,9 +20,9 @@ class LoginTest {
     private val client = TestClient(server.url())
 
     @BeforeEach
-    fun restoreTestdaten() {
+    fun restoreBenutzer() {
         sql("DELETE FROM benutzer")
-        database.withTestdaten()
+        database.withBenutzer()
     }
 
     // ---------- Login ----------
@@ -157,7 +157,7 @@ class LoginTest {
         assertThat(client.get("/login?meldung=zugang").body()).contains("keinen Zugang mehr")
         // Also if the Rolle comes back.
         sql("DELETE FROM benutzer")
-        database.withTestdaten()
+        database.withBenutzer()
         assertThat(client.get("/").location).isEqualTo("/login")
     }
 
@@ -185,7 +185,7 @@ class LoginTest {
 
     @Test
     fun `invalid data is an error and not just the end of the Sitzung`() {
-        val database = TestDatabase().withTestdaten()
+        val database = TestDatabase().withBenutzer()
         startServer(database).use {
             val client = TestClient(it.url())
             client.login("uhoffmann")

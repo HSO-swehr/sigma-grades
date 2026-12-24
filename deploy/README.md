@@ -45,14 +45,15 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 - **Reason of a failure:** `journalctl -u sigma-update`, or the output of `update`
 - **Logs of the containers:** `docker compose -p sigma logs`
 - **Log in:** with a Kennung from
-  [testdaten.csv](../src/main/resources/sigma/testdaten.csv) or an imported file. The password is
+  [testusers.csv](../src/main/resources/sigma/testusers.csv) or an imported file. The password is
   the same for everyone, see `SIGMA_TEST_PASSWORD`.
 - **Reset the test data:** `/opt/sigma/reset-test-data` deletes **all** data, runs the migrations
   again and loads the invented people from
-  [testdaten.csv](../src/main/resources/sigma/testdaten.csv). The version stays the same. A
-  deployment never loads test data, so run this once after the setup. It refuses if the login or
-  the marking of the database is not the one for tests. It also refuses
-  after a failed deployment or an interrupted reset. Then run `setup` first.
+  [testusers.csv](../src/main/resources/sigma/testusers.csv) and the Prüfungen from
+  [testpruefungen.csv](../src/main/resources/sigma/testpruefungen.csv). The version stays the
+  same. A deployment never loads test data, so run this once after the setup. It refuses if the
+  login or the marking of the database is not the one for tests. It also refuses after a failed
+  deployment or an interrupted reset. Then run `setup` first.
 - **Add or update people:** put a CSV file in the format of
   [user story U3](../spec/user-stories.md#u3-benutzerdatenbank-aus-datei-füllen) at the path of the
   setting `SIGMA_BENUTZERDATENBANK_FILE` and run `/opt/sigma/update-benutzerdatenbank`. The

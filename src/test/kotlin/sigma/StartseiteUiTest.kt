@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 class StartseiteUiTest {
     @Test
     fun `shows the commit and is accessible`() {
-        startServer(TestDatabase().withTestdaten()).use { server ->
+        startServer(TestDatabase().withBenutzer()).use { server ->
             Playwright.create().use { playwright ->
                 val page = playwright.chromium().launch().newPage()
                 page.navigate(server.url())

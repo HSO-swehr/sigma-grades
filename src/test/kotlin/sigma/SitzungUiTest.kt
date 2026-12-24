@@ -17,7 +17,7 @@ import java.time.Duration
 /** Login and the hints before the end of the Sitzung, only operated with the keyboard. */
 class SitzungUiTest {
     private val clock = TestClock()
-    private val server = startServer(TestDatabase().withTestdaten(), clock = clock)
+    private val server = startServer(TestDatabase().withBenutzer(), clock = clock)
     private val playwright = Playwright.create()
     private val browser: Browser = playwright.chromium().launch()
     private val page = browser.newContext().newPage()

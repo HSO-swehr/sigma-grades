@@ -1,0 +1,11 @@
+semester;id;datum;name;pruefer;art;studiengaenge
+2026-WS;PR;2027-01-26;Privatrecht;gadler;benotet;WIN-B
+2026-WS;ADS;2027-01-28;Algorithmen und Datenstrukturen;sfink2;benotet;AI-B,AKI-B,WIN-B
+2026-WS;DBS1;2027-01-29;Datenbanksysteme 1;sfink;benotet;AI-B,AKI-B,WIN-B
+2026-WS;SE1;2027-02-03;Software Engineering 1;hhabicht;benotet;AI-B,AKI-B,WIN-B
+2026-WS;BS;2027-02-03;Betriebssysteme;ckranich;benotet;AI-B,AKI-B,WIN-B
+2026-WS;AE;2027-02-05;Anwendungsentwicklung;sfink,sfink2;unbenotet;AI-B,AKI-B,WIN-B
+2026-WS;EKI;2027-02-08;Einführung in die Künstliche Intelligenz;hhabicht;benotet;AKI-B
+2026-WS;CV;2027-02-09;Computer Vision;wzeisig;benotet;AKI-B
+2026-WS;EWI;2027-02-09;Einführung in die Wirtschaftsinformatik;bbussard,ddrossel;benotet;WIN-B
+2026-WS;DBS2;2027-02-10;Datenbanksysteme 2;ckranich,mmeise;benotet;AI-B,WIN-B

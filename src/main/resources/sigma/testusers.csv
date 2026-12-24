@@ -1,0 +1,23 @@
+kennung;vorname;nachname;rolle;matrikelnummer;studiengang
+aahorn;Anna;Ahorn;student;100001;AI-B1
+jsuesskirsche;Jörg;Süßkirsche;student;100002;AI-B3
+rlinde;René;Linde;student;100003;AI-B
+keiche;Karl-Heinz;Eiche;student;100004;AI-B7
+mbuche;Maria Luisa;Buche;student;100005;AKI-B1
+abirke;Ayşe;Birke;student;100006;AKI-B4
+pfichte;Paul;Fichte;student;100007;AKI-B
+lkiefer;Lena;Kiefer;student;100008;WIN-B2
+vschwarzerle;Vera;Schwarz-Erle;student;100009;WIN-B3
+ttanne;Tim;Tanne;student;100010;WIN-B6
+bbutterblume;Berta;Butterblume;pruefungsamt;;
+ggaensebluemchen;Gisela;Gänseblümchen;pruefungsamt;;
+ttulpe;Timo;Tulpe;pruefungsamt;;
+gadler;Gerd;Adler;pruefer;;
+bbussard;Björn;Bussard;pruefer;;
+ddrossel;Dorothée;Drossel;pruefer;;
+sfink;Sabine;Fink;pruefer;;
+sfink2;Stefan;Fink;pruefer;;
+hhabicht;Heike;Habicht;pruefer;;
+ckranich;Claudia;Kranich;pruefer;;
+mmeise;Markus;Meise;pruefer;;
+wzeisig;Walter;Zeisig;pruefer;;

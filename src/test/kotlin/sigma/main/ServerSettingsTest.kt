@@ -90,7 +90,7 @@ class ServerSettingsTest {
     fun `the configuration gives the Rolle Pruefungsamt and reports wrong entries`(
         output: CapturedOutput,
     ) {
-        val database = TestDatabase().withTestdaten()
+        val database = TestDatabase().withBenutzer()
         startServer(database, "sigma.pruefungsamt=ORollenlos, amueller,unknown").use {
             val client = TestClient(it.url())
             client.login("orollenlos")

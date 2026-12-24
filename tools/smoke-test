@@ -191,7 +191,8 @@ expect /login "Version: ${repaired:0:7}" 200
 [ "$(sql "SELECT count(*) FROM benutzer")" -gt 20 ] ||
     fail "The people of the test data are missing"
 [ "$(sql "SELECT umgebung FROM umgebung")" = test ] || fail "The database is not marked as test"
-[[ "$(log_in uhoffmann)" == *"Ute Hoffmann"* ]] || fail "The login does not work"
+[ "$(sql "SELECT count(*) FROM pruefung")" = 10 ] || fail "The test Pruefungen are missing"
+[[ "$(log_in bbutterblume)" == *"Berta Butterblume"* ]] || fail "The login does not work"
 [ "$(sql "SHOW log_error_verbosity")" = terse ] || fail "The log of Postgres may contain names"
 
 echo "=== Update of the Benutzerdatenbank"
