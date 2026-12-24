@@ -45,7 +45,7 @@ class SearchPrueferTest {
     @Test
     fun `inactive people are not found`() {
         execute(
-            database.asApplication(),
+            database.asMigration(),
             "UPDATE benutzer SET aktiv = false, rolle = NULL WHERE kennung = 'tfischer'",
         )
         assertThat(pruefer("fischer")).containsExactly("sfischer")

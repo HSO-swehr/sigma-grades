@@ -30,10 +30,12 @@ class TestDatabase {
 
     /** Also with the [testBenutzer]. */
     fun withBenutzer() =
-        ready().apply { JooqBenutzerRepository(asApplication()).addOrUpdate(testBenutzer()) }
+        ready().apply { JooqBenutzerRepository(asMigration()).addOrUpdate(testBenutzer()) }
 
+    /** With the rights of the running server. It only reads the Benutzerdatenbank (ADR 13). */
     fun asApplication() = dataSource(url, APPLICATION)
 
+    /** With the rights of the maintenance commands. Tests prepare people with it. */
     fun asMigration() = dataSource(url, MIGRATION)
 
     companion object {

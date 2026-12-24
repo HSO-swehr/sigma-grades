@@ -22,7 +22,7 @@ import sigma.studiengangId
 
 class JooqBenutzerDirectoryTest {
     private val database = TestDatabase().migrated()
-    private val repository = JooqBenutzerRepository(database.asApplication())
+    private val repository = JooqBenutzerRepository(database.asMigration())
     private val directory = JooqBenutzerDirectory(database.asApplication())
 
     private val people =
@@ -100,7 +100,7 @@ class JooqBenutzerDirectoryTest {
     fun `inactive people have no other Rolle than Student`(rolle: String) {
         assertThatThrownBy {
             execute(
-                database.asApplication(),
+                database.asMigration(),
                 "INSERT INTO benutzer VALUES ('x', 'X', 'Y', '$rolle', NULL, NULL, false)",
             )
         }.isInstanceOfSatisfying(PSQLException::class.java) {
@@ -110,7 +110,7 @@ class JooqBenutzerDirectoryTest {
 
     private fun deactivate(benutzer: Benutzer) =
         execute(
-            database.asApplication(),
+            database.asMigration(),
             "UPDATE benutzer SET aktiv = false WHERE kennung = '${benutzer.kennung.value}'",
         )
 }

@@ -1,6 +1,6 @@
 # Architektur von sigma
 
-Stand: 23.12.2026. Gegliedert nach [arc42](https://arc42.org)
+Stand: 24.12.2026. Gegliedert nach [arc42](https://arc42.org)
 
 Welches Dokument was enthält, steht in [CONTRIBUTING.md](../CONTRIBUTING.md#documents).
 
@@ -248,12 +248,13 @@ fun evolve(state: PruefungBewertungen?, event: PruefungEvent, nr: EventNr): Prue
 - **`events`** enthält alle Events, ihre fachlichen Daten als `jsonb`.
 - **Abgeleitet** sind `pruefung`, `pruefung_pruefer`, `pruefung_studiengang` und `bewertung`.
   Gelöschte Bewertungen bleiben mit einer Markierung stehen.
-- **Nicht aus Events** stammt `benutzer` (die Benutzerdatenbank).
+- **Nicht aus Events** stammt `benutzer` (die Benutzerdatenbank). Die Anwendung darf sie nur
+  lesen, geändert wird sie per Wartungsbefehl.
 - **`umgebung`** enthält die Markierung der Datenbank als Test oder Produktion (U4). Die Anwendung
   darf sie nur lesen.
 
-Die Zugriffsrechte in der Datenbank regelt [ADR 13](ADR/0013-zwei-datenbankbenutzer.md). Außer
-`events` und `umgebung` darf die Anwendung alle Tabellen lesen und schreiben.
+Die Zugriffsrechte in der Datenbank regelt [ADR 13](ADR/0013-zwei-datenbankbenutzer.md). Lesen und
+schreiben darf die Anwendung nur die abgeleiteten Tabellen.
 
 #### 5.2.5 Login und Benutzerverzeichnis
 

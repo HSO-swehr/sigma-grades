@@ -115,18 +115,28 @@ class JooqBenutzerRepositoryTest {
         assertThat(rows()).isEqualTo(before)
     }
 
-    @Test
-    fun `the application may read and write people but not empty or change the table`() {
-        val application = database.asApplication()
-        listOf(
-            "INSERT INTO benutzer VALUES ('x', 'X', 'Y', NULL, NULL, NULL)",
-            "UPDATE benutzer SET vorname = 'Z' WHERE kennung = 'x'",
-            "DELETE FROM benutzer WHERE kennung = 'x' AND vorname = 'Z'",
-        ).forEach { execute(application, it) }
-        assertThat(rows()).isEmpty()
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "INSERT INTO benutzer VALUES ('x', 'X', 'Y', 'pruefungsamt', NULL, NULL)",
+            "UPDATE benutzer SET rolle = 'pruefungsamt'",
+            "UPDATE benutzer SET vorname = 'Z' WHERE kennung = 'a'",
+            "DELETE FROM benutzer",
+            "TRUNCATE benutzer",
+            "ALTER TABLE benutzer ADD COLUMN extra int",
+        ],
+    )
+    fun `the application may only read people`(sql: String) {
+        repository.addOrUpdate(listOf(student("a", "1")))
+        val before = rows()
 
-        assertSqlState("42501", "ALTER TABLE benutzer ADD COLUMN extra int") // no privilege
-        assertSqlState("42501", "TRUNCATE benutzer")
+        assertThatThrownBy { execute(database.asApplication(), sql) }
+            .isInstanceOfSatisfying(PSQLException::class.java) {
+                assertThat(it.sqlState).isEqualTo("42501") // insufficient_privilege
+            }
+
+        // Read as the application.
+        assertThat(rows()).isEqualTo(before).hasSize(1)
     }
 
     @ParameterizedTest
@@ -156,7 +166,7 @@ class JooqBenutzerRepositoryTest {
     @Test
     fun `the database rejects a Matrikelnummer that is used twice`() {
         execute(
-            database.asApplication(),
+            database.asMigration(),
             "INSERT INTO benutzer VALUES ('a', 'X', 'Y', 'student', '1', NULL)",
         )
         assertSqlState(
@@ -169,7 +179,7 @@ class JooqBenutzerRepositoryTest {
         state: String,
         sql: String,
     ) {
-        assertThatThrownBy { execute(database.asApplication(), sql) }
+        assertThatThrownBy { execute(database.asMigration(), sql) }
             .isInstanceOfSatisfying(PSQLException::class.java) {
                 assertThat(it.sqlState).isEqualTo(state)
             }

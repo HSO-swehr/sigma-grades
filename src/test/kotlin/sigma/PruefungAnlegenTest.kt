@@ -493,7 +493,8 @@ class PruefungAnlegenTest {
             }
         }
 
-    private fun sql(sql: String) = execute(database.asApplication(), sql)
+    /** Changes the Benutzerdatenbank, which the application itself must not do. */
+    private fun sql(sql: String) = execute(database.asMigration(), sql)
 
     private companion object {
         val database = TestDatabase().ready()
