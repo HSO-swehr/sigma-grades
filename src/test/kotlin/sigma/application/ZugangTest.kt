@@ -2,6 +2,7 @@ package sigma.application
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import sigma.TestBenutzerDirectory
 import sigma.application.DenialReason.DIFFERENT_MATRIKELNUMMER
 import sigma.application.DenialReason.NO_ROLLE
 import sigma.application.DenialReason.UNKNOWN
@@ -10,7 +11,6 @@ import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
 import sigma.domain.Rolle
-import sigma.ports.BenutzerDirectory
 
 private val KENNUNG = Benutzerkennung.of("kennung")!!
 private val NUMMER = Matrikelnummer.of("123")!!
@@ -44,15 +44,6 @@ class ZugangTest {
     }
 
     @Test
-    fun `an inactive person does not get the Rolle`() {
-        val inactive = benutzer(null).copy(aktiv = false)
-
-        assertThat(rolle(inactive, configured = true)).isNull()
-        assertThat(errors(inactive).single()).contains("Kennung kennung", "inactive")
-        assertThat(login(inactive, null, configured = true)).isEqualTo(denied(NO_ROLLE))
-    }
-
-    @Test
     fun `an unknown Kennung in the configuration is an error`() {
         assertThat(errors(null).single()).contains("Kennung kennung", "missing")
         assertThat(login(null, null, configured = true)).isEqualTo(denied(UNKNOWN))
@@ -71,12 +62,6 @@ class ZugangTest {
     }
 
     @Test
-    fun `an inactive student gets access`() {
-        assertThat(login(benutzer(STUDENT).copy(aktiv = false), NUMMER))
-            .isEqualTo(granted(STUDENT))
-    }
-
-    @Test
     fun `nobody gets access without an entry or without a Rolle`() {
         assertThat(login(null, null)).isEqualTo(denied(UNKNOWN))
         assertThat(login(benutzer(null), null)).isEqualTo(denied(NO_ROLLE))
@@ -91,7 +76,7 @@ class ZugangTest {
 
     @Test
     fun `passes on that the login has failed or is unavailable`() {
-        val directory = BenutzerDirectory { benutzer(Rolle.Pruefer) }
+        val directory = directory(benutzer(Rolle.Pruefer))
         val none = Pruefungsamt(emptySet())
 
         assertThat(Zugang({ _, _ -> Authentication.Failed }, directory, none).login("a", "b"))
@@ -126,6 +111,9 @@ class ZugangTest {
 
     private fun benutzer(rolle: Rolle?) = Benutzer(KENNUNG, "Vera", "Beispiel", rolle)
 
+    private fun directory(benutzer: Benutzer?) =
+        TestBenutzerDirectory(*listOfNotNull(benutzer).toTypedArray())
+
     private fun pruefungsamt(configured: Boolean) =
         Pruefungsamt(if (configured) setOf(KENNUNG) else emptySet())
 
@@ -134,7 +122,7 @@ class ZugangTest {
         configured: Boolean,
     ) = pruefungsamt(configured).rolle(benutzer)
 
-    private fun errors(benutzer: Benutzer?) = pruefungsamt(true).errors { benutzer }
+    private fun errors(benutzer: Benutzer?) = pruefungsamt(true).errors(directory(benutzer))
 
     private fun login(
         benutzer: Benutzer?,
@@ -142,13 +130,14 @@ class ZugangTest {
         configured: Boolean = false,
     ): LoginResult {
         val success = Authentication.Successful(KENNUNG, matrikelnummer)
-        return Zugang({ _, _ -> success }, { benutzer }, pruefungsamt(configured)).login("a", "b")
+        return Zugang({ _, _ -> success }, directory(benutzer), pruefungsamt(configured))
+            .login("a", "b")
     }
 
     private fun check(
         benutzer: Benutzer?,
         matrikelnummer: Matrikelnummer?,
-    ) = Zugang({ _, _ -> Authentication.Failed }, { benutzer }, pruefungsamt(false))
+    ) = Zugang({ _, _ -> Authentication.Failed }, directory(benutzer), pruefungsamt(false))
         .check(KENNUNG, matrikelnummer)
 
     private fun granted(rolle: Rolle) =

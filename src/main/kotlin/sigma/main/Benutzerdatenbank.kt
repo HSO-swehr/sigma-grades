@@ -1,19 +1,18 @@
 package sigma.main
 
-import sigma.adapter.directory.CsvBenutzerSource
-import sigma.adapter.persistence.JooqBenutzerRepository
 import sigma.adapter.persistence.UmgebungMarking
+import sigma.adapter.persistence.benutzerdatenbank.CsvBenutzerSource
+import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerRepository
+import sigma.adapter.persistence.benutzerdatenbank.UpdateBenutzerdatenbank
+import sigma.adapter.persistence.benutzerdatenbank.UpdateBenutzerdatenbank.Result
 import sigma.adapter.persistence.maintenanceDataSource
 import sigma.adapter.persistence.resetTestData
-import sigma.application.UpdateBenutzerdatenbank
-import sigma.application.UpdateBenutzerdatenbank.Result
 import sigma.domain.Umgebung
-import sigma.ports.BenutzerSource
 import java.nio.file.Path
 import kotlin.io.path.inputStream
 
 /** The invented people of the test system and of local instances. */
-fun testdaten(): BenutzerSource =
+fun testdaten(): CsvBenutzerSource =
     CsvBenutzerSource(studiengaenge()) { resource("/sigma/testdaten.csv") }
 
 fun updateBenutzerdatenbank(
@@ -35,7 +34,7 @@ fun resetToTestdaten(database: MaintenanceDatabase) {
 }
 
 private fun update(
-    source: BenutzerSource,
+    source: CsvBenutzerSource,
     database: MaintenanceDatabase,
 ): Result {
     val dataSource = maintenanceDataSource(database.url, database.user, database.password)

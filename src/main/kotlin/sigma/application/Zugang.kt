@@ -73,7 +73,7 @@ sealed interface AccessResult : LoginResult {
 }
 
 enum class DenialReason {
-    /** The Kennung is missing in the Benutzerdatenbank. */
+    /** The Kennung is missing in the Benutzerverzeichnis. */
     UNKNOWN,
     NO_ROLLE,
     DIFFERENT_MATRIKELNUMMER,

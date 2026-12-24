@@ -60,7 +60,7 @@ Rollen und ihre Erwartungen:
   [requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen)
 - **Prüfungsplan ohne eindeutige Prüfer:**
   [requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)
-- **LDAP der Hochschule für den Login:** [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
+- **LDAP der Hochschule für den Login:** [ADR 8](ADR/0008-benutzerverzeichnis.md)
 - **LDAP sperrt Konten nach mehreren Fehlversuchen:** Das gilt auch für den Login bei
   sigma. Das System zählt Fehlversuche nicht selbst
 - **Postgres als Datenbank, statisch typisierte Sprache:** Vorgabe des Entwicklers, siehe
@@ -118,13 +118,14 @@ flowchart LR
   P --> A[Anwendung]
   A --> D[(Postgres)]
   A -->|nur Login, LDAPS| L[LDAP der Hochschule]
-  Q[Quelle der Personendaten] -->|Aktualisierung| D
+  Q[Quelle der Personendaten] -->|noch offen| A
   D -->|Backup| S[Backupsystem]
 ```
 
 - **Browser zum Webserver:** HTTPS, nur aus dem VPN
 - **Anwendung zum LDAP:** LDAPS mit geprüftem Zertifikat, nur für den Login
-- **Quelle der Personendaten:** Datei auf der VM ([ADR 8](ADR/0008-ldap-nur-fuer-login.md))
+- **Quelle der Personendaten:** noch offen, bisher eine Datei auf der VM
+  ([ADR 8](ADR/0008-benutzerverzeichnis.md))
 - **VM zum Backupsystem:** Abschnitt 8.10
 - **VM zur GitHub Container Registry:** HTTPS, ausgehend, für die Images der Anwendung
 - **VM zum Mailserver:** Benachrichtigungen per E-Mail
@@ -136,7 +137,7 @@ Die wichtigsten Entscheidungen pro Qualitätsziel. Begründung und Einzelheiten 
 - **Datenschutz und Sicherheit**
   - Rechte an einer Stelle prüfen, bei jeder Anfrage:
     [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)
-  - LDAP nur für den Login: [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
+  - Matrikelnummer beim Login abgleichen: [ADR 8](ADR/0008-benutzerverzeichnis.md)
   - Sperre bei neu vergebenen Kennungen: [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md)
 - **Korrektheit**
   - Reine Fachlogik ohne Datenbank und Web: [ADR 4](ADR/0004-hexagonale-architektur.md)
@@ -179,10 +180,10 @@ ist ein einziges Gradle-Projekt.
 - **`ports`:** nur Interfaces, z. B. `PruefungRepository`, `BenutzerDirectory`. Importiert `domain`.
 - **`application`:** Anwendungsfälle, also die Schritte einer Aktion: Rechte prüfen, laden, Regel
   aufrufen, speichern. Importiert `domain` und `ports`.
-- **`adapter.persistence`:** Eventlog, abgeleitete Tabellen, Benutzerdatenbank (jOOQ). Importiert
+- **`adapter.persistence`:** Eventlog, abgeleitete Tabellen, Benutzerdatenbank mit ihrem Import
+  (jOOQ). Importiert `domain` und `ports`.
+- **`adapter.directory`:** Login (LDAP oder Testbenutzer) und Liste der Studiengänge. Importiert
   `domain` und `ports`.
-- **`adapter.directory`:** Login (LDAP oder Testbenutzer), Quelle der Benutzerdatenbank und Liste
-  der Studiengänge. Importiert `domain` und `ports`.
 - **`adapter.excel`:** Lesen und Schreiben von Excel (Apache POI). Importiert `domain` und `ports`.
 - **`adapter.web`:** Controller, JTE-Vorlagen, htmx. Importiert `domain` und `application`.
 - **`main`:** erzeugt alle Teile, verbindet sie und liest die Einstellungen. Importiert alles.
@@ -202,7 +203,7 @@ Adapter importieren sich nicht gegenseitig.
   ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-einer-prüfung)).
 - Wertklassen wie `Matrikelnummer` und `Benutzerkennung` prüfen und vereinheitlichen ihre
   Schreibweise beim Erzeugen. Ungültige Werte können nicht entstehen, und Upload, Login und
-  Benutzerdatenbank verwenden dieselbe Schreibweise.
+  Benutzerverzeichnis verwenden dieselbe Schreibweise.
 - Prüfer werden nur mit ihrer Benutzerkennung gespeichert, Studenten nur mit ihrer Matrikelnummer
   ([ADR 12](ADR/0012-name-aus-datei-im-eventlog.md)).
 
@@ -237,9 +238,9 @@ fun evolve(state: PruefungBewertungen?, event: PruefungEvent, nr: EventNr): Prue
   passiert ist, und wird nie zurückgenommen.
 - `decide` prüft alle Regeln und liefert neue Events oder einen fachlichen Fehler. `evolve`
   berechnet den nächsten Stand. `state` ist `null`, solange es die Prüfung noch nicht gibt.
-- Regeln, die die Benutzerdatenbank brauchen, prüft `application` vorher: Zugeordnete Personen haben
-  die Rolle Prüfer, und Bewertungen werden nur für bekannte Matrikelnummern eingetragen. Löschen
-  geht auch bei abgelösten.
+- Regeln, die das Benutzerverzeichnis oder die Liste der Studiengänge brauchen, prüft `application`
+  vorher: Zugeordnete Personen haben die Rolle Prüfer, und Bewertungen werden nur für bekannte
+  Matrikelnummern eingetragen. Löschen geht auch bei unbekannten.
 - Welche Regeln gelten, steht in [requirements.md](requirements.md).
 
 #### 5.2.4 `adapter.persistence`: Tabellen
@@ -247,23 +248,22 @@ fun evolve(state: PruefungBewertungen?, event: PruefungEvent, nr: EventNr): Prue
 - **`events`** enthält alle Events, ihre fachlichen Daten als `jsonb`.
 - **Abgeleitet** sind `pruefung`, `pruefung_pruefer`, `pruefung_studiengang` und `bewertung`.
   Gelöschte Bewertungen bleiben mit einer Markierung stehen.
-- **Nicht aus Events** stammen `benutzer` (die Benutzerdatenbank) und `benutzer_abgeloest` mit
-  früheren Kennungen und Matrikelnummern.
+- **Nicht aus Events** stammt `benutzer` (die Benutzerdatenbank).
 - **`umgebung`** enthält die Markierung der Datenbank als Test oder Produktion (U4). Die Anwendung
   darf sie nur lesen.
 
 Die Zugriffsrechte in der Datenbank regelt [ADR 13](ADR/0013-zwei-datenbankbenutzer.md). Außer
 `events` und `umgebung` darf die Anwendung alle Tabellen lesen und schreiben.
 
-#### 5.2.5 `adapter.directory`: Login und Benutzerdatenbank
+#### 5.2.5 Login und Benutzerverzeichnis
 
-Vier Ports trennen die Aufgaben ([ADR 8](ADR/0008-ldap-nur-fuer-login.md)):
+Zwei Ports bilden das Benutzerverzeichnis ([ADR 8](ADR/0008-benutzerverzeichnis.md)):
 
-- **`Authenticator`** prüft Kennung und Passwort, mit dem LDAP oder mit Testbenutzern.
-- **`BenutzerDirectory`** liest Benutzer, nur aus der lokalen Benutzerdatenbank.
-- **`BenutzerSource`** liefert die Benutzer für die Aktualisierung.
-- **`BenutzerRepository`** schreibt sie in die Benutzerdatenbank. Implementiert in
-  `adapter.persistence`.
+- **`Authenticator`** prüft Kennung und Passwort, mit dem LDAP oder mit Testbenutzern. Implementiert
+  in `adapter.directory`.
+- **`BenutzerDirectory`** schlägt Benutzer nach und sucht sie. Implementiert bisher nur mit der
+  Benutzerdatenbank, in `adapter.persistence.benutzerdatenbank`. Dort liegt auch ihr Import, den
+  sonst niemand kennt.
 
 Die feste Liste der Studiengänge liefert der Port **`StudiengangDirectory`**. Sie ist eine CSV-Datei
 im Repository, ändert sich also nur mit einer neuen Version.
@@ -409,7 +409,7 @@ Wer was darf, steht in der Rechtetabelle in
 Gefahren und wo die Maßnahme dagegen beschrieben ist:
 
 - **Zugriff auf fremde Noten:** Abschnitt 8.5, Abgleich der Matrikelnummer beim Login
-  ([ADR 8](ADR/0008-ldap-nur-fuer-login.md))
+  ([ADR 8](ADR/0008-benutzerverzeichnis.md))
 - **Weiterarbeiten nach Rechteentzug:** [ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)
 - **Neu vergebene Kennung oder Matrikelnummer:**
   [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md)
@@ -477,9 +477,10 @@ Kennung. Was überwacht wird und wer davon erfährt, steht in U25.
 
 ## 9. Architekturentscheidungen
 
-Jede Entscheidung mit Wirkung auf die Architektur steht in einer eigenen Datei in [ADR/](ADR/). Eine
-angenommene Entscheidung wird nicht umgeschrieben. Ändert sie sich, entsteht ein neues ADR, und das
-alte verweist darauf.
+Jede Entscheidung mit Wirkung auf die Architektur steht in einer eigenen Datei in [ADR/](ADR/).
+Bis zum Produktivstart darf sie dort geändert werden, das Datum steht dann im Status. Danach wird
+eine angenommene Entscheidung nicht mehr umgeschrieben: Ändert sie sich, entsteht ein neues ADR, und
+das alte verweist darauf.
 
 ## 10. Qualitätsanforderungen
 
@@ -490,8 +491,7 @@ Die wichtigsten Ziele stehen in Abschnitt 1.2. Dazu kommen:
 - **Wiederherstellbarkeit:** Abschnitt 8.10
 - **Wartbarkeit:** testbare Fachlogik ([ADR 4](ADR/0004-hexagonale-architektur.md)), dauerhaft
   lesbare Events ([ADR 5](ADR/0005-event-sourcing.md))
-- **Austauschbarkeit** der Quelle für die Benutzerdatenbank:
-  [ADR 8](ADR/0008-ldap-nur-fuer-login.md)
+- **Austauschbarkeit** der Quelle der Personendaten: [ADR 8](ADR/0008-benutzerverzeichnis.md)
 - **Rückkehr zum Hauptsystem:** vollständiger Export
   ([requirements.md, Abschnitt 3](requirements.md#3-randbedingungen))
 
@@ -512,17 +512,18 @@ Prüfbare Szenarien sind die Kriterien der [User Stories](user-stories.md). Die 
 
 ### 11.1 Risiken
 
-- Ohne eine Datei für die Benutzerdatenbank gibt es keinen Produktivbetrieb
-  - Umgang damit: Wer sie liefert, ist offen
-    ([requirements.md, Abschnitt 7.1](requirements.md#71-rechenzentrum-ldap))
+- Ohne eine Quelle für die Personendaten gibt es keinen Produktivbetrieb
+  - Umgang damit: Die Quelle ist austauschbar ([ADR 8](ADR/0008-benutzerverzeichnis.md)), aber noch
+    offen ([requirements.md, Abschnitt 7.1](requirements.md#71-rechenzentrum-ldap))
 - Matrikelnummern oder Kennungen werden neu vergeben
-  - Umgang damit: [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md)
+  - Umgang damit: [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md), aber nur mit einer eigenen
+    Benutzerdatenbank
   - Lücke: Bekommt ein Beschäftigter die Kennung eines früheren mit gleichem Vor- oder Nachnamen,
     fällt das nicht auf, und er erhält dessen Prüfungen. Ob Kennungen neu vergeben werden, muss
     deshalb vor dem Piloten geklärt sein
     ([requirements.md, Abschnitt 7.1](requirements.md#71-rechenzentrum-ldap))
-- Beim Namensabgleich sieht ein Prüfer zu einer Matrikelnummer den Namen aus der Benutzerdatenbank.
-  Er könnte so Namen zu beliebigen Nummern abfragen
+- Beim Namensabgleich sieht ein Prüfer zu einer Matrikelnummer den Namen aus dem
+  Benutzerverzeichnis. Er könnte so Namen zu beliebigen Nummern abfragen
   - Umgang damit: bekanntes Restrisiko
 - Jemand ändert seine eigene Bewertung
   - Umgang damit: [requirements.md, Abschnitt 2.1](requirements.md#21-personengruppen)
@@ -543,7 +544,7 @@ Weitere offene Fragen an die Hochschule stehen in
 Bewusst zurückgestellt sind:
 
 - Schutz von `main` in GitHub ([CONTRIBUTING.md](../CONTRIBUTING.md#workflow))
-- LDAP als Quelle der Benutzerdatenbank (S3)
+- LDAP als Benutzerverzeichnis (S3)
 - Löschen personenbezogener Daten nach Ablauf der Fristen (S4)
 
 ## 12. Glossar
@@ -557,9 +558,12 @@ Bewusst zurückgestellt sind:
   Code `PruefungBewertungen`
 - **Art der Bewertung:** benotet oder unbenotet. Im Code `BewertungArt`
 - **Befehl:** beschreibt, was jemand tun möchte. Kann abgelehnt werden. Im Code `Command`
-- **Benutzer:** Eintrag in der Benutzerdatenbank, mit Kennung, Name und höchstens einer Rolle
-- **Benutzerdatenbank:** lokale Kopie der Personendaten der Hochschule
+- **Benutzer:** Person aus dem Benutzerverzeichnis, mit Kennung, Name und höchstens einer Rolle
+- **Benutzerdatenbank:** eigene Tabelle mit Personendaten, eine mögliche Umsetzung des
+  Benutzerverzeichnisses
 - **Benutzerkennung:** Benutzername für den Login, im LDAP das Feld `uid`
+- **Benutzerverzeichnis:** beantwortet Fragen nach einzelnen Personen, liefert aber nie alle
+  ([ADR 8](ADR/0008-benutzerverzeichnis.md)). Im Code `BenutzerDirectory`
 - **Betrieb:** Personen, die VM und Anwendung betreuen. Wer das ist, steht noch nicht endgültig fest
 - **Bewertung:** Ergebnis eines Studenten in einer Prüfung, nicht immer eine Note
   ([requirements.md, Abschnitt 5](requirements.md#5-art-der-bewertung))
@@ -569,7 +573,8 @@ Bewusst zurückgestellt sind:
 - **Fachsemester:** wie lange ein Student schon in seinem Studiengang ist, zum Beispiel 3 bei AI3
 - **ID einer Prüfung:** Text aus dem Prüfungsplan, eindeutig innerhalb eines Semesters. Im Code
   `Pruefungsnummer`, zusammen mit dem Semester `PruefungId`
-- **Inaktiv:** Person, die in der Quelle der Benutzerdatenbank fehlt
+- **Inaktiv:** Person in der Benutzerdatenbank, die in deren Quelle fehlt. Im Benutzerverzeichnis
+  kommen davon nur Studenten vor
 - **Katalog:** alle Prüfungen eines Semesters mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
   ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))

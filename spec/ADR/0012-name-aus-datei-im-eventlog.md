@@ -4,8 +4,8 @@ Status: angenommen (22.12.2026)
 
 ## Kontext
 
-Von Studenten wird nur die Matrikelnummer gespeichert, Namen kommen bei jeder Anzeige aus der
-Benutzerdatenbank. Passt der Name in einer Datei nicht zur Matrikelnummer, kann der Prüfer das
+Von Studenten wird nur die Matrikelnummer gespeichert, Namen kommen bei jeder Anzeige aus dem
+Benutzerverzeichnis. Passt der Name in einer Datei nicht zur Matrikelnummer, kann der Prüfer das
 bestätigen. Landet eine Note dadurch bei der falschen Person, fehlt ein Hinweis darauf, wer gemeint
 war.
 

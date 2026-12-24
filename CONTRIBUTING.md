@@ -5,8 +5,8 @@ How we work in this repository. The rules apply to developers and coding agents 
 ## Documents
 
 Every document answers one question. State a fact in one place only and link to it from elsewhere.
-The only exception are ADRs: accepted ones are not rewritten, and their context may briefly repeat
-requirements.
+The only exception are ADRs, whose context may briefly repeat requirements. When an ADR may be
+changed is defined in [architecture, section 9](spec/architecture.md#9-architekturentscheidungen).
 
 - [spec/requirements.md](spec/requirements.md): What should the system do for its users?
 - [spec/architecture.md](spec/architecture.md): How is it built and operated? Only structure,

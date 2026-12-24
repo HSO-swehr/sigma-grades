@@ -1,4 +1,4 @@
-package sigma.adapter.persistence
+package sigma.adapter.persistence.benutzerdatenbank
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -8,9 +8,9 @@ import sigma.TestDatabase
 import sigma.execute
 import sigma.kennung
 
-class JooqStammdatenSucheTest {
+class SearchPrueferTest {
     private val database = TestDatabase().withTestdaten()
-    private val suche = JooqStammdatenSuche(database.asApplication())
+    private val directory = JooqBenutzerDirectory(database.asApplication())
 
     @ParameterizedTest
     @CsvSource(
@@ -55,7 +55,7 @@ class JooqStammdatenSucheTest {
         words: String,
         without: String? = null,
         limit: Int = 100,
-    ) = suche
-        .pruefer(words.split(" "), setOfNotNull(without?.let(::kennung)), limit)
+    ) = directory
+        .searchPruefer(words.split(" "), setOfNotNull(without?.let(::kennung)), limit)
         .map { it.kennung.value }
 }

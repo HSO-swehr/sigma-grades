@@ -94,7 +94,7 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 - **`SIGMA_SEMESTER`:** the current semester, written `2026-WS` or `2027-SS`. A winter semester has
   the year in which it begins. At the start of each semester, change the line and run `setup`
 - **`SIGMA_PRUEFUNGSAMT`** (optional): Kennungen separated by commas that get the Rolle Prüfungsamt
-  if the Benutzerdatenbank contains no Rolle for them. Run `setup` after a change. The log of the
+  if the Benutzerverzeichnis supplies no Rolle for them. Run `setup` after a change. The log of the
   application names entries without effect
 - **`SIGMA_DB_ADMIN_PASSWORD`, `SIGMA_DB_MIGRATION_PASSWORD`, `SIGMA_DB_APP_PASSWORD`:** passwords
   of the database users. Every deployment sets them in the database. To renew one, delete its line

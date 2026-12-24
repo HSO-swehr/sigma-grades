@@ -9,7 +9,8 @@ import java.security.MessageDigest
 
 /**
  * The login of the test system and of local instances: all Kennungen have the same password. The
- * Matrikelnummer comes from the Benutzerdatenbank, so people from an imported file can log in, too.
+ * Matrikelnummer comes from the Benutzerverzeichnis, so people from an imported file can log in,
+ * too.
  */
 class TestAuthenticator(
     private val password: String,

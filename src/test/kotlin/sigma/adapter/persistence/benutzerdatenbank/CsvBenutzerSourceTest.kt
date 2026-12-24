@@ -1,14 +1,14 @@
-package sigma.adapter.directory
+package sigma.adapter.persistence.benutzerdatenbank
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import sigma.adapter.directory.CsvStudiengangDirectory
+import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Invalid
+import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Valid
 import sigma.domain.Benutzer
-import sigma.domain.BenutzerSourceResult
-import sigma.domain.BenutzerSourceResult.Invalid
-import sigma.domain.BenutzerSourceResult.Valid
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
 import sigma.domain.Rolle

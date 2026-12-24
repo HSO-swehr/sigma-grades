@@ -1,13 +1,9 @@
-package sigma.application
+package sigma.adapter.persistence.benutzerdatenbank
 
-import sigma.domain.BenutzerSourceResult
-import sigma.ports.BenutzerRepository
-import sigma.ports.BenutzerSource
-
-/** Takes over all Benutzer from the source, or none of them if there is an error. */
+/** Takes over all Benutzer from the file, or none of them if there is an error. */
 class UpdateBenutzerdatenbank(
-    private val source: BenutzerSource,
-    private val repository: BenutzerRepository,
+    private val source: CsvBenutzerSource,
+    private val repository: JooqBenutzerRepository,
 ) {
     fun run(): Result =
         when (val delivered = source.read()) {

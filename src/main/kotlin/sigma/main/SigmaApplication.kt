@@ -10,11 +10,11 @@ import org.springframework.core.env.Environment
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
 import sigma.adapter.directory.TestAuthenticator
-import sigma.adapter.persistence.JooqBenutzerDirectory
 import sigma.adapter.persistence.JooqPruefungRepository
-import sigma.adapter.persistence.JooqStammdatenSuche
 import sigma.adapter.persistence.SchemaCheck
 import sigma.adapter.persistence.UmgebungMarking
+import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerDirectory
+import sigma.adapter.persistence.benutzerdatenbank.UpdateBenutzerdatenbank.Result
 import sigma.adapter.persistence.migrate
 import sigma.adapter.web.ErrorPageController
 import sigma.adapter.web.LoginController
@@ -29,7 +29,6 @@ import sigma.adapter.web.templates.StaticTemplates
 import sigma.application.Katalog
 import sigma.application.Pruefungen
 import sigma.application.Pruefungsamt
-import sigma.application.UpdateBenutzerdatenbank.Result
 import sigma.application.Zugang
 import sigma.domain.Authentication
 import sigma.ports.Authenticator
@@ -110,18 +109,11 @@ class SigmaApplication {
 
     @Bean
     fun katalog(
-        dataSource: DataSource,
         repository: PruefungRepository,
         directory: BenutzerDirectory,
         studiengaenge: StudiengangDirectory,
         settings: ServerSettings,
-    ) = Katalog(
-        repository,
-        directory,
-        JooqStammdatenSuche(dataSource),
-        studiengaenge,
-        settings.semester,
-    )
+    ) = Katalog(repository, directory, studiengaenge, settings.semester)
 
     @Bean
     fun pruefungen(

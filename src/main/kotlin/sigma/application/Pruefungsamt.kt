@@ -6,7 +6,7 @@ import sigma.domain.Rolle
 import sigma.ports.BenutzerDirectory
 
 /**
- * The members of the Pruefungsamt from the configuration on the VM. It only gives the Rolle to active
+ * The members of the Pruefungsamt from the configuration on the VM. It only gives the Rolle to
  * Benutzer without one (requirements, section 6.2).
  */
 class Pruefungsamt(
@@ -14,7 +14,7 @@ class Pruefungsamt(
 ) {
     fun rolle(benutzer: Benutzer): Rolle? =
         benutzer.rolle
-            ?: Rolle.Pruefungsamt.takeIf { benutzer.aktiv && benutzer.kennung in kennungen }
+            ?: Rolle.Pruefungsamt.takeIf { benutzer.kennung in kennungen }
 
     /** The entries without the intended effect. The messages only contain Kennungen. */
     fun errors(directory: BenutzerDirectory): List<String> =
@@ -22,10 +22,9 @@ class Pruefungsamt(
             val benutzer = directory.find(kennung)
             val reason =
                 when {
-                    benutzer == null -> "is missing in the Benutzerdatenbank"
+                    benutzer == null -> "is missing in the Benutzerverzeichnis"
                     rolle(benutzer) == Rolle.Pruefungsamt -> null
-                    benutzer.rolle != null -> "already has a different Rolle and keeps it"
-                    else -> "is inactive"
+                    else -> "already has a different Rolle and keeps it"
                 }
             reason?.let { "Kennung ${kennung.value} from the configuration $it" }
         }

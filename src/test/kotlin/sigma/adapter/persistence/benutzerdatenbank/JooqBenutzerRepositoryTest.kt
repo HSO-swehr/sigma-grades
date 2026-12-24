@@ -1,4 +1,4 @@
-package sigma.adapter.persistence
+package sigma.adapter.persistence.benutzerdatenbank
 
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -7,11 +7,11 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.postgresql.util.PSQLException
 import sigma.TestDatabase
+import sigma.adapter.persistence.maintenanceDataSource
 import sigma.benutzer
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
-import sigma.domain.MatrikelnummerTaken
 import sigma.domain.Rolle
 import sigma.execute
 import sigma.studiengangId

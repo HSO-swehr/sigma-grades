@@ -1,30 +1,36 @@
-package sigma.adapter.persistence
+package sigma.adapter.persistence.benutzerdatenbank
 
 import org.jooq.DSLContext
 import org.jooq.SQLDialect
 import org.jooq.impl.DSL
-import org.springframework.jdbc.datasource.DriverManagerDataSource
+import sigma.adapter.persistence.PRUEFER
+import sigma.adapter.persistence.PRUEFUNGSAMT
+import sigma.adapter.persistence.STUDENT
 import sigma.adapter.persistence.jooq.tables.records.BenutzerRecord
 import sigma.adapter.persistence.jooq.tables.references.BENUTZER
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
-import sigma.domain.MatrikelnummerTaken
 import sigma.domain.Rolle
-import sigma.ports.BenutzerRepository
-import java.util.Properties
 import javax.sql.DataSource
 
-// The names of the Rollen in the database.
-internal const val STUDENT = "student"
-internal const val PRUEFER = "pruefer"
-internal const val PRUEFUNGSAMT = "pruefungsamt"
+/** The Matrikelnummer of [kennung] cannot be saved, because it already belongs to [owner]. */
+data class MatrikelnummerTaken(
+    val kennung: Benutzerkennung,
+    val owner: Benutzerkennung,
+)
 
+/** Writes the Benutzerdatenbank. */
 class JooqBenutzerRepository(
     dataSource: DataSource,
-) : BenutzerRepository {
+) {
     private val db = DSL.using(dataSource, SQLDialect.POSTGRES)
 
-    override fun addOrUpdate(benutzer: List<Benutzer>): List<MatrikelnummerTaken> =
+    /**
+     * Adds the Benutzer, or updates them if their Kennung is known. All others stay unchanged.
+     * Changes nothing if a Matrikelnummer already belongs to one of the others, and returns all
+     * these cases.
+     */
+    fun addOrUpdate(benutzer: List<Benutzer>): List<MatrikelnummerTaken> =
         db.transactionResult { transaction ->
             val db = transaction.dsl()
             // Nobody else may write between the check and the changes. Reading is still possible.
@@ -80,7 +86,7 @@ class JooqBenutzerRepository(
             matrikelnummer = benutzer.student?.matrikelnummer?.value,
             studiengang = benutzer.student?.studiengang?.value,
             fachsemester = benutzer.student?.fachsemester,
-            aktiv = benutzer.aktiv,
+            aktiv = true,
         )
 
     private val Benutzer.student get() = rolle as? Rolle.Student
@@ -92,13 +98,3 @@ class JooqBenutzerRepository(
             Rolle.Pruefungsamt -> PRUEFUNGSAMT
         }
 }
-
-/** Connects maintenance commands. Error messages do not contain the affected data. */
-fun maintenanceDataSource(
-    url: String,
-    user: String,
-    password: String,
-): DataSource =
-    DriverManagerDataSource(url, user, password).apply {
-        connectionProperties = Properties().apply { setProperty("logServerErrorDetail", "false") }
-    }

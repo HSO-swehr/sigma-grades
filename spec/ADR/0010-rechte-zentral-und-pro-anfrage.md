@@ -11,10 +11,11 @@ jemandem eine Rolle entzogen, soll das nicht erst nach dem nächsten Login wirke
 
 - Alle Rechte stehen im Code an einer Stelle in `application`. Jeder Anwendungsfall verlangt den
   angemeldeten Benutzer als Parameter.
-- Die Sitzung enthält nur die Kennung und die beim Login geprüfte Matrikelnummer. Rollen,
-  Aktivstatus, Sperre und die Zuordnung zur Prüfung werden bei jeder Anfrage gelesen.
-- In der Anwendung lassen sich keine Rollen vergeben. Sie kommen aus der Benutzerdatenbank, die
-  Rolle Prüfungsamt notfalls aus der Konfiguration auf der VM.
+- Die Sitzung enthält nur die Kennung und die beim Login geprüfte Matrikelnummer. Die Rolle und die
+  Zuordnung zur Prüfung werden bei jeder Anfrage gelesen.
+- In der Anwendung lassen sich keine Rollen vergeben. Sie kommen aus dem Benutzerverzeichnis
+  ([ADR 8](0008-benutzerverzeichnis.md)), die Rolle Prüfungsamt notfalls aus der Konfiguration auf
+  der VM.
 - Es gibt keine Rolle Admin. Technische Einstellungen werden auf der VM vorgenommen.
 
 **Nicht gewählt:** eine Version der Berechtigungen in der Sitzung. Sie ist nicht nötig, weil ohnehin
@@ -23,5 +24,6 @@ bei jeder Anfrage gelesen wird.
 ## Folgen
 
 - Ein Rechteentzug wirkt sofort, auch bei offenen Formularen.
-- Jede Anfrage liest zusätzlich aus der Benutzerdatenbank.
+- Jede Anfrage liest zusätzlich aus dem Benutzerverzeichnis. Liegt es nicht in der eigenen
+  Datenbank, hängt jede Seite davon ab, dass es erreichbar und schnell ist.
 - Tests prüfen jede Zelle der Rechtetabelle, auch die verbotenen.

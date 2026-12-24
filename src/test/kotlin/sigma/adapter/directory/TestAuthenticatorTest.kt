@@ -5,6 +5,7 @@ import org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import sigma.TestBenutzerDirectory
 import sigma.domain.Authentication
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
@@ -15,8 +16,7 @@ class TestAuthenticatorTest {
     private val nummer = Matrikelnummer.of("123")!!
     private val student =
         Benutzer(kennung("student"), "Vera", "Beispiel", Rolle.Student(nummer, null))
-    private val authenticator =
-        TestAuthenticator("right") { kennung -> student.takeIf { it.kennung == kennung } }
+    private val authenticator = TestAuthenticator("right", TestBenutzerDirectory(student))
 
     @Test
     fun `accepts every Kennung with the password`() {
@@ -37,7 +37,8 @@ class TestAuthenticatorTest {
 
     @Test
     fun `needs a password`() {
-        assertThatIllegalArgumentException().isThrownBy { TestAuthenticator(" ") { null } }
+        assertThatIllegalArgumentException()
+            .isThrownBy { TestAuthenticator(" ", TestBenutzerDirectory()) }
     }
 
     private fun kennung(text: String) = Benutzerkennung.of(text)!!

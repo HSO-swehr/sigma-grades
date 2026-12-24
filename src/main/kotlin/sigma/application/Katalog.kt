@@ -17,7 +17,6 @@ import sigma.domain.decide
 import sigma.domain.hasInvisibleCharacters
 import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungRepository
-import sigma.ports.StammdatenSuche
 import sigma.ports.StudiengangDirectory
 import java.time.LocalDate
 
@@ -29,7 +28,6 @@ private val BETWEEN_WORDS = Regex("[\\s\\p{Z}\\p{Cc},]+")
 class Katalog(
     private val repository: PruefungRepository,
     private val directory: BenutzerDirectory,
-    private val suche: StammdatenSuche,
     private val studiengaenge: StudiengangDirectory,
     private val currentSemester: Semester,
 ) {
@@ -112,7 +110,7 @@ class Katalog(
         Benutzerkennung
             .of(kennung)
             ?.let(directory::find)
-            ?.takeIf { it.aktiv && it.rolle == Rolle.Pruefer }
+            ?.takeIf { it.rolle == Rolle.Pruefer }
 
     private fun findStudiengang(id: String): Studiengang? =
         StudiengangId.of(id)?.let(studiengaenge::find)
@@ -127,7 +125,7 @@ class Katalog(
     ): SearchResult? {
         val words = text.split(BETWEEN_WORDS).filter { it.isNotEmpty() }
         if (words.isEmpty()) return null
-        val found = suche.pruefer(words, without, limit = MAX_RESULTS + 1)
+        val found = directory.searchPruefer(words, without, limit = MAX_RESULTS + 1)
         return SearchResult(found.take(MAX_RESULTS), hasMore = found.size > MAX_RESULTS)
     }
 }

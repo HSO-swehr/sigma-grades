@@ -119,8 +119,8 @@ Matrikelnummer und Bewertung. Weitere Spalten dürfen enthalten sein.
 
 **Prüfung der Datei:**
 
-- Vorname, Nachname und Matrikelnummer werden auf Plausibilität gegen die lokale Benutzerdatenbank
-  geprüft.
+- Vorname, Nachname und Matrikelnummer werden auf Plausibilität gegen das Benutzerverzeichnis
+  (Abschnitt 6.2) geprüft.
 - Die Bewertung wird gegen die Art der Bewertung aus dem Prüfungsplan geprüft.
 
 **Fehler:** In diesen Fällen wird die gesamte Datei abgelehnt:
@@ -131,8 +131,9 @@ Matrikelnummer und Bewertung. Weitere Spalten dürfen enthalten sein.
 - keine einzige Bewertung
 
 **Warnung:** Wenn Vorname oder Nachname nicht zur Matrikelnummer passen, wird eine Warnung
-angezeigt. In diesem Fall werden die Daten aus der Datei und die aus der Benutzerdatenbank zusammen
-angezeigt, und der Prüfer muss bestätigen. Der Name aus der Datei wird dann mit protokolliert.
+angezeigt. In diesem Fall werden die Daten aus der Datei und die aus dem Benutzerverzeichnis
+zusammen angezeigt, und der Prüfer muss bestätigen. Der Name aus der Datei wird dann mit
+protokolliert.
 
 **Anzeige der Daten:** Nach dem Hochladen werden die erfassten Daten dem Prüfer angezeigt, auch
 die Anzahl der Einträge zur Bestätigung.
@@ -200,29 +201,31 @@ Auch Prüfer können krank eintragen.
 
 ## 6. Externe Systeme
 
-### 6.1 LDAP der Hochschule
+### 6.1 Login mit dem LDAP der Hochschule
 
-Es dient nur dem Login. Ohne LDAP ist kein Login möglich. Bei Studenten liefert es beim Login
-auch die Matrikelnummer (überprüft am 22.12.2026).
+Ohne LDAP ist kein Login möglich. Bei Studenten liefert es beim Login auch die Matrikelnummer
+(überprüft am 22.12.2026).
 
-### 6.2 Lokale Benutzerdatenbank
+### 6.2 Benutzerverzeichnis
 
-Sie enthält Kennung, Vorname, Nachname, Rolle und bei Studenten Matrikelnummer und (falls
+Es nennt zu einer Kennung Vorname, Nachname und Rolle, bei Studenten auch Matrikelnummer und (falls
 vorhanden) Studiengang und Fachsemester. Das Fachsemester ist nur eine zusätzliche Information,
-keine Regel hängt davon ab.
+keine Regel hängt davon ab. Außerdem findet es Studenten über ihre Matrikelnummer und Personen über
+ihren Namen.
 
-- **Aktualisierung:** Sie wird regelmäßig aus einer Datei aktualisiert. Woher die Datei kommt, ist
-  offen (Abschnitt 7.1).
-- **Abgleich beim Login:** Beim Login von Studenten muss die Matrikelnummer aus dem LDAP mit der
-  lokalen übereinstimmen. Sonst gibt es keinen Zugang.
-- **Fehlende Personen:** Wer in der Benutzerdatenbank fehlt, hat bis zur nächsten Aktualisierung
-  keinen Zugang.
+- **Quelle:** Woher die Daten kommen, ist offen (Abschnitt 7.1). Das System setzt nicht voraus, dass
+  es alle Personen auf einmal lesen kann.
+- **Abgleich beim Login:** Beim Login von Studenten muss die Matrikelnummer aus dem LDAP mit der aus
+  dem Benutzerverzeichnis übereinstimmen. Sonst gibt es keinen Zugang.
+- **Fehlende Personen:** Wer im Benutzerverzeichnis fehlt, hat keinen Zugang.
 - **Nicht mehr aktive Studenten** können ihre Noten weiter ansehen, solange das LDAP sie anmeldet.
   Auch Bewertungen können für sie weiterhin eingetragen werden.
 - **Neu vergebene Nummern:** Taucht eine frühere Matrikelnummer oder Kennung bei einer anderen
-  Person auf, bekommt diese keinen Zugang, bis der Betrieb den Fall geklärt hat.
+  Person auf, bekommt diese keinen Zugang, bis der Betrieb den Fall geklärt hat. Das System kann das
+  nur erkennen, wenn es eine eigene Kopie der Personendaten führt. Sonst muss die Hochschule
+  ausschließen, dass sie Nummern neu vergibt (Abschnitt 7.1).
 - **Prüfungsamt:** Liefert die Quelle nicht, wer zum Prüfungsamt gehört, steht das in der
-  Konfiguration auf der VM. Die Personen selbst müssen trotzdem in der Benutzerdatenbank stehen.
+  Konfiguration auf der VM. Die Personen selbst müssen trotzdem im Benutzerverzeichnis stehen.
   - Die Konfiguration gibt die Rolle nur Benutzern ohne Rolle.
   - Hat ein Benutzer schon die Rolle Student oder Prüfer, behält er sie, und der Eintrag wird als
     Fehler gemeldet.
@@ -234,9 +237,10 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
 
 ### 7.1 Rechenzentrum (LDAP)
 
-- Quelle für die lokale Benutzerdatenbank: Bekommen wir ein Dienstkonto mit Lesezugriff auf Kennung,
+- Quelle für das Benutzerverzeichnis: Bekommen wir ein Dienstkonto mit Lesezugriff auf Kennung,
   Vorname, Nachname, Rolle und Matrikelnummer (optional Studiengang)? Falls nicht: Wer liefert
   regelmäßig eine Liste mit diesen Daten? Wie oft wird sie aktualisiert?
+- Kann man damit nach Matrikelnummern suchen, bis zu 2000 auf einmal, und nach Vor- und Nachnamen?
 - Sind die Daten für alle Personen gepflegt?
 - An welchen Gruppen erkennt man Studenten, alle Prüfer (auch Lehrbeauftragte) und das
   Prüfungsamt?
@@ -245,7 +249,7 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
 - Nach wie vielen Fehlversuchen in welcher Zeit sperrt das LDAP ein Konto?
 - Haben Matrikelnummern führende Nullen, und sind sie überall gleich geschrieben?
 - Wie lange bestehen Konten nach der Exmatrikulation?
-- Enthält die Quelle der Benutzerdatenbank alle Beschäftigten des Prüfungsamts?
+- Enthält die Quelle alle Beschäftigten des Prüfungsamts?
 - Offizielles CA-Zertifikat des LDAP-Servers.
 - Freischaltung der Verbindung von der VM zum LDAP.
 
@@ -270,11 +274,11 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
 ### 7.4 Datenschutzbeauftragter
 
 - Einbindung starten, Aufbewahrungs- und Löschfristen festlegen.
-- Die Benutzerdatenbank enthält alle Studenten, auch solche ohne Noten im System.
+- Falls das System eine eigene Kopie der Personendaten führt: Sie enthält alle Studenten, auch
+  solche ohne Noten im System. Wann werden nicht mehr aktive Personen daraus gelöscht? Danach zeigt
+  das System nur noch die Matrikelnummer.
 - Bei einer bestätigten Namensabweichung steht der Name aus der Datei im Eventlog.
   Ist das zulässig?
-- Wann werden nicht mehr aktive Personen aus der Benutzerdatenbank gelöscht?
-  Danach zeigt das System nur noch die Matrikelnummer.
 - Müssen auch lesende Zugriffe protokolliert werden?
 - Muss das Eventlog zusätzlich extern gesichert werden?
 

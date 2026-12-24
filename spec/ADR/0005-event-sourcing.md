@@ -14,8 +14,8 @@ Prüfungskatalog und Bewertungen werden als Events gespeichert. Das Eventlog ist
 der Wahrheit. Für Abfragen gibt es Tabellen mit dem aktuellen Stand, die in derselben Transaktion
 aktualisiert werden. Entscheidungen beruhen immer auf den Events, nie auf diesen Tabellen.
 
-Nicht im Eventlog stehen Sitzungen, das aktuelle Semester und die lokale Benutzerdatenbank. Sie ist
-nur eine Kopie fremder Daten.
+Nicht im Eventlog stehen Sitzungen, das aktuelle Semester und die Personendaten aus dem
+Benutzerverzeichnis ([ADR 8](0008-benutzerverzeichnis.md)). Sie gehören der Hochschule.
 
 ## Folgen
 

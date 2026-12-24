@@ -1,10 +1,10 @@
 package sigma
 
 import org.postgresql.ds.PGSimpleDataSource
-import sigma.adapter.persistence.JooqBenutzerRepository
 import sigma.adapter.persistence.UmgebungMarking
+import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult
+import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerRepository
 import sigma.adapter.persistence.migrate
-import sigma.domain.BenutzerSourceResult
 import sigma.domain.Umgebung
 import sigma.main.testdaten
 import java.nio.file.Files

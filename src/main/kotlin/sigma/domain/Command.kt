@@ -15,8 +15,8 @@ enum class CommandRejection : RejectionReason {
 }
 
 /**
- * Checks all rules that do not need the Benutzerdatenbank and returns the new events. The [state] is
- * `null` if the Pruefung does not exist or has been removed.
+ * Checks all rules that do not need the Benutzerverzeichnis and returns the new events. The [state]
+ * is `null` if the Pruefung does not exist or has been removed.
  */
 fun decide(
     state: PruefungBewertungen?,

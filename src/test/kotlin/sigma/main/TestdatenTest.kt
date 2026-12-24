@@ -2,7 +2,7 @@ package sigma.main
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import sigma.domain.BenutzerSourceResult
+import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult
 import sigma.domain.Rolle
 
 /** Later tests and the test system rely on these cases (user story U3). */

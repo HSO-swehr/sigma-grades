@@ -1,16 +1,14 @@
-package sigma.adapter.directory
+package sigma.adapter.persistence.benutzerdatenbank
 
 import org.apache.commons.csv.CSVFormat
 import org.apache.commons.csv.CSVParser
+import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Invalid
+import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Valid
 import sigma.domain.Benutzer
-import sigma.domain.BenutzerSourceResult
-import sigma.domain.BenutzerSourceResult.Invalid
-import sigma.domain.BenutzerSourceResult.Valid
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
 import sigma.domain.Rolle
 import sigma.domain.StudiengangId
-import sigma.ports.BenutzerSource
 import sigma.ports.StudiengangDirectory
 import java.io.InputStream
 import java.io.UncheckedIOException
@@ -34,6 +32,18 @@ private val FORMAT =
         .setIgnoreEmptyLines(true)
         .get()
 
+sealed interface BenutzerSourceResult {
+    /** All Kennungen and all Matrikelnummern are different. */
+    data class Valid(
+        val benutzer: List<Benutzer>,
+    ) : BenutzerSourceResult
+
+    /** The errors contain no personal data. */
+    data class Invalid(
+        val errors: List<String>,
+    ) : BenutzerSourceResult
+}
+
 /**
  * Reads Benutzer from a CSV file, whose format is described in user story U3. The errors never
  * quote the file, because they end up in logs, which must not contain names or Matrikelnummern.
@@ -41,8 +51,8 @@ private val FORMAT =
 class CsvBenutzerSource(
     private val studiengaenge: StudiengangDirectory,
     private val open: () -> InputStream,
-) : BenutzerSource {
-    override fun read(): BenutzerSourceResult {
+) {
+    fun read(): BenutzerSourceResult {
         val bytes = open().use { it.readBytes() }
         val text = decode(bytes) ?: return Invalid(listOf("The file is not encoded in UTF-8"))
         return CsvContent(text, studiengaenge).read()

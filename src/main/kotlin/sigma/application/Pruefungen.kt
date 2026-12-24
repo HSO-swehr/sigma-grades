@@ -18,8 +18,8 @@ class Pruefungen(
     private val studiengaenge: StudiengangDirectory,
 ) {
     /**
-     * Returns `null` if the Pruefung does not exist or the Benutzer must not see it. Nobody can tell
-     * the difference (architecture, section 8.5).
+     * Returns `null` if the Pruefung does not exist or the Benutzer must not see it. Nobody can
+     * tell the difference (architecture, section 8.5).
      */
     fun find(
         benutzer: AngemeldeterBenutzer,
@@ -40,7 +40,7 @@ class Pruefungen(
 class PruefungAnsicht(
     val stammdaten: PruefungStammdaten,
     val zustand: ZustandPruefung,
-    /** With `null` for those who are missing in the Benutzerdatenbank. */
+    /** With `null` for those who are missing in the Benutzerverzeichnis. */
     val pruefer: Map<Benutzerkennung, Benutzer?>,
     /** With `null` for those who are not in the list any more. */
     val studiengaenge: Map<StudiengangId, Studiengang?>,

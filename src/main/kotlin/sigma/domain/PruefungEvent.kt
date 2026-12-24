@@ -44,7 +44,7 @@ data class BewertungGeloescht(
     val bewertung: Bewertung,
 ) : PruefungEvent()
 
-/** The name comes from the uploaded file and differs from the Benutzerdatenbank (ADR 12). */
+/** The name comes from the uploaded file and differs from the Benutzerverzeichnis (ADR 12). */
 data class AbweichenderNameBestaetigt(
     val matrikelnummer: Matrikelnummer,
     val vorname: String,

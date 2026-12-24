@@ -1,7 +1,10 @@
-package sigma.adapter.persistence
+package sigma.adapter.persistence.benutzerdatenbank
 
 import org.jooq.SQLDialect
 import org.jooq.impl.DSL
+import sigma.adapter.persistence.PRUEFER
+import sigma.adapter.persistence.PRUEFUNGSAMT
+import sigma.adapter.persistence.STUDENT
 import sigma.adapter.persistence.jooq.tables.records.BenutzerRecord
 import sigma.adapter.persistence.jooq.tables.references.BENUTZER
 import sigma.domain.Benutzer
@@ -12,27 +15,60 @@ import sigma.domain.StudiengangId
 import sigma.ports.BenutzerDirectory
 import javax.sql.DataSource
 
+/** Reads the Benutzerdatenbank. */
 class JooqBenutzerDirectory(
     dataSource: DataSource,
 ) : BenutzerDirectory {
     private val db = DSL.using(dataSource, SQLDialect.POSTGRES)
 
+    /** Inactive people have left the university. The port only allows students among them. */
     override fun find(kennung: Benutzerkennung): Benutzer? =
         db
             .selectFrom(BENUTZER)
             .where(BENUTZER.KENNUNG.eq(kennung.value))
+            .and(BENUTZER.AKTIV.isTrue.or(BENUTZER.ROLLE.eq(STUDENT)))
             .fetchOne()
             ?.let(::benutzer)
+
+    override fun findStudenten(
+        matrikelnummern: Set<Matrikelnummer>,
+    ): Map<Matrikelnummer, Benutzer> {
+        val nummern = matrikelnummern.map { it.value }.toTypedArray()
+        return db
+            .selectFrom(BENUTZER)
+            // Only one parameter, however many there are.
+            .where(BENUTZER.MATRIKELNUMMER.eq(DSL.any(*nummern)))
+            .fetch(::benutzer)
+            .associateBy { (it.rolle as Rolle.Student).matrikelnummer }
+    }
+
+    override fun searchPruefer(
+        words: List<String>,
+        without: Set<Benutzerkennung>,
+        limit: Int,
+    ): List<Benutzer> {
+        val space = DSL.inline(" ")
+        val text =
+            DSL.concat(BENUTZER.VORNAME, space, BENUTZER.NACHNAME, space, BENUTZER.KENNUNG)
+        return db
+            .selectFrom(BENUTZER)
+            .where(BENUTZER.ROLLE.eq(PRUEFER))
+            .and(BENUTZER.AKTIV)
+            .and(BENUTZER.KENNUNG.notIn(without.map { it.value }))
+            .and(DSL.and(words.map(text::containsIgnoreCase)))
+            .orderBy(BENUTZER.NACHNAME, BENUTZER.VORNAME, BENUTZER.KENNUNG)
+            .limit(limit)
+            .fetch(::benutzer)
+    }
 }
 
 /** The messages do not contain the values, because logs must not contain personal data. */
-internal fun benutzer(record: BenutzerRecord) =
+private fun benutzer(record: BenutzerRecord) =
     Benutzer(
         kennung = checkNotNull(record.kennung?.let(Benutzerkennung::of)) { "Invalid Kennung" },
         vorname = checkNotNull(record.vorname),
         nachname = checkNotNull(record.nachname),
         rolle = record.rolle?.let { rolle(it, record) },
-        aktiv = checkNotNull(record.aktiv),
     )
 
 private fun rolle(

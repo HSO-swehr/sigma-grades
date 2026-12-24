@@ -43,7 +43,8 @@ ist entfallen.
 - [ ] U18 Historie und gelöschte Bewertungen
 - [ ] U19 Prüfung ändern und entfernen
 - [ ] U20 Prüfungsplan importieren (wartet auf die Beispieldatei, blockiert U21 bis U27 nicht)
-- [ ] U21 Benutzerdatenbank sicher aktualisieren
+- [ ] U21 Benutzerdatenbank sicher aktualisieren (wartet auf die Quelle der Personendaten, blockiert
+  U22 bis U26 nicht)
 - [ ] U22 Abgeleitete Tabellen prüfen und neu berechnen
 - [ ] U24 Backup und Wiederherstellung
 - [ ] U23 Produktivsystem aufsetzen und aktualisieren
@@ -56,7 +57,7 @@ ist entfallen.
 
 - [ ] S1 Vollständiger Export
 - [ ] S2 Historie des Prüfungskatalogs
-- [ ] S3 LDAP als Quelle der Benutzerdatenbank
+- [ ] S3 LDAP als Benutzerverzeichnis
 - [ ] S4 Personenbezogene Daten nach Ablauf der Fristen löschen
 - [ ] S5 Lesende Zugriffe protokollieren (nur falls verlangt)
 - [ ] S6 Bewertungen interaktiv eingeben
@@ -98,7 +99,7 @@ Arch. 7.1, 7.2, 8.9 · ADR 13, ADR 14 · Braucht: U1
 ### U3 Benutzerdatenbank aus Datei füllen
 
 Als Betrieb möchte ich Personen aus einer CSV-Datei übernehmen, damit das System Namen, Rollen und
-Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · Braucht: U1
+Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · ADR 8 · Braucht: U1
 
 - Ein Wartungsbefehl liest die Datei und übernimmt alles oder nichts. Ihr Pfad ist eine Einstellung.
 - Das Format ist CSV in UTF-8 mit Semikolon, auch mit Byte Order Mark. Die erste Zeile enthält die
@@ -133,14 +134,14 @@ Arch. 8.4, 8.5 · Braucht: U3
   verweigert auch der Befehl zum Zurücksetzen der Daten aus U2 die Ausführung.
 - Die Datenbank wird bei der Einrichtung als Test oder Produktion markiert. Passt der Schalter nicht
   dazu oder fehlt die Markierung, startet die Anwendung nicht, und das Zurücksetzen wird verweigert.
-- Wer in der Benutzerdatenbank fehlt oder keine Rolle hat, bekommt keinen Zugang und eine Meldung,
-  die das sagt.
+- Wer im Benutzerverzeichnis fehlt oder keine Rolle hat, bekommt keinen Zugang und eine Meldung, die
+  das sagt.
 - Tests belegen die Regeln für das Prüfungsamt aus der Konfiguration (Req. 6.2): für Benutzer ohne
   Rolle und mit jeder der drei Rollen. Auch eine inaktive Person bekommt die Rolle nicht.
 - Tests belegen ADR 10: Wird einem angemeldeten Benutzer die Rolle entzogen, endet seine Sitzung bei
   der nächsten Anfrage. Wechselt seine Rolle vom Prüfungsamt zum Prüfer, bleibt er angemeldet und
   hat nur noch die Rechte als Prüfer.
-- Weicht die Matrikelnummer in der Benutzerdatenbank von der in der Sitzung ab, endet die Sitzung.
+- Weicht die Matrikelnummer im Benutzerverzeichnis von der in der Sitzung ab, endet die Sitzung.
 - Sitzungen enden nach 30 Minuten ohne Aktivität und spätestens nach 8 Stunden. Vorher erscheint ein
   Hinweis, bei Inaktivität mit einem Knopf zum Verlängern.
 - Formulare ohne gültiges CSRF-Token werden abgelehnt. Cookies sind `SameSite`, `Secure` und
@@ -174,8 +175,8 @@ Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
 - Eingegeben werden das Semester und alle Informationen aus Req. 4.1. Das aktuelle Semester ist
   vorbelegt.
 - Zur Wahl stehen das vorige, das aktuelle und das kommende Semester, andere werden abgelehnt.
-- Prüfer werden über eine Suche gewählt. Inaktive Personen und solche ohne Rolle Prüfer werden
-  abgelehnt, auch bei verändertem Formular.
+- Prüfer werden über eine Suche nach Name oder Kennung gewählt. Unbekannte Personen und solche ohne
+  Rolle Prüfer werden abgelehnt, auch bei verändertem Formular.
 - Die Studiengänge aus der festen Liste stehen alle mit Name und ID zum Ankreuzen da. Andere werden
   abgelehnt, auch bei verändertem Formular.
 - Die Liste ist eine CSV-Datei im Repository mit den Spalten `id` und `name`, in UTF-8 mit
@@ -243,9 +244,9 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
 - Tests belegen jeden Fehler aus Req. 4.3. Alle Fehler einer Datei stehen gleichzeitig da, mit
   Zeilennummer, außer sie betreffen die ganze Datei.
 - Bei unbekannter Matrikelnummer nennt die Meldung den Ausweg: Zeile weglassen und hochladen,
-  das Prüfungsamt ergänzt die Bewertung nach dem Abschluss, sobald die Person in der
-  Benutzerdatenbank steht. Bleibt sonst keine Zeile übrig: erst die Benutzerdatenbank aktualisieren
-  lassen, dann hochladen.
+  das Prüfungsamt ergänzt die Bewertung nach dem Abschluss, sobald die Person im
+  Benutzerverzeichnis steht. Bleibt sonst keine Zeile übrig: warten, bis sie dort steht, dann
+  hochladen.
 - 2000 Bewertungen plus Kopfzeile sind erlaubt, 2001 nicht.
 - Tests belegen für jede Art der Bewertung alle erlaubten Werte aus Req. 5 und dass andere Noten wie
   1,5 und Werte der falschen Art Fehler sind.
@@ -274,13 +275,13 @@ Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Brauch
   abweichender Name bestätigt, bleibt `lastEvent` der Bewertung unverändert.
 - Ein Test lädt eine Datei mit neuem, geändertem, wegfallendem und gleichem Eintrag hoch. Schlägt
   der letzte Schreibschritt fehl, bleibt alles unverändert.
-- Auch ein geänderter Name in der Benutzerdatenbank führt zu einer neuen Vorschau (ADR 11).
+- Auch ein geänderter Name im Benutzerverzeichnis führt zu einer neuen Vorschau (ADR 11).
 - Tests belegen die erneute Prüfung beim Bestätigen mit einer leeren Liste, doppelten und
   unbekannten Matrikelnummern, unzulässigen Bewertungen und einer falschen Prüfung im Formular.
 - Doppelte Matrikelnummern werden gesucht, bevor aus den Zeilen eine `Map` entsteht, beim Lesen der
   Datei und des Formulars. Sonst ginge eine Zeile unbemerkt verloren.
-- Das Formular enthält zu jeder Abweichung die Matrikelnummer und den angezeigten Namen aus der
-  Benutzerdatenbank. Nur wenn beides noch stimmt, gilt sie als bestätigt. `decide` vergleicht die
+- Das Formular enthält zu jeder Abweichung die Matrikelnummer und den angezeigten Namen aus dem
+  Benutzerverzeichnis. Nur wenn beides noch stimmt, gilt sie als bestätigt. `decide` vergleicht die
   Namen selbst und lehnt unbestätigte Abweichungen ab.
 - Verliert der Prüfer nach der Vorschau die Zuordnung, sieht er beim Bestätigen keine Daten mehr.
   Wurde die Prüfung inzwischen abgeschlossen, wird abgelehnt.
@@ -323,15 +324,15 @@ ADR 8 · Braucht: U4
   den Suchfilter nicht. Kein oder mehr als ein Treffer führt zur Ablehnung.
 - Ein falsches Passwort ergibt auch bei eindeutigem Treffer keine Sitzung.
 - Rolle, Matrikelnummer und Sitzung richten sich nach der `uid` aus dem LDAP-Eintrag, nicht nach
-  der Eingabe. Fehlt diese Kennung in der Benutzerdatenbank, entsteht weder Sitzung noch Benutzer.
+  der Eingabe. Fehlt diese Kennung im Benutzerverzeichnis, entsteht weder Sitzung noch Benutzer.
 - Ein ungültiges Zertifikat verhindert die Verbindung.
 - Bei Studenten wird abgelehnt, wenn das LDAP keine, eine ungültige, mehrere oder eine andere
-  Matrikelnummer liefert als die Benutzerdatenbank. Inaktive Studenten mit passender Nummer
-  und Beschäftigte ohne Matrikelnummer können sich anmelden.
+  Matrikelnummer liefert als das Benutzerverzeichnis. Nicht mehr aktive Studenten mit passender
+  Nummer und Beschäftigte ohne Matrikelnummer können sich anmelden.
 - Ist das LDAP nicht erreichbar, lautet die Meldung "Anmeldung zurzeit nicht möglich" und nicht
   "Kennung oder Passwort falsch".
 - Der Login gelingt von der Produktiv-VM aus, auch mit einem echten studentischen Konto. *(von
-  Hand)* Das braucht VM, Netzfreigabe, CA-Zertifikat und einen Eintrag in der Benutzerdatenbank,
+  Hand)* Das braucht VM, Netzfreigabe, CA-Zertifikat und einen Eintrag im Benutzerverzeichnis,
   aber noch keine fertige Produktivinstallation. Es soll früh geschehen, hält andere Stories nicht
   auf und muss vor dem Piloten erledigt sein.
 
@@ -386,7 +387,7 @@ Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U15
 
 - Suche und Übersicht entsprechen Req. 4.6. Die Übersicht zeigt auch den Zustand jeder Prüfung.
 - Nach Löschen und erneutem Hinzufügen erscheint genau eine gültige Bewertung.
-- Auch nicht mehr aktive Personen werden gefunden und sind als solche erkennbar.
+- Auch nicht mehr aktive Studenten werden gefunden, solange das Benutzerverzeichnis sie kennt.
 
 ### U18 Historie und gelöschte Bewertungen
 
@@ -418,7 +419,7 @@ Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U19 und eine Beispieldatei 
 - Vor dem Bau wird das Dateiformat hier festgehalten: Spalten für ID, Datum, Name, Prüfer und
   Studiengänge, Trennzeichen bei mehreren Prüfern oder Studiengängen, und ob die Art der Bewertung
   enthalten ist. Die Beispieldatei liegt mit erfundenen Namen als Testdatei im Repository.
-- Prüfer werden nach Req. 4.1 vorgeschlagen. Gesucht wird unter den aktiven Personen mit der Rolle
+- Prüfer werden nach Req. 4.1 vorgeschlagen. Gesucht wird unter allen Personen mit der Rolle
   Prüfer, mit derselben Vereinheitlichung wie beim Namensabgleich (U8). Genau ein Treffer wird
   vorgeschlagen.
 - Die Vorschau zeigt alle Prüfungen mit vorgeschlagenen Prüfern (Vorname, Nachname, Kennung) und Art
@@ -426,8 +427,9 @@ Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U19 und eine Beispieldatei 
   kann falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist.
 - Das Semester ist wählbar, vorbelegt ist das aktuelle. Fehlt die Art der Bewertung im Plan, ist
   "benotet" vorbelegt und ein Hinweis erscheint.
-- Verliert ein vorgeschlagener Prüfer vor der Bestätigung seine Rolle, wird er inaktiv oder ist sein
-  Nachname nicht mehr eindeutig, wird nichts importiert, sondern eine neue Vorschau gezeigt.
+- Verliert ein vorgeschlagener Prüfer vor der Bestätigung seine Rolle, fehlt er dann im
+  Benutzerverzeichnis oder ist sein Nachname nicht mehr eindeutig, wird nichts importiert, sondern
+  eine neue Vorschau gezeigt.
 - Vor der Bestätigung entstehen weder Prüfungen noch Rechte. Ein abgewählter Prüfer hat auch danach
   keinen Zugriff.
 - Offene Zuordnungen stehen danach mit Prüfung und Nachname in einer Liste, auch zum Herunterladen.
@@ -446,10 +448,16 @@ Hand anlegen muss. Req. 4.1 · Arch. 6.2 · Braucht: U19 und eine Beispieldatei 
 ### U21 Benutzerdatenbank sicher aktualisieren
 
 Als Betrieb möchte ich die Personendaten regelmäßig aktualisieren, ohne dass jemand fremde Noten
-oder Rechte bekommt. Req. 6.2 · Arch. 5.2.5 · ADR 9 · Braucht: U12, U15
+oder Rechte bekommt. Req. 6.2 · Arch. 5.2.5 · ADR 8, ADR 9 · Braucht: U12, U15 und die Entscheidung,
+woher die Personendaten kommen (Req. 7.1)
 
-- Wer in der Datei fehlt, wird inaktiv und behält seinen Namen. Die Rolle Student behält er, jede
-  andere verliert er.
+Nur nötig, falls das Produktivsystem die Benutzerdatenbank verwendet. Sonst tritt an ihre Stelle
+eine Story für die andere Quelle, zum Beispiel S3. Die Kriterien werden vor dem Bau an die Quelle
+angepasst.
+
+- Wer in der Datei fehlt, wird inaktiv. Studenten bleiben im Benutzerverzeichnis, alle anderen
+  verlieren ihre Rolle und kommen dort nicht mehr vor (ADR 8). Frühere Prüfer erscheinen in ihren
+  Prüfungen deshalb nur noch mit ihrer Kennung.
 - Fallen mehr als 5 % der aktiven Personen weg, bricht die Aktualisierung ab und nichts ändert sich.
   Genau 5 % sind erlaubt, die Schwelle ist eine Einstellung. Nach Prüfung von Hand erlaubt ein
   Schalter die Aktualisierung trotzdem, zum Beispiel zum Semesterwechsel. Die Konfliktprüfung hebt
@@ -498,7 +506,7 @@ Arch. 5.2.4, 8.9 · ADR 5 · Braucht: U10
 ### U24 Backup und Wiederherstellung
 
 Als Betrieb möchte ich das System nach einem Ausfall wiederherstellen können. Arch. 8.10 ·
-Braucht: U21, U22
+Braucht: U22
 
 - Die Story wird auf Testrechnern mit erfundenen Daten nachgewiesen, die Einrichtung in Produktion
   gehört zu U23.
@@ -506,8 +514,8 @@ Braucht: U21, U22
 - Die Wiederherstellung ist auf einem anderen Rechner geprobt. *(von Hand)* Danach
   - ist eine vorher notierte letzte Änderung vorhanden, sofern sie älter ist als der in Arch. 8.10
     erlaubte Verlust,
-  - wirken eine inaktive Person, eine Sperre wegen eines Konflikts und eine abgelöste Matrikelnummer
-    wie vorher,
+  - wirken, falls U21 umgesetzt ist, eine inaktive Person, eine Sperre wegen eines Konflikts und
+    eine abgelöste Matrikelnummer wie vorher,
   - meldet der Vergleich mit dem Eventlog keine Abweichung.
 - Die Vertretung hat den privaten Schlüssel und kann damit ein Backup öffnen. Die zweite Kopie liegt
   an einem sicheren Ort. *(von Hand)*
@@ -538,19 +546,19 @@ Braucht: U2, U12, U22, U24
   - starten, aktualisieren, Backup einspielen
   - Semester umstellen
   - Zugangsdaten erneuern
-  - Benutzerdatenbank aktualisieren, auch zum Semesterwechsel, wenn viele Personen wegfallen
-  - Konflikte bei Kennungen auflösen
+  - falls U21 umgesetzt ist: Benutzerdatenbank aktualisieren, auch zum Semesterwechsel, wenn viele
+    Personen wegfallen, und Konflikte bei Kennungen auflösen
   - Vorgehen bei unbekannter Matrikelnummer
 
 ### U25 Überwachung und Benachrichtigung
 
 Als Betrieb möchte ich Probleme erfahren, bevor Benutzer sie melden. Arch. 8.11 ·
-Braucht: U12, U21 bis U24
+Braucht: U12, U22 bis U24
 
 - Benachrichtigt wird bei: voller Festplatte, fehlendem oder altem Backup, ablaufendem Zertifikat,
-  veralteter Benutzerdatenbank, Konflikten darin, Abweichung vom Eventlog, abgelehntem Login wegen
-  der Matrikelnummer, abgebrochener Aktualisierung der Benutzerdatenbank
-  und fehlgeschlagenem Deployment des Testsystems.
+  Abweichung vom Eventlog, abgelehntem Login wegen der Matrikelnummer und fehlgeschlagenem
+  Deployment des Testsystems. Falls U21 umgesetzt ist, auch bei veralteter Benutzerdatenbank,
+  Konflikten darin und abgebrochener Aktualisierung.
 - Vorläufige Grenzen, alle einstellbar:
 
   | Überwacht         | Benachrichtigung bei             |
@@ -581,7 +589,8 @@ Arch. 8.7, 8.8 · Braucht: alle Stories mit Oberfläche, die im Piloten genutzt 
 ### U27 Pilot
 
 Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungen erproben, bevor es alle nutzen.
-Braucht: U1 bis U19, U21 bis U26 und die dort noch offenen Prüfungen von Hand
+Braucht: U1 bis U19, U22 bis U26, ein Benutzerverzeichnis mit echten Daten (U21 oder S3) und die
+dort noch offenen Prüfungen von Hand
 
 - Der Pilot läuft wie in Req. 3 beschrieben. *(von Hand)*
 - Einbezogen sind das Prüfungsamt und einige Prüfer mit ihren echten Dateien. *(von Hand)*
@@ -617,8 +626,9 @@ ergänzt.
   sicher erhält. Arch. 8.9
 - **S2 Historie des Prüfungskatalogs:** Als Prüfungsamt möchte ich sehen, wer eine Prüfung wann
   geändert hat. Die Daten entstehen schon ab U6, es fehlt nur die Ansicht.
-- **S3 LDAP als Quelle der Benutzerdatenbank:** Als Betrieb möchte ich keine Dateien mehr einspielen
-  müssen. ADR 8
+- **S3 LDAP als Benutzerverzeichnis:** Als Betrieb möchte ich keine Dateien einspielen müssen. Das
+  LDAP beantwortet dann alle Fragen aus ADR 8, oder es füllt die Benutzerdatenbank. Ist das LDAP die
+  Quelle für den Start, rückt die Story nach vorn.
 - **S4 Daten löschen:** Als Datenschutzbeauftragter möchte ich, dass personenbezogene Daten nach
   Ablauf der Fristen verschwinden. Die Fristen sind noch festzulegen.
 - **S5 Lesende Zugriffe protokollieren:** nur, falls der Datenschutzbeauftragte es verlangt.
