@@ -9,7 +9,9 @@ import sigma.domain.BenutzerSourceResult.Valid
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
 import sigma.domain.Rolle
+import sigma.domain.StudiengangId
 import sigma.ports.BenutzerSource
+import sigma.ports.StudiengangDirectory
 import java.io.InputStream
 import java.io.UncheckedIOException
 import java.nio.ByteBuffer
@@ -37,12 +39,13 @@ private val FORMAT =
  * quote the file, because they end up in logs, which must not contain names or Matrikelnummern.
  */
 class CsvBenutzerSource(
+    private val studiengaenge: StudiengangDirectory,
     private val open: () -> InputStream,
 ) : BenutzerSource {
     override fun read(): BenutzerSourceResult {
         val bytes = open().use { it.readBytes() }
         val text = decode(bytes) ?: return Invalid(listOf("The file is not encoded in UTF-8"))
-        return CsvContent(text).read()
+        return CsvContent(text, studiengaenge).read()
     }
 
     private fun decode(bytes: ByteArray): String? =
@@ -57,6 +60,9 @@ class CsvBenutzerSource(
         }
 }
 
+/** The ID of a Studiengang, which may be followed by the Fachsemester: `AI` or `AI3`. */
+private val STUDIENGANG_FORMAT = Regex("(.*?)([1-9][0-9]?)?")
+
 private class Line(
     val number: Long,
     val fields: List<String>,
@@ -65,6 +71,7 @@ private class Line(
 /** Reads a single file and collects all its errors. */
 private class CsvContent(
     private val text: String,
+    private val studiengaenge: StudiengangDirectory,
 ) {
     private val errors = mutableListOf<String>()
     private val linesByKennung = mutableMapOf<Benutzerkennung, Long>()
@@ -169,16 +176,23 @@ private class CsvContent(
         } else if (nummer.isNotEmpty()) {
             error(MATRIKELNUMMER, "must consist of digits without a leading zero")
         }
-        val studiengang = text(STUDIENGANG)
+        val studiengangText = values[STUDIENGANG].orEmpty()
+        val match = STUDIENGANG_FORMAT.matchEntire(studiengangText)
+        val studiengang =
+            match?.let { StudiengangId.of(it.groupValues[1]) }?.let(studiengaenge::find)?.id
+        val fachsemester = studiengang?.let { match.groupValues[2].toIntOrNull() }
+        if (studiengang == null && studiengangText.isNotEmpty()) {
+            error(STUDIENGANG, "must be a known ID, optionally with a Fachsemester")
+        }
 
         fun student(): Rolle? {
             if (nummer.isEmpty()) error(MATRIKELNUMMER, "is missing for a student")
-            return matrikelnummer?.let { Rolle.Student(it, studiengang) }
+            return matrikelnummer?.let { Rolle.Student(it, studiengang, fachsemester) }
         }
 
         fun notStudent(rolle: Rolle?): Rolle? {
             if (nummer.isNotEmpty()) error(MATRIKELNUMMER, "is only allowed for a student")
-            if (studiengang != null) error(STUDIENGANG, "is only allowed for a student")
+            if (studiengangText.isNotEmpty()) error(STUDIENGANG, "is only allowed for a student")
             return rolle
         }
 

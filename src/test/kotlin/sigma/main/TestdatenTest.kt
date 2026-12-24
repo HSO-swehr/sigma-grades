@@ -32,9 +32,10 @@ class TestdatenTest {
     }
 
     @Test
-    fun `contain students with and without a Studiengang`() {
+    fun `contain students with and without Studiengang and Fachsemester`() {
         val students = benutzer.mapNotNull { it.rolle as? Rolle.Student }
         assertThat(students).anyMatch { it.studiengang == null }
-        assertThat(students).anyMatch { it.studiengang != null }
+        assertThat(students).anyMatch { it.studiengang != null && it.fachsemester == null }
+        assertThat(students).anyMatch { it.studiengang != null && it.fachsemester != null }
     }
 }

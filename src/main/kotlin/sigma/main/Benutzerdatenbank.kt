@@ -14,16 +14,12 @@ import kotlin.io.path.inputStream
 
 /** The invented people of the test system and of local instances. */
 fun testdaten(): BenutzerSource =
-    CsvBenutzerSource {
-        checkNotNull(SigmaApplication::class.java.getResourceAsStream("/sigma/testdaten.csv")) {
-            "testdaten.csv is missing"
-        }
-    }
+    CsvBenutzerSource(studiengaenge()) { resource("/sigma/testdaten.csv") }
 
 fun updateBenutzerdatenbank(
     file: Path,
     database: MaintenanceDatabase,
-): Result = update(CsvBenutzerSource { file.inputStream() }, database)
+): Result = update(CsvBenutzerSource(studiengaenge()) { file.inputStream() }, database)
 
 fun markDatabase(
     umgebung: Umgebung,

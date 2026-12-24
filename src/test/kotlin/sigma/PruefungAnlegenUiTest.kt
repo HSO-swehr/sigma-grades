@@ -53,17 +53,10 @@ class PruefungAnlegenUiTest {
         tabTo(field("Thomas Fischer (tfischer)"), maxTabs = 5)
         page.keyboard().press("Space")
 
-        tabTo(field("Bekannter Studiengang"))
-        page.keyboard().type("wirtschaft")
-        tabTo(button("Studiengänge suchen"))
-        page.keyboard().press("Enter")
-        assertThat(field("Thomas Fischer (tfischer)")).isChecked()
-        tabTo(field("Wirtschaftsinformatik"), maxTabs = 5)
+        tabTo(field("Angewandte Informatik (AI)"))
         page.keyboard().press("Space")
-        tabTo(field("Weitere Studiengänge"))
-        page.keyboard().type("Physik")
-        page.keyboard().press("Enter")
-        page.keyboard().type("Chemie")
+        tabTo(field("Wirtschaftsinformatik (WIN)"))
+        page.keyboard().press("Space")
         tabTo(button("Prüfung anlegen"))
         page.keyboard().press("Enter")
 
@@ -74,9 +67,8 @@ class PruefungAnlegenUiTest {
             "INF/1",
             "01.02.2027",
             "Thomas Fischer (tfischer)",
-            "Wirtschaftsinformatik",
-            "Physik",
-            "Chemie",
+            "Angewandte Informatik (AI)",
+            "Wirtschaftsinformatik (WIN)",
         ).forEach { assertThat(page.getByText(it, exactText())).isVisible() }
         assertThat(page.getByText("Sabine Fischer")).hasCount(0)
         assertAccessible(javaScript)

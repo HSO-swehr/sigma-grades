@@ -14,11 +14,4 @@ interface StammdatenSuche {
         without: Set<Benutzerkennung>,
         limit: Int,
     ): List<Benutzer>
-
-    /** Searches in the Studiengaenge of the Benutzerdatenbank and of all existing Pruefungen. */
-    fun studiengaenge(
-        words: List<String>,
-        without: Set<String>,
-        limit: Int,
-    ): List<String>
 }

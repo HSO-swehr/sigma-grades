@@ -16,8 +16,8 @@ import sigma.application.InputError
 import sigma.application.Katalog
 
 /**
- * The form for creating a Pruefung. It also contains the searches, so that they work without
- * JavaScript and keep the input. Names and search terms are never part of a URL.
+ * The form for creating a Pruefung. It also contains the search, so that it works without
+ * JavaScript and keeps the input. Names and search terms are never part of a URL.
  */
 @RestController
 class PruefungAnlegenController(
@@ -59,7 +59,6 @@ class PruefungAnlegenController(
                 checkNotNull(request.benutzer),
                 form.input,
                 form.prueferSearch,
-                form.studiengangSearch,
             ) ?: throw notFound()
         val fieldErrors = errors.sorted().map(::FieldError)
         return ResponseEntity.ok(

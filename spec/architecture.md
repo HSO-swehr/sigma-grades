@@ -181,8 +181,8 @@ ist ein einziges Gradle-Projekt.
   aufrufen, speichern. Importiert `domain` und `ports`.
 - **`adapter.persistence`:** Eventlog, abgeleitete Tabellen, Benutzerdatenbank (jOOQ). Importiert
   `domain` und `ports`.
-- **`adapter.directory`:** Login (LDAP oder Testbenutzer) und Quelle der Benutzerdatenbank.
-  Importiert `domain` und `ports`.
+- **`adapter.directory`:** Login (LDAP oder Testbenutzer), Quelle der Benutzerdatenbank und Liste
+  der Studiengänge. Importiert `domain` und `ports`.
 - **`adapter.excel`:** Lesen und Schreiben von Excel (Apache POI). Importiert `domain` und `ports`.
 - **`adapter.web`:** Controller, JTE-Vorlagen, htmx. Importiert `domain` und `application`.
 - **`main`:** erzeugt alle Teile, verbindet sie und liest die Einstellungen. Importiert alles.
@@ -264,6 +264,9 @@ Vier Ports trennen die Aufgaben ([ADR 8](ADR/0008-ldap-nur-fuer-login.md)):
 - **`BenutzerSource`** liefert die Benutzer für die Aktualisierung.
 - **`BenutzerRepository`** schreibt sie in die Benutzerdatenbank. Implementiert in
   `adapter.persistence`.
+
+Die feste Liste der Studiengänge liefert der Port **`StudiengangDirectory`**. Sie ist eine CSV-Datei
+im Repository, ändert sich also nur mit einer neuen Version.
 
 #### 5.2.6 `adapter.excel` und `adapter.web`
 
@@ -563,6 +566,7 @@ Bewusst zurückgestellt sind:
 - **Event:** beschreibt, was passiert ist
 - **Eventlog:** alle Events
 - **Gesperrt:** Zustand einer Person mit ungeklärtem Konflikt
+- **Fachsemester:** wie lange ein Student schon in seinem Studiengang ist, zum Beispiel 3 bei AI3
 - **ID einer Prüfung:** Text aus dem Prüfungsplan, eindeutig innerhalb eines Semesters. Im Code
   `Pruefungsnummer`, zusammen mit dem Semester `PruefungId`
 - **Inaktiv:** Person, die in der Quelle der Benutzerdatenbank fehlt
@@ -584,6 +588,9 @@ Bewusst zurückgestellt sind:
   `PruefungStammdaten`
 - **Stream:** alle Events einer Prüfung, fortlaufend nummeriert. Die Nummer heißt im Code `EventNr`
 - **Student:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
+- **Studiengang:** Eintrag einer festen Liste mit ID und Name
+  ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Die ID heißt im Code
+  `StudiengangId`
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird

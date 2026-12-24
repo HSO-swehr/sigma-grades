@@ -25,13 +25,9 @@ class PruefungForm(
     val datum = value("datum")
     val art = value("art")
     val prueferSearch = value("prueferSuche")
-    val studiengangSearch = value("studiengangSuche")
     val studiengaenge = values("studiengang")
 
-    /** One per line. */
-    val otherStudiengaenge = value("weitereStudiengaenge")
-
-    val searchesNothing = search && prueferSearch.isBlank() && studiengangSearch.isBlank()
+    val searchesNothing = search && prueferSearch.isBlank()
 
     val input =
         PruefungInput(
@@ -41,9 +37,7 @@ class PruefungForm(
             datum = parseDatum(datum),
             art = BewertungArt.entries.find { it.text == art },
             pruefer = values("pruefer"),
-            studiengaenge =
-                studiengaenge +
-                    otherStudiengaenge.lines().map(String::trim).filter(String::isNotEmpty),
+            studiengaenge = studiengaenge,
         )
 
     /** Links to the Pruefung that already has this ID. */
@@ -89,7 +83,9 @@ class FieldError(
             InputError.PRUEFER ->
                 "Prüfer*innen: Mindestens eine ausgewählte Person hat nicht oder nicht mehr die " +
                     "Rolle Prüfer*innen. Bitte entfernen Sie die Auswahl."
-            InputError.STUDIENGAENGE -> "Studiengänge: Ein Eintrag ist ungültig. $TEXT_RULE"
+            InputError.STUDIENGAENGE ->
+                "Studiengänge: Mindestens ein ausgewählter Studiengang ist unbekannt und wurde " +
+                    "aus der Auswahl entfernt. Bitte prüfen Sie die Auswahl."
         }
 
     private companion object {

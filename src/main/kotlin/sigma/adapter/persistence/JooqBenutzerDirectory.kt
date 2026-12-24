@@ -8,6 +8,7 @@ import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
 import sigma.domain.Rolle
+import sigma.domain.StudiengangId
 import sigma.ports.BenutzerDirectory
 import javax.sql.DataSource
 
@@ -43,7 +44,10 @@ private fun rolle(
             val nummer = record.matrikelnummer?.let(Matrikelnummer::of)
             Rolle.Student(
                 checkNotNull(nummer) { "Invalid Matrikelnummer" },
-                record.studiengang,
+                record.studiengang?.let {
+                    checkNotNull(StudiengangId.of(it)) { "Invalid Studiengang" }
+                },
+                record.fachsemester,
             )
         }
         PRUEFER -> Rolle.Pruefer

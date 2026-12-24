@@ -35,6 +35,7 @@ import sigma.domain.Authentication
 import sigma.ports.Authenticator
 import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungRepository
+import sigma.ports.StudiengangDirectory
 import java.nio.file.Path
 import java.time.Clock
 import java.util.Properties
@@ -105,18 +106,29 @@ class SigmaApplication {
     ): PruefungRepository = JooqPruefungRepository(dataSource, clock)
 
     @Bean
+    fun studiengangDirectory(): StudiengangDirectory = studiengaenge()
+
+    @Bean
     fun katalog(
         dataSource: DataSource,
         repository: PruefungRepository,
         directory: BenutzerDirectory,
+        studiengaenge: StudiengangDirectory,
         settings: ServerSettings,
-    ) = Katalog(repository, directory, JooqStammdatenSuche(dataSource), settings.semester)
+    ) = Katalog(
+        repository,
+        directory,
+        JooqStammdatenSuche(dataSource),
+        studiengaenge,
+        settings.semester,
+    )
 
     @Bean
     fun pruefungen(
         repository: PruefungRepository,
         directory: BenutzerDirectory,
-    ) = Pruefungen(repository, directory)
+        studiengaenge: StudiengangDirectory,
+    ) = Pruefungen(repository, directory, studiengaenge)
 
     @Bean
     fun pageFactory(settings: ServerSettings) =

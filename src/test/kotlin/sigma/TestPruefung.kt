@@ -7,6 +7,7 @@ import sigma.domain.PruefungId
 import sigma.domain.PruefungStammdaten
 import sigma.domain.Pruefungsnummer
 import sigma.domain.Semester
+import sigma.domain.StudiengangId
 import java.time.LocalDate
 
 val WS_2026 = Semester.of("2026-WS")!!
@@ -20,7 +21,7 @@ val STAMMDATEN =
         name = "Einführung in die Informatik",
         pruefer = setOf(kennung("amüller"), kennung("pmeier")),
         art = BewertungArt.BENOTET,
-        studiengaenge = setOf("Informatik", "Medientechnik"),
+        studiengaenge = studiengangIds("Informatik", "Medientechnik"),
     )
 
 val OTHER_STAMMDATEN =
@@ -41,3 +42,7 @@ fun pruefungId(
 fun kennung(text: String) = Benutzerkennung.of(text)!!
 
 fun matrikelnummer(text: String) = Matrikelnummer.of(text)!!
+
+fun studiengangId(text: String) = StudiengangId.of(text)!!
+
+fun studiengangIds(vararg texts: String) = texts.map(::studiengangId).toSet()

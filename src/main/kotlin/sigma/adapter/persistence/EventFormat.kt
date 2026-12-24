@@ -19,6 +19,7 @@ import sigma.domain.PruefungStammdaten
 import sigma.domain.PruefungStammdatenGeaendert
 import sigma.domain.Pruefungsnummer
 import sigma.domain.Semester
+import sigma.domain.StudiengangId
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.jacksonMapperBuilder
 import java.time.LocalDate
@@ -214,7 +215,7 @@ private fun data(stammdaten: PruefungStammdaten) =
         name = stammdaten.name,
         pruefer = stammdaten.pruefer.map { it.value }.sorted(),
         art = name(stammdaten.art),
-        studiengaenge = stammdaten.studiengaenge.sorted(),
+        studiengaenge = stammdaten.studiengaenge.map { it.value }.sorted(),
     )
 
 private fun stammdaten(
@@ -229,7 +230,10 @@ private fun stammdaten(
             .map { exact(it, Benutzerkennung::of, Benutzerkennung::value) }
             .distinctSet(),
     art = ARTEN.getValue(data.art),
-    studiengaenge = data.studiengaenge.distinctSet(),
+    studiengaenge =
+        data.studiengaenge
+            .map { exact(it, StudiengangId::of, StudiengangId::value) }
+            .distinctSet(),
 )
 
 private fun <T> List<T>.distinctSet(): Set<T> =

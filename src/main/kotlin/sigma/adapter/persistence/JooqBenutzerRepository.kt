@@ -78,7 +78,8 @@ class JooqBenutzerRepository(
             nachname = benutzer.nachname,
             rolle = benutzer.rolle?.let(::name),
             matrikelnummer = benutzer.student?.matrikelnummer?.value,
-            studiengang = benutzer.student?.studiengang,
+            studiengang = benutzer.student?.studiengang?.value,
+            fachsemester = benutzer.student?.fachsemester,
             aktiv = benutzer.aktiv,
         )
 

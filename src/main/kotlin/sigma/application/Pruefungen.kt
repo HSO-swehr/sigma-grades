@@ -4,14 +4,18 @@ import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.PruefungId
 import sigma.domain.PruefungStammdaten
+import sigma.domain.Studiengang
+import sigma.domain.StudiengangId
 import sigma.domain.ZustandPruefung
 import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungRepository
+import sigma.ports.StudiengangDirectory
 
 /** Shows Pruefungen with their Zustand. */
 class Pruefungen(
     private val repository: PruefungRepository,
     private val directory: BenutzerDirectory,
+    private val studiengaenge: StudiengangDirectory,
 ) {
     /**
      * Returns `null` if the Pruefung does not exist or the Benutzer must not see it. Nobody can tell
@@ -28,6 +32,7 @@ class Pruefungen(
             stammdaten,
             pruefung.zustand,
             stammdaten.pruefer.associateWith(directory::find),
+            stammdaten.studiengaenge.associateWith(studiengaenge::find),
         )
     }
 }
@@ -37,6 +42,8 @@ class PruefungAnsicht(
     val zustand: ZustandPruefung,
     /** With `null` for those who are missing in the Benutzerdatenbank. */
     val pruefer: Map<Benutzerkennung, Benutzer?>,
+    /** With `null` for those who are not in the list any more. */
+    val studiengaenge: Map<StudiengangId, Studiengang?>,
 ) {
     val id: PruefungId get() = stammdaten.id
 }

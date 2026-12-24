@@ -29,10 +29,10 @@
             <dd><strong>Es sind keine Prüfer*innen zugeordnet.</strong></dd>
         @endif
         <dt>Studiengänge</dt>
-        @for(studiengang in pruefung.stammdaten.studiengaenge)
-            <dd>${studiengang}</dd>
+        @for(entry in pruefung.studiengaenge)
+            <dd>${entry.value?.text ?: entry.key.value}</dd>
         @endfor
-        @if(pruefung.stammdaten.studiengaenge.isEmpty())
+        @if(pruefung.studiengaenge.isEmpty())
             <dd>Es sind keine Studiengänge angegeben.</dd>
         @endif
     </dl>

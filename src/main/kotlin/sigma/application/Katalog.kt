@@ -10,12 +10,15 @@ import sigma.domain.PruefungStammdaten
 import sigma.domain.Pruefungsnummer
 import sigma.domain.Rolle
 import sigma.domain.Semester
+import sigma.domain.Studiengang
+import sigma.domain.StudiengangId
 import sigma.domain.Vorgang
 import sigma.domain.decide
 import sigma.domain.hasInvisibleCharacters
 import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungRepository
 import sigma.ports.StammdatenSuche
+import sigma.ports.StudiengangDirectory
 import java.time.LocalDate
 
 private const val MAX_RESULTS = 20
@@ -27,6 +30,7 @@ class Katalog(
     private val repository: PruefungRepository,
     private val directory: BenutzerDirectory,
     private val suche: StammdatenSuche,
+    private val studiengaenge: StudiengangDirectory,
     private val currentSemester: Semester,
 ) {
     private val semesters =
@@ -37,7 +41,6 @@ class Katalog(
         benutzer: AngemeldeterBenutzer,
         input: PruefungInput,
         prueferSearch: String,
-        studiengangSearch: String,
     ): KatalogChoices? {
         if (!Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)) return null
         val kennungen = input.pruefer.mapNotNull(Benutzerkennung::of).toSet()
@@ -45,12 +48,8 @@ class Katalog(
             semesters = semesters,
             currentSemester = currentSemester,
             selectedPruefer = input.pruefer.map { SelectedPruefer(it, findPruefer(it)) },
-            pruefer =
-                search(prueferSearch) { words, limit -> suche.pruefer(words, kennungen, limit) },
-            studiengaenge =
-                search(studiengangSearch) { words, limit ->
-                    suche.studiengaenge(words, input.studiengaenge, limit)
-                },
+            pruefer = searchPruefer(prueferSearch, without = kennungen),
+            studiengaenge = studiengaenge.all(),
         )
     }
 
@@ -79,7 +78,9 @@ class Katalog(
         val art = require(input.art, InputError.ART)
         val pruefer = input.pruefer.map { require(findPruefer(it), InputError.PRUEFER)?.kennung }
         val studiengaenge =
-            input.studiengaenge.map { require(cleanText(it), InputError.STUDIENGAENGE) }
+            input.studiengaenge.map {
+                require(findStudiengang(it), InputError.STUDIENGAENGE)?.id
+            }
         val id = if (semester != null && nummer != null) PruefungId(semester, nummer) else null
         if (id != null && repository.find(id) != null) errors += InputError.NUMMER_TAKEN
 
@@ -113,17 +114,20 @@ class Katalog(
             ?.let(directory::find)
             ?.takeIf { it.aktiv && it.rolle == Rolle.Pruefer }
 
+    private fun findStudiengang(id: String): Studiengang? =
+        StudiengangId.of(id)?.let(studiengaenge::find)
+
     /** Without spaces at the edges. Returns `null` if the text is invalid. */
     private fun cleanText(text: String): String? =
         text.trim().takeIf { it.length in 1..MAX_LENGTH && !it.hasInvisibleCharacters() }
 
-    private fun <T> search(
+    private fun searchPruefer(
         text: String,
-        find: (List<String>, Int) -> List<T>,
-    ): SearchResult<T>? {
+        without: Set<Benutzerkennung>,
+    ): SearchResult? {
         val words = text.split(BETWEEN_WORDS).filter { it.isNotEmpty() }
         if (words.isEmpty()) return null
-        val found = find(words, MAX_RESULTS + 1)
+        val found = suche.pruefer(words, without, limit = MAX_RESULTS + 1)
         return SearchResult(found.take(MAX_RESULTS), hasMore = found.size > MAX_RESULTS)
     }
 }
@@ -137,6 +141,7 @@ class PruefungInput(
     val art: BewertungArt?,
     /** Kennungen. */
     val pruefer: Set<String>,
+    /** IDs. */
     val studiengaenge: Set<String>,
 )
 
@@ -145,8 +150,9 @@ class KatalogChoices(
     val currentSemester: Semester,
     val selectedPruefer: List<SelectedPruefer>,
     /** `null` without a search. */
-    val pruefer: SearchResult<Benutzer>?,
-    val studiengaenge: SearchResult<String>?,
+    val pruefer: SearchResult?,
+    /** All of them, because there are only a few. */
+    val studiengaenge: List<Studiengang>,
 )
 
 /** The [benutzer] is `null` if the Kennung cannot be assigned, or not any more. */
@@ -155,8 +161,8 @@ class SelectedPruefer(
     val benutzer: Benutzer?,
 )
 
-class SearchResult<T>(
-    val found: List<T>,
+class SearchResult(
+    val found: List<Benutzer>,
     val hasMore: Boolean,
 )
 

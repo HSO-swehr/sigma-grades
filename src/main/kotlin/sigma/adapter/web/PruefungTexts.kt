@@ -5,6 +5,7 @@ import sigma.domain.BewertungArt
 import sigma.domain.PruefungId
 import sigma.domain.Semester
 import sigma.domain.Semesterart
+import sigma.domain.Studiengang
 import sigma.domain.ZustandPruefung
 import java.net.URLEncoder
 import java.time.LocalDate
@@ -43,3 +44,5 @@ val LocalDate.text: String get() = format(DATUM)
 
 /** With the Kennung, because several people can have the same name. */
 val Benutzer.text: String get() = "$vorname $nachname (${kennung.value})"
+
+val Studiengang.text: String get() = "$name (${id.value})"

@@ -9,10 +9,9 @@ data class PruefungStammdaten(
     val name: String,
     val pruefer: Set<Benutzerkennung>,
     val art: BewertungArt,
-    val studiengaenge: Set<String>,
+    val studiengaenge: Set<StudiengangId>,
 ) {
     init {
         require(name.isNotBlank()) { "The name is empty" }
-        require(studiengaenge.none { it.isBlank() }) { "A Studiengang is empty" }
     }
 }

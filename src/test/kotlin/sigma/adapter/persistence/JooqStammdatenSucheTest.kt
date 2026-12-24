@@ -51,25 +51,6 @@ class JooqStammdatenSucheTest {
         assertThat(pruefer("fischer")).containsExactly("sfischer")
     }
 
-    @Test
-    fun `finds every Studiengang of students and Pruefungen once`() {
-        execute(
-            database.asApplication(),
-            """
-            INSERT INTO pruefung VALUES ('2026-WS', '1', '2027-02-01', 'X', 'benotet', false, 1);
-            INSERT INTO pruefung_studiengang VALUES
-                ('2026-WS', '1', 'Medieninformatik'), ('2026-WS', '1', 'Maschinenbau')
-            """,
-        )
-
-        assertThat(studiengaenge("INFORMATIK"))
-            .containsExactly("Angewandte Informatik", "Medieninformatik", "Wirtschaftsinformatik")
-        assertThat(studiengaenge("bau")).containsExactly("Maschinenbau")
-        assertThat(studiengaenge("informatik", without = "Medieninformatik", limit = 2))
-            .containsExactly("Angewandte Informatik", "Wirtschaftsinformatik")
-        assertThat(studiengaenge("informatik wandte")).containsExactly("Angewandte Informatik")
-    }
-
     private fun pruefer(
         words: String,
         without: String? = null,
@@ -77,10 +58,4 @@ class JooqStammdatenSucheTest {
     ) = suche
         .pruefer(words.split(" "), setOfNotNull(without?.let(::kennung)), limit)
         .map { it.kennung.value }
-
-    private fun studiengaenge(
-        words: String,
-        without: String? = null,
-        limit: Int = 100,
-    ) = suche.studiengaenge(words.split(" "), setOfNotNull(without), limit)
 }

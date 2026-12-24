@@ -13,9 +13,11 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.JooqPruefungRepository
 import sigma.domain.ActionOutcome
 import sigma.domain.EventNr
+import sigma.domain.PruefungAngelegt
 import sigma.domain.PruefungEntfernt
 import sigma.domain.Rolle
 import sigma.domain.Vorgang
+import sigma.main.studiengaenge
 import java.net.http.HttpResponse
 import java.time.Clock
 import java.util.concurrent.CompletableFuture
@@ -36,7 +38,7 @@ class PruefungAnlegenTest {
             "datum" to "2027-02-01",
             "art" to "benotet",
             "pruefer" to "tfischer",
-            "studiengang" to "Maschinenbau",
+            "studiengang" to "AI",
         )
 
     @BeforeEach
@@ -54,10 +56,7 @@ class PruefungAnlegenTest {
     @Test
     fun `creates a Pruefung with a complete event`() {
         val response =
-            create(
-                valid + ("pruefer" to "cdupont") +
-                    ("weitereStudiengaenge" to " Physik \r\n\r\nMaschinenbau\r\nChemie, Bio\r\n"),
-            )
+            create(valid + ("pruefer" to "cdupont") + ("studiengang" to "WIN"))
 
         assertThat(response.statusCode()).isEqualTo(303)
         assertThat(response.location).isEqualTo("/pruefung?semester=2026-WS&id=INF+007a")
@@ -75,7 +74,7 @@ class PruefungAnlegenTest {
             STAMMDATEN.copy(
                 name = "Einführung",
                 pruefer = setOf(kennung("tfischer"), kennung("cdupont")),
-                studiengaenge = setOf("Maschinenbau", "Physik", "Chemie, Bio"),
+                studiengaenge = studiengangIds("AI", "WIN"),
             ),
         )
         assertThat(rows("SELECT name, art, abgeschlossen, version FROM pruefung"))
@@ -97,7 +96,7 @@ class PruefungAnlegenTest {
             "01.02.2027",
             "benotet",
             "Thomas Fischer (tfischer)",
-            "Maschinenbau",
+            "Angewandte Informatik (AI)",
         )
         assertThat(client.get(url).body()).doesNotContain("Die Prüfung wurde angelegt.")
     }
@@ -196,6 +195,9 @@ class PruefungAnlegenTest {
         "pruefer,  orollenlos, Prüfer*innen: Mindestens",
         "pruefer,  unknown,    Prüfer*innen: Mindestens",
         "pruefer,  a b,        Prüfer*innen: Mindestens",
+        "studiengang, AI3,     Studiengänge: Mindestens",
+        "studiengang, XY,      Studiengänge: Mindestens",
+        "studiengang, ai,      Studiengänge: Mindestens",
     )
     fun `rejects invalid values, also in a manipulated form`(
         field: String,
@@ -206,12 +208,7 @@ class PruefungAnlegenTest {
     }
 
     @ParameterizedTest
-    @CsvSource(
-        "id, ID",
-        "name, Name",
-        "studiengang, Studiengänge",
-        "weitereStudiengaenge, Studiengänge",
-    )
+    @CsvSource("id, ID", "name, Name")
     fun `rejects texts that are too long or contain invisible characters`(
         field: String,
         label: String,
@@ -257,14 +254,13 @@ class PruefungAnlegenTest {
     fun `keeps the input after an error`() {
         val fields =
             valid.with("datum", "").with("semester", "2027-SS").with("art", "unbenotet") +
-                ("weitereStudiengaenge" to "Physik\r\nChemie") +
                 ("prueferSuche" to "dupont")
 
         assertThat(create(fields).body())
             .contains("<option value=\"2027-SS\" selected>", "value=\"INF 007a\"")
             .contains("value=\"Einführung\"", "value=\"unbenotet\" checked")
-            .contains("value=\"tfischer\" checked", "value=\"Maschinenbau\" checked")
-            .containsPattern("\nPhysik\r?\nChemie</textarea>")
+            .contains("value=\"tfischer\" checked", "value=\"AI\" checked")
+            .doesNotContain("value=\"WIN\" checked")
             .contains("value=\"dupont\"", "Chloé Dupont-Lang (cdupont)")
     }
 
@@ -276,7 +272,7 @@ class PruefungAnlegenTest {
         assertThat(data()).allMatch { it.isEmpty() }
     }
 
-    // ---------- Form and searches ----------
+    // ---------- Form and search ----------
 
     @Test
     fun `offers three Semester with the current one selected`() {
@@ -293,15 +289,33 @@ class PruefungAnlegenTest {
     }
 
     @Test
+    fun `offers all Studiengaenge of the list`() {
+        assertThat(client.get(FORM).body()).contains(
+            studiengaenge().all().map { "${it.name} (${it.id.value})" },
+        )
+    }
+
+    @Test
+    fun `a Studiengang that is not in the list any more is shown with its ID`() {
+        val vorgang = Vorgang(kennung("uhoffmann"), Rolle.Pruefungsamt, "Angelegt")
+        repository.change(PRUEFUNG_ID, vorgang) {
+            val stammdaten = STAMMDATEN.copy(studiengaenge = studiengangIds("AI", "ALT"))
+            ActionOutcome.Accepted(listOf(PruefungAngelegt(stammdaten)))
+        }
+
+        assertThat(client.get("/pruefung?semester=2026-WS&id=INF+007a").body())
+            .contains("<dd>Angewandte Informatik (AI)</dd>", "<dd>ALT</dd>")
+    }
+
+    @Test
     fun `a search keeps the input and creates nothing`() {
-        val fields = valid + ("prueferSuche" to "fischer") + ("studiengangSuche" to "informatik")
+        val fields = valid + ("prueferSuche" to "fischer")
 
         val html = post(fields + SEARCH).body()
 
         assertThat(html)
             .contains("value=\"INF 007a\"", "value=\"tfischer\" checked")
-            .contains("Sabine Fischer (sfischer)")
-            .contains("value=\"Angewandte Informatik\"", "value=\"Wirtschaftsinformatik\"")
+            .contains("value=\"AI\" checked", "Sabine Fischer (sfischer)")
             .doesNotContain("Die Prüfung wurde nicht angelegt")
         // The selected one is not offered a second time.
         assertThat(html.split("value=\"tfischer\"")).hasSize(2)
@@ -417,22 +431,22 @@ class PruefungAnlegenTest {
     ) {
         val html = "<script>x</script>"
         sql("UPDATE benutzer SET nachname = '$html' WHERE kennung = 'tfischer'")
-        val fields = valid.with("name", html).with("studiengang", html).with("id", html)
+        val fields = valid.with("name", html).with("id", html)
 
         val response = create(fields)
         val pages =
             listOf(
                 client.get(response.location!!),
-                create(fields + ("prueferSuche" to html) + ("weitereStudiengaenge" to html)),
-                post(listOf(SEARCH, "prueferSuche" to "thomas", "studiengangSuche" to "script")),
+                create(fields + ("prueferSuche" to html)),
+                post(listOf(SEARCH, "prueferSuche" to "thomas")),
             )
 
         assertThat(pages).allSatisfy {
             assertThat(it.body()).contains("&lt;script&gt;x").doesNotContain("<script>x")
         }
         val url = create(valid).location!!
-        assertThat(url).doesNotContain("Einf", "Fischer", "Maschinenbau")
-        assertThat(output.all).doesNotContain("Einführung", "Maschinenbau")
+        assertThat(url).doesNotContain("Einf", "Fischer")
+        assertThat(output.all).doesNotContain("Einführung", "Fischer")
     }
 
     private fun assertRejected(

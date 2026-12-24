@@ -12,10 +12,14 @@ import sigma.domain.BenutzerSourceResult.Valid
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
 import sigma.domain.Rolle
+import sigma.studiengangId
 
 private const val HEADER = "kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
 
 class CsvBenutzerSourceTest {
+    private val studiengaenge =
+        CsvStudiengangDirectory { "id;name\nAI;A\nWIN;W\nMB;M\nX-2b;X".byteInputStream() }
+
     // ---------- Valid files ----------
 
     @Test
@@ -23,14 +27,14 @@ class CsvBenutzerSourceTest {
         val benutzer =
             readValid(
                 HEADER,
-                "vbeispiel;Vera;Beispiel;student;123456;Informatik",
+                "vbeispiel;Vera;Beispiel;student;123456;AI3",
                 "pmuster;Paul;Müster;pruefer;;",
                 "amt;Anton;Amtmann;pruefungsamt;;",
                 "nora;Nora;Niemand;;;",
             )
 
         assertThat(benutzer).containsExactly(
-            benutzer("vbeispiel", "Vera", "Beispiel", student("123456", "Informatik")),
+            benutzer("vbeispiel", "Vera", "Beispiel", student("123456", "AI", 3)),
             benutzer("pmuster", "Paul", "Müster", Rolle.Pruefer),
             benutzer("amt", "Anton", "Amtmann", Rolle.Pruefungsamt),
             benutzer("nora", "Nora", "Niemand", null),
@@ -69,6 +73,24 @@ class CsvBenutzerSourceTest {
             .isEqualTo(benutzer("nora", "Nora \"No\"", "Nie;mand", null))
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "AI3, AI, 3",
+        "WIN7, WIN, 7",
+        "MB12, MB, 12",
+        "AI, AI,",
+        "X-2b4, X-2b, 4",
+        "AI 3, AI, 3",
+    )
+    fun `separates the Studiengang from the Fachsemester`(
+        text: String,
+        id: String,
+        fachsemester: Int?,
+    ) {
+        assertThat(readValid(HEADER, "vb;Vera;Beispiel;student;1;$text").single().rolle)
+            .isEqualTo(student("1", id, fachsemester))
+    }
+
     // ---------- Rejected lines ----------
 
     @ParameterizedTest
@@ -81,17 +103,27 @@ class CsvBenutzerSourceTest {
             "vb;Vera;' ';;;             | nachname: is empty",
             "vb;Vera;Beispiel;admin;;   | rolle: is unknown",
             "vb;Vera;Beispiel;Student;; | rolle: is unknown",
-            "vb;Vera;Beispiel;admin;12345;Informatik | rolle: is unknown",
+            "vb;Vera;Beispiel;admin;12345;AI3 | rolle: is unknown",
             "vb;Vera;Beispiel;pruefer,pruefungsamt;; | rolle: contains several Rollen",
-            "vb;Vera;Beispiel;student,pruefer;12345;Informatik " +
+            "vb;Vera;Beispiel;student,pruefer;12345;AI3 " +
                 "| rolle: contains several Rollen",
             "vb;Vera;Beispiel;student;; | matrikelnummer: is missing for a student",
             "vb;Vera;Beispiel;pruefer;12345; | matrikelnummer: is only allowed for a student",
             "vb;Vera;Beispiel;;12345;   | matrikelnummer: is only allowed for a student",
-            "vb;Vera;Beispiel;pruefer;;Informatik | studiengang: is only allowed for a student",
-            "vb;Vera;Beispiel;pruefungsamt;;Informatik " +
+            "vb;Vera;Beispiel;pruefer;;AI3 | studiengang: is only allowed for a student",
+            "vb;Vera;Beispiel;pruefungsamt;;AI3 " +
                 "| studiengang: is only allowed for a student",
-            "vb;Vera;Beispiel;;;Informatik | studiengang: is only allowed for a student",
+            "vb;Vera;Beispiel;;;AI3 | studiengang: is only allowed for a student",
+            "vb;Vera;Beispiel;student;1;3 " +
+                "| studiengang: must be a known ID, optionally with a Fachsemester",
+            "vb;Vera;Beispiel;student;1;AIX3 " +
+                "| studiengang: must be a known ID, optionally with a Fachsemester",
+            "vb;Vera;Beispiel;student;1;ai " +
+                "| studiengang: must be a known ID, optionally with a Fachsemester",
+            "vb;Vera;Beispiel;student;1;AI0 " +
+                "| studiengang: must be a known ID, optionally with a Fachsemester",
+            "vb;Vera;Beispiel;student;1;AI123 " +
+                "| studiengang: must be a known ID, optionally with a Fachsemester",
             "vb;Vera;Beispiel;student;012345; " +
                 "| matrikelnummer: must consist of digits without a leading zero",
             "vb;Vera;Beispiel;student;12a; " +
@@ -113,7 +145,7 @@ class CsvBenutzerSourceTest {
             .containsExactly(
                 "Line 3, vorname: contains control characters",
                 "Line 3, nachname: contains control characters",
-                "Line 3, studiengang: contains control characters",
+                "Line 3, studiengang: must be a known ID, optionally with a Fachsemester",
             )
     }
 
@@ -164,6 +196,7 @@ class CsvBenutzerSourceTest {
             "Line 2, matrikelnummer: must consist of digits without a leading zero",
             "Line 5, kennung: is invalid",
             "Line 5, nachname: is empty",
+            "Line 5, studiengang: must be a known ID, optionally with a Fachsemester",
             "Line 5, rolle: is unknown",
             "Line 6: 2 instead of 6 fields",
         )
@@ -222,7 +255,7 @@ class CsvBenutzerSourceTest {
     }
 
     private fun read(bytes: ByteArray): BenutzerSourceResult =
-        CsvBenutzerSource { bytes.inputStream() }.read()
+        CsvBenutzerSource(studiengaenge) { bytes.inputStream() }.read()
 
     private fun benutzer(
         kennung: String,
@@ -234,5 +267,10 @@ class CsvBenutzerSourceTest {
     private fun student(
         matrikelnummer: String,
         studiengang: String? = null,
-    ) = Rolle.Student(Matrikelnummer.of(matrikelnummer)!!, studiengang)
+        fachsemester: Int? = null,
+    ) = Rolle.Student(
+        Matrikelnummer.of(matrikelnummer)!!,
+        studiengang?.let(::studiengangId),
+        fachsemester,
+    )
 }

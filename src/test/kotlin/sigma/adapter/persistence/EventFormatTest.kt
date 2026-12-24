@@ -172,6 +172,8 @@ class EventFormatTest {
             """"benotet"                  | "BENOTET"""",
             """"Medientechnik"            | "Informatik"""",
             """"Medientechnik"            | """"",
+            """"Medientechnik"            | "Medientechnik3"""",
+            """"Medientechnik"            | " Medientechnik"""",
         ],
     )
     fun `rejects invalid Stammdaten`(

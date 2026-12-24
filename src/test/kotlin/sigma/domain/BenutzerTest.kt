@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import sigma.studiengangId
 
 class BenutzerTest {
     @Test
@@ -56,7 +57,7 @@ class BenutzerTest {
 
     @Test
     fun `inactive people have no other Rolle than Student`() {
-        listOf(student(null), null).forEach { benutzer(it).copy(aktiv = false) }
+        listOf(student(null, null), null).forEach { benutzer(it).copy(aktiv = false) }
         listOf(Rolle.Pruefer, Rolle.Pruefungsamt).forEach {
             assertThatIllegalArgumentException()
                 .isThrownBy { benutzer(it).copy(aktiv = false) }
@@ -64,22 +65,34 @@ class BenutzerTest {
     }
 
     @Test
-    fun `a Studiengang may be missing but not empty`() {
-        assertThat(student(null).studiengang).isNull()
-        assertThatIllegalArgumentException().isThrownBy { student("") }
-        assertThatIllegalArgumentException().isThrownBy { student(" ") }
+    fun `Studiengang and Fachsemester may be missing`() {
+        assertThat(student(null, null).studiengang).isNull()
+        assertThat(student("AI", null).fachsemester).isNull()
+        assertThat(student("AI", 3).fachsemester).isEqualTo(3)
+    }
+
+    @Test
+    fun `a Fachsemester is positive and belongs to a Studiengang`() {
+        assertThatIllegalArgumentException().isThrownBy { student("AI", 0) }
+        assertThatIllegalArgumentException().isThrownBy { student(null, 3) }
     }
 
     @Test
     fun `the texts for logs contain no personal data except the Kennung`() {
-        val student = student("Informatik")
+        val student = student("AI", 3)
 
         assertThat(student.toString()).isEqualTo("Student")
         assertThat(benutzer(student).toString()).isEqualTo("Benutzer(kennung)")
     }
 
-    private fun student(studiengang: String?) =
-        Rolle.Student(Matrikelnummer.of("123456")!!, studiengang)
+    private fun student(
+        studiengang: String?,
+        fachsemester: Int?,
+    ) = Rolle.Student(
+        Matrikelnummer.of("123456")!!,
+        studiengang?.let(::studiengangId),
+        fachsemester,
+    )
 
     private fun benutzer(rolle: Rolle?) =
         Benutzer(Benutzerkennung.of("kennung")!!, "Vera", "Beispiel", rolle)

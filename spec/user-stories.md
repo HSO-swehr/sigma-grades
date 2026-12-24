@@ -104,10 +104,12 @@ Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · Braucht: U1
 - Das Format ist CSV in UTF-8 mit Semikolon, auch mit Byte Order Mark. Die erste Zeile enthält die
   Spaltennamen `kennung`, `vorname`, `nachname`, `rolle`, `matrikelnummer`, `studiengang`.
   - Pflicht sind Kennung, Vor- und Nachname. Der Studiengang darf fehlen.
+  - `studiengang` enthält die ID des Studiengangs, direkt dahinter kann das Fachsemester stehen, zum
+    Beispiel `AI` oder `AI3`.
   - Die Rolle ist `student`, `pruefer` oder `pruefungsamt`.
 - Abgelehnt werden doppelte Kennungen und Matrikelnummern, leere Pflichtfelder, unbekannte oder
-  mehrere Rollen, eine fehlende Matrikelnummer bei Rolle `student` sowie eine Matrikelnummer oder
-  ein Studiengang ohne diese Rolle.
+  mehrere Rollen, unbekannte Studiengänge, eine fehlende Matrikelnummer bei Rolle `student` sowie
+  eine Matrikelnummer oder ein Studiengang ohne diese Rolle.
 - Kennungen in verschiedener Groß- und Kleinschreibung gelten als gleich.
   Leerzeichen am Rand von Matrikelnummern werden entfernt.
 - Matrikelnummern bestehen aus Ziffern ohne führende Null, die Länge ist beliebig. Das ist
@@ -174,11 +176,15 @@ Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.7 · Braucht: U4, U5
 - Zur Wahl stehen das vorige, das aktuelle und das kommende Semester, andere werden abgelehnt.
 - Prüfer werden über eine Suche gewählt. Inaktive Personen und solche ohne Rolle Prüfer werden
   abgelehnt, auch bei verändertem Formular.
-- Studiengänge werden ebenfalls über eine Suche gewählt, unter denen aus der Benutzerdatenbank und
-  aus vorhandenen Prüfungen. Andere lassen sich als Text eingeben, einer pro Zeile.
+- Die Studiengänge aus der festen Liste stehen alle mit Name und ID zum Ankreuzen da. Andere werden
+  abgelehnt, auch bei verändertem Formular.
+- Die Liste ist eine CSV-Datei im Repository mit den Spalten `id` und `name`, in UTF-8 mit
+  Semikolon. Eine ID endet nie mit einer Ziffer, damit das Fachsemester erkennbar ist (U3). Eine
+  ungültige Liste verhindert den Start.
+- Fehlt ein gespeicherter Studiengang später in der Liste, zeigt die Prüfung nur seine ID.
 - Prüfer und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht. Die Seite der Prüfung
   sagt deutlich, wenn kein Prüfer zugeordnet ist.
-- ID, Name und Studiengang haben höchstens 200 Zeichen und keine unsichtbaren.
+- ID und Name haben höchstens 200 Zeichen und keine unsichtbaren.
 - Eine Suche zeigt höchstens 20 Treffer und weist darauf hin, wenn es mehr gibt. Jedes Wort muss
   vorkommen, Groß- und Kleinschreibung zählen nicht.
 - Alle Fehler stehen gleichzeitig da, die Eingaben bleiben erhalten.
@@ -579,6 +585,7 @@ Braucht: U1 bis U19, U21 bis U26 und die dort noch offenen Prüfungen von Hand
 
 - Der Pilot läuft wie in Req. 3 beschrieben. *(von Hand)*
 - Einbezogen sind das Prüfungsamt und einige Prüfer mit ihren echten Dateien. *(von Hand)*
+- Die Liste der Studiengänge (U6) ist vollständig. *(von Hand)*
 - Prüfer vergleichen eine vorher festgelegte Stichprobe von Zeilen **ohne** Warnung mit ihren
   eigenen Unterlagen. Festgehalten werden nur Anzahlen: geprüfte Zeilen, Warnungen, falsche
   Warnungen, übersehene Verwechslungen. *(von Hand)*

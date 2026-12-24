@@ -86,10 +86,17 @@ fun execute(
     dataSource.connection.use { connection -> connection.createStatement().use { it.execute(sql) } }
 }
 
-/** All rows of the Benutzerdatenbank, with the values separated by "|". */
+private const val BENUTZER =
+    """
+    SELECT kennung, vorname, nachname, rolle, matrikelnummer,
+        studiengang || coalesce(fachsemester::text, '')
+    FROM benutzer ORDER BY kennung
+    """
+
+/** The rows of the Benutzerdatenbank, separated by "|". The Studiengang looks like `AI3`. */
 fun TestDatabase.benutzer(): List<String> =
     asApplication().connection.use { connection ->
-        connection.createStatement().executeQuery("SELECT * FROM benutzer ORDER BY kennung").use {
+        connection.createStatement().executeQuery(BENUTZER).use {
             generateSequence {
                 if (it.next()) (1..6).joinToString("|") { i -> "${it.getString(i)}" } else null
             }.toList()

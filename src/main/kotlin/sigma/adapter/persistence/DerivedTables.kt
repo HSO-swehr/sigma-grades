@@ -92,7 +92,7 @@ internal class DerivedTables(
         stammdaten.studiengaenge.forEach {
             db
                 .insertInto(PRUEFUNG_STUDIENGANG)
-                .set(PruefungStudiengangRecord(semester, nummer, it))
+                .set(PruefungStudiengangRecord(semester, nummer, it.value))
                 .execute()
         }
     }

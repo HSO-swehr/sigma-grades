@@ -14,6 +14,7 @@ import sigma.domain.Matrikelnummer
 import sigma.domain.MatrikelnummerTaken
 import sigma.domain.Rolle
 import sigma.execute
+import sigma.studiengangId
 
 class JooqBenutzerRepositoryTest {
     private val database = TestDatabase().migrated()
@@ -37,7 +38,7 @@ class JooqBenutzerRepositoryTest {
             "amt|Anton|Amtmann|pruefungsamt|null|null",
             "nora|Nora|Niemand|null|null|null",
             "pm|Paul|Müster|pruefer|null|null",
-            "vb|Vera|Beispiel|student|123|Informatik",
+            "vb|Vera|Beispiel|student|123|AI3",
         )
     }
 
@@ -54,8 +55,8 @@ class JooqBenutzerRepositoryTest {
 
         assertThat(rows()).containsExactly(
             "a|Neu|Name|pruefer|null|null",
-            "b|Vera|Beispiel|student|2|Informatik",
-            "c|Vera|Beispiel|student|3|Informatik",
+            "b|Vera|Beispiel|student|2|AI3",
+            "c|Vera|Beispiel|student|3|AI3",
         )
     }
 
@@ -65,7 +66,7 @@ class JooqBenutzerRepositoryTest {
 
         repository.addOrUpdate(listOf(student("οσ", "2")))
 
-        assertThat(rows()).containsExactly("οσ|Vera|Beispiel|student|2|Informatik")
+        assertThat(rows()).containsExactly("οσ|Vera|Beispiel|student|2|AI3")
     }
 
     @Test
@@ -76,8 +77,8 @@ class JooqBenutzerRepositoryTest {
 
         assertThat(taken).isEmpty()
         assertThat(rows()).containsExactly(
-            "a|Vera|Beispiel|student|2|Informatik",
-            "b|Vera|Beispiel|student|1|Informatik",
+            "a|Vera|Beispiel|student|2|AI3",
+            "b|Vera|Beispiel|student|1|AI3",
         )
     }
 
@@ -141,8 +142,10 @@ class JooqBenutzerRepositoryTest {
             "'x', 'X', 'Y', NULL, '1', NULL",
             "'x', 'X', 'Y', 'student', '01', NULL",
             "'x', 'X', 'Y', 'student', '1', ''",
-            "'x', 'X', 'Y', 'pruefungsamt', NULL, 'Informatik'",
-            "'x', 'X', 'Y', NULL, NULL, 'Informatik'",
+            "'x', 'X', 'Y', 'pruefungsamt', NULL, 'AI'",
+            "'x', 'X', 'Y', NULL, NULL, 'AI'",
+            "'x', 'X', 'Y', 'student', '1', NULL, true, 3",
+            "'x', 'X', 'Y', 'student', '1', 'AI', true, 0",
         ],
     )
     fun `the database rejects invalid people`(values: String) {
@@ -182,6 +185,6 @@ class JooqBenutzerRepositoryTest {
         kennung(kennung),
         "Vera",
         "Beispiel",
-        Rolle.Student(Matrikelnummer.of(nummer)!!, "Informatik"),
+        Rolle.Student(Matrikelnummer.of(nummer)!!, studiengangId("AI"), 3),
     )
 }

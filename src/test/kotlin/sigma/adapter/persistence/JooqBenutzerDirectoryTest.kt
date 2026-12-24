@@ -12,6 +12,7 @@ import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
 import sigma.domain.Rolle
 import sigma.execute
+import sigma.studiengangId
 
 class JooqBenutzerDirectoryTest {
     private val database = TestDatabase().migrated()
@@ -20,7 +21,8 @@ class JooqBenutzerDirectoryTest {
 
     private val people =
         listOf(
-            Rolle.Student(Matrikelnummer.of("123")!!, "Informatik"),
+            Rolle.Student(Matrikelnummer.of("123")!!, studiengangId("AI"), 3),
+            Rolle.Student(Matrikelnummer.of("125")!!, studiengangId("WIN")),
             Rolle.Student(Matrikelnummer.of("124")!!, null),
             Rolle.Pruefer,
             Rolle.Pruefungsamt,

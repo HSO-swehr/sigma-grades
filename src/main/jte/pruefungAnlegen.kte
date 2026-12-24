@@ -107,40 +107,14 @@
         <fieldset id="studiengaenge" tabindex="-1" aria-describedby="${describedBy("studiengaenge")}">
             <legend>Studiengänge</legend>
             @template.pruefungFehler(form = form, errors = errors, field = "studiengaenge")
-            @if(form.studiengaenge.isNotEmpty())
-                <p>Ausgewählt:</p>
-                <ul>
-                    @for(selected in form.studiengaenge)
-                        <li><label>
-                            <input type="checkbox" name="studiengang" value="${selected}" checked>
-                            ${selected}
-                        </label></li>
-                    @endfor
-                </ul>
-            @endif
-            <p>
-                <label for="studiengangSuche">Bekannter Studiengang</label>
-                <input id="studiengangSuche" name="studiengangSuche" value="${form.studiengangSearch}">
-                <button name="aktion" value="suchen" formaction="/pruefung/anlegen#studiengaenge">Studiengänge suchen</button>
-            </p>
-            @if(form.searchesNothing)
-                <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. Die Prüfung ist noch nicht angelegt.</p>
-            @endif
-            @if(choices.studiengaenge != null)
-                @template.suchergebnis(count = choices.studiengaenge.found.size, hasMore = choices.studiengaenge.hasMore)
-                <ul>
-                    @for(found in choices.studiengaenge.found)
-                        <li><label>
-                            <input type="checkbox" name="studiengang" value="${found}">
-                            ${found}
-                        </label></li>
-                    @endfor
-                </ul>
-            @endif
-            <p>
-                <label for="weitereStudiengaenge">Weitere Studiengänge, einer pro Zeile</label>
-                <textarea id="weitereStudiengaenge" name="weitereStudiengaenge" rows="3">${"\n" + form.otherStudiengaenge}</textarea>
-            </p>
+            <ul>
+                @for(studiengang in choices.studiengaenge)
+                    <li><label>
+                        <input type="checkbox" name="studiengang" value="${studiengang.id.value}" checked="${studiengang.id.value in form.studiengaenge}">
+                        ${studiengang.text}
+                    </label></li>
+                @endfor
+            </ul>
         </fieldset>
         <p><button name="aktion" value="anlegen">Prüfung anlegen</button></p>
     </form>
