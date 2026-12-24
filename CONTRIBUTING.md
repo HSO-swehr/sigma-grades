@@ -61,6 +61,8 @@ A user story is done when all points that apply to it are met.
 - **Event formats:** For each combination of event type and version, the repository contains an
   example file that is never changed or deleted. A test reads all examples and compares them with
   the expected object. New combinations are listed in [deploy/RELEASES.md](deploy/RELEASES.md).
+  Until the first event in production, which is written in the pilot, a format and its example file
+  may be changed in place. The test system is reset after such a change.
 - **User interface:** New pages pass the axe check and can be operated with the keyboard.
 - **Privacy:** Tests and test data contain only invented people. The rule for logs in
   [architecture, section 8.11](spec/architecture.md#811-logs-überwachung-und-benachrichtigung) also

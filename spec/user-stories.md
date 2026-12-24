@@ -118,8 +118,7 @@ Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · ADR 8 · Braucht: U1
   eine Matrikelnummer oder ein Studiengang ohne diese Rolle.
 - Kennungen in verschiedener Groß- und Kleinschreibung gelten als gleich.
   Leerzeichen am Rand von Matrikelnummern werden entfernt.
-- Matrikelnummern bestehen aus Ziffern ohne führende Null, die Länge ist beliebig. Das ist
-  vorläufig, bis die Frage aus Req. 7.1 beantwortet ist.
+- Matrikelnummern bestehen aus Ziffern ohne führende Null, die Länge ist beliebig (Req. 7.1).
 - Personen, die schon in der Benutzerdatenbank stehen, werden anhand der Kennung aktualisiert. Wer
   in der Datei fehlt, bleibt bis U21 unverändert. Gehört eine Matrikelnummer schon zu einer
   Kennung, die nicht in der Datei steht, wird die ganze Datei abgelehnt.
@@ -601,6 +600,11 @@ Braucht: U2, U12, U22, U24
 - Das Backup aus U24 läuft auf der Produktiv-VM, der erste Lauf ist geprüft. *(von Hand)*
 - Für die Zugangsdaten sind [CONTRIBUTING.md](../CONTRIBUTING.md#production-and-credentials),
   Arch. 7.1 und ADR 13 eingehalten. *(von Hand)*
+- Mit `SIGMA_LOGIN=ldap` richtet `setup` keinen Timer ein und entfernt einen vorhandenen, auch bei
+  wiederholtem Aufruf. Ein Test belegt das.
+- `update` bringt ein Produktivsystem nur auf eine ausdrücklich genannte, freigegebene Version mit
+  Commit und Digest des Images. Ohne diese Angabe bricht es ab. Auch die Skripte, die dabei als
+  root laufen, stammen aus genau diesem Image.
 - Eine kurze Betriebsanleitung im Repository beschreibt:
   - starten, aktualisieren, Backup einspielen
   - Semester umstellen

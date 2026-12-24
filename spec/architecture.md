@@ -524,9 +524,11 @@ Prüfbare Szenarien sind die Kriterien der [User Stories](user-stories.md). Die 
   - Umgang damit: [ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md), aber nur mit einer eigenen
     Benutzerdatenbank
   - Lücke: Bekommt ein Beschäftigter die Kennung eines früheren mit gleichem Vor- oder Nachnamen,
-    fällt das nicht auf, und er erhält dessen Prüfungen. Ob Kennungen neu vergeben werden, muss
-    deshalb vor dem Piloten geklärt sein
-    ([requirements.md, Abschnitt 7.1](requirements.md#71-rechenzentrum-ldap))
+    fällt das nicht auf, und er erhält dessen Prüfungen
+  - Annahme: Eine vergebene Kennung wird nie an eine andere Person vergeben
+    ([requirements.md, Abschnitt 7.1](requirements.md#71-rechenzentrum-ldap)). Events und Rechte
+    beruhen darauf. Vor dem Piloten ist sie bestätigt, oder das Risiko wird dort schriftlich in
+    Kauf genommen (U27)
 - Beim Namensabgleich sieht ein Prüfer zu einer Matrikelnummer den Namen aus dem
   Benutzerverzeichnis. Er könnte so Namen zu beliebigen Nummern abfragen
   - Umgang damit: bekanntes Restrisiko

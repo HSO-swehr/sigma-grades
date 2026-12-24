@@ -1,6 +1,6 @@
 # ADR 5: Event Sourcing für alle fachlichen Daten
 
-Status: angenommen (22.12.2026)
+Status: angenommen (22.12.2026), geändert (24.12.2026)
 
 ## Kontext
 
@@ -23,6 +23,9 @@ Benutzerverzeichnis ([ADR 8](0008-benutzerverzeichnis.md)). Sie gehören der Hoc
 - Die Tabellen mit dem aktuellen Stand sind jederzeit neu berechenbar. Ein Vergleich mit dem
   Eventlog läuft jede Nacht und nach jedem Update.
 - Alte Events müssen dauerhaft lesbar bleiben. Jede Version hat ein Beispiel als Testdatei.
+- Bis zum ersten Event in Produktion, das im Piloten entsteht (U27), dürfen ein Format und sein
+  Beispiel an Ort und Stelle geändert werden. Das Testsystem wird nach einer solchen Änderung
+  zurückgesetzt.
 - Schreibt eine neue Version der Anwendung neue Eventformate, ist die Rückkehr zur vorigen
   eingeschränkt ([ADR 15](0015-update-hinter-wartungsseite.md)).
 - Das Löschen personenbezogener Daten nach Ablauf der Fristen braucht ein eigenes Verfahren. Es ist

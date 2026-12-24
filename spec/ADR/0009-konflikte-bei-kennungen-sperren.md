@@ -5,8 +5,11 @@ Status: angenommen (22.12.2026), geändert (24.12.2026)
 ## Kontext
 
 Noten hängen an der Matrikelnummer, Prüfungen an der Kennung des Prüfers. Wird eine davon neu
-vergeben, bekäme die neue Person fremde Noten oder Rechte. Ob die Hochschule das jemals tut, ist
-nicht geklärt.
+vergeben, bekäme die neue Person fremde Noten oder Rechte.
+
+Annahme: Eine vergebene Kennung wird nie an eine andere Person vergeben. Die Hochschule hat das
+noch nicht bestätigt. Für Matrikelnummern hat das Rechenzentrum es bestätigt
+([requirements.md, Abschnitt 7.1](../requirements.md#71-rechenzentrum-ldap)).
 
 Diese Entscheidung gilt nur, falls das Produktivsystem die Benutzerdatenbank verwendet
 ([ADR 8](0008-benutzerverzeichnis.md)). Nur sie kennt frühere Personen.

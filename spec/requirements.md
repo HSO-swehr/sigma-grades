@@ -216,6 +216,10 @@ vorhanden) Studiengang und Fachsemester. Das Fachsemester ist nur eine zusätzli
 keine Regel hängt davon ab. Außerdem findet es Studenten über ihre Matrikelnummer und Personen über
 ihren Namen.
 
+Studiengang und Fachsemester braucht das Prüfungsamt, um eine Bewertung der Prüfung des
+Hauptsystems zuzuordnen, die zum Studiengang des Studenten gehört. Es sieht beide dafür in der
+Übersicht pro Person und im vollständigen Export.
+
 - **Quelle:** Woher die Daten kommen, ist offen (Abschnitt 7.1). Das System setzt nicht voraus, dass
   es alle Personen auf einmal lesen kann.
 - **Abgleich beim Login:** Beim Login von Studenten muss die Matrikelnummer aus dem LDAP mit der aus
@@ -226,7 +230,8 @@ ihren Namen.
 - **Neu vergebene Nummern:** Taucht eine frühere Matrikelnummer oder Kennung bei einer anderen
   Person auf, bekommt diese keinen Zugang, bis der Betrieb den Fall geklärt hat. Das System kann das
   nur erkennen, wenn es eine eigene Kopie der Personendaten führt. Sonst muss die Hochschule
-  ausschließen, dass sie Nummern neu vergibt (Abschnitt 7.1).
+  ausschließen, dass sie Nummern neu vergibt. Für Kennungen ist das bisher nur eine Annahme
+  (Abschnitt 7.1).
 - **Prüfungsamt:** Liefert die Quelle nicht, wer zum Prüfungsamt gehört, steht das in der
   Konfiguration auf der VM. Die Personen selbst müssen trotzdem im Benutzerverzeichnis stehen.
   - Die Konfiguration gibt die Rolle nur Benutzern ohne Rolle.
@@ -236,7 +241,8 @@ ihren Namen.
 
 ## 7. Extern zu klären
 
-Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
+Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026). Was schon beantwortet
+ist, steht bei der Frage, mit der Stelle, die es bestätigt hat.
 
 ### 7.1 Rechenzentrum (LDAP)
 
@@ -249,8 +255,15 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
   Prüfungsamt?
 - Werden Matrikelnummern oder Kennungen (auch von Beschäftigten) jemals neu vergeben? Kann sich bei
   derselben Person eine davon ändern?
+  - Matrikelnummern werden nie an eine andere Person vergeben (vom Rechenzentrum bestätigt, Stand
+    24.12.2026).
+  - Annahme: Eine vergebene Kennung wird nie an eine andere Person vergeben. Die Hochschule hat das
+    noch nicht bestätigt.
+  - Offen ist, ob sich bei derselben Person eine davon ändern kann.
 - Nach wie vielen Fehlversuchen in welcher Zeit sperrt das LDAP ein Konto?
 - Haben Matrikelnummern führende Nullen, und sind sie überall gleich geschrieben?
+  - Sie haben keine führenden Nullen (vom Rechenzentrum bestätigt, Stand 24.12.2026). Offen ist,
+    ob sie überall gleich geschrieben sind.
 - Wie lange bestehen Konten nach der Exmatrikulation?
 - Enthält die Quelle alle Beschäftigten des Prüfungsamts?
 - Offizielles CA-Zertifikat des LDAP-Servers.
@@ -282,6 +295,7 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
   das System nur noch die Matrikelnummer.
 - Bei einer bestätigten Namensabweichung steht der Name aus der Datei im Eventlog.
   Ist das zulässig?
+  - Ja (vom Datenschutzbeauftragten bestätigt, Stand 24.12.2026).
 - Müssen auch lesende Zugriffe protokolliert werden?
 - Muss das Eventlog zusätzlich extern gesichert werden?
 
@@ -290,3 +304,4 @@ Noch zu tun, wird zurzeit bewusst nicht weiterverfolgt (Stand 22.12.2026).
 - Hochschule: Texte für Datenschutzhinweise, Impressum und Erklärung zur Barrierefreiheit mit
   Kontakt.
 - Prüfungsamt: Gibt es die Noten 4,3 und 4,7 wirklich?
+  - Ja (vom Prüfungsamt bestätigt, Stand 24.12.2026).
