@@ -351,7 +351,7 @@ class Test(unittest.TestCase):
 
     def test_goals_are_planned_first_and_then_implemented_one_by_one(self):
         self.add_application()
-        code, _ = self.run_script("Goal A", "Goal B", answers="\n\n")
+        code, _ = self.run_script("--multi", "Goal A", "Goal B", answers="\n\n")
         self.assertEqual(0, code, self.output)
         goal = ["work", "regular", "security", *END]
         self.assertEqual(["interactive"] * 2 + goal * 2, self.calls())
@@ -378,7 +378,7 @@ class Test(unittest.TestCase):
     def test_open_findings_prevent_the_next_goal_until_continued(self):
         self.add_application()
         findings = dict(regular=["open"] * 3)
-        code, _ = self.run_script("Goal A", "Goal B", answers="\n\n", **findings)
+        code, _ = self.run_script("--multi", "Goal A", "Goal B", answers="\n\n", **findings)
         self.assertEqual(3, code, self.output)
         self.assertEqual(1, len(self.reports()))
         overview = self.output.split("# All goals")[1]
@@ -397,7 +397,7 @@ class Test(unittest.TestCase):
 
     def test_stopped_goal_is_continued_before_the_next_one(self):
         self.add_application()
-        code, _ = self.run_script("Goal A", "Goal B", answers="\n\n", blocked=1)
+        code, _ = self.run_script("--multi", "Goal A", "Goal B", answers="\n\n", blocked=1)
         self.assertEqual(1, code, self.output)
         self.assertEqual(["interactive", "interactive", "work"], self.calls())
         self.assertIn("2. Goal B\n   not started", self.output)
@@ -407,15 +407,21 @@ class Test(unittest.TestCase):
         self.assertEqual(["interactive", *goal, *goal], self.calls()[3:])
 
     def test_rejected_plan_of_a_later_goal_starts_nothing(self):
-        code, _ = self.run_script("Goal A", "Goal B", answers="\nn\n")
+        code, _ = self.run_script("--multi", "Goal A", "Goal B", answers="\nn\n")
         self.assertEqual(1, code, self.output)
         self.assertEqual(["interactive"] * 2, self.calls())
         self.assertIn("1. Goal A\n   not started\n2. Goal B\n   stopped", self.output)
 
     def test_wrong_arguments(self):
-        for args in (["Goal A", " "], ["--continue", "a", "b"]):
+        for args in (["--multi", "Goal A", " "], ["--continue", "a", "b"]):
             code, _ = self.run_script(*args)
             self.assertEqual(2, code, self.output)
+
+    def test_several_goals_need_the_switch(self):
+        code, _ = self.run_script("Implement", "user", "story", "U5")
+        self.assertEqual(2, code, self.output)
+        self.assertIn("put the goal in quotes, or use --multi", self.output)
+        self.assertFalse((self.repo / "notes").exists())
 
 
 if __name__ == "__main__":

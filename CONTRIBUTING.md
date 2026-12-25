@@ -30,8 +30,8 @@ user stories.
 - Tasks and their order are defined in the [user stories](spec/user-stories.md).
 - [tools/impl-review-test](tools/impl-review-test) lets agents implement a task, review it and start
   the result locally: `tools/impl-review-test "Implement user story U5"`. The developer answers
-  questions at the start and tests at the end. Several goals are implemented one after the other,
-  until one needs the developer. `--help` explains the details.
+  questions at the start and tests at the end. With `--multi`, several goals are implemented one
+  after the other, until one needs the developer. `--help` explains the details.
 - The developer takes responsibility for everything a coding agent writes.
 - A version only goes to production after the developer has released it.
 

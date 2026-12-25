@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Implements goals with coding agents, has them reviewed and starts the result locally.
 
-  tools/impl-review-test "Implement user story U5" ["Implement user story U6" ...]
+  tools/impl-review-test "Implement user story U5"
+  tools/impl-review-test --multi "Implement user story U5" "Implement user story U6" ...
   tools/impl-review-test --continue [RUN]
 
 You plan all goals with Claude, one after the other, and answer its questions. After that everything
@@ -1126,11 +1127,14 @@ def main():
         "goals", nargs="*", metavar="GOAL", help="what to implement, or with --continue the run"
     )
     parser.add_argument("--continue", dest="resume", action="store_true", help="resume a run")
+    parser.add_argument("--multi", action="store_true", help="accept several goals")
     args = parser.parse_args()
     if args.resume and len(args.goals) > 1:
         parser.error("--continue accepts only one run")
     if not args.resume and not (args.goals and all(goal.strip() for goal in args.goals)):
         parser.error("at least one goal is required, and none may be empty")
+    if not args.resume and len(args.goals) > 1 and not args.multi:
+        parser.error("put the goal in quotes, or use --multi for several goals")
 
     check_prerequisites()
     RUNS.mkdir(parents=True, exist_ok=True)
