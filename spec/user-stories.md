@@ -6,7 +6,7 @@ verweisen darauf. "Req." steht für [requirements.md](requirements.md), "Arch." 
 [architecture.md](architecture.md), "ADR" mit Nummer für eine Datei in [ADR/](ADR/). Die genannten
 Abschnitte und ADRs gehören zur Aufgabe.
 
-Kürzel: U1 bis U30 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
+Kürzel: U1 bis U31 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
 ist entfallen. Eine Nummer bleibt für immer bei ihrer Story, die Reihenfolge steht nur in der
 Übersicht.
 
@@ -34,6 +34,7 @@ ist entfallen. Eine Nummer bleibt für immer bei ihrer Story, die Reihenfolge st
 - [x] U5 Events speichern und lesen
 - [x] U6 Prüfungsblock anlegen
 - [ ] U7 Prüfer sieht seine Prüfungsblöcke
+- [ ] U31 Prüfungsblock an Datum, Beginn und Namen wiedererkennen
 - [ ] U19 Prüfungsblock ändern und entfernen
 - [ ] U20 Liste von Prüfungsblöcken importieren
 - [ ] U8 Excel-Datei mit Bewertungen prüfen
@@ -250,6 +251,29 @@ Req. 4.2, 4.5 · Arch. 5.2.1, 8.5 · Braucht: U6
 - Ein Prüfungsblock hat mehrere Namen (Req. 4.1). Jede Liste zeigt alle, auch die neben der Note
   eines Studenten (U11), und die Suche in U14 sucht in allen.
 
+### U31 Prüfungsblock an Datum, Beginn und Namen wiedererkennen
+
+Als Prüfungsamt möchte ich, dass sigma einen Prüfungsblock an Datum, Beginn und Namen
+wiedererkennt, damit der Import (U20) einem vorhandenen Prüfungsblock Prüfer hinzufügen kann und
+nichts doppelt anlegt. Req. 4.1 · ADR 5 · Braucht: U6
+
+- **Neue Regel für "Schon vorhanden":** Einen Prüfungsblock gibt es schon, wenn das Semester einen
+  mit demselben Datum, demselben Beginn und denselben Namen hat. Die Reihenfolge der Namen zählt
+  nicht. Die Prüfer zählen nicht mehr, und der Satz über Prüfungsblöcke ohne Prüfer entfällt.
+- **Folge:** Zwei Prüfungsblöcke zur selben Zeit mit denselben Namen gibt es nicht mehr, auch nicht
+  mit verschiedenen Prüfern. Einer von beiden bekommt einen anderen oder einen weiteren Namen. Im
+  Prüfungsplan für das Wintersemester 2026/27 betrifft das 27 Prüfungsblöcke (U30).
+- Req. 4.1 beschreibt danach die Regel und ihre Folge, das Glossar verweist beim Prüfungsblock
+  darauf, und U6 nennt die neuen Tests. Die Regel steht dann nur noch in Req. 4.1.
+- Tests ersetzen die bisherigen aus U6 und belegen:
+  - Dieselben Namen in anderer Reihenfolge gelten als gleich.
+  - Andere, mehr, weniger oder keine Prüfer ändern daran nichts: Die Eingabe wird abgelehnt.
+  - Ein anderes Semester, ein anderes Datum, ein anderer Beginn und mehr, weniger oder andere Namen
+    ergeben einen neuen Prüfungsblock.
+- Die Meldung verweist weiter auf den vorhandenen Prüfungsblock (U6).
+- Die Testdaten (U6) bleiben, wie sie sind: Ihre zehn Prüfungsblöcke unterscheiden sich auch nach
+  der neuen Regel.
+
 ### U19 Prüfungsblock ändern und entfernen
 
 Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 4.1 · Arch. 5.2.3, 8.2 ·
@@ -279,7 +303,7 @@ Braucht: U7
 
 Als Prüfungsamt möchte ich eine Liste von Prüfungsblöcken als Excel-Datei einlesen, damit ich nicht
 jeden Prüfungsblock von Hand anlegen und ergänzen muss. Req. 4.1 · Arch. 6.2 · ADR 5, ADR 11 ·
-Braucht: U7, U19
+Braucht: U7, U19, U31
 
 Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsplan der Hochschule
 (U30).
@@ -301,18 +325,17 @@ Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsp
 - Spalte `Studiengänge`: IDs aus der Liste der Studiengänge (U6), getrennt durch Kommas. Die Zelle
   darf leer sein.
 - Für die Werte einer Zeile gelten die Regeln der Eingabe aus U6.
+- Für präparierte Dateien gilt das Kriterium aus U8: Zip-Bomben, Makros und externe Verweise
+  richten keinen Schaden an. Diese Story liest als erste eine Excel-Datei und bringt den Test dafür
+  mit.
 - Zwei Beispieldateien entstehen mit dieser Story: eine erste Liste und eine geänderte Fassung
   davon. Sie nennen nur Personen der Testdaten (U3). Ein Test vergleicht beide mit ihrer Quelle im
   Testcode.
 
 **Zuordnung der Zeilen**
 
-- Eine Zeile meint den Prüfungsblock, den es im gewählten Semester mit demselben Datum, demselben
-  Beginn und denselben Namen gibt. Die Reihenfolge der Namen zählt nicht, die Prüfer zählen auch
-  nicht.
-- Dieselbe Regel gilt ab dieser Story überall als "Schon vorhanden": Die Prüfer gehören nicht mehr
-  dazu, und der Satz über Prüfungsblöcke ohne Prüfer entfällt. Req. 4.1, ADR 5, U6 und U19
-  beschreiben danach den neuen Stand, ihre Tests folgen.
+- Eine Zeile meint den Prüfungsblock, den es im gewählten Semester schon gibt. Was "schon
+  vorhanden" heißt, regelt Req. 4.1 seit U31: Es zählen Datum, Beginn und Namen, nicht die Prüfer.
 - **Erstellt** wird ein Prüfungsblock, den es noch nicht gibt.
 - **Geändert** wird ein vorhandener Prüfungsblock, dem die Zeile etwas hinzufügt: Prüfer und
   Studiengänge der Zeile, die ihm fehlen, kommen hinzu, und eine andere Art der Bewertung wird
@@ -330,12 +353,18 @@ Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsp
 **Bestätigung und Import**
 
 - Nach dem Hochladen ist nichts gespeichert. Eine Seite nennt die Zahlen: "X Prüfungsblöcke werden
-  erstellt, X geändert und X abgelehnt." Sie sagt auch, wie viele unverändert bleiben. Darunter
-  stehen die abgelehnten Zeilen, jede mit der Nummer der Zeile, Datum, Beginn, Namen und allen
-  Gründen.
+  erstellt und X geändert, X Zeilen werden abgelehnt." Sie sagt auch, wie viele Prüfungsblöcke
+  unverändert bleiben.
+- Darunter stehen die abgelehnten Zeilen, jede mit der Nummer der Zeile, Datum, Beginn, Namen und
+  allen Gründen.
+- Darunter stehen auch die Prüfungsblöcke, die geändert werden, jeder mit der Nummer der Zeile,
+  Datum, Beginn, Namen und allem, was sich ändert: die Prüfer und die Studiengänge, die
+  hinzukommen, und die Art der Bewertung vorher und nachher. Daneben stehen die Prüfer, die er
+  schon hat, denn der Import entfernt keinen. Jeder Prüfer steht mit Vorname, Nachname und Kennung
+  da.
 - Lässt sich die Datei nicht lesen, erscheint stattdessen ein Fehler. Das gilt für eine Datei, die
-  keine `.xlsx`-Datei ist, für eine fehlende Spalte, für eine Datei ohne Zeilen und für eine mit
-  mehr als 2000.
+  keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Datei ohne Zeilen und
+  für eine mit mehr als 2000.
 - Die Grenze von 5 MB gilt für die Datei, eine weitere für die ganze Anfrage. Die Datei bleibt im
   Arbeitsspeicher und wird nirgends gespeichert. Eine zu große Datei bekommt eine eigene Meldung.
 - Erst die Bestätigung erstellt und ändert. Vorher entstehen weder Prüfungsblöcke noch Rechte. Gibt
@@ -343,17 +372,36 @@ Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsp
 - Bei der Bestätigung wird alles erneut geprüft (ADR 11). Kommt etwas anderes heraus als angezeigt,
   wird nichts gespeichert, und die Seite erscheint mit dem neuen Stand. Das gilt zum Beispiel, wenn
   inzwischen ein Prüfungsblock der Liste angelegt wurde oder ein Prüfer seine Rolle verloren hat.
+  Verglichen wird jede Zeile und nicht nur die Zahlen: Das Formular enthält zu jeder Zeile, was die
+  Seite dazu gezeigt hat.
 - Ein Import ist ein Vorgang: eine Transaktion, ein Zeitpunkt und eine Vorgangs-ID für alle
   Prüfungsblöcke, oder nichts. Die Begründung ist "Prüfungsblöcke importiert" (Req. 3).
 - Ein unveränderter Prüfungsblock und eine abgelehnte Zeile erzeugen kein Event.
 - Danach erscheint die Liste des Semesters (U7) mit den Zahlen. Ein hinzugekommener Prüfer hat
   sofort Zugriff, der Prüfer einer abgelehnten Zeile nicht.
-- Dieselbe Datei ein zweites Mal ändert nichts, auch nicht bei Zeilen ohne Prüfer. Zwei
-  gleichzeitige Importe legen keinen Prüfungsblock doppelt an.
+- Dieselbe Datei ein zweites Mal ändert nichts, auch nicht bei Zeilen ohne Prüfer. Nur ein
+  Prüfungsblock, der inzwischen entfernt wurde, entsteht neu, weil er nicht mehr als vorhanden
+  zählt (Req. 4.1).
+- Zwei gleichzeitige Importe legen keinen Prüfungsblock doppelt an, auch nicht nach einem doppelten
+  Klick auf die Bestätigung. ADR 5 schließt eine Sperre bisher aus und beschreibt danach diese
+  Ausnahme.
 - Eine Liste mit 2000 Prüfungsblöcken lässt sich in einem Schritt bestätigen.
 - Der Import steht unter `/pruefungsbloecke/importieren`. Alle außer dem Prüfungsamt bekommen dort
   dieselbe Antwort wie bei einer unbekannten Adresse.
+- Arch. 6.2, ADR 11 und die beiden Absätze zum Import in Req. 4.1 beschreiben danach den neuen
+  Stand: Importiert wird eine Liste und nicht mehr der Prüfungsplan, und die Seite zeigt Zahlen,
+  Änderungen und abgelehnte Zeilen statt aller Prüfungsblöcke.
 - Tastatur und Screenreader sind geprüft, falls U26 schon abgeschlossen ist. *(von Hand)*
+
+**Bei der Planung zu klären**
+
+- **Ein Vorgang über viele Prüfungsblöcke:** `EventLog.append` erzeugt die Vorgangs-ID, und
+  `PruefungsblockRepository.change` bearbeitet einen Prüfungsblock pro Transaktion. Der Import
+  braucht eine Transaktion, eine Vorgangs-ID und einen Zeitpunkt für bis zu 2000 Prüfungsblöcke, mit
+  Sperren in fester Reihenfolge.
+- **Mehrfach vorhanden:** Legen zwei Personen gleichzeitig denselben Prüfungsblock an, gibt es ihn
+  doppelt (ADR 5). Vorschlag: Eine Zeile, zu der es mehrere Prüfungsblöcke gibt, wird abgelehnt,
+  bis das Prüfungsamt einen davon entfernt hat. Sonst bekäme irgendeiner von beiden die Prüfer.
 
 ### U8 Excel-Datei mit Bewertungen prüfen
 
@@ -833,7 +881,7 @@ Arch. 8.7, 8.8 · Braucht: alle Stories mit Oberfläche, die im Piloten genutzt 
 
 Als Betrieb möchte ich den Prüfungsplan der Hochschule mit einem Programm für die Kommandozeile in
 eine Liste von Prüfungsblöcken umwandeln, damit das Prüfungsamt sie prüft, ergänzt und importiert
-(U20). Req. 4.1 · Braucht: U20
+(U20). Req. 4.1 · Arch. 8.9, 8.11 · ADR 8 · Braucht: U8, U20
 
 **Format des Prüfungsplans** (Stand: Prüfungsplan für das Wintersemester 2026/27)
 
@@ -863,10 +911,22 @@ eine Liste von Prüfungsblöcken umwandeln, damit das Prüfungsamt sie prüft, e
   mit der Vereinheitlichung, die U8 für den Namensabgleich beschreibt. Bei genau einem Treffer steht
   die Kennung in der Liste. Sonst fehlt dieser Prüfer dort, und das Prüfungsamt ergänzt ihn. Eine
   Zuordnung kann falsch sein, wenn von zwei Personen gleichen Namens nur eine bekannt ist.
+- **Zur Kontrolle** hat jede Zeile drei weitere Spalten, die der Import übergeht (U20): die Prüfer,
+  wie sie im Plan stehen, die zugeordneten Personen mit Vorname, Nachname und Kennung, und die
+  Einträge ohne Kennung. So sieht das Prüfungsamt in Excel, wer hinter einer Kennung steht und wo
+  eine fehlt, und bestätigt die Zuordnungen vor dem Import (Req. 4.1).
+- **Gleiche Namen zur selben Zeit:** Haben mehrere Prüfungsblöcke des Plans dasselbe Datum,
+  denselben Beginn und dieselben Namen, fasst das Programm sie nicht zusammen, denn ein Upload
+  ersetzt alle Bewertungen eines Prüfungsblocks (Req. 4.3). Es schreibt alle in die Liste und
+  kennzeichnet sie in einer weiteren Spalte. Das Prüfungsamt gibt ihnen in der Liste verschiedene
+  Namen, sonst lehnt der Import alle bis auf den ersten ab (U20). Ein Test mit einer zweiten
+  Beispieldatei belegt das.
 - Als Art der Bewertung steht überall `benotet`. Das Prüfungsamt ändert sie in der Liste.
 - Bei einem Fehler im Plan entsteht keine Liste. Alle Fehler stehen gleichzeitig da, jeder mit der
   Nummer der Zeile.
 - Was das Programm auf der Konsole ausgibt, nennt keine Namen (Arch. 8.11).
+- ADR 8 (nennt noch U20), Arch. 8.9, der Eintrag "Prüfungsplan" im Glossar und die "Liste offener
+  Zuordnungen" in Arch. 3.1 beschreiben danach den neuen Stand.
 - Das Programm wandelt den echten Plan ohne Fehler um, und das Prüfungsamt importiert die geprüfte
   Liste. *(von Hand)*
 
@@ -885,10 +945,10 @@ eine Liste von Prüfungsblöcken umwandeln, damit das Prüfungsamt sie prüft, e
   - 45 Zeilen haben einen Wert in Update: Der Plan ändert sich, nachdem er veröffentlicht ist.
   - Datum ist eine Zelle mit Datum und Uhrzeit, Von und Bis sind Zeitzellen. Viele leere Zellen
     enthalten einen leeren Text.
-- **Gleiche Namen zur selben Zeit:** 15 Paare von Prüfungsblöcken haben dasselbe Datum, denselben
-  Beginn und dieselben Namen, aber verschiedene Prüfer. U20 kennt für Datum, Beginn und Namen nur
-  einen Prüfungsblock. Zu entscheiden ist, ob das Programm ein solches Paar zu einer Zeile mit allen
-  Prüfern zusammenfasst oder es meldet. Zusammengefasst sehen alle diese Prüfer alle Bewertungen.
+  - 13 Gruppen von Prüfungsblöcken haben dasselbe Datum, denselben Beginn und dieselben Namen, aber
+    verschiedene Prüfer: 12 Paare und eine Gruppe aus drei, zusammen 27 Prüfungsblöcke. Jeder davon
+    hat nur einen Namen. In allen Gruppen unterscheiden sich die Studiengänge, in 10 haben die
+    Prüfungsblöcke keinen Prüfer gemeinsam.
 - **Woher die Prüfer kommen:** Das Programm braucht alle Personen mit der Rolle Prüfer. Als
   Wartungsbefehl auf der VM fragt es das Benutzerverzeichnis. "Genau ein Treffer" muss unter allen
   gelten. Die Grenze von 20 Treffern aus U6 darf diese Suche nicht abschneiden, und eine Quelle
@@ -899,9 +959,6 @@ eine Liste von Prüfungsblöcken umwandeln, damit das Prüfungsamt sie prüft, e
 - **Abgleich der Nachnamen:** Vorschlag: Ein Eintrag passt zu einem Prüfer, wenn er dessen
   Nachnamen gleicht. Gibt es keinen solchen Prüfer, passt er auch, wenn er mit dem Nachnamen beginnt
   und der Rest ein Anfang des Vornamens ist (FinkSa).
-- **Prüfer ohne Zuordnung:** Vorschlag: Die Liste bekommt eine weitere Spalte mit den Nachnamen, die
-  keine Kennung bekommen haben. U20 übergeht weitere Spalten, und das Prüfungsamt sieht in Excel, wo
-  eine Kennung fehlt.
 - **Kürzel der Studiengänge:** Der Plan schreibt `AI-B3` und `MUK-B4bis7`. Vorschlag: Das Programm
   sucht einen solchen Wert in der Liste der Studiengänge. Ein Kürzel, das genau passt, gewinnt.
   Sonst zählt eines, das am Anfang steht und nur ein Fachsemester übrig lässt. Sind zwei Lesarten
