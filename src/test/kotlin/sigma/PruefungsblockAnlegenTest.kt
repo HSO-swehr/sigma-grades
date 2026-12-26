@@ -164,14 +164,15 @@ class PruefungsblockAnlegenTest {
 
     @Test
     fun `rejects a Pruefungsblock that exists already and links to it`() {
-        val existing = id(create(valid))
+        val existing = id(create(valid.with("namen", NAMEN)))
         val before = data()
+        val reordered = "Informatik 1\r\nEinführung in die Informatik"
 
-        // Names, Art and Studiengaenge do not matter.
+        // The names in another order. Art and Studiengaenge do not matter.
         val response =
             create(
                 valid
-                    .with("namen", "Andere")
+                    .with("namen", reordered)
                     .with("art", "unbenotet")
                     .with("studiengang", "WIN-B"),
             )
@@ -179,41 +180,49 @@ class PruefungsblockAnlegenTest {
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.body()).contains(
             "Der Prüfungsblock wurde nicht angelegt",
-            "Datum: Diesen Prüfungsblock gibt es schon.",
+            "Datum: Diesen Prüfungsblock gibt es schon. Es gibt einen mit demselben Datum, " +
+                "demselben Beginn und denselben Namen.",
             "<a href=\"$PAGE$existing\">Vorhandenen Prüfungsblock öffnen</a>",
-            ">Andere</textarea>",
+            ">$reordered</textarea>",
         )
         assertThat(data()).isEqualTo(before)
     }
 
     @Test
-    fun `the same Pruefer in another order are the same Pruefungsblock`() {
+    fun `other, more, fewer or no Pruefer do not make a new Pruefungsblock`() {
         val existing = id(create(valid + ("pruefer" to "cdupont")))
         val before = data()
+        val without = valid.filterNot { it.first == "pruefer" }
 
-        val response =
-            create(
-                valid.filterNot { it.first == "pruefer" } + ("pruefer" to "cdupont") +
-                    ("pruefer" to "tfischer"),
-            )
+        val responses =
+            listOf(
+                without + ("pruefer" to "sfischer"),
+                valid + ("pruefer" to "cdupont") + ("pruefer" to "sfischer"),
+                valid,
+                without,
+            ).map { create(it) }
 
-        assertThat(response.statusCode()).isEqualTo(200)
-        assertThat(response.body()).contains("href=\"$PAGE$existing\"")
+        assertThat(responses).allSatisfy {
+            assertThat(it.statusCode()).isEqualTo(200)
+            assertThat(it.body())
+                .contains("Diesen Prüfungsblock gibt es schon.", "href=\"$PAGE$existing\"")
+        }
         assertThat(data()).isEqualTo(before)
     }
 
     @Test
-    fun `another Semester, Datum or Beginn and more or fewer Pruefer make a new one`() {
-        val both = valid + ("pruefer" to "cdupont")
+    fun `another Datum or Beginn and more, fewer or other names make a new one`() {
+        val both = valid.with("namen", NAMEN)
         val created =
             listOf(
                 both,
-                both.with("semester", "2027-SS"),
                 both.with("datum", "2027-02-02"),
                 both.with("beginn", "08:01"),
-                valid,
-                both + ("pruefer" to "sfischer"),
-                valid.with("pruefer", "sfischer"),
+                both.with("namen", "$NAMEN\r\nInformatik 2"),
+                both.with("namen", "Informatik 1"),
+                both.with("namen", "Informatik 1\r\nInformatik 2"),
+                // Upper and lower case count.
+                both.with("namen", "informatik 1"),
             ).map { create(it) }
 
         assertThat(created.map { it.statusCode() }).containsOnly(303)
@@ -222,28 +231,32 @@ class PruefungsblockAnlegenTest {
     }
 
     @Test
-    fun `two Pruefungsbloecke without Pruefer at the same time are both created`() {
+    fun `of two Pruefungsbloecke without Pruefer at the same time the second is rejected`() {
         val without = valid.filterNot { it.first == "pruefer" }
-
         val first = create(without)
+        val before = data()
+
         val second = create(without)
 
-        assertThat(listOf(first, second).map { it.statusCode() }).containsOnly(303)
-        assertThat(id(first)).isNotEqualTo(id(second))
-        assertThat(rows("SELECT nr FROM events")).containsExactly("1", "1")
-        assertThat(rows("SELECT id FROM pruefungsblock")).hasSize(2)
+        assertThat(first.statusCode()).isEqualTo(303)
+        assertThat(second.statusCode()).isEqualTo(200)
+        assertThat(second.body()).contains("href=\"$PAGE${id(first)}\"")
+        assertThat(data()).isEqualTo(before)
+        assertThat(rows("SELECT nr FROM events")).containsExactly("1")
     }
 
+    /** Different names, because the same ones would be the same Pruefungsblock. */
     @Test
     fun `simultaneous requests create Pruefungsbloecke with different IDs`() {
-        val csrf = client.csrf("/")
-        val fields = (valid.filterNot { it.first == "pruefer" } + CREATE + csrf).toTypedArray()
+        val fields = valid + CREATE + client.csrf("/")
         val clients = List(8) { TestClient(server.url()).apply { cookie = client.cookie } }
 
         val responses =
             clients
-                .map { CompletableFuture.supplyAsync { it.post(FORM, *fields) } }
-                .map { it.join() }
+                .mapIndexed { index, it ->
+                    val own = fields.with("namen", "Einführung $index").toTypedArray()
+                    CompletableFuture.supplyAsync { it.post(FORM, *own) }
+                }.map { it.join() }
 
         assertThat(responses.map { it.statusCode() }).containsOnly(303)
         assertThat(responses.map { it.location }).doesNotHaveDuplicates()
@@ -355,13 +368,11 @@ class PruefungsblockAnlegenTest {
     fun `shows an existing Pruefungsblock together with other errors, in the order of the form`() {
         create(valid)
 
-        val html =
-            create(
-                valid.with("semester", "2026-WS").with("namen", "").with("art", ""),
-            ).body()
+        val html = create(valid.with("art", "").with("pruefer", "unknown")).body()
 
-        assertThat(errorLinks(html)).containsExactly("datum", "namen", "art")
-        assertThat(html).contains("Diesen Prüfungsblock gibt es schon.", "Namen: Bitte geben")
+        assertThat(errorLinks(html)).containsExactly("datum", "art", "pruefer")
+        assertThat(html)
+            .contains("Diesen Prüfungsblock gibt es schon.", "Prüfer*innen: Mindestens")
         assertThat(rows("SELECT nr FROM events")).hasSize(1)
     }
 

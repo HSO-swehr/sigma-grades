@@ -109,11 +109,14 @@ class PruefungsblockAnlegenUiTest {
 
     @Test
     fun `the error about an existing Pruefungsblock leads to it`() {
-        create(STAMMDATEN.copy(pruefer = setOf(kennung("tfischer"))))
+        create(STAMMDATEN.copy(pruefer = emptySet()))
         openForm(javaScript = true)
         enterDatumAndBeginn()
+        // The same names in another order, and a Pruefer where the existing one has none.
         tabTo(field("Namen", exact = true))
-        page.keyboard().type("Andere")
+        page.keyboard().type("Informatik 1")
+        page.keyboard().press("Enter")
+        page.keyboard().type("Einführung in die Informatik")
         tabTo(field("benotet", exact = true))
         page.keyboard().press("Space")
         selectThomasFischer()
@@ -127,9 +130,8 @@ class PruefungsblockAnlegenUiTest {
         alert.getByRole(AriaRole.LINK).press("Enter")
         assertThat(field("Datum")).isFocused()
         assertThat(field("Datum")).hasAccessibleDescription(
-            "Fehler: Datum: Diesen Prüfungsblock gibt es schon. Das Semester hat einen mit " +
-                "demselben Datum, demselben Beginn und denselben Prüfer*innen. " +
-                "Vorhandenen Prüfungsblock öffnen",
+            "Fehler: Datum: Diesen Prüfungsblock gibt es schon. Es gibt einen mit demselben " +
+                "Datum, demselben Beginn und denselben Namen. Vorhandenen Prüfungsblock öffnen",
         )
         val link = page.getByRole(AriaRole.LINK, linkName("Vorhandenen Prüfungsblock öffnen"))
         // A date field has several stops for the Tab key.

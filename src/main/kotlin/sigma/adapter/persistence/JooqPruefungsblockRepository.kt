@@ -3,14 +3,11 @@ package sigma.adapter.persistence
 import org.jooq.SQLDialect
 import org.jooq.impl.DSL
 import sigma.adapter.persistence.jooq.tables.references.PRUEFUNGSBLOCK
-import sigma.adapter.persistence.jooq.tables.references.PRUEFUNGSBLOCK_PRUEFER
 import sigma.domain.ActionOutcome
-import sigma.domain.Benutzerkennung
 import sigma.domain.EventNr
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
-import sigma.domain.Semester
 import sigma.domain.Vorgang
 import sigma.domain.evolve
 import sigma.ports.PruefungsblockRepository
@@ -62,29 +59,22 @@ class JooqPruefungsblockRepository(
         }
 
     override fun findSame(
-        semester: Semester,
         datum: LocalDate,
         beginn: LocalTime,
-        pruefer: Set<Benutzerkennung>,
+        namen: Set<String>,
     ): PruefungsblockId? =
         db
-            .select(PRUEFUNGSBLOCK.ID, PRUEFUNGSBLOCK_PRUEFER.KENNUNG)
+            .select(PRUEFUNGSBLOCK.ID, PRUEFUNGSBLOCK.NAMEN)
             .from(PRUEFUNGSBLOCK)
-            .leftJoin(PRUEFUNGSBLOCK_PRUEFER)
-            .on(PRUEFUNGSBLOCK_PRUEFER.PRUEFUNGSBLOCK_ID.eq(PRUEFUNGSBLOCK.ID))
-            .where(PRUEFUNGSBLOCK.SEMESTER.eq(semester.toString()))
-            .and(PRUEFUNGSBLOCK.DATUM.eq(datum))
+            .where(PRUEFUNGSBLOCK.DATUM.eq(datum))
             .and(PRUEFUNGSBLOCK.BEGINN.eq(beginn))
-            .fetchGroups(PRUEFUNGSBLOCK.ID, PRUEFUNGSBLOCK_PRUEFER.KENNUNG)
-            // The group of a Pruefungsblock without Pruefer contains one `null`.
-            .filterValues { kennungen -> kennungen.filterNotNull().toSet() == pruefer.values() }
-            .keys
-            .filterNotNull()
+            .fetch()
+            // Compared here, so that no collation of the database decides which names are equal.
+            .filter { it[PRUEFUNGSBLOCK.NAMEN].orEmpty().toSet() == namen }
+            .mapNotNull { it[PRUEFUNGSBLOCK.ID] }
             // Always the same one if there are several.
             .minOrNull()
             ?.let(::PruefungsblockId)
-
-    private fun Set<Benutzerkennung>.values(): Set<String> = map { it.value }.toSet()
 
     private fun replay(
         id: PruefungsblockId,

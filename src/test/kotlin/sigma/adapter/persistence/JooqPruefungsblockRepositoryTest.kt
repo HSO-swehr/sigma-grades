@@ -14,16 +14,15 @@ import sigma.OTHER_STAMMDATEN
 import sigma.PRUEFUNGSBLOCK_ID
 import sigma.STAMMDATEN
 import sigma.TestDatabase
-import sigma.WS_2026
 import sigma.domain.AbweichenderNameBestaetigt
 import sigma.domain.ActionOutcome
 import sigma.domain.ActionOutcome.Accepted
 import sigma.domain.ActionOutcome.Rejected
 import sigma.domain.BenutzerRolle
-import sigma.domain.Benutzerkennung
 import sigma.domain.Bewertung.KRANK
 import sigma.domain.Bewertung.NOTE_1_3
 import sigma.domain.Bewertung.NOTE_2_0
+import sigma.domain.BewertungArt
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
@@ -38,7 +37,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdatenGeaendert
 import sigma.domain.RejectionReason
-import sigma.domain.Semester
 import sigma.domain.Vorgang
 import sigma.execute
 import sigma.kennung
@@ -61,6 +59,7 @@ private val B = matrikelnummer("2222")
 private val ANGELEGT = PruefungsblockAngelegt(STAMMDATEN)
 private val OTHER_ID = pruefungsblockId(2)
 private val RENAMED = STAMMDATEN.copy(namen = listOf("Neu"))
+private val NAMEN = STAMMDATEN.namen.toSet()
 private val DERIVED_TABLES =
     listOf("pruefungsblock", "pruefungsblock_pruefer", "pruefungsblock_studiengang", "bewertung")
 private val TABLES = listOf("events") + DERIVED_TABLES
@@ -534,43 +533,66 @@ class JooqPruefungsblockRepositoryTest {
     }
 
     @Test
-    fun `finds a Pruefungsblock with the same Semester, Datum, Beginn and Pruefer`() {
+    fun `finds a Pruefungsblock with the same Datum, Beginn and names in any order`() {
         change(ANGELEGT)
         change(PruefungsblockAngelegt(OTHER_STAMMDATEN), id = OTHER_ID)
 
-        // The Pruefer in another order.
-        assertThat(findSame(pruefer = setOf(kennung("pmeier"), kennung("amüller"))))
-            .isEqualTo(PRUEFUNGSBLOCK_ID)
         assertThat(findSame()).isEqualTo(PRUEFUNGSBLOCK_ID)
+        assertThat(findSame(namen = setOf("Informatik 1", "Einführung in die Informatik")))
+            .isEqualTo(PRUEFUNGSBLOCK_ID)
+        assertThat(
+            repository.findSame(
+                OTHER_STAMMDATEN.datum,
+                OTHER_STAMMDATEN.beginn,
+                OTHER_STAMMDATEN.namen.toSet(),
+            ),
+        ).isEqualTo(OTHER_ID)
     }
 
     @Test
-    fun `another Semester, Datum or Beginn is not the same Pruefungsblock`() {
+    fun `another Datum or Beginn is not the same Pruefungsblock`() {
         change(ANGELEGT)
 
-        assertThat(findSame(semester = WS_2026.next)).isNull()
         assertThat(findSame(datum = STAMMDATEN.datum.plusDays(1))).isNull()
+        assertThat(findSame(datum = STAMMDATEN.datum.plusYears(1))).isNull()
         assertThat(findSame(beginn = STAMMDATEN.beginn.plusMinutes(1))).isNull()
     }
 
     @Test
-    fun `more or fewer Pruefer are not the same Pruefungsblock`() {
+    fun `fewer, more or other names are not the same Pruefungsblock`() {
         change(ANGELEGT)
 
-        assertThat(findSame(pruefer = STAMMDATEN.pruefer + kennung("neu"))).isNull()
-        assertThat(findSame(pruefer = setOf(kennung("amüller")))).isNull()
-        assertThat(findSame(pruefer = setOf(kennung("amüller"), kennung("neu")))).isNull()
-        assertThat(findSame(pruefer = emptySet())).isNull()
+        assertThat(findSame(namen = NAMEN + "Informatik 2")).isNull()
+        assertThat(findSame(namen = setOf("Informatik 1"))).isNull()
+        assertThat(findSame(namen = setOf("Informatik 1", "Informatik 2"))).isNull()
+        assertThat(findSame(namen = emptySet())).isNull()
     }
 
-    /** That one without Pruefer is never the same as another one is a rule of the Katalog. */
     @Test
-    fun `finds a Pruefungsblock without Pruefer only for no Pruefer`() {
-        val without = STAMMDATEN.copy(pruefer = emptySet())
-        change(PruefungsblockAngelegt(without))
+    fun `a name in other upper and lower case or another encoding is another name`() {
+        change(ANGELEGT)
 
-        assertThat(findSame(pruefer = emptySet())).isEqualTo(PRUEFUNGSBLOCK_ID)
-        assertThat(findSame()).isNull()
+        assertThat(findSame(namen = setOf("Einführung in die informatik", "Informatik 1")))
+            .isNull()
+        // The umlaut as two characters.
+        assertThat(findSame(namen = setOf("Einfu\u0308hrung in die Informatik", "Informatik 1")))
+            .isNull()
+    }
+
+    @Test
+    fun `Pruefer, Art and Studiengaenge do not count`() {
+        val other =
+            STAMMDATEN.copy(
+                pruefer = setOf(kennung("neu")),
+                art = BewertungArt.UNBENOTET,
+                studiengaenge = emptySet(),
+            )
+        change(PruefungsblockAngelegt(other))
+        assertThat(findSame()).isEqualTo(PRUEFUNGSBLOCK_ID)
+
+        change(PruefungsblockAngelegt(STAMMDATEN.copy(pruefer = emptySet())), id = OTHER_ID)
+        change(PruefungsblockEntfernt(other))
+        assertThat(findSame()).isEqualTo(OTHER_ID)
     }
 
     @Test
@@ -581,8 +603,13 @@ class JooqPruefungsblockRepositoryTest {
         assertThat(findSame()).isNull()
         assertThat(findSame(beginn = moved.beginn)).isEqualTo(PRUEFUNGSBLOCK_ID)
 
-        change(PruefungsblockEntfernt(moved))
+        change(PruefungsblockStammdatenGeaendert(moved, moved.copy(namen = listOf("Neu"))))
         assertThat(findSame(beginn = moved.beginn)).isNull()
+        assertThat(findSame(beginn = moved.beginn, namen = setOf("Neu")))
+            .isEqualTo(PRUEFUNGSBLOCK_ID)
+
+        change(PruefungsblockEntfernt(moved.copy(namen = listOf("Neu"))))
+        assertThat(findSame(beginn = moved.beginn, namen = setOf("Neu"))).isNull()
     }
 
     @Test
@@ -593,11 +620,10 @@ class JooqPruefungsblockRepositoryTest {
     }
 
     private fun findSame(
-        semester: Semester = STAMMDATEN.semester,
         datum: LocalDate = STAMMDATEN.datum,
         beginn: LocalTime = STAMMDATEN.beginn,
-        pruefer: Set<Benutzerkennung> = STAMMDATEN.pruefer,
-    ): PruefungsblockId? = repository.findSame(semester, datum, beginn, pruefer)
+        namen: Set<String> = NAMEN,
+    ): PruefungsblockId? = repository.findSame(datum, beginn, namen)
 
     private fun change(
         vararg events: PruefungsblockEvent,

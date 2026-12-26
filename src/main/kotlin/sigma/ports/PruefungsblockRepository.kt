@@ -1,11 +1,9 @@
 package sigma.ports
 
 import sigma.domain.ActionOutcome
-import sigma.domain.Benutzerkennung
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
-import sigma.domain.Semester
 import sigma.domain.Vorgang
 import java.time.LocalDate
 import java.time.LocalTime
@@ -33,14 +31,14 @@ interface PruefungsblockRepository {
     ): ActionOutcome<PruefungsblockBewertungen>
 
     /**
-     * The ID of a Pruefungsblock with these values and exactly these [pruefer], or `null`
-     * (requirements, section 4.1). Reads the derived tables and does not wait for anybody, so two
-     * equal ones can come into being at the same time (ADR 5).
+     * The ID of the Pruefungsblock with this Datum, this Beginn and exactly these [namen], or
+     * `null` (requirements, section 4.1). The order of the names does not count, their upper and
+     * lower case does. Reads the derived tables and does not wait for anybody, so two equal ones
+     * can come into being at the same time (ADR 5). Of several, it is always the same one.
      */
     fun findSame(
-        semester: Semester,
         datum: LocalDate,
         beginn: LocalTime,
-        pruefer: Set<Benutzerkennung>,
+        namen: Set<String>,
     ): PruefungsblockId?
 }

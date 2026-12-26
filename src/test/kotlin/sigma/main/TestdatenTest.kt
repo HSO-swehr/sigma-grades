@@ -58,11 +58,11 @@ class TestdatenTest {
 
     /** No two are the same in the sense of the requirements, section 4.1. */
     @Test
-    fun `contain two Pruefungsbloecke at the same time with different Pruefer`() {
-        val keys = pruefungsbloecke.map { listOf(it.semester, it.datum, it.beginn, it.pruefer) }
+    fun `contain two Pruefungsbloecke at the same time with different names`() {
+        val times = pruefungsbloecke.map { it.datum to it.beginn }
+        val keys = pruefungsbloecke.map { Triple(it.datum, it.beginn, it.namen.toSet()) }
         assertThat(keys).doesNotHaveDuplicates()
-        assertThat(pruefungsbloecke.map { Triple(it.semester, it.datum, it.beginn) })
-            .hasSizeGreaterThan(keys.map { it.take(3) }.toSet().size)
+        assertThat(times).hasSizeGreaterThan(times.toSet().size)
     }
 
     private fun expectedKennung(benutzer: Benutzer): String {

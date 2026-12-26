@@ -106,8 +106,8 @@ class FieldError(
                 "Studiengänge: Mindestens ein ausgewählter Studiengang ist unbekannt und wurde " +
                     "aus der Auswahl entfernt. Bitte prüfen Sie die Auswahl."
             InputError.EXISTS ->
-                "Datum: Diesen Prüfungsblock gibt es schon. Das Semester hat einen mit demselben " +
-                    "Datum, demselben Beginn und denselben Prüfer*innen."
+                "Datum: Diesen Prüfungsblock gibt es schon. Es gibt einen mit demselben Datum, " +
+                    "demselben Beginn und denselben Namen."
         }
 
     /** Where the existing Pruefungsblock can be seen. */

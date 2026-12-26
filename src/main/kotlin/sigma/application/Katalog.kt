@@ -76,9 +76,10 @@ class Katalog(
             input.studiengaenge.map {
                 require(findStudiengang(it), InputError.STUDIENGAENGE)?.id
             }
+        // Asked for every input with these three values, also if others have errors.
         val existing =
-            if (semester != null && datum != null && beginn != null && null !in pruefer) {
-                findSame(semester, datum, beginn, pruefer.filterNotNull().toSet())
+            if (datum != null && beginn != null && namen != null) {
+                repository.findSame(datum, beginn, namen.toSet())
             } else {
                 null
             }
@@ -114,15 +115,6 @@ class Katalog(
             is ActionOutcome.Rejected -> error("The new ID exists already")
         }
     }
-
-    /** A Pruefungsblock without Pruefer is never the same as another one. */
-    private fun findSame(
-        semester: Semester,
-        datum: LocalDate,
-        beginn: LocalTime,
-        pruefer: Set<Benutzerkennung>,
-    ): PruefungsblockId? =
-        if (pruefer.isEmpty()) null else repository.findSame(semester, datum, beginn, pruefer)
 
     private fun isToTheMinute(time: LocalTime) = time.second == 0 && time.nano == 0
 
