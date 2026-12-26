@@ -393,6 +393,11 @@ Liste mit ihrer ID nennt.
 - Die Zeilen werden von oben nach unten geprüft, jede gegen den Stand, den die früheren Zeilen
   hinterlassen. Eine abgelehnte Zeile hinterlässt nichts. Eine ID, die schon in einer früheren
   Zeile steht, wird auch dann abgelehnt, wenn die frühere Zeile abgelehnt wurde.
+- Die Reihenfolge der Zeilen zählt deshalb, wie bei der Eingabe von Hand: Eine Zeile darf Datum,
+  Beginn und Namen übernehmen, die eine frühere Zeile freigegeben hat. Gibt erst eine spätere
+  Zeile sie frei, wird die Zeile abgelehnt, weil es ihren Prüfungsblock an dieser Stelle noch
+  gibt. Zwei Zeilen, die Datum, Beginn und Namen zweier Prüfungsblöcke tauschen, werden deshalb
+  beide abgelehnt.
 - Ein Grund nennt den Wert, um den es geht: die unbekannte Kennung, die Person ohne die Rolle
   Prüfer, den unbekannten Studiengang oder die frühere Zeile. Gilt die Sperre durch Bewertungen
   und gibt es Datum, Beginn und Namen der Zeile schon, stehen beide Gründe da.
@@ -434,9 +439,16 @@ Liste mit ihrer ID nennt.
 - Danach erscheint die Liste der Prüfungsblöcke (U7) mit den Zahlen. Ein hinzugekommener Prüfer hat
   sofort Zugriff, ein weggefallener verliert ihn sofort, und der Prüfer einer abgelehnten Zeile
   bekommt keinen.
-- Dieselbe Datei ein zweites Mal ändert nichts: Zeilen mit ID bleiben unverändert, Zeilen ohne ID
-  werden abgelehnt, weil es ihren Prüfungsblock schon gibt. Was inzwischen von Hand geändert wurde,
-  setzt eine Zeile mit ID auf ihren Stand zurück. Die Seite zur Bestätigung zeigt das vorher.
+- Dieselbe Datei ein zweites Mal ändert nichts an dem, was der erste Import erstellt oder
+  geändert hat: Zeilen mit ID bleiben unverändert, Zeilen ohne ID werden abgelehnt, weil es ihren
+  Prüfungsblock schon gibt. Was inzwischen von Hand geändert wurde, setzt eine Zeile mit ID auf
+  ihren Stand zurück. Die Seite zur Bestätigung zeigt das vorher.
+- Eine Zeile, die der erste Import abgelehnt hat, wird beim zweiten Mal geprüft wie jede andere.
+  Sie wird angenommen, wenn ihr Grund entfallen ist. Das kann der erste Import selbst bewirkt
+  haben: Stand die Zeile über derjenigen, die Datum, Beginn und Namen freigibt, erstellt oder
+  ändert erst der zweite Import ihren Prüfungsblock. Auch das zeigt die Seite zur Bestätigung
+  vorher. Hat ein Import keine Zeile aus diesem Grund abgelehnt, ändert dieselbe Datei danach
+  nichts mehr.
 - Zwei gleichzeitige Importe legen keinen Prüfungsblock doppelt an, auch nicht nach einem doppelten
   Klick auf die Bestätigung. ADR 5 schließt eine Sperre bisher aus und beschreibt danach diese
   Ausnahme.

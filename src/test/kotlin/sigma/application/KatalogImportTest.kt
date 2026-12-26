@@ -592,6 +592,36 @@ class KatalogImportTest {
     }
 
     @Test
+    fun `a row above the row that frees its values is rejected, the same file again takes them`() {
+        store(A, ANALYSIS)
+        store(B, ALGEBRA)
+        val moved = ANALYSIS.copy(datum = LocalDate.of(2027, 2, 2))
+        val rows =
+            arrayOf(
+                // Creates what B has, and B gives it up only in the next row.
+                row(2, beginn = "13:30", namen = "Algebra", pruefer = ""),
+                // Gives B what A has, and A gives it up only in the next row.
+                row(3, id = B),
+                row(4, id = A, datum = "02.02.2027"),
+            )
+        val exists = rejected(RowReason(EXISTS))
+
+        // Like entering the rows one after the other: every import gets one row further.
+        assertThat(check(*rows)).containsExactly(exists, exists, Changed(ANALYSIS, moved))
+        assertThat(import(*rows)).isEqualTo(imported(changed = 1, rejected = 2))
+        assertThat(check(*rows)).containsExactly(exists, Changed(ALGEBRA, ANALYSIS), Unchanged)
+        assertThat(import(*rows)).isEqualTo(imported(changed = 1, rejected = 1, unchanged = 1))
+        assertThat(check(*rows)).containsExactly(Created, Unchanged, Unchanged)
+        assertThat(import(*rows)).isEqualTo(imported(created = 1, unchanged = 2))
+
+        // Only now the same file again changes nothing.
+        assertThat(check(*rows)).containsExactly(exists, Unchanged, Unchanged)
+        assertNotImported(*rows)
+        assertThat(stored()).hasSize(3).containsEntry(A, moved).containsEntry(B, ANALYSIS)
+        assertThat(stored().values).contains(ALGEBRA)
+    }
+
+    @Test
     fun `two rows that swap the values of two Pruefungsbloecke are both rejected`() {
         store(A, ANALYSIS)
         store(B, ALGEBRA)
