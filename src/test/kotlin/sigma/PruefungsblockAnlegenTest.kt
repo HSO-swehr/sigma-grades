@@ -35,7 +35,6 @@ class PruefungsblockAnlegenTest {
 
     private val valid =
         listOf(
-            "semester" to "2026-WS",
             "datum" to "2027-02-01",
             "beginn" to "08:00",
             "namen" to "Einführung",
@@ -80,11 +79,11 @@ class PruefungsblockAnlegenTest {
             .isEqualTo(STAMMDATEN.copy(pruefer = setOf(kennung("tfischer"), kennung("cdupont"))))
         assertThat(
             rows(
-                "SELECT id, semester, datum, beginn, array_to_string(namen, ' + '), art, " +
+                "SELECT id, datum, beginn, array_to_string(namen, ' + '), art, " +
                     "abgeschlossen, version FROM pruefungsblock",
             ),
         ).containsExactly(
-            "$id|2026-WS|2027-02-01|08:00:00|Einführung in die Informatik + Informatik 1|" +
+            "$id|2027-02-01|08:00:00|Einführung in die Informatik + Informatik 1|" +
                 "benotet|f|1",
         )
         assertThat(rows("SELECT kennung FROM pruefungsblock_pruefer ORDER BY 1"))
@@ -103,13 +102,13 @@ class PruefungsblockAnlegenTest {
             "Der Prüfungsblock wurde angelegt.",
             "<h1>Einführung in die Informatik, Informatik 1</h1>",
             "ohne Bewertungen",
-            "Wintersemester 2026/27",
             "01.02.2027",
             "08:00 Uhr",
             "benotet",
             "Thomas Fischer (tfischer)",
             "Angewandte Informatik (AI-B)",
         )
+        assertThat(html).doesNotContain("<dt>Semester", "Wintersemester", "Sommersemester")
         assertThat(client.get(url).body()).doesNotContain("Der Prüfungsblock wurde angelegt.")
     }
 
@@ -145,6 +144,21 @@ class PruefungsblockAnlegenTest {
 
         assertThat(response.statusCode()).isEqualTo(303)
         assertThat(repository.find(id(response))?.stammdaten?.namen).isEqualTo(namen)
+    }
+
+    /** Also outside of the Semester that the lists offer (requirements, section 4.5). */
+    @ParameterizedTest
+    @ValueSource(strings = ["2019-01-15", "2026-02-28", "2027-09-01", "2031-05-06", "9999-12-31"])
+    fun `accepts every valid Datum, and a sent Semester has no effect`(datum: String) {
+        val response = create(valid.with("datum", datum) + ("semester" to "2026-WS"))
+
+        assertThat(response.statusCode()).isEqualTo(303)
+        assertThat(repository.find(id(response))?.stammdaten?.datum).hasToString(datum)
+        assertThat(rows("SELECT datum FROM pruefungsblock")).containsExactly(datum)
+        val (year, month, day) = datum.split("-")
+        assertThat(client.get(response.location!!).body())
+            .contains("<dd>$day.$month.$year</dd>")
+            .doesNotContain("<dt>Semester", "Wintersemester", "Sommersemester")
     }
 
     @Test
@@ -286,9 +300,6 @@ class PruefungsblockAnlegenTest {
 
     @ParameterizedTest
     @CsvSource(
-        "semester, 2025-WS,    Semester: Bitte wählen",
-        "semester, 2027-WS,    Semester: Bitte wählen",
-        "semester, '',         Semester: Bitte wählen",
         "datum,    '',         Datum: Bitte geben",
         "datum,    2027-02-30, Datum: Bitte geben",
         "datum,    01.02.2027, Datum: Bitte geben",
@@ -351,13 +362,7 @@ class PruefungsblockAnlegenTest {
         create(valid)
 
         val html =
-            create(
-                listOf(
-                    "semester" to "2026-WS",
-                    "pruefer" to "x",
-                    "studiengang" to "\t\u0001",
-                ),
-            ).body()
+            create(listOf("pruefer" to "x", "studiengang" to "\t\u0001")).body()
 
         assertThat(errorLinks(html))
             .containsExactly("datum", "beginn", "namen", "art", "pruefer", "studiengaenge")
@@ -378,10 +383,10 @@ class PruefungsblockAnlegenTest {
 
     @Test
     fun `every error is linked to its field and described there`() {
-        val html = create(listOf("semester" to "x", "pruefer" to "x", "studiengang" to "x")).body()
+        val html = create(listOf("pruefer" to "x", "studiengang" to "x")).body()
 
         val fields = errorLinks(html)
-        assertThat(fields).hasSize(7)
+        assertThat(fields).hasSize(6)
         assertThat(fields).allSatisfy {
             assertThat(html).contains("id=\"$it\"", "<p id=\"$it-fehler\">")
         }
@@ -393,13 +398,11 @@ class PruefungsblockAnlegenTest {
         val fields =
             valid
                 .with("datum", "")
-                .with("semester", "2027-SS")
                 .with("art", "unbenotet")
                 .with("namen", NAMEN) + ("prueferSuche" to "dupont")
 
         assertThat(create(fields).body())
-            .contains("<option value=\"2027-SS\" selected>", "value=\"08:00\"")
-            .contains(">$NAMEN</textarea>", "value=\"unbenotet\" checked")
+            .contains("value=\"08:00\"", ">$NAMEN</textarea>", "value=\"unbenotet\" checked")
             .contains("value=\"tfischer\" checked", "value=\"AI-B\" checked")
             .doesNotContain("value=\"WIN-B\" checked")
             .contains("value=\"dupont\"", "Chloé Dupont-Lang (cdupont)")
@@ -416,17 +419,12 @@ class PruefungsblockAnlegenTest {
     // ---------- Form and search ----------
 
     @Test
-    fun `offers three Semester with the current one selected`() {
+    fun `the empty form asks for no Semester and shows no error`() {
         val html = client.get(FORM).body()
 
-        assertThat(
-            Regex("<option value=\"([^\"]+)\"( selected)?").findAll(html).map { it.value }.toList(),
-        ).containsExactly(
-            "<option value=\"2026-SS\"",
-            "<option value=\"2026-WS\" selected",
-            "<option value=\"2027-SS\"",
-        )
-        assertThat(html).doesNotContain("checked", "role=\"alert\"><p>")
+        assertThat(html)
+            .contains("name=\"datum\"", "name=\"beginn\"")
+            .doesNotContain("Semester", "semester", "<select", "checked", "role=\"alert\"><p>")
     }
 
     @Test

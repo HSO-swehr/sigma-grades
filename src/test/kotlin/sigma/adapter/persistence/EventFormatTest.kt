@@ -149,11 +149,6 @@ class EventFormatTest {
         delimiter = '|',
         quoteCharacter = '`',
         value = [
-            """"2026-WS"                  | "WS 2026"""",
-            """"2026-WS"                  | "2026-ws"""",
-            """"2026-WS"                  | " 2026-WS"""",
-            """"2026-WS"                  | 2026""",
-            """"semester": "2026-WS",     | ``""",
             """"2027-02-01"               | "2027-02-30"""",
             """"2027-02-01"               | "1.2.2027"""",
             """"08:00"                    | "8:00"""",
@@ -189,6 +184,18 @@ class EventFormatTest {
         assertThat(example).containsOnlyOnce(old)
 
         assertInvalid(EventFormat.PRUEFUNGSBLOCK_ANGELEGT_1, example.replace(old, new))
+    }
+
+    /** The Semester follows from the Datum (requirements, section 4.1). No format contains it. */
+    @Test
+    fun `rejects Stammdaten with a Semester`() {
+        val example = example(EventFormat.PRUEFUNGSBLOCK_ANGELEGT_1).data()
+        val changed = example.replace("\"datum\":", "\"semester\": \"2026-WS\", \"datum\":")
+        assertThat(changed).isNotEqualTo(example)
+        assertThat(EventFormat.entries.map { example(it).data() })
+            .noneMatch { it.contains("semester") }
+
+        assertInvalid(EventFormat.PRUEFUNGSBLOCK_ANGELEGT_1, changed)
     }
 
     @ParameterizedTest

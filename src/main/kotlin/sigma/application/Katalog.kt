@@ -8,7 +8,6 @@ import sigma.domain.BewertungArt
 import sigma.domain.PruefungsblockAnlegen
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
-import sigma.domain.Semester
 import sigma.domain.Studiengang
 import sigma.domain.StudiengangId
 import sigma.domain.Vorgang
@@ -30,11 +29,7 @@ class Katalog(
     private val repository: PruefungsblockRepository,
     private val directory: BenutzerDirectory,
     private val studiengaenge: StudiengangDirectory,
-    private val currentSemester: Semester,
 ) {
-    private val semesters =
-        listOf(currentSemester.previous, currentSemester, currentSemester.next)
-
     /** What the form for the [input] offers. Returns `null` if the Benutzer must not use it. */
     fun choices(
         benutzer: AngemeldeterBenutzer,
@@ -44,8 +39,6 @@ class Katalog(
         if (!Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)) return null
         val kennungen = input.pruefer.mapNotNull(Benutzerkennung::of).toSet()
         return KatalogChoices(
-            semesters = semesters,
-            currentSemester = currentSemester,
             selectedPruefer = input.pruefer.map { SelectedPruefer(it, findPruefer(it)) },
             pruefer = searchPruefer(prueferSearch, without = kennungen),
             studiengaenge = studiengaenge.all(),
@@ -65,8 +58,6 @@ class Katalog(
             error: InputError,
         ): T? = value.also { if (it == null) errors += error }
 
-        val semester =
-            require(input.semester?.takeIf { it in semesters }, InputError.SEMESTER)
         val datum = require(input.datum, InputError.DATUM)
         val beginn = require(input.beginn?.takeIf(::isToTheMinute), InputError.BEGINN)
         val namen = require(cleanNamen(input.namen), InputError.NAMEN)
@@ -87,7 +78,6 @@ class Katalog(
 
         // The conditions after the first one only tell the compiler what follows from it.
         if (errors.isNotEmpty() ||
-            semester == null ||
             datum == null ||
             beginn == null ||
             namen == null ||
@@ -97,7 +87,6 @@ class Katalog(
         }
         val stammdaten =
             PruefungsblockStammdaten(
-                semester = semester,
                 datum = datum,
                 beginn = beginn,
                 namen = namen,
@@ -153,9 +142,11 @@ class Katalog(
     }
 }
 
-/** What somebody has entered, not checked yet. `null` stands for missing or unreadable values. */
+/**
+ * What somebody has entered, not checked yet. `null` stands for missing or unreadable values. Any
+ * valid Datum is allowed, and nobody enters a Semester (requirements, section 4.1).
+ */
 class PruefungsblockInput(
-    val semester: Semester?,
     val datum: LocalDate?,
     val beginn: LocalTime?,
     /** One name per entry, with all lines of the input. */
@@ -168,8 +159,6 @@ class PruefungsblockInput(
 )
 
 class KatalogChoices(
-    val semesters: List<Semester>,
-    val currentSemester: Semester,
     val selectedPruefer: List<SelectedPruefer>,
     /** `null` without a search. */
     val pruefer: SearchResult?,
@@ -204,7 +193,6 @@ sealed interface CreateResult {
 
 /** The value is missing or not allowed. In the order of the form. */
 enum class InputError {
-    SEMESTER,
     DATUM,
 
     /** There is such a Pruefungsblock already (requirements, section 4.1). */

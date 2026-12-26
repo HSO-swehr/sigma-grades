@@ -1,6 +1,13 @@
 package sigma.domain
 
-/** The [jahr] of a Wintersemester is the one in which it begins. */
+import java.time.LocalDate
+import java.time.Month
+
+/**
+ * A range of dates (requirements, section 4.1). A Pruefungsblock does not store its Semester, it
+ * belongs to the one that contains its Datum. The [jahr] of a Wintersemester is the one in which
+ * it begins.
+ */
 data class Semester(
     val jahr: Int,
     val art: Semesterart,
@@ -22,6 +29,24 @@ data class Semester(
                 Semesterart.SOMMERSEMESTER -> Semester(jahr, Semesterart.WINTERSEMESTER)
                 Semesterart.WINTERSEMESTER -> Semester(jahr + 1, Semesterart.SOMMERSEMESTER)
             }
+
+    /** 1 March for a Sommersemester, 1 September for a Wintersemester. */
+    val firstDay: LocalDate
+        get() =
+            when (art) {
+                Semesterart.SOMMERSEMESTER -> LocalDate.of(jahr, Month.MARCH, 1)
+                Semesterart.WINTERSEMESTER -> LocalDate.of(jahr, Month.SEPTEMBER, 1)
+            }
+
+    /** 31 August for a Sommersemester, the last day of February of the next year otherwise. */
+    val lastDay: LocalDate
+        get() =
+            when (art) {
+                Semesterart.SOMMERSEMESTER -> LocalDate.of(jahr, Month.AUGUST, 31)
+                Semesterart.WINTERSEMESTER -> LocalDate.of(jahr + 1, Month.MARCH, 1).minusDays(1)
+            }
+
+    operator fun contains(datum: LocalDate): Boolean = datum in firstDay..lastDay
 
     override fun compareTo(other: Semester) = compareValuesBy(this, other, { it.jahr }, { it.art })
 

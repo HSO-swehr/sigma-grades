@@ -17,7 +17,6 @@ import sigma.application.PruefungsblockInput
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.BewertungArt
-import sigma.domain.Semester
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
@@ -61,7 +60,6 @@ internal fun testpruefungsbloecke(): List<PruefungsblockInput> =
 /** Several names are separated by a vertical bar. */
 private fun pruefungsblockInput(record: CSVRecord) =
     PruefungsblockInput(
-        semester = Semester.of(record["semester"]),
         datum = LocalDate.parse(record["datum"]),
         beginn = LocalTime.parse(record["beginn"]),
         namen = record["namen"].split("|"),
@@ -84,12 +82,9 @@ private fun createTestpruefungsbloecke(
             member.nachname,
             BenutzerRolle.Pruefungsamt,
         )
+    val katalog = Katalog(repository, directory, studiengaenge())
     testpruefungsbloecke().forEachIndexed { index, input ->
-        val row = index + 1
-        val semester = checkNotNull(input.semester) { "Row $row: invalid Semester" }
-        // Independent of the setting for the current Semester, so that the reset always works.
-        val result =
-            Katalog(repository, directory, studiengaenge(), semester).create(creator, input)
-        check(result is CreateResult.Created) { "Test Pruefungsblock of row $row: $result" }
+        val result = katalog.create(creator, input)
+        check(result is CreateResult.Created) { "Test Pruefungsblock of row ${index + 1}: $result" }
     }
 }

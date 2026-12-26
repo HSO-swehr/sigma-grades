@@ -5,7 +5,6 @@ import sigma.application.InputError
 import sigma.application.PruefungsblockInput
 import sigma.domain.BewertungArt
 import sigma.domain.PruefungsblockId
-import sigma.domain.Semester
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.LocalTime
@@ -24,7 +23,6 @@ class PruefungsblockForm(
     val create = value("aktion") == "anlegen"
     private val search = value("aktion") == "suchen"
 
-    val semester = value("semester")
     val datum = value("datum")
     val beginn = value("beginn")
 
@@ -38,7 +36,6 @@ class PruefungsblockForm(
 
     val input =
         PruefungsblockInput(
-            semester = Semester.of(semester),
             datum = parseDatum(datum),
             beginn = parseBeginn(beginn),
             namen = namen.lines(),
@@ -77,7 +74,6 @@ class FieldError(
 ) {
     val field: String =
         when (error) {
-            InputError.SEMESTER -> "semester"
             // The Datum stands for all values that make two Pruefungsbloecke the same.
             InputError.DATUM, InputError.EXISTS -> "datum"
             InputError.BEGINN -> "beginn"
@@ -89,8 +85,6 @@ class FieldError(
 
     val text: String =
         when (error) {
-            InputError.SEMESTER ->
-                "Semester: Bitte wählen Sie das vorige, das aktuelle oder das kommende Semester."
             InputError.DATUM -> "Datum: Bitte geben Sie ein gültiges Datum ein."
             InputError.BEGINN ->
                 "Beginn: Bitte geben Sie eine Uhrzeit mit Stunde und Minute ein, zum Beispiel " +

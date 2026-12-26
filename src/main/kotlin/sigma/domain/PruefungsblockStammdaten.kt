@@ -4,11 +4,11 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * All information about a Pruefungsblock (requirements, section 4.1). Checks only what always
- * holds, because stored events are read with this type. The limits for input are in the Katalog.
+ * All information about a Pruefungsblock (requirements, section 4.1). Its Semester is not part of
+ * it, because it follows from the Datum. Checks only what always holds, because stored events are
+ * read with this type. The limits for input are in the Katalog.
  */
 data class PruefungsblockStammdaten(
-    val semester: Semester,
     val datum: LocalDate,
     /** To the minute. */
     val beginn: LocalTime,

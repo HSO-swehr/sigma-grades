@@ -1,6 +1,5 @@
 {
   "alt": {
-    "semester": "2026-WS",
     "datum": "2027-02-01",
     "beginn": "08:00",
     "namen": [
@@ -18,7 +17,6 @@
     ]
   },
   "neu": {
-    "semester": "2027-SS",
     "datum": "2027-07-08",
     "beginn": "13:30",
     "namen": [

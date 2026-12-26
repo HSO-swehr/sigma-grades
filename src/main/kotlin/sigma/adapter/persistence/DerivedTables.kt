@@ -67,7 +67,6 @@ internal class DerivedTables(
             .set(
                 PruefungsblockRecord(
                     id = id.value,
-                    semester = stammdaten.semester.toString(),
                     datum = stammdaten.datum,
                     beginn = stammdaten.beginn,
                     namen = stammdaten.namen.toTypedArray(),

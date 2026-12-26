@@ -16,7 +16,6 @@ import sigma.domain.PruefungsblockEntfernt
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Semester
 import sigma.domain.StudiengangId
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.jacksonMapperBuilder
@@ -107,7 +106,6 @@ internal fun fromJson(json: EventJson): PruefungsblockEvent {
 internal sealed interface EventData
 
 internal data class StammdatenV1(
-    val semester: String,
     val datum: String,
     /** Hours and minutes, for example `08:00`. */
     val beginn: String,
@@ -204,7 +202,6 @@ private fun event(data: EventData): PruefungsblockEvent =
 
 private fun data(stammdaten: PruefungsblockStammdaten) =
     StammdatenV1(
-        semester = stammdaten.semester.toString(),
         datum = stammdaten.datum.toString(),
         beginn = beginn(stammdaten.beginn),
         namen = stammdaten.namen,
@@ -216,7 +213,6 @@ private fun data(stammdaten: PruefungsblockStammdaten) =
 /** The type itself rejects an empty list of names, blank names and duplicates. */
 private fun stammdaten(data: StammdatenV1) =
     PruefungsblockStammdaten(
-        semester = exact(data.semester, Semester::of, Semester::toString),
         datum = LocalDate.parse(data.datum),
         beginn = exact(data.beginn, { LocalTime.parse(it) }, ::beginn),
         namen = data.namen,

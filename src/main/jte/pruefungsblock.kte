@@ -13,8 +13,6 @@
     <dl>
         <dt>Zustand</dt>
         <dd>${pruefungsblock.zustand.text}</dd>
-        <dt>Semester</dt>
-        <dd>${pruefungsblock.stammdaten.semester.text}</dd>
         <dt>Datum</dt>
         <dd>${pruefungsblock.stammdaten.datum.text}</dd>
         <dt>Beginn</dt>

@@ -38,7 +38,8 @@ class PruefungsblockAnlegenUiTest {
     @ValueSource(booleans = [true, false])
     fun `the Pruefungsamt creates a Pruefungsblock with the keyboard`(javaScript: Boolean) {
         openForm(javaScript)
-        assertThat(field("Semester")).hasValue("2026-WS")
+        // Nobody enters a Semester, it follows from the Datum.
+        assertThat(field("Semester")).hasCount(0)
         assertAccessible(javaScript)
 
         enterDatumAndBeginn()
@@ -67,7 +68,6 @@ class PruefungsblockAnlegenUiTest {
         assertThat(page.getByRole(AriaRole.STATUS)).hasText("Der Prüfungsblock wurde angelegt.")
         listOf(
             "ohne Bewertungen",
-            "Wintersemester 2026/27",
             "01.02.2027",
             "08:00 Uhr",
             "Thomas Fischer (tfischer)",
@@ -75,6 +75,7 @@ class PruefungsblockAnlegenUiTest {
             "Wirtschaftsinformatik (WIN-B)",
         ).forEach { assertThat(page.getByText(it, exactText())).isVisible() }
         assertThat(page.getByText("Sabine Fischer")).hasCount(0)
+        assertThat(page.getByText("Semester")).hasCount(0)
         // The address contains nothing but the ID.
         assertThat(page.url().removePrefix(server.url())).matches("/pruefungsblock/[0-9a-f-]{36}")
         assertAccessible(javaScript)

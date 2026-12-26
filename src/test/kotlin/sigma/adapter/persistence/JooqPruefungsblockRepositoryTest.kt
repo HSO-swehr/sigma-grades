@@ -179,7 +179,7 @@ class JooqPruefungsblockRepositoryTest {
     fun `the derived tables contain the current state`() {
         change(ANGELEGT)
         assertThat(rows("pruefungsblock")).containsExactly(
-            "($ID,2026-WS,2027-02-01,08:00:00," +
+            "($ID,2027-02-01,08:00:00," +
                 """"{""Einführung in die Informatik"",""Informatik 1""}",benotet,f,1)""",
         )
         assertThat(rows("pruefungsblock_pruefer")).containsExactly("($ID,amüller)", "($ID,pmeier)")
@@ -189,7 +189,7 @@ class JooqPruefungsblockRepositoryTest {
 
         change(PruefungsblockStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN))
         assertThat(rows("pruefungsblock"))
-            .containsExactly("($ID,2027-SS,2027-07-08,13:30:00,{Projektarbeit},unbenotet,f,2)")
+            .containsExactly("($ID,2027-07-08,13:30:00,{Projektarbeit},unbenotet,f,2)")
         assertThat(rows("pruefungsblock_pruefer")).isEmpty()
         assertThat(rows("pruefungsblock_studiengang")).isEmpty()
 

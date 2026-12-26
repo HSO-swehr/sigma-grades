@@ -32,7 +32,7 @@ class EvolveTest {
     }
 
     @Test
-    fun `changes the Stammdaten, also the Semester`() {
+    fun `changes all Stammdaten`() {
         val state =
             replay(ANGELEGT, PruefungsblockStammdatenGeaendert(STAMMDATEN, OTHER_STAMMDATEN))
 

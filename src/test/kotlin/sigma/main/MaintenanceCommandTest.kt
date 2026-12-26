@@ -14,7 +14,7 @@ private const val HEADER = "kennung;vorname;nachname;rolle;matrikelnummer;studie
 
 private const val PRUEFUNGSBLOECKE =
     """
-    SELECT concat_ws('|', semester, datum, beginn, array_to_string(namen, ' + '), art,
+    SELECT concat_ws('|', datum, beginn, array_to_string(namen, ' + '), art,
         (SELECT string_agg(kennung, ',' ORDER BY kennung) FROM pruefungsblock_pruefer
             WHERE pruefungsblock_id = p.id),
         (SELECT string_agg(studiengang, ',' ORDER BY studiengang)
@@ -49,9 +49,9 @@ class MaintenanceCommandTest {
         assertThat(pruefungsbloecke)
             .hasSize(10)
             .contains(
-                "2026-WS|2027-02-05|10:30:00|Anwendungsentwicklung|unbenotet|sfink,sfink2|" +
+                "2027-02-05|10:30:00|Anwendungsentwicklung|unbenotet|sfink,sfink2|" +
                     "AI-B,AKI-B,WIN-B",
-                "2026-WS|2027-01-29|10:30:00|Datenbanksysteme 1 + Datenbanken|benotet|sfink|" +
+                "2027-01-29|10:30:00|Datenbanksysteme 1 + Datenbanken|benotet|sfink|" +
                     "AI-B,AKI-B,WIN-B",
             )
         assertThat(ids).hasSize(10)

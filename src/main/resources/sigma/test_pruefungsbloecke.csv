@@ -1,11 +1,11 @@
-semester;datum;beginn;namen;pruefer;art;studiengaenge
-2026-WS;2027-01-26;08:00;Privatrecht;gadler;benotet;WIN-B
-2026-WS;2027-01-28;08:00;Algorithmen und Datenstrukturen;sfink2;benotet;AI-B,AKI-B,WIN-B
-2026-WS;2027-01-29;10:30;Datenbanksysteme 1|Datenbanken;sfink;benotet;AI-B,AKI-B,WIN-B
-2026-WS;2027-02-03;08:00;Software Engineering 1;hhabicht;benotet;AI-B,AKI-B,WIN-B
-2026-WS;2027-02-03;13:00;Betriebssysteme;ckranich;benotet;AI-B,AKI-B,WIN-B
-2026-WS;2027-02-05;10:30;Anwendungsentwicklung;sfink,sfink2;unbenotet;AI-B,AKI-B,WIN-B
-2026-WS;2027-02-08;08:00;Einführung in die Künstliche Intelligenz|Grundlagen der Künstlichen Intelligenz;hhabicht;benotet;AKI-B
-2026-WS;2027-02-09;08:00;Computer Vision;wzeisig;benotet;AKI-B
-2026-WS;2027-02-09;08:00;Einführung in die Wirtschaftsinformatik|Grundlagen der Wirtschaftsinformatik|Wirtschaftsinformatik 1;bbussard,ddrossel;benotet;WIN-B
-2026-WS;2027-02-10;13:00;Datenbanksysteme 2;ckranich,mmeise;benotet;AI-B,WIN-B
+datum;beginn;namen;pruefer;art;studiengaenge
+2027-01-26;08:00;Privatrecht;gadler;benotet;WIN-B
+2027-01-28;08:00;Algorithmen und Datenstrukturen;sfink2;benotet;AI-B,AKI-B,WIN-B
+2027-01-29;10:30;Datenbanksysteme 1|Datenbanken;sfink;benotet;AI-B,AKI-B,WIN-B
+2027-02-03;08:00;Software Engineering 1;hhabicht;benotet;AI-B,AKI-B,WIN-B
+2027-02-03;13:00;Betriebssysteme;ckranich;benotet;AI-B,AKI-B,WIN-B
+2027-02-05;10:30;Anwendungsentwicklung;sfink,sfink2;unbenotet;AI-B,AKI-B,WIN-B
+2027-02-08;08:00;Einführung in die Künstliche Intelligenz|Grundlagen der Künstlichen Intelligenz;hhabicht;benotet;AKI-B
+2027-02-09;08:00;Computer Vision;wzeisig;benotet;AKI-B
+2027-02-09;08:00;Einführung in die Wirtschaftsinformatik|Grundlagen der Wirtschaftsinformatik|Wirtschaftsinformatik 1;bbussard,ddrossel;benotet;WIN-B
+2027-02-10;13:00;Datenbanksysteme 2;ckranich,mmeise;benotet;AI-B,WIN-B

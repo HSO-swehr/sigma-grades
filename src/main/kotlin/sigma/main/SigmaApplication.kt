@@ -112,8 +112,7 @@ class SigmaApplication {
         repository: PruefungsblockRepository,
         directory: BenutzerDirectory,
         studiengaenge: StudiengangDirectory,
-        settings: ServerSettings,
-    ) = Katalog(repository, directory, studiengaenge, settings.semester)
+    ) = Katalog(repository, directory, studiengaenge)
 
     @Bean
     fun pruefungsbloecke(

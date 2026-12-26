@@ -12,7 +12,6 @@
 
 !{val describedBy = { field: String -> if (errors.any { it.field == field }) "$field-fehler" else null }}
 !{val invalid = { field: String -> if (errors.any { it.field == field }) "true" else null }}
-!{val semester = choices.semesters.find { it.toString() == form.semester } ?: choices.currentSemester}
 
 @template.layout(title = "Prüfungsblock anlegen", page = page, content = @`
     @if(errors.isNotEmpty())
@@ -29,16 +28,6 @@
     <%-- Without the validation of the browser, which only shows one error at a time. --%>
     <form method="post" action="/pruefungsblock/anlegen" novalidate>
         @template.csrf(page = page)
-        <p>
-            <label for="semester">Semester</label>
-            <select id="semester" name="semester" required
-                aria-invalid="${invalid("semester")}" aria-describedby="${describedBy("semester")}">
-                @for(choice in choices.semesters)
-                    <option value="${choice.toString()}" selected="${choice == semester}">${choice.text}</option>
-                @endfor
-            </select>
-        </p>
-        @template.pruefungsblockFehler(errors = errors, field = "semester")
         <p>
             <label for="datum">Datum</label>
             <input id="datum" name="datum" type="date" value="${form.datum}" required
