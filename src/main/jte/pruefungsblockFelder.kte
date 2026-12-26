@@ -1,0 +1,145 @@
+@import sigma.adapter.web.FieldError
+@import sigma.adapter.web.LOCKED_FIELD
+@import sigma.adapter.web.PruefungsblockForm
+@import sigma.adapter.web.text
+@import sigma.application.KatalogChoices
+@import sigma.domain.BewertungArt
+@import sigma.domain.PruefungsblockStammdaten
+
+@param form: PruefungsblockForm
+@param choices: KatalogChoices
+@param errors: List<FieldError>
+@param action: String
+@param notSaved: String
+@param locked: PruefungsblockStammdaten?
+@param dropped: String?
+
+<%--
+    The fields of a Pruefungsblock, for the form that creates one and for the form that changes one.
+    "action" is the address of the form and "notSaved" what a search has not done. The form for
+    changing shows the "locked" Stammdaten as text while there are Bewertungen, and "dropped"
+    announces the Studiengaenge that saving removes.
+--%>
+!{val describedBy = { field: String -> if (errors.any { it.field == field }) "$field-fehler" else null }}
+!{val invalid = { field: String -> if (errors.any { it.field == field }) "true" else null }}
+
+@if(locked == null)
+    <p>
+        <label for="datum">Datum</label>
+        <input id="datum" name="datum" type="date" value="${form.datum}" required
+            aria-invalid="${invalid("datum")}" aria-describedby="${describedBy("datum")}">
+    </p>
+    @template.pruefungsblockFehler(errors = errors, field = "datum")
+    <p>
+        <label for="beginn">Beginn</label>
+        <input id="beginn" name="beginn" type="time" value="${form.beginn}" required
+            aria-invalid="${invalid("beginn")}" aria-describedby="${describedBy("beginn")}">
+    </p>
+    @template.pruefungsblockFehler(errors = errors, field = "beginn")
+    <p>
+        <label for="namen">Namen</label>
+        <textarea id="namen" name="namen" rows="4" cols="60" required
+            aria-invalid="${invalid("namen")}"
+            aria-describedby="${listOfNotNull("namen-hinweis", describedBy("namen")).joinToString(" ")}">${form.namen}</textarea>
+    </p>
+    <p id="namen-hinweis">Jede Zeile ist ein Name. Ein Prüfungsblock hat einen oder mehrere Namen.</p>
+    @template.pruefungsblockFehler(errors = errors, field = "namen")
+    <fieldset id="art" tabindex="-1" aria-describedby="${describedBy("art")}">
+        <legend>Art der Bewertung</legend>
+        @for(art in BewertungArt.entries)
+            <label>
+                <input type="radio" name="art" value="${art.text}" checked="${art.text == form.art}" required>
+                ${art.text}
+            </label>
+        @endfor
+        @template.pruefungsblockFehler(errors = errors, field = "art")
+    </fieldset>
+@else
+    <%-- The hidden fields send the stored values, so that the request is complete. --%>
+    <fieldset id="${LOCKED_FIELD}" tabindex="-1" aria-describedby="${describedBy(LOCKED_FIELD)}">
+        <legend>Nicht änderbare Angaben</legend>
+        <p>Für diesen Prüfungsblock sind Bewertungen vorhanden. Solange das so ist, lassen sich Datum, Beginn, Namen und Art der Bewertung nicht ändern.</p>
+        <dl>
+            <dt>Datum</dt>
+            <dd>${locked.datum.text}</dd>
+            <dt>Beginn</dt>
+            <dd>${locked.beginn.text}</dd>
+            <dt>Namen</dt>
+            @for(name in locked.namen)
+                <dd>${name}</dd>
+            @endfor
+            <dt>Art der Bewertung</dt>
+            <dd>${locked.art.text}</dd>
+        </dl>
+        <input type="hidden" name="datum" value="${form.datum}">
+        <input type="hidden" name="beginn" value="${form.beginn}">
+        <input type="hidden" name="namen" value="${form.namen}">
+        <input type="hidden" name="art" value="${form.art}">
+        <%-- One element for all errors, because several of them can belong to these values. --%>
+        @if(errors.any { it.field == LOCKED_FIELD })
+            <div id="${LOCKED_FIELD}-fehler">
+                @for(error in errors.filter { it.field == LOCKED_FIELD })
+                    <p>
+                        <strong>Fehler: ${error.text}</strong>
+                        @if(error.existingUrl != null)
+                            <a href="${error.existingUrl}">Vorhandenen Prüfungsblock öffnen</a>
+                        @endif
+                    </p>
+                @endfor
+            </div>
+        @endif
+    </fieldset>
+@endif
+
+<%-- The Enter key uses the first button of the form, so that must be a search. --%>
+<fieldset id="pruefer" tabindex="-1" aria-describedby="${describedBy("pruefer")}">
+    <legend>Prüfer*innen</legend>
+    @template.pruefungsblockFehler(errors = errors, field = "pruefer")
+    @if(choices.selectedPruefer.isNotEmpty())
+        <p>Ausgewählt:</p>
+        <ul>
+            @for(selected in choices.selectedPruefer)
+                <li><label>
+                    <input type="checkbox" name="pruefer" value="${selected.kennung}" checked>
+                    ${selected.benutzer?.text ?: "${selected.kennung} (kann nicht zugeordnet werden)"}
+                </label></li>
+            @endfor
+        </ul>
+    @endif
+    <p>
+        <label for="prueferSuche">Name oder Kennung</label>
+        <input id="prueferSuche" name="prueferSuche" value="${form.prueferSearch}">
+        <button name="aktion" value="suchen" formaction="${action}#pruefer">Prüfer*innen suchen</button>
+    </p>
+    @if(form.searchesNothing)
+        <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. ${notSaved}</p>
+    @endif
+    @if(choices.pruefer != null)
+        @template.suchergebnis(count = choices.pruefer.found.size, hasMore = choices.pruefer.hasMore)
+        <ul>
+            @for(found in choices.pruefer.found)
+                <li><label>
+                    <input type="checkbox" name="pruefer" value="${found.kennung.value}">
+                    ${found.text}
+                </label></li>
+            @endfor
+        </ul>
+    @endif
+</fieldset>
+
+<fieldset id="studiengaenge" tabindex="-1"
+    aria-describedby="${listOfNotNull(dropped?.let { "studiengaenge-hinweis" }, describedBy("studiengaenge")).joinToString(" ").ifEmpty { null }}">
+    <legend>Studiengänge</legend>
+    @template.pruefungsblockFehler(errors = errors, field = "studiengaenge")
+    @if(dropped != null)
+        <p id="studiengaenge-hinweis"><strong>${dropped}</strong></p>
+    @endif
+    <ul>
+        @for(studiengang in choices.studiengaenge)
+            <li><label>
+                <input type="checkbox" name="studiengang" value="${studiengang.id.value}" checked="${studiengang.id.value in form.studiengaenge}">
+                ${studiengang.text}
+            </label></li>
+        @endfor
+    </ul>
+</fieldset>

@@ -17,6 +17,12 @@ private val UHRZEIT = DateTimeFormatter.ofPattern("HH:mm")
 /** The address of a Pruefungsblock contains nothing but its ID (architecture, section 8.7). */
 val PruefungsblockId.url: String get() = "/pruefungsblock/$this"
 
+/** The address of the form that changes the Pruefungsblock. */
+val PruefungsblockId.changeUrl: String get() = "$url/aendern"
+
+/** The address of the page that removes the Pruefungsblock. */
+val PruefungsblockId.removeUrl: String get() = "$url/entfernen"
+
 const val LISTE = "/pruefungsbloecke"
 
 /** The address of the list of a Semester. Without one, the list shows the current Semester. */

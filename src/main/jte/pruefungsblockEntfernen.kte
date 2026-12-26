@@ -1,0 +1,30 @@
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.removeUrl
+@import sigma.adapter.web.url
+@import sigma.application.EditablePruefungsblock
+
+@param page: Page
+@param pruefungsblock: EditablePruefungsblock
+@param outdated: Boolean
+
+@template.layout(title = "Prüfungsblock entfernen", page = page, content = @`
+    @if(outdated)
+        <p role="alert">Der Prüfungsblock wurde nicht entfernt, weil er sich inzwischen geändert hat. Unten steht der aktuelle Stand.</p>
+    @endif
+    <dl>
+        @template.pruefungsblockStammdaten(stammdaten = pruefungsblock.stammdaten, pruefer = pruefungsblock.pruefer, studiengaenge = pruefungsblock.studiengaenge, withNamen = true)
+    </dl>
+    @if(pruefungsblock.removable)
+        <p>Ein entfernter Prüfungsblock bleibt entfernt. Wer ihn noch einmal anlegt, legt einen neuen an.</p>
+        <form method="post" action="${pruefungsblock.id.removeUrl}">
+            @template.csrf(page = page)
+            <%-- The state that this page shows. Nothing is removed if it has changed since (ADR 7). --%>
+            <input type="hidden" name="version" value="${pruefungsblock.version.value}">
+            <p><button>Endgültig entfernen</button></p>
+        </form>
+        <p><a href="${pruefungsblock.id.url}">Zurück zum Prüfungsblock, ohne zu entfernen</a></p>
+    @else
+        <p><strong>Dieser Prüfungsblock kann nicht entfernt werden, weil für ihn schon Bewertungen eingetragen wurden.</strong></p>
+        <p><a href="${pruefungsblock.id.url}">Zurück zum Prüfungsblock</a></p>
+    @endif
+`)

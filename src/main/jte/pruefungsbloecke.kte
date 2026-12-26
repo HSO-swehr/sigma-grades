@@ -8,8 +8,12 @@
 
 @param page: Page
 @param liste: PruefungsblockListe
+@param notice: String?
 
 @template.layout(title = listTitle(liste.onlyOwn), page = page, content = @`
+    @if(notice != null)
+        <p role="status">${notice}</p>
+    @endif
     <%-- The Semester is no secret, so it may be part of the address (architecture, section 8.7). --%>
     <form method="get" action="${LISTE}">
         <p>

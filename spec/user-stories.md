@@ -284,8 +284,8 @@ Code dem, was Req. 4.1 und U6 jetzt beschreiben.
 
 ### U19 Prüfungsblock ändern und entfernen
 
-Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 4.1 · Arch. 5.2.3, 8.2 ·
-ADR 5, ADR 6, ADR 7 · Braucht: U7
+Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 3, 4.1 · Arch. 5.2.3, 8.2,
+8.5 · ADR 5, ADR 6, ADR 7 · Braucht: U7
 
 - Tests belegen die Regeln aus Req. 4.1 zum Bearbeiten und Entfernen. Was von Bewertungen abhängt,
   belegen hier nur Tests von `decide`, den ganzen Ablauf testen U9, U32 und U15.
@@ -305,14 +305,24 @@ ADR 5, ADR 6, ADR 7 · Braucht: U7
 - Ein entfernter Prüfungsblock bleibt entfernt (ADR 6). Ein vorher geöffnetes Formular zum Ändern
   oder Entfernen wird abgelehnt, auch wenn inzwischen ein neuer mit denselben Angaben angelegt
   wurde.
-
-**Bei der Planung zu klären**
-
-- Die Regeln für die Eingabe (Länge, unsichtbare Zeichen, Anzahl der Namen) stehen in `Katalog`.
-  Ändern und Importieren brauchen dieselben. Eine Funktion macht aus der Eingabe Stammdaten oder
-  Fehler, für U6, U19 und U20.
-- Diese Regeln bleiben außerhalb der Typen, mit denen Events gelesen werden. Sonst ließe sich eine
-  Grenze nie mehr senken (ADR 5).
+- Eine Funktion in `application` macht aus der Eingabe Stammdaten oder Fehler, für U6, U19 und
+  U20. Sie steht außerhalb der Typen, mit denen Events gelesen werden. Sonst ließe sich eine Grenze
+  nie mehr senken (ADR 5).
+- Die Seite eines Prüfungsblocks verweist das Prüfungsamt auf `/pruefungsblock/{id}/aendern` und
+  `/pruefungsblock/{id}/entfernen`. Alle anderen bekommen dort dieselbe Antwort wie bei einem
+  Prüfungsblock, den es nicht gibt (Arch. 8.5), ebenso jeder bei einem entfernten.
+- Das Formular ersetzt die gespeicherten Stammdaten durch die Eingabe. Speichern ohne Änderung
+  erzeugt kein Event, die Seite sagt das.
+- Gesperrte Angaben zeigt das Formular als Text. Dieselben Namen in anderer Reihenfolge gelten dann
+  als Änderung. Ohne Sperre wird eine andere Reihenfolge gespeichert und nicht als "schon
+  vorhanden" geprüft.
+- Hat sich der Prüfungsblock seit dem Öffnen des Formulars geändert, wird nichts gespeichert. Die
+  Seite zeigt den aktuellen Stand, die Eingaben bleiben erhalten (ADR 7). Sind inzwischen
+  Bewertungen hinzugekommen, bleiben nur die Eingaben zu Prüfern und Studiengängen.
+- Nach dem Entfernen erscheint die Liste der Prüfungsblöcke (U7) mit einem Hinweis. Hatte der
+  Prüfungsblock je Bewertungen, sagt die Seite zum Entfernen, warum er bleibt. Hat er sich seit der
+  Anzeige geändert, wird nichts entfernt, und die Seite zeigt den neuen Stand (ADR 7).
+- Die Begründung ist "Prüfungsblock geändert" oder "Prüfungsblock entfernt" (Req. 3).
 
 ### U20 Liste von Prüfungsblöcken importieren
 

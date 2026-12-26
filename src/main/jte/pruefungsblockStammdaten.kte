@@ -1,0 +1,43 @@
+@import sigma.adapter.web.text
+@import sigma.domain.Benutzer
+@import sigma.domain.Benutzerkennung
+@import sigma.domain.PruefungsblockStammdaten
+@import sigma.domain.Studiengang
+@import sigma.domain.StudiengangId
+
+@param stammdaten: PruefungsblockStammdaten
+@param pruefer: Map<Benutzerkennung, Benutzer?>
+@param studiengaenge: Map<StudiengangId, Studiengang?>
+@param withNamen: Boolean
+
+<%--
+    The entries of a description list with the Stammdaten. "pruefer" and "studiengaenge" have no
+    value for those that are missing in the Benutzerverzeichnis or in the list. The page of a
+    Pruefungsblock has the names in its heading and leaves them out here.
+--%>
+@if(withNamen)
+    <dt>Namen</dt>
+    @for(name in stammdaten.namen)
+        <dd>${name}</dd>
+    @endfor
+@endif
+<dt>Datum</dt>
+<dd>${stammdaten.datum.text}</dd>
+<dt>Beginn</dt>
+<dd>${stammdaten.beginn.text}</dd>
+<dt>Art der Bewertung</dt>
+<dd>${stammdaten.art.text}</dd>
+<dt>Prüfer*innen</dt>
+@for(entry in pruefer)
+    <dd>${entry.value?.text ?: entry.key.value}</dd>
+@endfor
+@if(pruefer.isEmpty())
+    <dd><strong>Es sind keine Prüfer*innen zugeordnet.</strong></dd>
+@endif
+<dt>Studiengänge</dt>
+@for(entry in studiengaenge)
+    <dd>${entry.value?.text ?: entry.key.value}</dd>
+@endfor
+@if(studiengaenge.isEmpty())
+    <dd>Es sind keine Studiengänge angegeben.</dd>
+@endif

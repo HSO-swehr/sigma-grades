@@ -1,0 +1,16 @@
+@import sigma.adapter.web.FieldError
+
+@param errors: List<FieldError>
+@param intro: String
+
+<%-- All errors of a form at once, each with a link to its field. --%>
+@if(errors.isNotEmpty())
+    <div role="alert">
+        <p>${intro}</p>
+        <ul>
+            @for(error in errors)
+                <li><a href="#${error.field}">${error.text}</a></li>
+            @endfor
+        </ul>
+    </div>
+@endif

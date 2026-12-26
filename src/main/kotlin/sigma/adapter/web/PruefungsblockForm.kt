@@ -1,19 +1,40 @@
 package sigma.adapter.web
 
+import org.springframework.util.LinkedMultiValueMap
 import org.springframework.util.MultiValueMap
 import sigma.application.InputError
 import sigma.application.PruefungsblockInput
 import sigma.domain.BewertungArt
+import sigma.domain.EventNr
 import sigma.domain.PruefungsblockId
+import sigma.domain.PruefungsblockStammdaten
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 /** The four digits exclude typing errors like the year 0026. */
 private val DATUM_FORMAT = Regex("[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}")
 
 /** Hours and minutes, as a time field sends them. */
 private val BEGINN_FORMAT = Regex("[0-9]{2}:[0-9]{2}")
+private val BEGINN = DateTimeFormatter.ofPattern("HH:mm")
+
+/** A positive number that fits into an `Int`. */
+private val VERSION_FORMAT = Regex("[1-9][0-9]{0,8}")
+
+/** The fields that a form does not offer while their values are locked. */
+private val LOCKED_FIELDS = listOf("datum", "beginn", "namen", "art")
+
+/** The element of the form that shows the locked values. */
+const val LOCKED_FIELD = "gesperrt"
+
+/**
+ * The version of a Pruefungsblock that a form has sent (ADR 7). Returns `null` if it is missing or
+ * no such number, which counts like an outdated one.
+ */
+fun parseVersion(text: String?): EventNr? =
+    text?.takeIf(VERSION_FORMAT::matches)?.let { EventNr(it.toInt()) }
 
 /** The submitted form exactly as entered, so that it can be shown again. */
 class PruefungsblockForm(
@@ -21,7 +42,13 @@ class PruefungsblockForm(
 ) {
     /** Only with the button for it, all other ones search. */
     val create = value("aktion") == "anlegen"
+
+    /** The button of the form that changes a Pruefungsblock. */
+    val save = value("aktion") == "speichern"
     private val search = value("aktion") == "suchen"
+
+    /** Only the form that changes a Pruefungsblock sends it. */
+    val version: EventNr? = parseVersion(parameters.getFirst("version"))
 
     val datum = value("datum")
     val beginn = value("beginn")
@@ -44,6 +71,17 @@ class PruefungsblockForm(
             studiengaenge = studiengaenge,
         )
 
+    /**
+     * The same form with Datum, Beginn, Namen and Art of the [stammdaten]. A form with locked
+     * values always shows the stored ones, whatever the request contains.
+     */
+    fun withLocked(stammdaten: PruefungsblockStammdaten): PruefungsblockForm {
+        val stored = fields(stammdaten)
+        val result = LinkedMultiValueMap(parameters)
+        LOCKED_FIELDS.forEach { result[it] = stored[it].orEmpty() }
+        return PruefungsblockForm(result)
+    }
+
     private fun value(name: String): String = parameters.getFirst(name).orEmpty()
 
     private fun values(name: String): Set<String> =
@@ -62,26 +100,48 @@ class PruefungsblockForm(
         } catch (_: DateTimeException) {
             null
         }
+
+    companion object {
+        /** The form as it looks if somebody enters the [stammdaten]. */
+        fun of(stammdaten: PruefungsblockStammdaten) = PruefungsblockForm(fields(stammdaten))
+
+        private fun fields(stammdaten: PruefungsblockStammdaten): MultiValueMap<String, String> =
+            LinkedMultiValueMap<String, String>().apply {
+                add("datum", "${stammdaten.datum}")
+                add("beginn", stammdaten.beginn.format(BEGINN))
+                add("namen", stammdaten.namen.joinToString("\n"))
+                add("art", stammdaten.art.text)
+                stammdaten.pruefer.forEach { add("pruefer", it.value) }
+                stammdaten.studiengaenge.forEach { add("studiengang", it.value) }
+            }
+    }
 }
 
 /**
  * An error with the ID of the element to which it belongs. [existing] is the Pruefungsblock that
- * [InputError.EXISTS] is about.
+ * [InputError.EXISTS] is about. [changes] says that the form changes a Pruefungsblock instead of
+ * creating one, and [locked] that it shows Datum, Beginn, Namen and Art as text.
  */
 class FieldError(
     val error: InputError,
     existing: PruefungsblockId? = null,
+    changes: Boolean = false,
+    locked: Boolean = false,
 ) {
-    val field: String =
+    private val ownField: String =
         when (error) {
-            // The Datum stands for all values that make two Pruefungsbloecke the same.
-            InputError.DATUM, InputError.EXISTS -> "datum"
+            // The Datum stands for all values that make two Pruefungsbloecke the same, and for
+            // the locked ones if the lock has ended since the request.
+            InputError.DATUM, InputError.EXISTS, InputError.LOCKED -> "datum"
             InputError.BEGINN -> "beginn"
             InputError.NAMEN -> "namen"
             InputError.ART -> "art"
             InputError.PRUEFER -> "pruefer"
             InputError.STUDIENGAENGE -> "studiengaenge"
         }
+
+    /** A form with locked values has no fields for them, only the element that shows them. */
+    val field: String = if (locked && ownField in LOCKED_FIELDS) LOCKED_FIELD else ownField
 
     val text: String =
         when (error) {
@@ -100,8 +160,16 @@ class FieldError(
                 "Studiengänge: Mindestens ein ausgewählter Studiengang ist unbekannt und wurde " +
                     "aus der Auswahl entfernt. Bitte prüfen Sie die Auswahl."
             InputError.EXISTS ->
-                "Datum: Diesen Prüfungsblock gibt es schon. Es gibt einen mit demselben Datum, " +
-                    "demselben Beginn und denselben Namen."
+                if (changes) {
+                    "Datum: Es gibt schon einen anderen Prüfungsblock mit demselben Datum, " +
+                        "demselben Beginn und denselben Namen."
+                } else {
+                    "Datum: Diesen Prüfungsblock gibt es schon. Es gibt einen mit demselben " +
+                        "Datum, demselben Beginn und denselben Namen."
+                }
+            InputError.LOCKED ->
+                "Datum, Beginn, Namen und Art der Bewertung lassen sich nicht ändern, solange " +
+                    "Bewertungen vorhanden sind."
         }
 
     /** Where the existing Pruefungsblock can be seen. */

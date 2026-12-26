@@ -20,6 +20,7 @@ import sigma.adapter.persistence.migrate
 import sigma.adapter.web.ErrorPageController
 import sigma.adapter.web.LoginController
 import sigma.adapter.web.PageFactory
+import sigma.adapter.web.PruefungsblockAendernController
 import sigma.adapter.web.PruefungsblockAnlegenController
 import sigma.adapter.web.PruefungsblockController
 import sigma.adapter.web.PruefungsbloeckeController
@@ -158,6 +159,13 @@ class SigmaApplication {
         pages: PageFactory,
         katalog: Katalog,
     ) = PruefungsblockAnlegenController(templates, pages, katalog)
+
+    @Bean
+    fun pruefungsblockAendernController(
+        pages: PageFactory,
+        katalog: Katalog,
+        pruefungsbloecke: Pruefungsbloecke,
+    ) = PruefungsblockAendernController(templates, pages, katalog, pruefungsbloecke)
 
     @Bean
     fun pruefungsblockController(

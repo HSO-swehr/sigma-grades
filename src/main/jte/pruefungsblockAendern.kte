@@ -1,0 +1,39 @@
+@import sigma.adapter.web.ChangeForm
+@import sigma.adapter.web.FieldError
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.changeUrl
+@import sigma.adapter.web.url
+@import sigma.application.KatalogChoices
+
+@param page: Page
+@param change: ChangeForm
+@param choices: KatalogChoices
+@param errors: List<FieldError>
+
+!{val pruefungsblock = change.pruefungsblock}
+
+@template.layout(title = "Prüfungsblock ändern", page = page, content = @`
+    @if(change.outdated)
+        <p role="alert">Der Prüfungsblock wurde nicht geändert, weil er sich inzwischen geändert hat. Unten steht der aktuelle Stand. Ihre Eingaben stehen noch im Formular. Bitte prüfen Sie sie und speichern Sie noch einmal.</p>
+        <h2>Aktueller Stand</h2>
+        <dl>
+            @template.pruefungsblockStammdaten(stammdaten = pruefungsblock.stammdaten, pruefer = pruefungsblock.pruefer, studiengaenge = pruefungsblock.studiengaenge, withNamen = true)
+        </dl>
+        <h2>Ihre Eingaben</h2>
+    @endif
+    @template.pruefungsblockFehlerliste(errors = errors, intro = "Der Prüfungsblock wurde nicht geändert. Bitte korrigieren Sie diese Angaben:")
+    @if(pruefungsblock.locked)
+        <p>Prüfer*innen und Studiengänge dürfen fehlen.</p>
+    @else
+        <p>Prüfer*innen und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht.</p>
+    @endif
+    <%-- Without the validation of the browser, which only shows one error at a time. --%>
+    <form method="post" action="${pruefungsblock.id.changeUrl}" novalidate>
+        @template.csrf(page = page)
+        <%-- The state that this form has shown. Saving is refused if it has changed since (ADR 7). --%>
+        <input type="hidden" name="version" value="${change.version}">
+        @template.pruefungsblockFelder(form = change.input, choices = choices, errors = errors, action = pruefungsblock.id.changeUrl, notSaved = "Die Änderungen sind noch nicht gespeichert.", locked = if (pruefungsblock.locked) pruefungsblock.stammdaten else null, dropped = change.droppedText)
+        <p><button name="aktion" value="speichern">Änderungen speichern</button></p>
+    </form>
+    <p><a href="${pruefungsblock.id.url}">Zurück zum Prüfungsblock, ohne zu speichern</a></p>
+`)

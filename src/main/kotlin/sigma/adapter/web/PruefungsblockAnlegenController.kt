@@ -37,7 +37,7 @@ class PruefungsblockAnlegenController(
         if (!form.create) return show(request, form)
         return when (val result = katalog.create(checkNotNull(request.benutzer), form.input)) {
             is CreateResult.Created -> {
-                request.session.createdPruefungsblock = result.id.toString()
+                request.session.setNotice(result.id.url, Notice.CREATED)
                 ResponseEntity
                     .status(HttpStatus.SEE_OTHER)
                     .header(HttpHeaders.LOCATION, result.id.url)

@@ -13,6 +13,7 @@ import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungsblockQueries
 import sigma.ports.PruefungsblockRepository
 import sigma.ports.StudiengangDirectory
+import java.time.LocalDate
 
 /** Shows Pruefungsbloecke with their Zustand. */
 class Pruefungsbloecke(
@@ -63,6 +64,12 @@ class Pruefungsbloecke(
         return ansicht(id, stammdaten, pruefungsblock.zustand, directory::find)
     }
 
+    /**
+     * The offered Semester whose list contains a Pruefungsblock with this [datum], or `null` if
+     * no list does. It says to which list a page about such a Pruefungsblock leads.
+     */
+    fun semesterOf(datum: LocalDate): Semester? = semesters.find { datum in it }
+
     private fun ansicht(
         id: PruefungsblockId,
         stammdaten: PruefungsblockStammdaten,
@@ -74,7 +81,7 @@ class Pruefungsbloecke(
         zustand,
         stammdaten.pruefer.associateWith(findPruefer),
         stammdaten.studiengaenge.associateWith(studiengaenge::find),
-        semesters.find { stammdaten.datum in it },
+        semesterOf(stammdaten.datum),
     )
 }
 

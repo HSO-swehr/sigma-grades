@@ -1,112 +1,20 @@
 @import sigma.adapter.web.FieldError
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.PruefungsblockForm
-@import sigma.adapter.web.text
 @import sigma.application.KatalogChoices
-@import sigma.domain.BewertungArt
 
 @param page: Page
 @param form: PruefungsblockForm
 @param choices: KatalogChoices
 @param errors: List<FieldError>
 
-!{val describedBy = { field: String -> if (errors.any { it.field == field }) "$field-fehler" else null }}
-!{val invalid = { field: String -> if (errors.any { it.field == field }) "true" else null }}
-
 @template.layout(title = "Prüfungsblock anlegen", page = page, content = @`
-    @if(errors.isNotEmpty())
-        <div role="alert">
-            <p>Der Prüfungsblock wurde nicht angelegt. Bitte korrigieren Sie diese Angaben:</p>
-            <ul>
-                @for(error in errors)
-                    <li><a href="#${error.field}">${error.text}</a></li>
-                @endfor
-            </ul>
-        </div>
-    @endif
+    @template.pruefungsblockFehlerliste(errors = errors, intro = "Der Prüfungsblock wurde nicht angelegt. Bitte korrigieren Sie diese Angaben:")
     <p>Prüfer*innen und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht.</p>
     <%-- Without the validation of the browser, which only shows one error at a time. --%>
     <form method="post" action="/pruefungsblock/anlegen" novalidate>
         @template.csrf(page = page)
-        <p>
-            <label for="datum">Datum</label>
-            <input id="datum" name="datum" type="date" value="${form.datum}" required
-                aria-invalid="${invalid("datum")}" aria-describedby="${describedBy("datum")}">
-        </p>
-        @template.pruefungsblockFehler(errors = errors, field = "datum")
-        <p>
-            <label for="beginn">Beginn</label>
-            <input id="beginn" name="beginn" type="time" value="${form.beginn}" required
-                aria-invalid="${invalid("beginn")}" aria-describedby="${describedBy("beginn")}">
-        </p>
-        @template.pruefungsblockFehler(errors = errors, field = "beginn")
-        <p>
-            <label for="namen">Namen</label>
-            <textarea id="namen" name="namen" rows="4" cols="60" required
-                aria-invalid="${invalid("namen")}"
-                aria-describedby="${listOfNotNull("namen-hinweis", describedBy("namen")).joinToString(" ")}">${form.namen}</textarea>
-        </p>
-        <p id="namen-hinweis">Jede Zeile ist ein Name. Ein Prüfungsblock hat einen oder mehrere Namen.</p>
-        @template.pruefungsblockFehler(errors = errors, field = "namen")
-        <fieldset id="art" tabindex="-1" aria-describedby="${describedBy("art")}">
-            <legend>Art der Bewertung</legend>
-            @for(art in BewertungArt.entries)
-                <label>
-                    <input type="radio" name="art" value="${art.text}" checked="${art.text == form.art}" required>
-                    ${art.text}
-                </label>
-            @endfor
-            @template.pruefungsblockFehler(errors = errors, field = "art")
-        </fieldset>
-
-        <%-- The Enter key uses the first button of the form, so that must be a search. --%>
-        <fieldset id="pruefer" tabindex="-1" aria-describedby="${describedBy("pruefer")}">
-            <legend>Prüfer*innen</legend>
-            @template.pruefungsblockFehler(errors = errors, field = "pruefer")
-            @if(choices.selectedPruefer.isNotEmpty())
-                <p>Ausgewählt:</p>
-                <ul>
-                    @for(selected in choices.selectedPruefer)
-                        <li><label>
-                            <input type="checkbox" name="pruefer" value="${selected.kennung}" checked>
-                            ${selected.benutzer?.text ?: "${selected.kennung} (kann nicht zugeordnet werden)"}
-                        </label></li>
-                    @endfor
-                </ul>
-            @endif
-            <p>
-                <label for="prueferSuche">Name oder Kennung</label>
-                <input id="prueferSuche" name="prueferSuche" value="${form.prueferSearch}">
-                <button name="aktion" value="suchen" formaction="/pruefungsblock/anlegen#pruefer">Prüfer*innen suchen</button>
-            </p>
-            @if(form.searchesNothing)
-                <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. Der Prüfungsblock ist noch nicht angelegt.</p>
-            @endif
-            @if(choices.pruefer != null)
-                @template.suchergebnis(count = choices.pruefer.found.size, hasMore = choices.pruefer.hasMore)
-                <ul>
-                    @for(found in choices.pruefer.found)
-                        <li><label>
-                            <input type="checkbox" name="pruefer" value="${found.kennung.value}">
-                            ${found.text}
-                        </label></li>
-                    @endfor
-                </ul>
-            @endif
-        </fieldset>
-
-        <fieldset id="studiengaenge" tabindex="-1" aria-describedby="${describedBy("studiengaenge")}">
-            <legend>Studiengänge</legend>
-            @template.pruefungsblockFehler(errors = errors, field = "studiengaenge")
-            <ul>
-                @for(studiengang in choices.studiengaenge)
-                    <li><label>
-                        <input type="checkbox" name="studiengang" value="${studiengang.id.value}" checked="${studiengang.id.value in form.studiengaenge}">
-                        ${studiengang.text}
-                    </label></li>
-                @endfor
-            </ul>
-        </fieldset>
+        @template.pruefungsblockFelder(form = form, choices = choices, errors = errors, action = "/pruefungsblock/anlegen", notSaved = "Der Prüfungsblock ist noch nicht angelegt.", locked = null, dropped = null)
         <p><button name="aktion" value="anlegen">Prüfungsblock anlegen</button></p>
     </form>
 `)
