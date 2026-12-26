@@ -11,6 +11,10 @@ spring:
         logServerErrorDetail: false
   servlet:
     multipart:
+      # These limits hold for every address, because whoever reads a field of a form makes Tomcat
+      # read all of it. Without a login only the form of the login gets that far, every other
+      # address redirects to the login first.
+      #
       # The largest Excel file (user stories U8 and U20). The same limit holds for every field of
       # such a form. A larger one gets the error page for the status 413.
       max-file-size: 5MB
