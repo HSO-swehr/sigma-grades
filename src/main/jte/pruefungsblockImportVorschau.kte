@@ -1,0 +1,107 @@
+@import sigma.adapter.web.IMPORT
+@import sigma.adapter.web.ImportPreviewView
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.pruefungsbloeckeText
+@import sigma.adapter.web.zeilenText
+
+@param page: Page
+@param preview: ImportPreviewView
+@param zeilen: String
+@param differs: Boolean
+
+@template.layout(title = "Import prüfen", page = page, content = @`
+    @if(differs)
+        <div role="alert">
+            <p>Es wurde nichts gespeichert, weil sich seit der Vorschau etwas geändert hat. Das kann eine andere Änderung, ein anderer Import oder ein doppelter Klick auf die Bestätigung gewesen sein. Unten steht der neue Stand.</p>
+        </div>
+    @endif
+    <p>Bisher ist nichts gespeichert.</p>
+    <p id="zahlen">${preview.numbers}</p>
+    <%-- With many rows the button is far down. --%>
+    <ul>
+        @if(preview.rejected.isNotEmpty())
+            <li><a href="#abgelehnt">Zu den abgelehnten Zeilen</a></li>
+        @endif
+        @if(preview.changed.isNotEmpty())
+            <li><a href="#geaendert">Zu den Prüfungsblöcken, die geändert werden</a></li>
+        @endif
+        @if(preview.importable)
+            <li><a href="#bestaetigung">Zur Bestätigung</a></li>
+        @endif
+    </ul>
+    <%-- No links in the tables: they would lead away from a page that only answers a form. --%>
+    @if(preview.rejected.isNotEmpty())
+        <%-- A table that is wider than the screen scrolls in this region, also with the keyboard. --%>
+        <div class="tabelle" id="abgelehnt" role="region" aria-labelledby="abgelehnt-titel" tabindex="0">
+            <table>
+                <caption id="abgelehnt-titel">Abgelehnte Zeilen: ${zeilenText(preview.rejected.size)}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Zeile</th>
+                        <th scope="col">Datum</th>
+                        <th scope="col">Beginn</th>
+                        <th scope="col">Namen</th>
+                        <th scope="col">Gründe</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(row in preview.rejected)
+                        <tr>
+                            <th scope="row">${row.number}</th>
+                            <td>${row.datum}</td>
+                            <td>${row.beginn}</td>
+                            <td>${row.namen}</td>
+                            <td>
+                                <ul>
+                                    @for(reason in row.reasons)
+                                        <li>${reason}</li>
+                                    @endfor
+                                </ul>
+                            </td>
+                        </tr>
+                    @endfor
+                </tbody>
+            </table>
+        </div>
+    @endif
+    @if(preview.changed.isNotEmpty())
+        <div class="tabelle" id="geaendert" role="region" aria-labelledby="geaendert-titel" tabindex="0">
+            <table>
+                <caption id="geaendert-titel">Prüfungsblöcke, die geändert werden: ${pruefungsbloeckeText(preview.changed.size)}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Zeile</th>
+                        <th scope="col">Bisher</th>
+                        <th scope="col">Änderungen</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(row in preview.changed)
+                        <tr>
+                            <th scope="row">${row.number}</th>
+                            <td>${row.before}</td>
+                            <td>
+                                <ul>
+                                    @for(change in row.changes)
+                                        <li>${change}</li>
+                                    @endfor
+                                </ul>
+                            </td>
+                        </tr>
+                    @endfor
+                </tbody>
+            </table>
+        </div>
+    @endif
+    @if(preview.importable)
+        <%-- Sent like the upload, so that the same limits hold for both forms (ADR 11). --%>
+        <form id="bestaetigung" method="post" action="${IMPORT}" enctype="multipart/form-data">
+            @template.csrf(page = page)
+            <input type="hidden" name="zeilen" value="${zeilen}">
+            <p><button name="aktion" value="importieren">Import bestätigen</button></p>
+        </form>
+    @else
+        <p>Es gibt nichts zu importieren.</p>
+    @endif
+    <p><a href="${IMPORT}">Andere Datei wählen, ohne zu speichern</a></p>
+`)

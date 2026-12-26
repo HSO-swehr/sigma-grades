@@ -9,6 +9,15 @@ spring:
       data-source-properties:
         # Otherwise the log would contain the affected rows, for example names, after an error.
         logServerErrorDetail: false
+  servlet:
+    multipart:
+      # The largest Excel file (user stories U8 and U20). The same limit holds for every field of
+      # such a form. A larger one gets the error page for the status 413.
+      max-file-size: 5MB
+      # The file or the preview of an import, together with the other fields of the form.
+      max-request-size: 6MB
+      # Not below the largest request, so that no upload is ever written to disk.
+      file-size-threshold: 6MB
 server:
   servlet:
     session:
@@ -26,6 +35,9 @@ server:
   tomcat:
     # The application does not know the URL under which browsers reach the web server.
     use-relative-redirects: true
+    # The confirmation of an import sends its preview as one field (ADR 11). Without this, Tomcat
+    # allows all fields of a form 2 MB together.
+    max-http-form-post-size: 6MB
 sigma:
   login: ${SIGMA_LOGIN:}
   test-password: ${SIGMA_TEST_PASSWORD:}

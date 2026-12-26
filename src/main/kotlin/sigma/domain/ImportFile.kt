@@ -35,6 +35,12 @@ data class ImportRow(
     val art: String,
     val studiengaenge: String,
 ) {
+    /** The characters of its seven cells, which count against [MAX_IMPORT_TEXT]. */
+    val textLength: Int
+        get() =
+            id.length + datum.length + beginn.length + namen.length + pruefer.length +
+                art.length + studiengaenge.length
+
     /** Only the number, because logs must not contain names. */
     override fun toString() = "ImportRow($number)"
 }

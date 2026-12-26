@@ -1,3 +1,4 @@
+@import sigma.adapter.web.IMPORT
 @import sigma.adapter.web.LISTE
 @import sigma.adapter.web.Page
 
@@ -12,5 +13,6 @@
     @endif
     @if(editsKatalog)
         <p><a href="/pruefungsblock/anlegen">Prüfungsblock anlegen</a></p>
+        <p><a href="${IMPORT}">Liste importieren</a></p>
     @endif
 `)

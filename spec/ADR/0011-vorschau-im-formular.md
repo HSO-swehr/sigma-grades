@@ -1,6 +1,6 @@
 # ADR 11: Vorschau vollständig im Formular, ohne Signatur
 
-Status: angenommen (22.12.2026), geändert (24.12.2026)
+Status: angenommen (22.12.2026), geändert (26.12.2026)
 
 ## Kontext
 
@@ -14,6 +14,10 @@ stehen als ein einziges JSON-Feld im Formular. Bei der Bestätigung prüft der S
 erneut. Kommt etwas anderes heraus als angezeigt, wird nicht gespeichert, sondern eine neue
 Vorschau gezeigt.
 
+Das Formular des Imports wird wie die Datei als `multipart/form-data` gesendet, damit für beide
+Anfragen dieselben Grenzen gelten. Eine Vorschau, die nicht in das Formular passt, wird schon beim
+Hochladen abgelehnt.
+
 **Nicht gewählt:** die Vorschau zu signieren oder auf dem Server zu speichern. Wer das Formular
 verändert, gewinnt nichts, denn er dürfte dieselben Noten auch als Datei hochladen.
 
@@ -24,4 +28,4 @@ verändert, gewinnt nichts, denn er dürfte dieselben Noten auch als Datei hochl
   mit technischen Mitteln verändert. Regeln und Rechte gelten trotzdem, und die Events zeigen, was
   von wem gespeichert wurde.
 - Die Grenzen von Tomcat für Anzahl und Größe der Formularfelder müssen ausreichen. Tests prüfen das
-  mit 2000 Zeilen und mit einem ganzen Prüfungsplan.
+  mit 2000 Zeilen und mit einer Liste von 2000 Prüfungsblöcken.

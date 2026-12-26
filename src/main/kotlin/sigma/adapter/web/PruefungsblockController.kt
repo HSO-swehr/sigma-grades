@@ -35,7 +35,7 @@ class PruefungsblockController(
         // Whoever may edit the Katalog gets the links for changing and removing.
         val editsKatalog = Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)
         return templates
-            .pruefungsblock(pages.page(request), pruefungsblock, notice?.text, editsKatalog)
+            .pruefungsblock(pages.page(request), pruefungsblock, notice, editsKatalog)
             .render()
     }
 }

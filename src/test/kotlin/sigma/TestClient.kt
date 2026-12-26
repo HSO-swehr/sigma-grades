@@ -1,5 +1,6 @@
 package sigma
 
+import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.net.URLEncoder
 import java.net.http.HttpClient
@@ -7,6 +8,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpRequest.BodyPublishers
 import java.net.http.HttpResponse
 import java.net.http.HttpResponse.BodyHandlers
+import java.util.UUID
 
 /**
  * A browser without JavaScript that keeps the cookie of the session but follows no redirects.
@@ -34,6 +36,37 @@ class TestClient(
             request(path)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(BodyPublishers.ofString(body)),
+        )
+    }
+
+    /**
+     * Sends the form as `multipart/form-data`, like a form with a file. A [ByteArray] or a
+     * [FormFile] is a file, every other value a field.
+     */
+    fun postMultipart(
+        path: String,
+        vararg parts: Pair<String, Any>,
+    ): HttpResponse<String> {
+        val boundary = "sigma-test-${UUID.randomUUID()}"
+        val body = ByteArrayOutputStream()
+        parts.forEach { (name, value) ->
+            val file = if (value is ByteArray) FormFile(value) else value as? FormFile
+            val header =
+                if (file == null) {
+                    "Content-Disposition: form-data; name=\"$name\"\r\n\r\n"
+                } else {
+                    "Content-Disposition: form-data; name=\"$name\"; " +
+                        "filename=\"${file.name}\"\r\nContent-Type: ${file.type}\r\n\r\n"
+                }
+            body.write("--$boundary\r\n$header".toByteArray())
+            body.write(file?.content ?: "$value".toByteArray())
+            body.write("\r\n".toByteArray())
+        }
+        body.write("--$boundary--\r\n".toByteArray())
+        return send(
+            request(path)
+                .header("Content-Type", "multipart/form-data; boundary=$boundary")
+                .POST(BodyPublishers.ofByteArray(body.toByteArray())),
         )
     }
 
@@ -76,5 +109,12 @@ class TestClient(
         val client: HttpClient = HttpClient.newHttpClient()
     }
 }
+
+/** A file of a form, with the name and the type that a browser claims for it. */
+class FormFile(
+    val content: ByteArray,
+    val name: String = "liste.xlsx",
+    val type: String = "application/octet-stream",
+)
 
 val HttpResponse<*>.location: String? get() = headers().firstValue("Location").orElse(null)

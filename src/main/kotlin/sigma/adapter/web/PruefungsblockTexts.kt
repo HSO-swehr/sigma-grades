@@ -25,6 +25,9 @@ val PruefungsblockId.removeUrl: String get() = "$url/entfernen"
 
 const val LISTE = "/pruefungsbloecke"
 
+/** The import of a list of Pruefungsbloecke (user story U20). */
+const val IMPORT = "$LISTE/importieren"
+
 /** The address of the list of a Semester. Without one, the list shows the current Semester. */
 fun listUrl(semester: Semester?): String =
     if (semester == null) LISTE else "$LISTE?semester=$semester"

@@ -24,8 +24,8 @@ class PruefungsbloeckeController(
         val liste =
             pruefungsbloecke.list(checkNotNull(request.benutzer), semester?.let(Semester::of))
                 ?: throw notFound()
-        // After a Pruefungsblock has been removed, the list says so once.
+        // After a Pruefungsblock has been removed and after an import, the list says so once.
         val notice = request.session.takeNotice(LISTE)
-        return templates.pruefungsbloecke(pages.page(request), liste, notice?.text).render()
+        return templates.pruefungsbloecke(pages.page(request), liste, notice).render()
     }
 }

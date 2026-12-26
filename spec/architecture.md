@@ -93,8 +93,8 @@ Arbeitsweise, Definition of Done, Sprache und Regeln für Markdown stehen in
   - Ausgabe des Systems: eigene Prüfungsblöcke mit Zustand und Bewertungen, Fehlerliste, Vorschau,
     leere Vorlage
 - **Prüfungsamt**
-  - Eingabe in das System: Prüfungsplan, Angaben zu Prüfungsblöcken, Excel-Dateien, Korrekturen
-    mit Begründung, Abschluss und dessen Aufhebung
+  - Eingabe in das System: Prüfungsplan, Liste von Prüfungsblöcken, Angaben zu Prüfungsblöcken,
+    Excel-Dateien, Korrekturen mit Begründung, Abschluss und dessen Aufhebung
   - Ausgabe des Systems: alle Prüfungsblöcke und Bewertungen, Übersicht pro Person, Historie, Liste
     offener Zuordnungen
 - **LDAP der Hochschule**
@@ -316,7 +316,7 @@ Alles geschieht in einer Transaktion. Zu Sperre und gesehenem Stand siehe Abschn
 
 ### 6.2 Upload und Import mit Vorschau
 
-Der Upload von Bewertungen und der Import des Prüfungsplans laufen gleich ab:
+Der Upload von Bewertungen und der Import einer Liste von Prüfungsblöcken laufen gleich ab:
 
 1. Der Server liest und prüft die Datei.
 2. Er zeigt eine Vorschau ([ADR 11](ADR/0011-vorschau-im-formular.md)).
@@ -326,6 +326,11 @@ Der Upload von Bewertungen und der Import des Prüfungsplans laufen gleich ab:
 Was der Benutzer bestätigen muss, steht in requirements.md, für den Upload in
 [Abschnitt 4.3](requirements.md#43-bewertungen-hochladen), für den Import in
 [Abschnitt 4.1](requirements.md#41-prüfungskatalog).
+
+Der Import speichert einen Vorgang über viele Prüfungsblöcke: eine Transaktion, ein Zeitpunkt und
+eine Vorgangs-ID für alle, oder nichts. Importe laufen nacheinander
+([ADR 5](ADR/0005-event-sourcing.md)), und jeder sperrt die Prüfungsblöcke seiner Liste in fester
+Reihenfolge ([ADR 7](ADR/0007-gleichzeitige-aenderungen.md)).
 
 ## 7. Verteilungssicht
 
@@ -611,6 +616,9 @@ Bewusst zurückgestellt sind:
 - **Katalog:** alle Prüfungsblöcke mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
   ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))
+- **Liste von Prüfungsblöcken:** Excel-Datei mit einem Prüfungsblock pro Zeile, die das
+  Prüfungsamt importiert ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)).
+  Im Code `ImportFile`
 - **Markierung:** legt für eine Datenbank dauerhaft fest, ob sie zum Test oder zur Produktion
   gehört. Im Code `Umgebung`
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht

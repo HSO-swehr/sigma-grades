@@ -12,10 +12,10 @@ enum class Notice(
     REMOVED("Der Prüfungsblock wurde entfernt."),
 }
 
-/** The [notice] waits for the page with the address [path]. */
+/** The [text] waits for the page with the address [path]. */
 private data class WaitingNotice(
     val path: String,
-    val notice: Notice,
+    val text: String,
 )
 
 private const val NOTICE = "sigma.notice"
@@ -27,12 +27,18 @@ private const val NOTICE = "sigma.notice"
 fun HttpSession.setNotice(
     path: String,
     notice: Notice,
-) = setAttribute(NOTICE, WaitingNotice(path, notice))
+) = setNotice(path, notice.text)
+
+/** For a notice with numbers, like the one after an import. */
+fun HttpSession.setNotice(
+    path: String,
+    text: String,
+) = setAttribute(NOTICE, WaitingNotice(path, text))
 
 /** The notice for the page with the address [path], if one waits for it. It is shown only once. */
-fun HttpSession.takeNotice(path: String): Notice? {
+fun HttpSession.takeNotice(path: String): String? {
     val waiting = getAttribute(NOTICE) as WaitingNotice?
     if (waiting?.path != path) return null
     removeAttribute(NOTICE)
-    return waiting.notice
+    return waiting.text
 }

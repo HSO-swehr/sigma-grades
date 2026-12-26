@@ -25,6 +25,11 @@ class ErrorPageController(
                         "Ihre Eingabe wurde nicht übernommen. Bitte öffnen Sie die Seite neu und " +
                         "versuchen Sie es noch einmal."
                 404 -> "Seite nicht gefunden" to "Diese Seite gibt es nicht."
+                // Only an upload can be too large. The limits are in application.yaml.
+                413 ->
+                    "Datei zu groß" to
+                        "Die Datei ist größer als 5 MB. Sie wurde nicht geprüft, und es wurde " +
+                        "nichts gespeichert."
                 in 400..499 -> "Ungültige Anfrage" to "Die Anfrage konnte nicht verarbeitet werden."
                 else ->
                     "Technischer Fehler" to

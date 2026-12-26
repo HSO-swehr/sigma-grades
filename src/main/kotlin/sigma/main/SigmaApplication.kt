@@ -10,6 +10,7 @@ import org.springframework.core.env.Environment
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
 import sigma.adapter.directory.TestAuthenticator
+import sigma.adapter.excel.ExcelImportFileReader
 import sigma.adapter.persistence.JooqPruefungsblockQueries
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.adapter.persistence.SchemaCheck
@@ -23,6 +24,7 @@ import sigma.adapter.web.PageFactory
 import sigma.adapter.web.PruefungsblockAendernController
 import sigma.adapter.web.PruefungsblockAnlegenController
 import sigma.adapter.web.PruefungsblockController
+import sigma.adapter.web.PruefungsblockImportController
 import sigma.adapter.web.PruefungsbloeckeController
 import sigma.adapter.web.SitzungController
 import sigma.adapter.web.SitzungFilter
@@ -30,6 +32,7 @@ import sigma.adapter.web.StartseiteController
 import sigma.adapter.web.securityFilterChain
 import sigma.adapter.web.templates.StaticTemplates
 import sigma.application.Katalog
+import sigma.application.KatalogImport
 import sigma.application.Pruefungsamt
 import sigma.application.Pruefungsbloecke
 import sigma.application.StammdatenRules
@@ -37,6 +40,7 @@ import sigma.application.Zugang
 import sigma.domain.Authentication
 import sigma.ports.Authenticator
 import sigma.ports.BenutzerDirectory
+import sigma.ports.ImportFileReader
 import sigma.ports.PruefungsblockQueries
 import sigma.ports.PruefungsblockRepository
 import sigma.ports.StudiengangDirectory
@@ -131,6 +135,18 @@ class SigmaApplication {
     ) = Katalog(repository, directory, studiengaenge, rules)
 
     @Bean
+    fun importFileReader(): ImportFileReader = ExcelImportFileReader()
+
+    @Bean
+    fun katalogImport(
+        files: ImportFileReader,
+        repository: PruefungsblockRepository,
+        directory: BenutzerDirectory,
+        studiengaenge: StudiengangDirectory,
+        rules: StammdatenRules,
+    ) = KatalogImport(files, repository, directory, studiengaenge, rules)
+
+    @Bean
     fun pruefungsbloecke(
         repository: PruefungsblockRepository,
         queries: PruefungsblockQueries,
@@ -166,6 +182,12 @@ class SigmaApplication {
         katalog: Katalog,
         pruefungsbloecke: Pruefungsbloecke,
     ) = PruefungsblockAendernController(templates, pages, katalog, pruefungsbloecke)
+
+    @Bean
+    fun pruefungsblockImportController(
+        pages: PageFactory,
+        katalogImport: KatalogImport,
+    ) = PruefungsblockImportController(templates, pages, katalogImport)
 
     @Bean
     fun pruefungsblockController(

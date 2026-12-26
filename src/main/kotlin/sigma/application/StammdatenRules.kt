@@ -28,8 +28,14 @@ class StammdatenRules(
     /**
      * Turns the [input] into Stammdaten or into all its errors at once. Whether such a
      * Pruefungsblock exists already is not checked here, because that depends on the action.
+     *
+     * [find] looks up a person. The import passes people that it has looked up before, so that
+     * it does not ask the Benutzerverzeichnis once per row.
      */
-    fun check(input: PruefungsblockInput): CheckedInput {
+    fun check(
+        input: PruefungsblockInput,
+        find: (Benutzerkennung) -> Benutzer? = directory::find,
+    ): CheckedInput {
         val errors = mutableSetOf<InputError>()
 
         fun <T> require(
@@ -41,11 +47,14 @@ class StammdatenRules(
         val beginn = require(input.beginn?.takeIf(::isToTheMinute), InputError.BEGINN)
         val namen = require(cleanNamen(input.namen), InputError.NAMEN)
         val art = require(input.art, InputError.ART)
-        val pruefer = input.pruefer.map { require(findPruefer(it), InputError.PRUEFER)?.kennung }
-        val studiengaenge =
-            input.studiengaenge.map {
-                require(findStudiengang(it), InputError.STUDIENGAENGE)?.id
-            }
+        val people = input.pruefer.associateWith { Benutzerkennung.of(it)?.let(find) }
+        val unknownPruefer = people.filterValues { it == null }.keys
+        val notPruefer = people.filterValues { it != null && !isPruefer(it) }.keys
+        if (unknownPruefer.isNotEmpty() || notPruefer.isNotEmpty()) errors += InputError.PRUEFER
+        val pruefer = people.values.mapNotNull { it?.takeIf(::isPruefer)?.kennung }
+        val studiengaenge = input.studiengaenge.associateWith(::findStudiengang)
+        val unknownStudiengaenge = studiengaenge.filterValues { it == null }.keys
+        if (unknownStudiengaenge.isNotEmpty()) errors += InputError.STUDIENGAENGE
         // The conditions after the first one only tell the compiler what follows from it.
         val stammdaten =
             if (errors.isNotEmpty() ||
@@ -60,20 +69,28 @@ class StammdatenRules(
                     datum = datum,
                     beginn = beginn,
                     namen = namen,
-                    pruefer = pruefer.filterNotNull().toSet(),
+                    pruefer = pruefer.toSet(),
                     art = art,
-                    studiengaenge = studiengaenge.filterNotNull().toSet(),
+                    studiengaenge = studiengaenge.values.mapNotNull { it?.id }.toSet(),
                 )
             }
-        return CheckedInput(errors, stammdaten, datum, beginn, namen)
+        return CheckedInput(
+            errors = errors,
+            stammdaten = stammdaten,
+            datum = datum,
+            beginn = beginn,
+            namen = namen,
+            unknownPruefer = unknownPruefer.toList(),
+            notPruefer = notPruefer.toList(),
+            unknownStudiengaenge = unknownStudiengaenge.toList(),
+        )
     }
 
     /** Returns `null` if nobody with this Kennung can be assigned to a Pruefungsblock. */
     fun findPruefer(kennung: String): Benutzer? =
-        Benutzerkennung
-            .of(kennung)
-            ?.let(directory::find)
-            ?.takeIf { it.rolle == BenutzerRolle.Pruefer }
+        Benutzerkennung.of(kennung)?.let(directory::find)?.takeIf(::isPruefer)
+
+    private fun isPruefer(benutzer: Benutzer) = benutzer.rolle == BenutzerRolle.Pruefer
 
     private fun isToTheMinute(time: LocalTime) = time.second == 0 && time.nano == 0
 
@@ -124,4 +141,12 @@ class CheckedInput(
     val beginn: LocalTime?,
     /** Cleaned, in the order of the input. */
     val namen: List<String>?,
+    /**
+     * What [InputError.PRUEFER] and [InputError.STUDIENGAENGE] are about, as entered: the
+     * Kennungen that nobody has, those of people without the Rolle Pruefer, and the Studiengaenge
+     * that are not in the list.
+     */
+    val unknownPruefer: List<String>,
+    val notPruefer: List<String>,
+    val unknownStudiengaenge: List<String>,
 )

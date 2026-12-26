@@ -104,12 +104,16 @@ Prüfungsblock.
   durch eine Änderung noch beim Import. Zwei Prüfungsblöcke zur selben Zeit mit denselben Namen
   gibt es deshalb nicht, auch nicht mit verschiedenen Prüfern: Einer von beiden bekommt einen
   anderen oder einen weiteren Namen.
-- **Zuordnung beim Import:** Prüfer stehen im Prüfungsplan nur mit Nachnamen, bei gleichen
+- **Import:** Das Prüfungsamt importiert eine Liste von Prüfungsblöcken. Eine Zeile ersetzt alle
+  Angaben des Prüfungsblocks mit ihrer ID, eine Zeile ohne ID oder mit einer neuen erstellt
+  einen. Für jede Zeile gelten die Regeln der Eingabe von Hand. Vor dem Import zeigt das System,
+  wie viele Prüfungsblöcke erstellt und geändert werden, was sich ändert und welche Zeilen es
+  ablehnt. Das Prüfungsamt bestätigt das.
+- **Liste aus dem Prüfungsplan:** Prüfer stehen im Prüfungsplan nur mit Nachnamen, bei gleichen
   Nachnamen mit dem Anfang des Vornamens. Das System schlägt Zuordnungen zu Kennungen vor, das
-  Prüfungsamt bestätigt sie vor dem Import. Nicht eindeutige Zuordnungen bleiben zunächst leer, das
-  Prüfungsamt ergänzt sie danach.
-- **Art der Bewertung beim Import:** Sie steht nicht im Prüfungsplan. Das Prüfungsamt legt sie vor
-  dem Import fest.
+  Prüfungsamt prüft sie in der Liste vor dem Import. Nicht eindeutige Zuordnungen bleiben
+  zunächst leer, das Prüfungsamt ergänzt sie. Die Art der Bewertung steht nicht im
+  Prüfungsplan, das Prüfungsamt trägt sie in die Liste ein.
 - **Prüfer** werden mit ihrer Kennung zugeordnet. Zugeordnet werden können nur Personen mit der
   Rolle Prüfer.
 - **Studiengänge** haben eine ID und einen Namen, zum Beispiel AI-B und Angewandte Informatik. Es

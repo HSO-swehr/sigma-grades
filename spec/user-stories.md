@@ -327,8 +327,8 @@ Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 3, 4.1
 ### U20 Liste von Prüfungsblöcken importieren
 
 Als Prüfungsamt möchte ich eine Liste von Prüfungsblöcken als Excel-Datei einlesen, damit ich nicht
-jeden Prüfungsblock von Hand anlegen und ändern muss. Req. 4.1 · Arch. 6.2 · ADR 5, ADR 6,
-ADR 11 · Braucht: U7, U19
+jeden Prüfungsblock von Hand anlegen und ändern muss. Req. 3, 4.1 · Arch. 5.2.6, 6.2, 8.6 · ADR 5,
+ADR 6, ADR 7, ADR 11 · Braucht: U7, U19
 
 Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsplan der Hochschule
 (U30). Danach pflegt das Prüfungsamt sie weiter: Ein Import ändert die Prüfungsblöcke, die die
@@ -340,6 +340,16 @@ Liste mit ihrer ID nennt.
   stehen in der ersten Zeile: ID, Datum, Beginn, Namen, Prüfer*innen, Art und Studiengänge. Die
   Reihenfolge der Spalten ist frei. Weitere Spalten und leere Zeilen werden übergangen. Jede andere
   Zeile ist ein Prüfungsblock, erlaubt sind höchstens 2000.
+- Was eine `.xlsx`-Datei ist, entscheidet ihr Inhalt und nicht ihr Name. Eine Datei mit
+  aktivierten Makros (`.xlsm`) ist keine. Eine Zelle mit einer Formel liefert den zuletzt
+  berechneten Wert.
+- Überschriften und die Art der Bewertung werden ohne Rücksicht auf Groß- und Kleinschreibung
+  und ohne Leerzeichen am Rand gelesen. Die ID darf in Großbuchstaben stehen. Als Text hat
+  das Datum die Form `26.01.2027` oder `26.1.2027`, der Beginn die Form `08:00` oder `8:00`.
+  Ein Beginn mit Sekunden wird abgelehnt.
+- Die sieben Spalten enthalten zusammen höchstens 1 Million Zeichen. Eine Liste, deren
+  Vorschau nicht in das Formular zur Bestätigung passt, wird schon beim Hochladen als Fehler
+  gemeldet.
 - Spalte `ID`: die ID des Prüfungsblocks, eine UUID (ADR 6). Bei einem vorhandenen steht sie in der
   Adresse seiner Seite (U6). Die Zelle darf leer sein.
 - Spalte `Datum`: eine Datumszelle oder Text wie `26.01.2027`. Eine Uhrzeit in der Zelle zählt
@@ -377,6 +387,12 @@ Liste mit ihrer ID nennt.
     wenn sie in einer früheren Zeile der Datei stehen.
 - Abgelehnt wird auch eine Zeile, deren ID keine UUID ist, zu einem entfernten Prüfungsblock gehört
   (ADR 6) oder schon in einer früheren Zeile der Datei steht.
+- Die Zeilen werden von oben nach unten geprüft, jede gegen den Stand, den die früheren Zeilen
+  hinterlassen. Eine abgelehnte Zeile hinterlässt nichts. Eine ID, die schon in einer früheren
+  Zeile steht, wird auch dann abgelehnt, wenn die frühere Zeile abgelehnt wurde.
+- Ein Grund nennt den Wert, um den es geht: die unbekannte Kennung, die Person ohne die Rolle
+  Prüfer, den unbekannten Studiengang oder die frühere Zeile. Gilt die Sperre durch Bewertungen
+  und gibt es Datum, Beginn und Namen der Zeile schon, stehen beide Gründe da.
 - An dem Prüfungsblock einer abgelehnten Zeile ändert sich nichts, auch nicht seine Prüfer. Die
   anderen Zeilen hält sie nicht auf.
 - Ein Prüfungsblock, den die Liste nicht nennt, bleibt, wie er ist.
@@ -384,17 +400,17 @@ Liste mit ihrer ID nennt.
 **Bestätigung und Import**
 
 - Nach dem Hochladen ist nichts gespeichert. Eine Seite nennt die Zahlen: "X Prüfungsblöcke werden
-  erstellt und X geändert, X Zeilen werden abgelehnt." Sie sagt auch, wie viele Prüfungsblöcke
-  unverändert bleiben.
+  erstellt und X werden geändert, X Zeilen werden abgelehnt." Sie sagt auch, wie viele
+  Prüfungsblöcke unverändert bleiben.
 - Darunter stehen die abgelehnten Zeilen, jede mit der Nummer der Zeile, Datum, Beginn, Namen und
-  allen Gründen.
+  allen Gründen. Von dem Text einer Zelle zeigt die Seite höchstens 200 Zeichen.
 - Darunter stehen auch die Prüfungsblöcke, die geändert werden, jeder mit der Nummer der Zeile,
   seinem bisherigen Datum, Beginn und Namen und allem, was sich ändert: die neuen Werte für Datum,
   Beginn, Namen und Art der Bewertung und die Prüfer und Studiengänge, die hinzukommen und die
   wegfallen. Jeder Prüfer steht mit Vorname, Nachname und Kennung da.
 - Lässt sich die Datei nicht lesen, erscheint stattdessen ein Fehler. Das gilt für eine Datei, die
-  keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Datei ohne Zeilen und
-  für eine mit mehr als 2000.
+  keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Datei ohne Zeilen, für
+  eine mit mehr als 2000 und für eine mit zu viel Text. Auch ohne Datei erscheint ein Fehler.
 - Die Grenze von 5 MB gilt für die Datei, eine weitere für die ganze Anfrage. Die Datei bleibt im
   Arbeitsspeicher und wird nirgends gespeichert. Eine zu große Datei bekommt eine eigene Meldung.
 - Erst die Bestätigung erstellt und ändert. Vorher entstehen weder Prüfungsblöcke noch Rechte. Gibt
@@ -404,6 +420,10 @@ Liste mit ihrer ID nennt.
   inzwischen ein Prüfungsblock der Liste angelegt wurde oder ein Prüfer seine Rolle verloren hat.
   Verglichen wird jede Zeile und nicht nur die Zahlen: Das Formular enthält zu jeder Zeile, was die
   Seite dazu gezeigt hat.
+- Verglichen werden Kennungen und IDs. Ein geänderter Name einer Person ist kein anderes
+  Ergebnis.
+- Kommt bei der Bestätigung etwas anderes heraus, nennt die Seite als mögliche Ursachen eine
+  andere Änderung, einen anderen Import und einen doppelten Klick.
 - Ein Import ist ein Vorgang: eine Transaktion, ein Zeitpunkt und eine Vorgangs-ID für alle
   Prüfungsblöcke, oder nichts. Die Begründung ist "Prüfungsblöcke importiert" (Req. 3).
 - Ein unveränderter Prüfungsblock und eine abgelehnte Zeile erzeugen kein Event.
@@ -416,21 +436,17 @@ Liste mit ihrer ID nennt.
 - Zwei gleichzeitige Importe legen keinen Prüfungsblock doppelt an, auch nicht nach einem doppelten
   Klick auf die Bestätigung. ADR 5 schließt eine Sperre bisher aus und beschreibt danach diese
   Ausnahme.
+- Importe laufen nacheinander. Jeder sperrt die Prüfungsblöcke seiner Liste in aufsteigender
+  Reihenfolge der IDs (ADR 5, ADR 7).
 - Eine Liste mit 2000 Prüfungsblöcken lässt sich in einem Schritt bestätigen.
 - Der Import steht unter `/pruefungsbloecke/importieren`. Alle außer dem Prüfungsamt bekommen dort
   dieselbe Antwort wie bei einer unbekannten Adresse.
+- Die Startseite verweist das Prüfungsamt auf den Import.
 - Arch. 6.2, ADR 11 und die beiden Absätze zum Import in Req. 4.1 beschreiben danach den neuen
   Stand: Importiert wird eine Liste und nicht mehr der Prüfungsplan, eine Zeile ersetzt die Angaben
   des Prüfungsblocks mit ihrer ID, und die Seite zeigt Zahlen, Änderungen und abgelehnte Zeilen
   statt aller Prüfungsblöcke.
 - Tastatur und Screenreader sind geprüft, falls U26 schon abgeschlossen ist. *(von Hand)*
-
-**Bei der Planung zu klären**
-
-- **Ein Vorgang über viele Prüfungsblöcke:** `EventLog.append` erzeugt die Vorgangs-ID, und
-  `PruefungsblockRepository.change` bearbeitet einen Prüfungsblock pro Transaktion. Der Import
-  braucht eine Transaktion, eine Vorgangs-ID und einen Zeitpunkt für bis zu 2000 Prüfungsblöcke, mit
-  Sperren in fester Reihenfolge.
 
 ### U8 Excel-Datei mit Bewertungen prüfen
 
