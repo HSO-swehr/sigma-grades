@@ -1,6 +1,7 @@
 package sigma.adapter.persistence
 
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import sigma.adapter.persistence.jooq.tables.records.EventsRecord
 import sigma.adapter.persistence.jooq.tables.references.EVENTS
 import sigma.domain.BenutzerRolle
@@ -12,6 +13,9 @@ import sigma.domain.Vorgang
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
+
+/** The first number of the key that locks imports. */
+private const val IMPORT_LOCK = 1
 
 /** From 32768 parameters on, jOOQ would write the values into the SQL text, which gets logged. */
 internal const val ROWS_PER_STATEMENT = 1000
@@ -52,14 +56,35 @@ internal class EventLog(
             .orderBy(EVENTS.NR)
             .fetch { storedEvent(pruefungsblock, it) }
 
-    /** Adds the [events] with their numbers. */
+    /**
+     * Until the end of the transaction, nobody else can run an import. The key with two numbers
+     * never meets the key of a Pruefungsblock, which is one number (ADR 5).
+     */
+    fun lockImports() {
+        db.fetch("SELECT pg_advisory_xact_lock(?, 0)", IMPORT_LOCK)
+    }
+
+    /** The events of many Pruefungsbloecke with one statement, each list in its order. */
+    fun loadMany(ids: Set<PruefungsblockId>): Map<PruefungsblockId, List<StoredEvent>> =
+        db
+            .selectFrom(EVENTS)
+            .where(EVENTS.PRUEFUNGSBLOCK_ID.eq(DSL.any(*ids.map { it.value }.toTypedArray())))
+            .orderBy(EVENTS.PRUEFUNGSBLOCK_ID, EVENTS.NR)
+            .fetch { record ->
+                storedEvent(PruefungsblockId(checkNotNull(record.pruefungsblockId)), record)
+            }.groupBy { it.pruefungsblock }
+
+    /**
+     * Adds the [events] with their numbers. All events of a Vorgang have the same [zeitpunkt] and
+     * the same [vorgangId], also if they belong to several Pruefungsbloecke.
+     */
     fun append(
         pruefungsblock: PruefungsblockId,
         zeitpunkt: Instant,
         vorgang: Vorgang,
+        vorgangId: UUID,
         events: List<Pair<EventNr, PruefungsblockEvent>>,
     ) {
-        val vorgangId = UUID.randomUUID()
         val records =
             events.map { (nr, event) ->
                 val json = toJson(event)

@@ -4,6 +4,7 @@ import sigma.domain.ActionOutcome
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
+import sigma.domain.PruefungsblockScope
 import sigma.domain.Vorgang
 import java.time.LocalDate
 import java.time.LocalTime
@@ -41,4 +42,26 @@ interface PruefungsblockRepository {
         beginn: LocalTime,
         namen: Set<String>,
     ): PruefungsblockId?
+
+    /**
+     * Reads the Katalog for the preview of an import, without waiting for anybody. The [scope]
+     * shows that the Benutzer may see all Pruefungsbloecke (ADR 10).
+     */
+    fun reader(scope: PruefungsblockScope.All): KatalogReader
+
+    /**
+     * One Vorgang over many Pruefungsbloecke, everything or nothing (user story U20). Waits for
+     * other calls of this function and then locks the [ids] in ascending order, so nobody else
+     * changes these Pruefungsbloecke meanwhile (ADR 5, ADR 7). [decide] reads the Katalog under
+     * these locks and returns the new events of each Pruefungsblock, only for [ids]. All events
+     * get the same time and the same Vorgangs-ID. Without events nothing is written.
+     *
+     * Events that do not fit the state are an error, and so is a failure of [decide].
+     */
+    fun changeMany(
+        vorgang: Vorgang,
+        scope: PruefungsblockScope.All,
+        ids: Set<PruefungsblockId>,
+        decide: (KatalogReader) -> Map<PruefungsblockId, List<PruefungsblockEvent>>,
+    )
 }

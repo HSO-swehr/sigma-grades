@@ -55,3 +55,7 @@ Benutzerverzeichnis ([ADR 8](0008-benutzerverzeichnis.md)). Sie gehören der Hoc
   gibt es dafür weder einen eindeutigen Index noch eine Sperre. Dasselbe gilt, wenn zwei
   gleichzeitige Änderungen zwei Prüfungsblöcke gleich machen. Das Prüfungsamt ändert dann einen von
   beiden noch einmal.
+- Die Ausnahme davon sind Importe: Sie laufen nacheinander, mit einer Sperre für alle Importe.
+  Sonst könnte derselbe Import, zweimal bestätigt, bis zu 2000 Prüfungsblöcke doppelt erstellen.
+  Wer genau während eines Imports von Hand einen Prüfungsblock anlegt oder ändert, kann weiterhin
+  einen doppelten erzeugen.
