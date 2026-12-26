@@ -17,6 +17,19 @@ private val UHRZEIT = DateTimeFormatter.ofPattern("HH:mm")
 /** The address of a Pruefungsblock contains nothing but its ID (architecture, section 8.7). */
 val PruefungsblockId.url: String get() = "/pruefungsblock/$this"
 
+const val LISTE = "/pruefungsbloecke"
+
+/** The address of the list of a Semester. Without one, the list shows the current Semester. */
+fun listUrl(semester: Semester?): String =
+    if (semester == null) LISTE else "$LISTE?semester=$semester"
+
+/** The name of the list, as its heading and as the link to it. */
+fun listTitle(onlyOwn: Boolean): String = if (onlyOwn) "Meine Prüfungsblöcke" else "Prüfungsblöcke"
+
+/** For example "1 Prüfungsblock". */
+fun pruefungsbloeckeText(count: Int): String =
+    if (count == 1) "1 Prüfungsblock" else "$count Prüfungsblöcke"
+
 /** For example "Wintersemester 2026/27". */
 val Semester.text: String
     get() =

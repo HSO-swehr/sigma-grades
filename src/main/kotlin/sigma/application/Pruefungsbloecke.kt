@@ -3,20 +3,52 @@ package sigma.application
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.PruefungsblockId
+import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockStammdaten
+import sigma.domain.Semester
 import sigma.domain.Studiengang
 import sigma.domain.StudiengangId
 import sigma.domain.ZustandPruefungsblock
 import sigma.ports.BenutzerDirectory
+import sigma.ports.PruefungsblockQueries
 import sigma.ports.PruefungsblockRepository
 import sigma.ports.StudiengangDirectory
 
 /** Shows Pruefungsbloecke with their Zustand. */
 class Pruefungsbloecke(
     private val repository: PruefungsblockRepository,
+    private val queries: PruefungsblockQueries,
     private val directory: BenutzerDirectory,
     private val studiengaenge: StudiengangDirectory,
+    private val currentSemester: Semester,
 ) {
+    /** The Semester that the lists offer (requirements, section 4.5). */
+    private val semesters =
+        listOf(currentSemester.previous, currentSemester, currentSemester.next)
+
+    /**
+     * The Pruefungsbloecke of a Semester that the Benutzer may see. A [semester] that is missing
+     * or not offered selects the current one. Returns `null` if the Benutzer has no list.
+     */
+    fun list(
+        benutzer: AngemeldeterBenutzer,
+        semester: Semester?,
+    ): PruefungsblockListe? {
+        val scope = Rechte.scope(benutzer, Aktion.PRUEFUNGSBLOECKE_SEHEN) ?: return null
+        val selected = semester?.takeIf { it in semesters } ?: currentSemester
+        val found = queries.list(scope, selected)
+        // One question for all of them, because the Pruefungsamt sees hundreds.
+        val pruefer = directory.findMany(found.flatMap { it.stammdaten.pruefer }.toSet())
+        return PruefungsblockListe(
+            semesters = semesters,
+            currentSemester = currentSemester,
+            selected = selected,
+            onlyOwn = scope is PruefungsblockScope.AssignedTo,
+            pruefungsbloecke =
+                found.map { ansicht(it.id, it.stammdaten, it.zustand, pruefer::get) },
+        )
+    }
+
     /**
      * Returns `null` if the Pruefungsblock does not exist or the Benutzer must not see it. Nobody
      * can tell the difference (architecture, section 8.5).
@@ -28,14 +60,22 @@ class Pruefungsbloecke(
         val pruefungsblock = repository.find(id) ?: return null
         val stammdaten = pruefungsblock.stammdaten
         if (!Rechte.darf(benutzer, Aktion.PRUEFUNGSBLOECKE_SEHEN, stammdaten.pruefer)) return null
-        return PruefungsblockAnsicht(
-            id,
-            stammdaten,
-            pruefungsblock.zustand,
-            stammdaten.pruefer.associateWith(directory::find),
-            stammdaten.studiengaenge.associateWith(studiengaenge::find),
-        )
+        return ansicht(id, stammdaten, pruefungsblock.zustand, directory::find)
     }
+
+    private fun ansicht(
+        id: PruefungsblockId,
+        stammdaten: PruefungsblockStammdaten,
+        zustand: ZustandPruefungsblock,
+        findPruefer: (Benutzerkennung) -> Benutzer?,
+    ) = PruefungsblockAnsicht(
+        id,
+        stammdaten,
+        zustand,
+        stammdaten.pruefer.associateWith(findPruefer),
+        stammdaten.studiengaenge.associateWith(studiengaenge::find),
+        semesters.find { stammdaten.datum in it },
+    )
 }
 
 class PruefungsblockAnsicht(
@@ -46,4 +86,17 @@ class PruefungsblockAnsicht(
     val pruefer: Map<Benutzerkennung, Benutzer?>,
     /** With `null` for those who are not in the list any more. */
     val studiengaenge: Map<StudiengangId, Studiengang?>,
+    /** The Semester whose list contains it. `null` if no offered Semester contains its Datum. */
+    val semester: Semester?,
+)
+
+/** The Pruefungsbloecke of the [selected] Semester, by Datum, Beginn and names. */
+class PruefungsblockListe(
+    /** Those that can be selected. */
+    val semesters: List<Semester>,
+    val currentSemester: Semester,
+    val selected: Semester,
+    /** Whether the list only contains the Pruefungsbloecke to which the Benutzer is assigned. */
+    val onlyOwn: Boolean,
+    val pruefungsbloecke: List<PruefungsblockAnsicht>,
 )

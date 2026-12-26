@@ -7,6 +7,12 @@ import org.junit.jupiter.params.provider.CsvSource
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
+import sigma.domain.PruefungsblockScope
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.name
+import kotlin.io.path.readText
 
 private val KENNUNG = Benutzerkennung.of("kennung")!!
 private val OTHER = Benutzerkennung.of("other")!!
@@ -48,11 +54,45 @@ class RechteTest {
             assertThat(Rechte.darf(benutzer, aktion, setOf(OTHER))).isEqualTo(always)
             assertThat(Rechte.darf(benutzer, aktion, setOf(OTHER, KENNUNG)))
                 .isEqualTo(umfang != Umfang.NEIN)
+
+            // A list contains what the cell allows. Students never get whole Pruefungsbloecke.
+            val scope = Rechte.scope(benutzer, aktion)
+            when {
+                rolle is BenutzerRolle.Student || umfang == Umfang.NEIN ->
+                    assertThat(scope).describedAs("$rolle").isNull()
+                umfang == Umfang.EIGENE ->
+                    assertThat((scope as? PruefungsblockScope.AssignedTo)?.pruefer)
+                        .describedAs("$rolle")
+                        .isEqualTo(KENNUNG)
+                else ->
+                    assertThat(scope)
+                        .describedAs("$rolle")
+                        .isInstanceOf(PruefungsblockScope.All::class.java)
+            }
         }
     }
 
     @Test
     fun `the table above is complete`() {
         assertThat(Aktion.entries).hasSize(10)
+    }
+
+    /**
+     * The compiler rejects a scope that is created without the opt-in, and its message proposes
+     * the opt-in. So nothing but `Rechte` may contain it, also no test.
+     */
+    @Test
+    fun `only Rechte opts in to creating a scope`() {
+        val files =
+            Files.walk(Path.of("src")).use { paths ->
+                paths
+                    .filter { it.isRegularFile() && it.name.endsWith(".kt") }
+                    .filter { "CreatesScope" in it.readText() }
+                    .map { it.name }
+                    .toList()
+            }
+
+        assertThat(files)
+            .containsExactlyInAnyOrder("PruefungsblockScope.kt", "Rechte.kt", "RechteTest.kt")
     }
 }

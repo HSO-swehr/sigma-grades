@@ -426,6 +426,8 @@ Wer was darf, steht in der Rechtetabelle in
 
 - Die Matrikelnummer für die Notenansicht stammt immer aus der Sitzung, nie aus der Anfrage.
 - Fehlt das Recht, ist die Antwort dieselbe wie bei einem nicht vorhandenen Prüfungsblock.
+- Eine Abfrage über mehrere Prüfungsblöcke verlangt als Parameter, welche sie liefern darf
+  ([ADR 10](ADR/0010-rechte-zentral-und-pro-anfrage.md)).
 
 ### 8.6 Sicherheit
 

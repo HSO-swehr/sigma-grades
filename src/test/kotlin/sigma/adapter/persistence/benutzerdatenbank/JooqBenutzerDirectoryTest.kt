@@ -67,6 +67,38 @@ class JooqBenutzerDirectoryTest {
     }
 
     @Test
+    fun `finds many people by their Kennungen, each like a single one`() {
+        repository.addOrUpdate(people)
+        val student = people[0]
+        val pruefer = people[3]
+        val withoutRolle = people[5]
+        listOf(student, withoutRolle).forEach(::deactivate)
+        // Somebody who was a Pruefer and has left the university.
+        execute(
+            database.asMigration(),
+            "UPDATE benutzer SET aktiv = false, rolle = NULL " +
+                "WHERE kennung = '${pruefer.kennung.value}'",
+        )
+        val kennungen = (people.map { it.kennung } + kennung("unknown")).toSet()
+
+        val found = directory.findMany(kennungen)
+
+        // The inactive student, but neither the former Pruefer nor the one without a Rolle.
+        assertThat(found.keys).containsExactlyInAnyOrder(
+            people[0].kennung,
+            people[1].kennung,
+            people[2].kennung,
+            people[4].kennung,
+        )
+        kennungen.forEach { assertThat(found[it]).isEqualTo(directory.find(it)) }
+        assertThat(found[student.kennung]).isEqualTo(student)
+        assertThat(directory.findMany(emptySet())).isEmpty()
+        assertThat(directory.findMany(setOf(kennung("unknown")))).isEmpty()
+        val many = (1..5000).map { kennung("k$it") }.toSet() + people[4].kennung
+        assertThat(directory.findMany(many)).isEqualTo(mapOf(people[4].kennung to people[4]))
+    }
+
+    @Test
     fun `finds an inactive student, but nobody else who is inactive`() {
         repository.addOrUpdate(people)
         val student = people.first()

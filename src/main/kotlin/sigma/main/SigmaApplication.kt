@@ -10,6 +10,7 @@ import org.springframework.core.env.Environment
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
 import sigma.adapter.directory.TestAuthenticator
+import sigma.adapter.persistence.JooqPruefungsblockQueries
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.adapter.persistence.SchemaCheck
 import sigma.adapter.persistence.UmgebungMarking
@@ -21,6 +22,7 @@ import sigma.adapter.web.LoginController
 import sigma.adapter.web.PageFactory
 import sigma.adapter.web.PruefungsblockAnlegenController
 import sigma.adapter.web.PruefungsblockController
+import sigma.adapter.web.PruefungsbloeckeController
 import sigma.adapter.web.SitzungController
 import sigma.adapter.web.SitzungFilter
 import sigma.adapter.web.StartseiteController
@@ -33,6 +35,7 @@ import sigma.application.Zugang
 import sigma.domain.Authentication
 import sigma.ports.Authenticator
 import sigma.ports.BenutzerDirectory
+import sigma.ports.PruefungsblockQueries
 import sigma.ports.PruefungsblockRepository
 import sigma.ports.StudiengangDirectory
 import java.nio.file.Path
@@ -105,6 +108,10 @@ class SigmaApplication {
     ): PruefungsblockRepository = JooqPruefungsblockRepository(dataSource, clock)
 
     @Bean
+    fun pruefungsblockQueries(dataSource: DataSource): PruefungsblockQueries =
+        JooqPruefungsblockQueries(dataSource)
+
+    @Bean
     fun studiengangDirectory(): StudiengangDirectory = studiengaenge()
 
     @Bean
@@ -117,9 +124,11 @@ class SigmaApplication {
     @Bean
     fun pruefungsbloecke(
         repository: PruefungsblockRepository,
+        queries: PruefungsblockQueries,
         directory: BenutzerDirectory,
         studiengaenge: StudiengangDirectory,
-    ) = Pruefungsbloecke(repository, directory, studiengaenge)
+        settings: ServerSettings,
+    ) = Pruefungsbloecke(repository, queries, directory, studiengaenge, settings.semester)
 
     @Bean
     fun pageFactory(settings: ServerSettings) =
@@ -147,6 +156,12 @@ class SigmaApplication {
         pages: PageFactory,
         pruefungsbloecke: Pruefungsbloecke,
     ) = PruefungsblockController(templates, pages, pruefungsbloecke)
+
+    @Bean
+    fun pruefungsbloeckeController(
+        pages: PageFactory,
+        pruefungsbloecke: Pruefungsbloecke,
+    ) = PruefungsbloeckeController(templates, pages, pruefungsbloecke)
 
     @Bean
     fun loginController(

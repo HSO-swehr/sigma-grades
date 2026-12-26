@@ -240,7 +240,7 @@ hochladen können. Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.5, 8.7 · ADR 5, AD
 ### U7 Prüfer sieht seine Prüfungsblöcke
 
 Als Prüfer möchte ich meine Prüfungsblöcke mit ihrem Zustand sehen, damit ich weiß, was noch fehlt.
-Req. 4.1, 4.2, 4.5 · Arch. 5.2.1, 8.5 · ADR 5 · Braucht: U6
+Req. 4.1, 4.2, 4.5 · Arch. 5.2.1, 8.5 · ADR 5, ADR 10 · Braucht: U6
 
 **Vorher: U6 auf den Stand von Req. 4.1 bringen**
 
@@ -268,16 +268,17 @@ Code dem, was Req. 4.1 und U6 jetzt beschreiben.
   Antwort liefern (Arch. 8.5).
 - Zu den Testdaten kommen vier Prüfungsblöcke: zwei im Sommersemester 2026, einer im
   Sommersemester 2027 und einer im Wintersemester 2025/26, das die Listen nicht anbieten.
-
-**Bei der Planung zu klären**
-
-- Die Listen in U7, U11, U14 und U17 brauchen den ersten Port, der die abgeleiteten Tabellen liest.
-  Vorschlag: Seine Funktionen nehmen den Umfang als Parameter, und nur `Rechte` erzeugt ihn. Der
-  Umfang ist alles, die Prüfungsblöcke einer Kennung oder die Matrikelnummer der Sitzung. Eine
-  Abfrage ohne Einschränkung lässt sich dann nicht aus Versehen schreiben. Bisher liefert
-  `Rechte.umfang` nur einen Wert von `Umfang`.
-- Ein Prüfungsblock hat mehrere Namen (Req. 4.1). Jede Liste zeigt alle, auch die neben der Note
-  eines Studenten (U11), und die Suche in U14 sucht in allen.
+- Das Semester steht als Parameter `semester` in der Adresse. Jeder andere Wert als die drei
+  Semester zeigt das aktuelle.
+- Jede Zeile zeigt Datum, Beginn, alle Namen, die Prüfer und den Zustand. Die Namen führen zur
+  Seite des Prüfungsblocks. Sortiert ist nach Datum, Beginn und Namen.
+- Die Seite eines Prüfungsblocks verweist auf die Liste seines Semesters, außerhalb der drei
+  Semester auf die des aktuellen.
+- Studenten bekommen dieselbe Antwort wie bei einer unbekannten Adresse.
+- Listen lesen die abgeleiteten Tabellen über den Port `PruefungsblockQueries`. Welche
+  Prüfungsblöcke eine Abfrage liefern darf, regelt ADR 10. U11 ergänzt, was Studenten sehen.
+- Bei 320 Pixeln Breite braucht die Seite kein waagrechtes Scrollen. Eine breitere Tabelle
+  scrollt in ihrem eigenen Bereich, der mit der Tastatur erreichbar ist.
 
 ### U19 Prüfungsblock ändern und entfernen
 
@@ -581,7 +582,8 @@ Als Student möchte ich meine Noten sehen, sobald ein Prüfungsblock abgeschloss
 
 **Bei der Planung zu klären**
 
-- Der Port für die Listen und die Namen eines Prüfungsblocks: siehe U7.
+- Der Port für die Listen: siehe U7. Neben der Note stehen alle Namen des Prüfungsblocks
+  (Req. 4.1).
 
 ### U14 Prüfungsamt findet Prüfungsblöcke
 
@@ -594,7 +596,8 @@ Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, dami
 
 **Bei der Planung zu klären**
 
-- Der Port für die Listen und die Namen eines Prüfungsblocks: siehe U7.
+- Der Port für die Listen: siehe U7. Die Suche sucht in allen Namen eines Prüfungsblocks
+  (Req. 4.1).
 
 ### U15 Einzelne Bewertungen ändern
 
@@ -650,7 +653,8 @@ Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U15
 
 **Bei der Planung zu klären**
 
-- Der Port für die Listen und die Namen eines Prüfungsblocks: siehe U7.
+- Der Port für die Listen: siehe U7. Die Übersicht zeigt alle Namen eines Prüfungsblocks
+  (Req. 4.1).
 - Die Übersicht zeigt Studiengang und Fachsemester der Person (Req. 6.2).
 
 ## Pilot

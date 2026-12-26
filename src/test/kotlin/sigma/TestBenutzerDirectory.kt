@@ -11,6 +11,9 @@ class TestBenutzerDirectory(
 ) : BenutzerDirectory {
     override fun find(kennung: Benutzerkennung) = benutzer.find { it.kennung == kennung }
 
+    override fun findMany(kennungen: Set<Benutzerkennung>) =
+        benutzer.filter { it.kennung in kennungen }.associateBy { it.kennung }
+
     override fun findStudenten(matrikelnummern: Set<Matrikelnummer>) =
         throw UnsupportedOperationException()
 

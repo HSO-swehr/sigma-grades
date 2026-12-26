@@ -17,12 +17,7 @@ data class PruefungsblockBewertungen(
     val entfernt: Boolean = false,
 ) {
     val zustand: ZustandPruefungsblock
-        get() =
-            when {
-                abgeschlossen -> ZustandPruefungsblock.ABGESCHLOSSEN
-                bewertungen.isNotEmpty() -> ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
-                else -> ZustandPruefungsblock.OHNE_BEWERTUNGEN
-            }
+        get() = ZustandPruefungsblock.of(abgeschlossen, bewertungen.isNotEmpty())
 
     /** Without the data, because logs must not contain Bewertungen, names or Matrikelnummern. */
     override fun toString() = "PruefungsblockBewertungen(version $version)"
@@ -33,6 +28,20 @@ enum class ZustandPruefungsblock {
     OHNE_BEWERTUNGEN,
     BEWERTUNGEN_EINGETRAGEN,
     ABGESCHLOSSEN,
+    ;
+
+    companion object {
+        /** Deleted Bewertungen do not count for [hatBewertungen]. */
+        fun of(
+            abgeschlossen: Boolean,
+            hatBewertungen: Boolean,
+        ): ZustandPruefungsblock =
+            when {
+                abgeschlossen -> ABGESCHLOSSEN
+                hatBewertungen -> BEWERTUNGEN_EINGETRAGEN
+                else -> OHNE_BEWERTUNGEN
+            }
+    }
 }
 
 data class GueltigeBewertung(

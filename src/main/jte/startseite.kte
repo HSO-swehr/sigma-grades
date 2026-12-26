@@ -1,10 +1,15 @@
+@import sigma.adapter.web.LISTE
 @import sigma.adapter.web.Page
 
 @param page: Page
+@param liste: String?
 @param editsKatalog: Boolean
 
 @template.layout(title = "Startseite", page = page, content = @`
     <p>sigma ist die einfache Notenverwaltung der Hochschule.</p>
+    @if(liste != null)
+        <p><a href="${LISTE}">${liste}</a></p>
+    @endif
     @if(editsKatalog)
         <p><a href="/pruefungsblock/anlegen">Prüfungsblock anlegen</a></p>
     @endif

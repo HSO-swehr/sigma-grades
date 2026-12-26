@@ -14,6 +14,12 @@ import sigma.domain.Matrikelnummer
 interface BenutzerDirectory {
     fun find(kennung: Benutzerkennung): Benutzer?
 
+    /**
+     * Looks up many Kennungen at once, each with the result of [find]. The result only contains
+     * the Kennungen that are known.
+     */
+    fun findMany(kennungen: Set<Benutzerkennung>): Map<Benutzerkennung, Benutzer>
+
     /** Finds many students at once. The result only contains the Matrikelnummern that are known. */
     fun findStudenten(matrikelnummern: Set<Matrikelnummer>): Map<Matrikelnummer, Benutzer>
 

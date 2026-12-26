@@ -5,6 +5,8 @@ import sigma.application.Umfang.JA
 import sigma.application.Umfang.NEIN
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
+import sigma.domain.CreatesScope
+import sigma.domain.PruefungsblockScope
 
 /** The rows of the table of permissions (requirements, section 2.2). */
 enum class Aktion(
@@ -43,7 +45,7 @@ enum class Umfang {
 
 /** The only place that decides who may do what (ADR 10). */
 object Rechte {
-    /** For lists, which contain a selection depending on the result. */
+    /** The cell of the table. Lists get their Pruefungsbloecke with [scope]. */
     fun umfang(
         benutzer: AngemeldeterBenutzer,
         aktion: Aktion,
@@ -59,5 +61,26 @@ object Rechte {
             NEIN -> false
             EIGENE -> benutzer.kennung in pruefer
             JA -> true
+        }
+
+    /**
+     * Which Pruefungsbloecke a list for the [aktion] may contain, or `null` if there is no such
+     * list for the Benutzer. Nothing else creates a scope, so every query for a list depends on
+     * this decision.
+     */
+    @OptIn(CreatesScope::class)
+    fun scope(
+        benutzer: AngemeldeterBenutzer,
+        aktion: Aktion,
+    ): PruefungsblockScope? =
+        // A "ja" for students means their own Bewertungen and never whole Pruefungsbloecke.
+        if (benutzer.rolle is BenutzerRolle.Student) {
+            null
+        } else {
+            when (umfang(benutzer, aktion)) {
+                NEIN -> null
+                EIGENE -> PruefungsblockScope.AssignedTo(benutzer.kennung)
+                JA -> PruefungsblockScope.All()
+            }
         }
 }

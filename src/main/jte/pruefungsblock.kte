@@ -1,4 +1,5 @@
 @import sigma.adapter.web.Page
+@import sigma.adapter.web.listUrl
 @import sigma.adapter.web.text
 @import sigma.application.PruefungsblockAnsicht
 
@@ -34,5 +35,6 @@
             <dd>Es sind keine Studiengänge angegeben.</dd>
         @endif
     </dl>
+    <p><a href="${listUrl(pruefungsblock.semester)}">Zur Liste der Prüfungsblöcke</a></p>
     <p><a href="/">Zur Startseite</a></p>
 `)

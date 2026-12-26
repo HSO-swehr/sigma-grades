@@ -23,13 +23,26 @@ class JooqBenutzerDirectory(
     private val db = DSL.using(dataSource, SQLDialect.POSTGRES)
 
     /** Inactive people have left the university. The port only allows students among them. */
+    private val known = BENUTZER.AKTIV.isTrue.or(BENUTZER.ROLLE.eq(STUDENT))
+
     override fun find(kennung: Benutzerkennung): Benutzer? =
         db
             .selectFrom(BENUTZER)
             .where(BENUTZER.KENNUNG.eq(kennung.value))
-            .and(BENUTZER.AKTIV.isTrue.or(BENUTZER.ROLLE.eq(STUDENT)))
+            .and(known)
             .fetchOne()
             ?.let(::benutzer)
+
+    override fun findMany(kennungen: Set<Benutzerkennung>): Map<Benutzerkennung, Benutzer> {
+        val values = kennungen.map { it.value }.toTypedArray()
+        return db
+            .selectFrom(BENUTZER)
+            // Only one parameter, however many there are.
+            .where(BENUTZER.KENNUNG.eq(DSL.any(*values)))
+            .and(known)
+            .fetch(::benutzer)
+            .associateBy { it.kennung }
+    }
 
     override fun findStudenten(
         matrikelnummern: Set<Matrikelnummer>,

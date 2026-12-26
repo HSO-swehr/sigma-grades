@@ -1,6 +1,6 @@
 # ADR 10: Rechte an einer Stelle prüfen und bei jeder Anfrage lesen
 
-Status: angenommen (22.12.2026), geändert (24.12.2026)
+Status: angenommen (22.12.2026), geändert (26.12.2026)
 
 ## Kontext
 
@@ -17,6 +17,9 @@ jemandem eine Rolle entzogen, soll das nicht erst nach dem nächsten Login wirke
   ([ADR 8](0008-benutzerverzeichnis.md)), die Rolle Prüfungsamt notfalls aus der Konfiguration auf
   der VM.
 - Es gibt keine Rolle Admin. Technische Einstellungen werden auf der VM vorgenommen.
+- Eine Abfrage über mehrere Prüfungsblöcke verlangt als Parameter, welche sie liefern darf: alle
+  oder die einer Kennung. Nur die Stelle mit den Rechten erzeugt diesen Wert, anderer Code lässt
+  sich nicht übersetzen. So entsteht keine Abfrage ohne Einschränkung aus Versehen.
 
 **Nicht gewählt:** eine Version der Berechtigungen in der Sitzung. Sie ist nicht nötig, weil ohnehin
 bei jeder Anfrage gelesen wird.

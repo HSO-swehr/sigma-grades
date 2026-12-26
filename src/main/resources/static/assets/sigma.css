@@ -14,6 +14,7 @@ body {
     overflow-wrap: break-word;
 }
 
+select,
 textarea {
     box-sizing: border-box;
     max-width: 100%;
@@ -22,4 +23,31 @@ textarea {
 /* Otherwise a fieldset does not get narrower than its longest word. */
 fieldset {
     min-width: 0;
+}
+
+/*
+ * A table may be wider than a narrow screen, which the criterion allows for data tables. Then it
+ * scrolls within its region and the page itself still needs no horizontal scrolling.
+ */
+.tabelle {
+    overflow-x: auto;
+}
+
+caption,
+th,
+td {
+    text-align: left;
+    vertical-align: top;
+}
+
+th,
+td {
+    padding: 0.2em 1em 0.2em 0;
+}
+
+/* One Pruefer per line, without the indentation of a list. */
+td ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
