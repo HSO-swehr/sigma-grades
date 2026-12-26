@@ -185,7 +185,7 @@ ist ein einziges Gradle-Projekt.
   (jOOQ). Importiert `domain` und `ports`.
 - **`adapter.directory`:** Login (LDAP oder Testbenutzer) und Liste der Studiengänge. Importiert
   `domain` und `ports`.
-- **`adapter.excel`:** Lesen und Schreiben von Excel (Apache POI). Importiert `domain` und `ports`.
+- **`adapter.excel`:** Lesen und Schreiben von Excel. Importiert `domain` und `ports`.
 - **`adapter.web`:** Controller, JTE-Vorlagen, htmx. Importiert `domain` und `application`.
 - **`main`:** erzeugt alle Teile, verbindet sie und liest die Einstellungen. Importiert alles.
 
@@ -289,8 +289,11 @@ im Repository, ändert sich also nur mit einer neuen Version.
 `adapter.excel` übersetzt eine Datei in Zeilen oder in Fehler: beim Upload in Zeilen aus Name,
 Matrikelnummer und Bewertung, beim Import in die Zeilen einer Liste von Prüfungsblöcken als Text.
 Regeln zu Prüfungsblöcken kennt es nicht. Eine einzige Funktion öffnet jede Datei, mit den Grenzen
-für präparierte Dateien (Abschnitt 8.6). `adapter.web` enthält die Seiten, gemeinsame Regeln dafür
-stehen in Abschnitt 8.7. Dateiformat und Inhalt der Seiten stehen in den User Stories.
+für präparierte Dateien (Abschnitt 8.6). Sie liest die Datei selbst, ohne das Modell einer
+Bibliothek, damit der Aufwand nur von der Größe der Datei abhängt
+([ADR 16](ADR/0016-eigener-leser-fuer-excel-dateien.md)). `adapter.web` enthält die Seiten,
+gemeinsame Regeln dafür stehen in Abschnitt 8.7. Dateiformat und Inhalt der Seiten stehen in den
+User Stories.
 
 ## 6. Laufzeitsicht
 
@@ -451,7 +454,8 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
 - **Eingeschleuste Skripte (XSS):** JTE maskiert Ausgaben, dazu eine Content Security Policy
   ([ADR 3](ADR/0003-html-vom-server.md))
 - **Präparierte Excel-Dateien:** Nur eine Funktion in `adapter.excel` öffnet Excel-Dateien
-  (Abschnitt 5.2.6), Kriterien in U8 und U20
+  (Abschnitt 5.2.6, [ADR 16](ADR/0016-eigener-leser-fuer-excel-dateien.md)), Kriterien in U8 und
+  U20
 - **Note bei falscher Person:** Namensabgleich
   ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen))
 - **Nachträgliches Fälschen:** [ADR 13](ADR/0013-zwei-datenbankbenutzer.md)

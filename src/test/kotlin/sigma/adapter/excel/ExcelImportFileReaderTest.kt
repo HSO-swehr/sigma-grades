@@ -13,6 +13,8 @@ import sigma.domain.ImportFileError
 import sigma.domain.ImportRow
 import sigma.entry
 import sigma.importList
+import sigma.inlineCell
+import sigma.rawXlsx
 import sigma.withEntries
 import sigma.xlsx
 import java.time.LocalDate
@@ -22,6 +24,9 @@ import java.time.LocalTime
 private const val ID = "0b0e7a52-5d3c-4f0e-9a51-2f6f1c1d0a01"
 private val ROW =
     listOf(ID, "26.01.2027", "08:00", "Algebra|Analysis", "tfischer", "benotet", "AI-B")
+
+/** The first row of a workbook that is written as text. */
+private val HEADERS = "<row>${IMPORT_HEADERS.joinToString("", transform = ::inlineCell)}</row>"
 
 /** Reading a list of Pruefungsbloecke that nobody has prepared to do harm. */
 class ExcelImportFileReaderTest {
@@ -440,6 +445,8 @@ class ExcelImportFileReaderTest {
     @Test
     fun `a million characters are read, one more is rejected`() {
         val long = "a".repeat(1000)
+        // The headers count as well.
+        val last = long.drop(IMPORT_HEADERS.sumOf { it.length })
 
         fun file(last: String) =
             importList(
@@ -447,17 +454,40 @@ class ExcelImportFileReaderTest {
                 listOf(null, null, null, last),
             )
 
-        assertThat(rows(file(long))).hasSize(1000)
-        assertThat(error(file(long + "b"))).isEqualTo(ImportFileError.TooMuchText)
+        assertThat(rows(file(last))).hasSize(1000)
+        assertThat(error(file(last + "b"))).isEqualTo(ImportFileError.TooMuchText)
     }
 
     @Test
-    fun `text in other columns does not count for the limit`() {
+    fun `text in other columns does not count for the limit, except in the first row`() {
         val long = "a".repeat(30_000)
-        val file =
-            xlsx(listOf(IMPORT_HEADERS + "Bemerkung") + List(50) { ROW + long })
 
-        assertThat(rows(file)).hasSize(50)
+        fun file(inFirstRow: Int) =
+            xlsx(listOf(IMPORT_HEADERS + List(inFirstRow) { long }) + List(50) { ROW + long })
+
+        assertThat(rows(file(inFirstRow = 33))).hasSize(50)
+        assertThat(error(file(inFirstRow = 34))).isEqualTo(ImportFileError.TooMuchText)
+    }
+
+    @Test
+    fun `the spaces at the edges of a text count for the limit`() {
+        val spaces = " ".repeat(499)
+
+        fun file(rows: Int) =
+            importList(*Array(rows) { listOf(null, null, null, "${spaces}a$spaces") })
+
+        assertThat(rows(file(rows = 1000)).map { it.namen }.distinct()).containsExactly("a")
+        assertThat(error(file(rows = 1001))).isEqualTo(ImportFileError.TooMuchText)
+    }
+
+    @Test
+    fun `cells of rows that turn out to be empty count for the limit`() {
+        val spaces = " ".repeat(1000)
+
+        fun file(empty: Int) = importList(*Array(empty) { listOf(null, null, null, spaces) }, ROW)
+
+        assertThat(rows(file(empty = 999)).map { it.number }).containsExactly(1001)
+        assertThat(error(file(empty = 1000))).isEqualTo(ImportFileError.TooMuchText)
     }
 
     @Test
@@ -479,6 +509,187 @@ class ExcelImportFileReaderTest {
         assertThat(rows(xlsx)).hasSize(1)
         assertThat(error(withMacros)).isEqualTo(ImportFileError.NotXlsx)
         assertThat(error(template)).isEqualTo(ImportFileError.NotXlsx)
+    }
+
+    // ---------- Files that other programs write ----------
+
+    @Test
+    fun `rows and cells without a reference follow the ones before them`() {
+        val file =
+            rawXlsx(
+                HEADERS +
+                    "<row r=\"5\"><c r=\"D5\" t=\"inlineStr\"><is><t>Algebra</t></is></c>" +
+                    "${inlineCell("tfischer")}</row>" +
+                    "<row>${inlineCell(ID)}</row>",
+            )
+
+        assertThat(rows(file).map { listOf(it.number, it.id, it.namen, it.pruefer) })
+            .containsExactly(listOf(5, "", "Algebra", "tfischer"), listOf(6, ID, "", ""))
+    }
+
+    @Test
+    fun `rows or cells that go back make the file unreadable`() {
+        val name = "<c r=\"D2\" t=\"inlineStr\"><is><t>Algebra</t></is></c>"
+        val art = "<c r=\"F2\" t=\"inlineStr\"><is><t>benotet</t></is></c>"
+        assertThat(rows(rawXlsx("$HEADERS<row r=\"2\">$name$art</row><row r=\"3\">$name</row>")))
+            .hasSize(2)
+        val files =
+            listOf(
+                "<row r=\"3\">$name</row><row r=\"2\">$name</row>",
+                "<row r=\"2\">$name</row><row r=\"2\">$name</row>",
+                "<row r=\"2\">$art$name</row>",
+                "<row r=\"2\">$name$name</row>",
+                "<row r=\"1048577\">$name</row>",
+                "<row r=\"2\"><c r=\"XFE2\"/></row>",
+                "<row r=\"2\"><c r=\"2\"/></row>",
+            )
+
+        files.forEach {
+            assertThat(error(rawXlsx(HEADERS + it)))
+                .describedAs(it)
+                .isEqualTo(ImportFileError.NotXlsx)
+        }
+    }
+
+    @Test
+    fun `a text with formatted sections is one text, without hints for the pronunciation`() {
+        val sections =
+            "<r><rPr><b/></rPr><t>Alge</t></r><r><t xml:space=\"preserve\">bra 1</t></r>" +
+                "<rPh sb=\"0\" eb=\"1\"><t>NICHT</t></rPh><phoneticPr fontId=\"1\"/>"
+        val file =
+            rawXlsx(
+                HEADERS +
+                    "<row><c r=\"D2\" t=\"s\"><v>1</v></c>" +
+                    "<c r=\"E2\" t=\"inlineStr\"><is>$sections</is></c></row>",
+                strings = "<si><t>unbenutzt</t></si><si>$sections</si>",
+            )
+
+        assertThat(rows(file).map { it.namen to it.pruefer })
+            .containsExactly("Algebra 1" to "Algebra 1")
+    }
+
+    @Test
+    fun `a character that Excel has written as an escape is that character`() {
+        val file =
+            rawXlsx(
+                HEADERS +
+                    "<row><c r=\"D2\" t=\"s\"><v>0</v></c>" +
+                    "<c r=\"E2\" t=\"inlineStr\"><is><t>a_x005F_x000A_b</t></is></c>" +
+                    "<c r=\"F2\" t=\"str\"><f>A1</f><v>a_x0009_b</v></c></row>",
+                strings = "<si><t>Algebra_x000A_Analysis</t></si>",
+            )
+
+        assertThat(rows(file).map { listOf(it.namen, it.pruefer, it.art) })
+            .containsExactly(listOf("Algebra\nAnalysis", "a_x000A_b", "a\tb"))
+    }
+
+    @Test
+    fun `a workbook with prefixes, absolute links and other case in names is read`() {
+        val sheet = "xl/worksheets/sheet1.xml"
+        val links = "xl/_rels/workbook.xml.rels"
+        val plain = rawXlsx("$HEADERS<row>${ROW.joinToString("", transform = ::inlineCell)}</row>")
+        assertThat(plain.entry(links)).contains("Target=\"worksheets/sheet1.xml\"")
+        val file =
+            plain.withEntries(
+                sheet to
+                    plain
+                        .entry(sheet)
+                        .replace(Regex("<(/?)(\\w)"), "<\$1x:\$2")
+                        .replace("xmlns=", "xmlns:x=")
+                        .toByteArray(),
+                links to
+                    plain
+                        .entry(links)
+                        .replace(
+                            "Target=\"worksheets/sheet1.xml\"",
+                            "Target=\"/XL/Worksheets/Sheet1.xml\"",
+                        ).toByteArray(),
+            )
+        assertThat(file.entry(sheet)).startsWith("<x:worksheet xmlns:x=").contains("<x:c t=")
+
+        assertThat(rows(file)).isEqualTo(rows(plain)).hasSize(1)
+    }
+
+    @Test
+    fun `a workbook that counts its days from 1904 gives the same date`() {
+        val workbook = "xl/workbook.xml"
+        val since1900 =
+            rawXlsx(
+                HEADERS + "<row><c r=\"B2\" s=\"0\"><v>46413</v></c></row>",
+                styles = listOf("dd.mm.yyyy"),
+            )
+        val since1904 =
+            rawXlsx(
+                HEADERS + "<row><c r=\"B2\" s=\"0\"><v>44951</v></c></row>",
+                styles = listOf("dd.mm.yyyy"),
+            ).let {
+                it.withEntries(
+                    workbook to
+                        it
+                            .entry(workbook)
+                            .replace("<sheets>", "<workbookPr date1904=\"1\"/><sheets>")
+                            .toByteArray(),
+                )
+            }
+
+        assertThat(rows(since1900).map { it.datum }).containsExactly("26.01.2027")
+        assertThat(rows(since1904).map { it.datum }).containsExactly("26.01.2027")
+    }
+
+    @Test
+    fun `a date and a time in the formats that Excel brings along are read as such`() {
+        val main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        // As Excel writes it. The formats 14 and 20 are a date and a time without being defined,
+        // and the styles of cells come after those that they are based on.
+        val styles =
+            "<styleSheet xmlns=\"$main\"><fonts count=\"1\"><font><sz val=\"11\"/></font></fonts>" +
+                "<cellStyleXfs count=\"2\"><xf numFmtId=\"14\"/><xf numFmtId=\"14\"/>" +
+                "</cellStyleXfs><cellXfs count=\"3\"><xf numFmtId=\"0\" xfId=\"0\"/>" +
+                "<xf numFmtId=\"14\" xfId=\"0\" applyNumberFormat=\"1\"/>" +
+                "<xf numFmtId=\"20\" xfId=\"0\" applyNumberFormat=\"1\"/></cellXfs>" +
+                "</styleSheet>"
+        val file =
+            rawXlsx(
+                HEADERS +
+                    "<row r=\"2\" spans=\"1:7\"><c r=\"B2\" s=\"1\"><v>46413</v></c>" +
+                    "<c r=\"C2\" s=\"2\"><v>0.33333333333333331</v></c></row>" +
+                    "<row r=\"3\" spans=\"1:7\"><c r=\"B3\" s=\"0\"><v>46413</v></c>" +
+                    "<c r=\"C3\"><v>0.5</v></c></row>",
+            ).withEntries("xl/styles.xml" to styles.toByteArray())
+
+        assertThat(rows(file).map { it.datum to it.beginn })
+            .containsExactly("26.01.2027" to "08:00", "46413" to "0.5")
+    }
+
+    @Test
+    fun `a first sheet that is a chart misses all columns`() {
+        val links = "xl/_rels/workbook.xml.rels"
+        val list = rawXlsx("$HEADERS<row>${ROW.joinToString("", transform = ::inlineCell)}</row>")
+        assertThat(list.entry(links)).contains("relationships/worksheet\"")
+        val chart =
+            list.withEntries(
+                links to
+                    list
+                        .entry(links)
+                        .replace("relationships/worksheet\"", "relationships/chartsheet\"")
+                        .toByteArray(),
+            )
+
+        assertThat(error(chart))
+            .isEqualTo(ImportFileError.MissingColumns(ImportColumn.entries.toList()))
+    }
+
+    @Test
+    fun `a cell of an unknown kind makes the file unreadable, in another column it is skipped`() {
+        fun file(reference: String) =
+            rawXlsx(
+                HEADERS +
+                    "<row r=\"2\"><c r=\"D2\" t=\"inlineStr\"><is><t>Algebra</t></is></c>" +
+                    "<c r=\"$reference\" t=\"d\"><v>2027-01-26T08:00:00</v></c></row>",
+            )
+
+        assertThat(rows(file("H2")).map { it.namen }).containsExactly("Algebra")
+        assertThat(error(file("E2"))).isEqualTo(ImportFileError.NotXlsx)
     }
 
     private fun rows(file: ByteArray): List<ImportRow> =

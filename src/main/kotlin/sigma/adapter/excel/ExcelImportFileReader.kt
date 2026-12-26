@@ -1,11 +1,7 @@
 package sigma.adapter.excel
 
-import org.apache.poi.ss.usermodel.CellType
 import org.apache.poi.ss.usermodel.DateUtil
 import org.apache.poi.ss.util.NumberToTextConverter
-import org.apache.poi.xssf.usermodel.XSSFCell
-import org.apache.poi.xssf.usermodel.XSSFRow
-import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import sigma.domain.ImportColumn
 import sigma.domain.ImportFile
 import sigma.domain.ImportFileError
@@ -18,12 +14,13 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToLong
 
-/**
- * Excel allows 255 characters for a number format. A longer one comes from a prepared file and is
- * never interpreted, because that could take very long.
- */
-private const val MAX_FORMAT_LENGTH = 255
 private const val SECONDS_PER_DAY = 86_400L
+
+/**
+ * A longer text is no header, also not one whose letters are written with separate accents. It is
+ * not normalized: for a prepared text that takes much longer than the text is long.
+ */
+private val MAX_HEADER_LENGTH = 2 * ImportColumn.entries.maxOf { it.header.length }
 
 private val DATUM = DateTimeFormatter.ofPattern("dd.MM.uuuu")
 private val UHRZEIT = DateTimeFormatter.ofPattern("HH:mm")
@@ -35,16 +32,27 @@ private val UHRZEIT_WITH_SECONDS = DateTimeFormatter.ofPattern("HH:mm:ss")
  */
 class ExcelImportFileReader : ImportFileReader {
     override fun read(file: ByteArray): ImportFile =
-        when (val opened = readWorkbook(file, ::rows)) {
+        when (val opened = readWorkbook(file) { ImportSheet(it).read() }) {
             is OpenedWorkbook.Read -> opened.value
             OpenedWorkbook.NotXlsx -> ImportFile.Unreadable(ImportFileError.NotXlsx)
             OpenedWorkbook.TooLarge -> ImportFile.Unreadable(ImportFileError.UnpackedTooLarge)
         }
+}
 
-    /** The first sheet in the order of the workbook, also if it is hidden. */
-    private fun rows(workbook: XSSFWorkbook): ImportFile {
-        val sheet = workbook.getSheetAt(0)
-        val found = columns(sheet.getRow(0))
+/** Reads the sheet of one file. */
+private class ImportSheet(
+    private val workbook: Workbook,
+) {
+    /**
+     * The characters of all texts that were read so far, as the file has them. Thousands of cells
+     * can point to one long text, so the limit has to hold before anything is done with a text.
+     */
+    private var characters = 0
+
+    fun read(): ImportFile {
+        val sheet = workbook.rows.iterator()
+        val headers = if (sheet.hasNext()) sheet.next().takeIf { it.number == 1 } else null
+        val found = columns(headers) ?: return unreadable(ImportFileError.TooMuchText)
         val missing = ImportColumn.entries.filter { it !in found }
         if (missing.isNotEmpty()) return unreadable(ImportFileError.MissingColumns(missing))
         val twice = ImportColumn.entries.filter { found.getValue(it).size > 1 }
@@ -52,37 +60,38 @@ class ExcelImportFileReader : ImportFileReader {
         val columns = found.mapValues { it.value.single() }
 
         val rows = mutableListOf<ImportRow>()
-        var characters = 0
         for (row in sheet) {
-            if (row.rowNum == 0) continue
-            val cells = row as XSSFRow
-            columns.forEach { (column, index) ->
-                if (isFormulaWithoutValue(cells.getCell(index))) {
-                    return unreadable(ImportFileError.FormulaWithoutValue(row.rowNum + 1, column))
+            val cells = columns.mapValues { (_, index) -> row.cell(index) }
+            cells.forEach { (column, cell) ->
+                if (cell != null && cell.isFormulaWithoutValue) {
+                    return unreadable(ImportFileError.FormulaWithoutValue(row.number, column))
                 }
             }
-            val texts = columns.mapValues { (column, index) -> text(cells.getCell(index), column) }
+            val texts =
+                cells.mapValues { (column, cell) ->
+                    text(cell, column) ?: return unreadable(ImportFileError.TooMuchText)
+                }
             // A row without any of the seven values is skipped.
             if (texts.values.all { it.isEmpty() }) continue
             if (rows.size == MAX_IMPORT_ROWS) return unreadable(ImportFileError.TooManyRows)
-            characters += texts.values.sumOf { it.length }
-            if (characters > MAX_IMPORT_TEXT) return unreadable(ImportFileError.TooMuchText)
-            rows += importRow(row.rowNum + 1, texts)
+            rows += importRow(row.number, texts)
         }
         return if (rows.isEmpty()) unreadable(ImportFileError.NoRows) else ImportFile.Rows(rows)
     }
 
     /**
-     * Where the headers of the first row are. Upper and lower case and spaces at the edges do not
-     * count, and other columns are skipped.
+     * Where the headers of the first row are, or `null` if the file has too much text. Upper and
+     * lower case and spaces at the edges do not count, and other columns are skipped.
      */
-    private fun columns(headers: XSSFRow?): Map<ImportColumn, List<Int>> {
+    private fun columns(headers: SheetRow?): Map<ImportColumn, List<Int>>? {
         val found = mutableMapOf<ImportColumn, MutableList<Int>>()
         headers?.forEach { cell ->
-            val header = Normalizer.normalize(text(cell as XSSFCell), Normalizer.Form.NFC)
+            val text = text(cell) ?: return null
+            if (text.length > MAX_HEADER_LENGTH) return@forEach
+            val header = Normalizer.normalize(text, Normalizer.Form.NFC)
             ImportColumn.entries
                 .find { it.header.equals(header, ignoreCase = true) }
-                ?.let { found.getOrPut(it) { mutableListOf() } += cell.columnIndex }
+                ?.let { found.getOrPut(it) { mutableListOf() } += cell.column }
         }
         return found
     }
@@ -102,36 +111,25 @@ class ExcelImportFileReader : ImportFileReader {
     )
 
     /**
-     * Whether nobody has calculated the formula of the cell. POI would read such a cell as 0 or as
-     * an empty text, so a Beginn would become 00:00 and a cell for the Pruefer would remove them
-     * all. The value is missing, or it is empty although it is no text: only a text can be empty.
-     */
-    private fun isFormulaWithoutValue(cell: XSSFCell?): Boolean {
-        if (cell == null || cell.cellType != CellType.FORMULA) return false
-        val value: String? = cell.rawValue
-        return value == null || (value.isEmpty() && cell.cachedFormulaResultType != CellType.STRING)
-    }
-
-    /**
-     * The content of a cell without spaces at the edges. A formula gives the value that Excel has
-     * calculated last, nothing is calculated here.
+     * The content of a cell without spaces at the edges, or `null` if the file has too much text.
+     * The spaces count as well: removing them is work, too.
      */
     private fun text(
-        cell: XSSFCell?,
+        cell: SheetCell?,
         column: ImportColumn? = null,
-    ): String {
+    ): String? {
         if (cell == null) return ""
-        val formula = cell.cellType == CellType.FORMULA
         val text =
-            when (if (formula) cell.cachedFormulaResultType else cell.cellType) {
-                CellType.STRING -> cell.stringCellValue
-                CellType.NUMERIC -> number(cell, column)
-                CellType.BOOLEAN -> if (cell.booleanCellValue) "WAHR" else "FALSCH"
+            when (val content = workbook.content(cell)) {
+                CellContent.Empty -> ""
+                is CellContent.Text -> content.text
+                is CellContent.Number -> number(content, column)
+                is CellContent.Bool -> if (content.value) "WAHR" else "FALSCH"
                 // For example "#REF!", which no rule accepts.
-                CellType.ERROR -> cell.errorCellString
-                else -> ""
+                is CellContent.Error -> content.code
             }
-        return text.trim()
+        characters += text.length
+        return if (characters > MAX_IMPORT_TEXT) null else text.trim()
     }
 
     /**
@@ -140,28 +138,21 @@ class ExcelImportFileReader : ImportFileReader {
      * Every other number is written plainly, like `46413` or `0.5`, whatever its format is.
      */
     private fun number(
-        cell: XSSFCell,
+        number: CellContent.Number,
         column: ImportColumn?,
     ): String {
-        val value = cell.numericCellValue
-        if (column == ImportColumn.DATUM && value >= 1 && isDate(cell)) {
-            return cell.localDateTimeCellValue.format(DATUM)
+        val value = number.value
+        if (column == ImportColumn.DATUM && value >= 1 && workbook.isDate(number)) {
+            return DateUtil.getLocalDateTime(value, workbook.date1904).format(DATUM)
         }
         // A time is the part of a day that has passed. Excel does not store it exactly.
         val seconds = (value * SECONDS_PER_DAY).roundToLong()
         val isTime = value >= 0 && seconds < SECONDS_PER_DAY
-        if (column == ImportColumn.BEGINN && isTime && isDate(cell)) {
+        if (column == ImportColumn.BEGINN && isTime && workbook.isDate(number)) {
             val time = LocalTime.ofSecondOfDay(seconds)
             return time.format(if (time.second == 0) UHRZEIT else UHRZEIT_WITH_SECONDS)
         }
         return NumberToTextConverter.toText(value)
-    }
-
-    /** Whether the cell has a format for dates or times. */
-    private fun isDate(cell: XSSFCell): Boolean {
-        val format: String? = cell.cellStyle?.dataFormatString
-        val short = format == null || format.length <= MAX_FORMAT_LENGTH
-        return short && DateUtil.isCellDateFormatted(cell)
     }
 
     private fun unreadable(error: ImportFileError) = ImportFile.Unreadable(error)

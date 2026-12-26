@@ -3,7 +3,10 @@ package sigma.domain
 /** A list of Pruefungsbloecke has at most this many rows (user story U20). */
 const val MAX_IMPORT_ROWS = 2000
 
-/** The seven columns of all rows together have at most this many characters. */
+/**
+ * All cells that are read have at most this many characters together: those of the first row, and
+ * those of the seven columns in every other row. Spaces at the edges count.
+ */
 const val MAX_IMPORT_TEXT = 1_000_000
 
 /** The columns of a list of Pruefungsbloecke with their headers, in the order of the story. */

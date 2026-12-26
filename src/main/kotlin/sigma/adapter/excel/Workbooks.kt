@@ -1,16 +1,9 @@
 package sigma.adapter.excel
 
-import org.apache.poi.openxml4j.opc.OPCPackage
-import org.apache.poi.openxml4j.opc.PackageRelationshipTypes
-import org.apache.poi.xssf.usermodel.XSSFRelation
-import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import org.slf4j.LoggerFactory
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.util.zip.CRC32
-import java.util.zip.ZipEntry
+import java.util.Locale
 import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 
 /** Unpacked, an Excel file has at most this many bytes (user stories U8 and U20). */
 internal const val MAX_UNPACKED_BYTES = 4 * 1024 * 1024
@@ -35,46 +28,47 @@ internal sealed interface OpenedWorkbook<out T> {
 
 /**
  * Opens an uploaded Excel file and passes the workbook to [read]. Every Excel file is opened here,
- * so that a prepared file does no harm (architecture, section 8.6):
+ * so that a prepared file does no harm (architecture, section 8.6, and ADR 16):
  *
- * - **Zip bomb:** the archive is unpacked here, and never beyond the limit. The library gets a
- *   copy of exactly the bytes that were counted, without compression. So it cannot unpack more,
- *   whatever the archive claims about itself.
+ * - **Zip bomb:** the archive is unpacked here, and never beyond the limit, whatever it claims
+ *   about itself.
+ * - **Cost of reading:** no library builds the workbook. Each part that is needed is read once
+ *   from the front to the back (see [XmlCursor]), and the sheet row by row. So time and memory
+ *   grow with the unpacked size and not with what the parts say: how often a workbook names a
+ *   sheet, which ranges its columns have or how many cells point to the same text.
  * - **Macros:** only the content type of an `.xlsx` workbook is accepted, not that of a file with
  *   macros enabled. Nothing in a file is ever executed.
- * - **External content:** nothing is fetched. Links to other workbooks are not followed, and the
- *   XML parsers of the library accept no document type, so there are no entities.
+ * - **External content:** nothing is fetched. Only parts of the archive are read, and a part with
+ *   a document type is invalid, so there are no entities.
  *
  * Whatever goes wrong while reading makes the file unreadable. The log only names the class of the
  * exception, because its message can quote the content of the file.
  */
 internal fun <T> readWorkbook(
     file: ByteArray,
-    read: (XSSFWorkbook) -> T,
+    read: (Workbook) -> T,
 ): OpenedWorkbook<T> =
     try {
-        when (val copy = unpack(file)) {
-            is Unpacked.Copy -> open(copy.archive, read)
+        when (val unpacked = unpack(file)) {
+            is Unpacked.Parts ->
+                workbook(unpacked)?.let { OpenedWorkbook.Read(read(it)) } ?: OpenedWorkbook.NotXlsx
             Unpacked.NoArchive -> OpenedWorkbook.NotXlsx
             Unpacked.TooLarge -> OpenedWorkbook.TooLarge
         }
     } catch (e: Exception) {
-        unreadable(e)
-    } catch (e: StackOverflowError) {
-        // XML that is nested too deeply.
-        unreadable(e)
+        log.info("An Excel file could not be read: {}", e.javaClass.name)
+        OpenedWorkbook.NotXlsx
     }
 
-private fun unreadable(e: Throwable): OpenedWorkbook.NotXlsx {
-    log.info("An Excel file could not be read: {}", e.javaClass.name)
-    return OpenedWorkbook.NotXlsx
-}
+internal sealed interface Unpacked {
+    /** The entries of the archive by their names in lower case: names of parts ignore the case. */
+    class Parts(
+        private val entries: Map<String, ByteArray>,
+    ) : Unpacked {
+        fun find(name: String): ByteArray? = entries[name.lowercase(Locale.ROOT)]
 
-private sealed interface Unpacked {
-    /** A ZIP archive with the same entries, stored without compression. */
-    class Copy(
-        val archive: ByteArray,
-    ) : Unpacked
+        fun get(name: String): ByteArray = find(name) ?: throw InvalidWorkbook()
+    }
 
     data object NoArchive : Unpacked
 
@@ -83,62 +77,125 @@ private sealed interface Unpacked {
 
 /** Counts the names and the unpacked content of all entries, and stops at the limit. */
 private fun unpack(file: ByteArray): Unpacked {
-    val archive = ByteArrayOutputStream()
-    var entries = 0
+    val entries = HashMap<String, ByteArray>()
+    var count = 0
     var remaining = MAX_UNPACKED_BYTES
-    ZipOutputStream(archive).use { copy ->
-        ZipInputStream(ByteArrayInputStream(file)).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                entries++
-                remaining -= entry.name.toByteArray().size
-                if (entries > MAX_ENTRIES || remaining < 0) return Unpacked.TooLarge
-                // One byte more than allowed shows that there is more.
-                val content = zip.readNBytes(remaining + 1)
-                remaining -= content.size
-                if (remaining < 0) return Unpacked.TooLarge
-                if (!entry.isDirectory) copy.store(entry.name, content)
-            }
+    ZipInputStream(ByteArrayInputStream(file)).use { zip ->
+        while (true) {
+            val entry = zip.nextEntry ?: break
+            count++
+            remaining -= entry.name.toByteArray().size
+            if (count > MAX_ENTRIES || remaining < 0) return Unpacked.TooLarge
+            // One byte more than allowed shows that there is more.
+            val content = zip.readNBytes(remaining + 1)
+            remaining -= content.size
+            if (remaining < 0) return Unpacked.TooLarge
+            if (entry.isDirectory) continue
+            // Two entries with the same name: nobody can tell which one counts.
+            val twice = entries.put(entry.name.lowercase(Locale.ROOT), content) != null
+            if (twice) throw InvalidWorkbook()
         }
     }
     // Something that is no ZIP archive has no entries.
-    return if (entries == 0) Unpacked.NoArchive else Unpacked.Copy(archive.toByteArray())
+    return if (count == 0) Unpacked.NoArchive else Unpacked.Parts(entries)
 }
 
-private fun ZipOutputStream.store(
-    name: String,
-    content: ByteArray,
+/** The parts of a workbook that reading needs. */
+internal class Workbook(
+    /** Whether its dates count from 1904 instead of 1900, as in old versions of Excel for Mac. */
+    val date1904: Boolean,
+    /** The rows of the first sheet from top to bottom, read while they are asked for. */
+    val rows: Sequence<SheetRow>,
+    private val strings: List<String>,
+    private val styles: Styles,
 ) {
-    val entry =
-        ZipEntry(name).apply {
-            method = ZipEntry.STORED
-            size = content.size.toLong()
-            compressedSize = content.size.toLong()
-            crc = CRC32().apply { update(content) }.value
+    /**
+     * What a cell contains. A cell with a formula has the value that was calculated last, nothing
+     * is calculated here. A text is not copied: many cells can point to the same one, so whoever
+     * works on texts has to limit their total length.
+     */
+    fun content(cell: SheetCell): CellContent {
+        val value = cell.value
+        return when (cell.type ?: "n") {
+            "s" -> CellContent.Text(if (value.isNullOrEmpty()) "" else strings[value.toInt()])
+            "str" -> CellContent.Text(unescaped(value.orEmpty()))
+            "inlineStr" -> CellContent.Text(cell.inline ?: unescaped(value.orEmpty()))
+            "n" ->
+                if (value.isNullOrEmpty()) {
+                    CellContent.Empty
+                } else {
+                    CellContent.Number(value.toDouble(), cell.style?.toInt() ?: 0)
+                }
+            "b" -> CellContent.Bool(value == "1")
+            "e" -> CellContent.Error(value.orEmpty())
+            else -> throw InvalidWorkbook()
         }
-    putNextEntry(entry)
-    write(content)
-    closeEntry()
-}
-
-private fun <T> open(
-    archive: ByteArray,
-    read: (XSSFWorkbook) -> T,
-): OpenedWorkbook<T> {
-    val opcPackage = OPCPackage.open(ByteArrayInputStream(archive))
-    try {
-        if (!isXlsx(opcPackage)) return OpenedWorkbook.NotXlsx
-        return OpenedWorkbook.Read(read(XSSFWorkbook(opcPackage)))
-    } finally {
-        // Closes it without saving anything.
-        opcPackage.revert()
     }
+
+    /** Whether the number has a format for dates or times. */
+    fun isDate(number: CellContent.Number): Boolean = styles.isDate(number.style)
 }
 
-/** The content type of the main part says what a file is, not its name. */
-private fun isXlsx(opcPackage: OPCPackage): Boolean {
-    val main = opcPackage.getRelationshipsByType(PackageRelationshipTypes.CORE_DOCUMENT)
-    if (main.size() != 1) return false
-    val part = opcPackage.getPart(main.getRelationship(0))
-    return part?.contentType == XSSFRelation.WORKBOOK.contentType
+internal sealed interface CellContent {
+    data object Empty : CellContent
+
+    data class Text(
+        val text: String,
+    ) : CellContent
+
+    data class Number(
+        val value: Double,
+        /** Says how the number is shown, see [Workbook.isDate]. */
+        val style: Int,
+    ) : CellContent
+
+    data class Bool(
+        val value: Boolean,
+    ) : CellContent
+
+    /** For example `#REF!`. */
+    data class Error(
+        val code: String,
+    ) : CellContent
 }
+
+/** A row of a sheet with the cells that the file contains, from left to right. */
+internal class SheetRow(
+    /** Counted from 1, as Excel shows it. */
+    val number: Int,
+    private val cells: List<SheetCell>,
+) : Iterable<SheetCell> by cells {
+    /** The cell in the column with this index, counted from 0. */
+    fun cell(column: Int): SheetCell? = cells.getOrNull(cells.binarySearchBy(column) { it.column })
+}
+
+/** A cell as the file has it. [Workbook.content] says what it contains. */
+internal class SheetCell(
+    /** Counted from 0. */
+    val column: Int,
+    val type: String?,
+    val style: String?,
+    private val hasFormula: Boolean,
+    val value: String?,
+    val inline: String?,
+) {
+    /**
+     * Whether nobody has calculated the formula of the cell. Such a cell would read as empty, so a
+     * cell for the Pruefer would remove them all. The value is missing, or it is empty although it
+     * is no text: only a text can be empty.
+     */
+    val isFormulaWithoutValue: Boolean
+        get() = hasFormula && (value == null || (value.isEmpty() && type !in TEXT_TYPES))
+}
+
+private val TEXT_TYPES = setOf("s", "str", "inlineStr")
+
+private val ESCAPED = Regex("_x([0-9A-Fa-f]{4})_")
+
+/** Excel writes a character that XML does not allow as `_x000D_`. */
+internal fun unescaped(text: String): String =
+    if ("_x" !in text) {
+        text
+    } else {
+        ESCAPED.replace(text) { "${it.groupValues[1].toInt(16).toChar()}" }
+    }

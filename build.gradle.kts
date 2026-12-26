@@ -55,7 +55,8 @@ dependencies {
     implementation("gg.jte:jte-kotlin:$jteVersion")
     implementation("gg.jte:jte-models-runtime:$jteVersion")
     implementation("org.apache.commons:commons-csv:$commonsCsvVersion")
-    implementation("org.apache.poi:poi-ooxml:$poiVersion")
+    // Only single values are converted with it. Uploaded files are read without it (ADR 16).
+    implementation("org.apache.poi:poi:$poiVersion")
     implementation("tools.jackson.module:jackson-module-kotlin")
     runtimeOnly("org.postgresql:postgresql")
 
@@ -66,6 +67,8 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.assertj:assertj-core")
     testImplementation("com.tngtech.archunit:archunit-junit6:$archunitVersion")
+    // Writes the Excel files of the tests.
+    testImplementation("org.apache.poi:poi-ooxml:$poiVersion")
     // Must match the browser in the image, so axe must not bring its own version.
     testImplementation("com.microsoft.playwright:playwright") {
         version { strictly(playwrightVersion) }

@@ -3,9 +3,11 @@ package sigma.adapter.excel
 import com.sun.net.httpserver.HttpServer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.function.ThrowingSupplier
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.IMPORT_HEADERS
@@ -13,6 +15,8 @@ import sigma.domain.ImportFile
 import sigma.domain.ImportFileError
 import sigma.entry
 import sigma.importList
+import sigma.inlineCell
+import sigma.rawXlsx
 import sigma.unzip
 import sigma.withEntries
 import sigma.xlsx
@@ -20,6 +24,7 @@ import sigma.zip
 import java.io.ByteArrayOutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -31,10 +36,21 @@ private const val STRINGS = "xl/sharedStrings.xml"
 private const val WORKBOOK = "xl/workbook.xml"
 private const val TYPES = "[Content_Types].xml"
 private val ROW = listOf(null, "26.01.2027", "08:00", SECRET, "tfischer", "benotet", "AI-B")
+private const val STYLES = "xl/styles.xml"
+private val HEADER_CELLS = IMPORT_HEADERS.joinToString("", transform = ::inlineCell)
+private val HEADERS = "<row>$HEADER_CELLS</row>"
+private const val ONE_ROW = "<row><c r=\"D2\" t=\"inlineStr\"><is><t>x</t></is></c></row>"
 
 /**
- * Files that somebody has prepared to do harm: zip bombs, macros and external content
- * (architecture, section 8.6). The files are built here, so the repository contains none of them.
+ * Reading a prepared file may take this long. With a library that builds the whole workbook, the
+ * files below took minutes or hours, or they filled the memory.
+ */
+private const val SECONDS = 30L
+
+/**
+ * Files that somebody has prepared to do harm: zip bombs, files that are expensive to read, macros
+ * and external content (architecture, section 8.6, and ADR 16). The files are built here, so the
+ * repository contains none of them.
  */
 @Timeout(120)
 class PreparedExcelFileTest {
@@ -93,6 +109,14 @@ class PreparedExcelFileTest {
             )
 
         files.forEach { assertThat(read(it)).isEqualTo(ImportFileError.NotXlsx) }
+    }
+
+    @Test
+    fun `an archive with two entries for the same part is no xlsx file`() {
+        // The names of parts do not depend on upper and lower case.
+        val twice = zip(unzip(list) + ("XL/Workbook.xml" to unzip(list).getValue(WORKBOOK)))
+
+        assertThat(read(twice)).isEqualTo(ImportFileError.NotXlsx)
     }
 
     // ---------- Zip bombs ----------
@@ -172,6 +196,119 @@ class PreparedExcelFileTest {
         // The file stores the text once.
         assertThat(unzip(file).values.sumOf { it.size }).isLessThan(MB)
         assertThat(read(file)).isEqualTo(ImportFileError.TooMuchText)
+    }
+
+    // ---------- Cost of reading ----------
+
+    @Test
+    fun `definitions of columns that overlap cost nothing`() {
+        // A library that splits such ranges needed more memory for 300 of them than a server has.
+        val cols = (1..5000).joinToString("") { "<col min=\"1\" max=\"$it\"/>" }
+        val file = rawXlsx(HEADERS + ONE_ROW, beforeData = "<cols>$cols</cols>")
+
+        assertThat(file.size).isLessThan(100_000)
+        assertThat(readInTime(file)).isNull()
+    }
+
+    @Test
+    fun `a workbook that names its sheet thousands of times reads it once`() {
+        val sheet = "<sheet name=\"T\" sheetId=\"1\" r:id=\"rId1\"/>"
+        // 500,000 empty cells.
+        val empty = "<row>${"<c/>".repeat(10_000)}</row>".repeat(50)
+        val file = rawXlsx(HEADERS + ONE_ROW + empty, sheets = sheet.repeat(50_000))
+
+        assertThat(file.size).isLessThan(100_000)
+        assertThat(unzip(file).values.sumOf { it.size }).isGreaterThan(4_000_000)
+        assertThat(readInTime(file)).isNull()
+    }
+
+    @Test
+    fun `cells of the first row that point to one long text count for the limit`() {
+        // Every cell would be normalized again, and the text has letters with separate accents.
+        val more = "<c t=\"s\"><v>0</v></c>".repeat(16_384 - IMPORT_HEADERS.size)
+        val text = "a\u0308".repeat(1_200_000)
+        val file =
+            rawXlsx("<row>$HEADER_CELLS$more</row>$ONE_ROW", strings = "<si><t>$text</t></si>")
+
+        assertThat(file.size).isLessThan(100_000)
+        assertThat(readInTime(file)).isEqualTo(ImportFileError.TooMuchText)
+    }
+
+    @Test
+    fun `rows of spaces count for the limit, although they are empty`() {
+        val row = "<row>${"<c t=\"s\"><v>0</v></c>".repeat(7)}</row>"
+        val spaces = " ".repeat(2_000_000)
+        val file =
+            rawXlsx(
+                HEADERS + row.repeat(11_000),
+                strings = "<si><t xml:space=\"preserve\">$spaces</t></si>",
+            )
+
+        assertThat(file.size).isLessThan(100_000)
+        assertThat(readInTime(file)).isEqualTo(ImportFileError.TooMuchText)
+    }
+
+    @Test
+    fun `a long text in the first row is not normalized`() {
+        // Sorting the accents of one letter takes minutes: first those above it, then those below.
+        val accents = "a" + "\u0308".repeat(450_000) + "\u0323".repeat(450_000)
+        val file = rawXlsx("<row>$HEADER_CELLS${inlineCell(accents)}</row>$ONE_ROW")
+
+        assertThat(file.size).isLessThan(100_000)
+        assertThat(readInTime(file)).isNull()
+    }
+
+    @Test
+    fun `XML that is nested deeply makes a file unreadable`() {
+        val deep = "<a>".repeat(200_000) + "</a>".repeat(200_000)
+        val files =
+            listOf(
+                rawXlsx(HEADERS + ONE_ROW, beforeData = deep),
+                rawXlsx(HEADERS + ONE_ROW + "<row><c><is>$deep</is></c></row>"),
+                rawXlsx(HEADERS + ONE_ROW, strings = "<si>$deep</si>"),
+                rawXlsx(HEADERS + ONE_ROW, sheets = deep),
+            )
+
+        files.forEach { file ->
+            assertThat(file.size).isLessThan(100_000)
+            assertThat(readInTime(file)).isEqualTo(ImportFileError.NotXlsx)
+        }
+    }
+
+    @Test
+    fun `parts with as many entries as fit are read in time`() {
+        val package2006 = "http://schemas.openxmlformats.org/package/2006"
+        val small = rawXlsx(HEADERS + ONE_ROW)
+        val types =
+            small.entry(TYPES).replace(
+                "</Types>",
+                (1..12_000).joinToString("") {
+                    "<Override PartName=\"/xl/teil$it.xml\" ContentType=\"text/xml\"/>"
+                } + "</Types>",
+            )
+        val relationships =
+            "<Relationships xmlns=\"$package2006/relationships\">" +
+                (1..10_000).joinToString("") {
+                    "<Relationship Id=\"rId9$it\" Type=\"http://sigma.invalid/teil\" " +
+                        "Target=\"teil$it.xml\"/>"
+                } +
+                small.entry("xl/_rels/workbook.xml.rels").substringAfter(">")
+        // 4002 cells with a format of their own, each as long as Excel allows.
+        val formats = List(4002) { "m".repeat(245) + "X" + (100_000 + it) }
+        val dates =
+            (0 until 2001).joinToString("") {
+                "<row><c r=\"B${it + 2}\" s=\"${2 * it}\"><v>46413</v></c>" +
+                    "<c r=\"C${it + 2}\" s=\"${2 * it + 1}\"><v>0.5</v></c></row>"
+            }
+        val file =
+            rawXlsx(HEADERS + dates, strings = "<si/>".repeat(150_000), styles = formats)
+                .withEntries(
+                    TYPES to types.toByteArray(),
+                    "xl/_rels/workbook.xml.rels" to relationships.toByteArray(),
+                )
+
+        assertThat(unzip(file).values.sumOf { it.size }).isGreaterThan(3_500_000)
+        assertThat(readInTime(file)).isEqualTo(ImportFileError.TooManyRows)
     }
 
     // ---------- Macros ----------
@@ -354,6 +491,9 @@ class PreparedExcelFileTest {
             )
         }
     }
+
+    private fun readInTime(file: ByteArray): ImportFileError? =
+        assertTimeoutPreemptively(Duration.ofSeconds(SECONDS), ThrowingSupplier { read(file) })
 
     /** `null` if the file was read. */
     private fun read(file: ByteArray): ImportFileError? =

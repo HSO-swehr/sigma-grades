@@ -328,7 +328,7 @@ Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 3, 4.1
 
 Als Prüfungsamt möchte ich eine Liste von Prüfungsblöcken als Excel-Datei einlesen, damit ich nicht
 jeden Prüfungsblock von Hand anlegen und ändern muss. Req. 3, 4.1 · Arch. 5.2.6, 6.2, 8.6 · ADR 5,
-ADR 6, ADR 7, ADR 11 · Braucht: U7, U19
+ADR 6, ADR 7, ADR 11, ADR 16 · Braucht: U7, U19
 
 Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsplan der Hochschule
 (U30). Danach pflegt das Prüfungsamt sie weiter: Ein Import ändert die Prüfungsblöcke, die die
@@ -341,7 +341,9 @@ Liste mit ihrer ID nennt.
   Reihenfolge der Spalten ist frei. Weitere Spalten und leere Zeilen werden übergangen. Jede andere
   Zeile ist ein Prüfungsblock, erlaubt sind höchstens 2000.
 - Was eine `.xlsx`-Datei ist, entscheidet ihr Inhalt und nicht ihr Name. Eine Datei mit
-  aktivierten Makros (`.xlsm`) ist keine.
+  aktivierten Makros (`.xlsm`) ist keine. Zeilen und Zellen stehen in der Datei von oben nach unten
+  und von links nach rechts, wie Excel und LibreOffice sie schreiben, sonst ist sie nicht lesbar
+  (ADR 16).
 - Eine Zelle mit einer Formel liefert den zuletzt berechneten Wert. Excel speichert ihn immer,
   ein Programm, das eine Datei schreibt, nicht unbedingt. Fehlt er in einer der sieben Spalten,
   ist die Datei ein Fehler: Sonst würde aus der Zelle eine 0 oder eine leere Zelle, also zum
@@ -350,9 +352,10 @@ Liste mit ihrer ID nennt.
   und ohne Leerzeichen am Rand gelesen. Die ID darf in Großbuchstaben stehen. Als Text hat
   das Datum die Form `26.01.2027` oder `26.1.2027`, der Beginn die Form `08:00` oder `8:00`.
   Ein Beginn mit Sekunden wird abgelehnt.
-- Die sieben Spalten enthalten zusammen höchstens 1 Million Zeichen. Eine Liste, deren
-  Vorschau nicht in das Formular zur Bestätigung passt, wird schon beim Hochladen als Fehler
-  gemeldet.
+- Alle gelesenen Zellen enthalten zusammen höchstens 1 Million Zeichen. Gelesen werden alle
+  Zellen der ersten Zeile und in jeder weiteren Zeile die Zellen der sieben Spalten, auch wenn die
+  Zeile sich als leer herausstellt. Leerzeichen am Rand zählen mit. Eine Liste, deren Vorschau
+  nicht in das Formular zur Bestätigung passt, wird schon beim Hochladen als Fehler gemeldet.
 - Spalte `ID`: die ID des Prüfungsblocks, eine UUID (ADR 6). Bei einem vorhandenen steht sie in der
   Adresse seiner Seite (U6). Die Zelle darf leer sein.
 - Spalte `Datum`: eine Datumszelle oder Text wie `26.01.2027`. Eine Uhrzeit in der Zelle zählt
@@ -364,8 +367,18 @@ Liste mit ihrer ID nennt.
 - Spalte `Studiengänge`: IDs aus der Liste der Studiengänge (U6), getrennt durch Kommas. Die Zelle
   darf leer sein.
 - Für präparierte Dateien gilt das Kriterium aus U8: Zip-Bomben, Makros und externe Verweise
-  richten keinen Schaden an. Entpackt hat die Datei höchstens 4 MB. Diese Story liest als erste
-  eine Excel-Datei und bringt den Test dafür mit.
+  richten keinen Schaden an, und der Aufwand für das Lesen hängt nur von der Größe der Datei ab.
+  Entpackt hat die Datei höchstens 4 MB. Diese Story liest als erste eine Excel-Datei und bringt
+  die Tests dafür mit. Für den Aufwand lesen sie jede dieser Dateien in höchstens 30 Sekunden.
+  Bis auf die letzte hat jede gepackt weniger als 100 KB:
+  - 5000 Spaltenbereiche, die sich überlappen
+  - eine Arbeitsmappe, die dasselbe Tabellenblatt 50.000-mal nennt, mit 500.000 leeren Zellen
+  - eine volle erste Zeile, deren weitere Zellen alle auf denselben Text mit 2,4 Millionen
+    Zeichen zeigen
+  - 11.000 Zeilen, deren Zellen alle auf denselben Text aus 2 Millionen Leerzeichen zeigen
+  - eine Überschrift aus einem Buchstaben mit 900.000 Akzenten
+  - XML, das 200.000 Ebenen tief verschachtelt ist
+  - Teile mit so vielen Einträgen, wie in 4 MB passen, und 4002 Zellen mit je eigenem Zahlenformat
 - Zwei Beispieldateien entstehen mit dieser Story: eine erste Liste und eine geänderte Fassung
   davon. Sie nennen nur Personen der Testdaten (U3). Ein Test vergleicht beide mit ihrer Quelle im
   Testcode.
@@ -522,7 +535,9 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
     Vornamen, wenn mindestens einer übereinstimmt, vertauschter Vor- und Nachname
   - Abweichung: ein anderer Nachname, ganz andere Vornamen
 - Ein Test enthält einen nicht mehr aktiven Studenten (Req. 6.2).
-- Zip-Bomben, Makros und externe Verweise richten keinen Schaden an.
+- Zip-Bomben, Makros und externe Verweise richten keinen Schaden an. Zeit und Speicher für das
+  Lesen hängen nur von der Größe der Datei ab, nicht von ihrem Inhalt (ADR 16). Texte, auf die
+  viele Zellen zeigen, zählen für jede gelesene Zelle.
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
   Ausgefüllt wird sie ohne Fehler angenommen.
 

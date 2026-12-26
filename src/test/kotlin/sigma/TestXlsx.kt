@@ -92,6 +92,79 @@ private fun format(
     cell.cellStyle = style
 }
 
+private const val MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+private const val PACKAGE = "http://schemas.openxmlformats.org/package/2006"
+private const val OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+private const val SPREADSHEET = "application/vnd.openxmlformats-officedocument.spreadsheetml"
+
+/** The numbers below are the formats that Excel brings along. */
+private const val FIRST_FORMAT = 164
+
+/** A cell that contains its text itself, as XML. The text must not contain `<` or `&`. */
+fun inlineCell(text: String): String = "<c t=\"inlineStr\"><is><t>$text</t></is></c>"
+
+/**
+ * A workbook whose parts are written here as text, for shapes that no library writes. The cells
+ * of [sheetData] need no references: they follow each other. The [styles] are the formats of
+ * numbers, style `n` has the n-th of them.
+ */
+fun rawXlsx(
+    sheetData: String,
+    strings: String = "",
+    sheets: String = "<sheet name=\"T\" sheetId=\"1\" r:id=\"rId1\"/>",
+    beforeData: String = "",
+    styles: List<String> = emptyList(),
+): ByteArray {
+    // The parts of the workbook with the kind of their content, which is also the kind of the
+    // link from the workbook to them.
+    val parts =
+        mapOf(
+            "xl/workbook.xml" to "sheet.main",
+            "xl/worksheets/sheet1.xml" to "worksheet",
+            "xl/sharedStrings.xml" to "sharedStrings",
+            "xl/styles.xml" to "styles",
+        )
+    val types =
+        "<Types xmlns=\"$PACKAGE/content-types\">" +
+            "<Default Extension=\"rels\" " +
+            "ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+            parts.entries.joinToString("") { (name, type) ->
+                "<Override PartName=\"/$name\" ContentType=\"$SPREADSHEET.$type+xml\"/>"
+            } + "</Types>"
+    val rels =
+        "<Relationships xmlns=\"$PACKAGE/relationships\"><Relationship Id=\"rId1\" " +
+            "Type=\"$OFFICE/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"
+    val workbook =
+        "<workbook xmlns=\"$MAIN\" xmlns:r=\"$OFFICE\"><sheets>$sheets</sheets></workbook>"
+    val workbookRels =
+        "<Relationships xmlns=\"$PACKAGE/relationships\">" +
+            parts.entries.drop(1).withIndex().joinToString("") { (i, part) ->
+                "<Relationship Id=\"rId${i + 1}\" Type=\"$OFFICE/${part.value}\" " +
+                    "Target=\"${part.key.removePrefix("xl/")}\"/>"
+            } + "</Relationships>"
+    val sheet =
+        "<worksheet xmlns=\"$MAIN\">$beforeData<sheetData>$sheetData</sheetData></worksheet>"
+    val formats =
+        styles.withIndex().joinToString("") { (i, format) ->
+            "<numFmt numFmtId=\"${FIRST_FORMAT + i}\" formatCode=\"$format\"/>"
+        }
+    val cellFormats = styles.indices.joinToString("") { "<xf numFmtId=\"${FIRST_FORMAT + it}\"/>" }
+    val styleSheet =
+        "<styleSheet xmlns=\"$MAIN\"><numFmts>$formats</numFmts>" +
+            "<cellXfs>$cellFormats</cellXfs></styleSheet>"
+    return zip(
+        mapOf(
+            "[Content_Types].xml" to types,
+            "_rels/.rels" to rels,
+            "xl/workbook.xml" to workbook,
+            "xl/_rels/workbook.xml.rels" to workbookRels,
+            "xl/worksheets/sheet1.xml" to sheet,
+            "xl/sharedStrings.xml" to "<sst xmlns=\"$MAIN\">$strings</sst>",
+            "xl/styles.xml" to styleSheet,
+        ).mapValues { it.value.toByteArray() },
+    )
+}
+
 /** The entries of a ZIP archive with their unpacked content, in the order of the archive. */
 fun unzip(archive: ByteArray): Map<String, ByteArray> =
     ZipInputStream(ByteArrayInputStream(archive)).use { zip ->
