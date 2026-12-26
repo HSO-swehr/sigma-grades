@@ -76,6 +76,13 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `Excel files are only read in the Excel adapter`() {
+        assertThat(violations(exampleRules.poiOnlyInExcel))
+            .contains("examples.main.UsesPoi", "examples.adapter.web.UsesPoi")
+            .doesNotContain("examples.adapter.excel.UsesPoi")
+    }
+
+    @Test
     fun `libraries are forbidden in the inner packages`() {
         listOf("domain", "ports", "application").forEach { from ->
             assertThat(violations(exampleRules.libraries(from)))

@@ -77,6 +77,14 @@ class ArchitectureRules(
                 resideInAnyPackage("org.jooq..", "$root.adapter.persistence.jooq.."),
             )
 
+    /** Only one place opens uploaded Excel files (architecture, section 8.6). */
+    val poiOnlyInExcel: ArchRule =
+        noClasses()
+            .that()
+            .resideOutsideOfPackage(inside("adapter.excel"))
+            .should()
+            .dependOnClassesThat(resideInAnyPackage("org.apache.poi..", "org.apache.xmlbeans.."))
+
     fun libraries(from: String): ArchRule =
         noClasses()
             .that()
@@ -86,7 +94,7 @@ class ArchitectureRules(
             .allowEmptyShould(true)
 
     fun all(): List<ArchRule> =
-        listOf(knownPackages, portsAreInterfaces, jooqOnlyInPersistence) +
+        listOf(knownPackages, portsAreInterfaces, jooqOnlyInPersistence, poiOnlyInExcel) +
             ALLOWED_IMPORTS.keys.map(::imports) +
             PURE.map(::libraries)
 

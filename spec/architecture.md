@@ -286,10 +286,11 @@ im Repository, ändert sich also nur mit einer neuen Version.
 
 #### 5.2.6 `adapter.excel` und `adapter.web`
 
-`adapter.excel` übersetzt eine Datei in Zeilen aus Name, Matrikelnummer und Bewertung oder in eine
-Liste von Fehlern. Regeln zu Prüfungsblöcken kennt es nicht. `adapter.web` enthält die Seiten,
-gemeinsame Regeln dafür stehen in Abschnitt 8.7. Dateiformat und Inhalt der Seiten stehen in den
-User Stories.
+`adapter.excel` übersetzt eine Datei in Zeilen oder in Fehler: beim Upload in Zeilen aus Name,
+Matrikelnummer und Bewertung, beim Import in die Zeilen einer Liste von Prüfungsblöcken als Text.
+Regeln zu Prüfungsblöcken kennt es nicht. Eine einzige Funktion öffnet jede Datei, mit den Grenzen
+für präparierte Dateien (Abschnitt 8.6). `adapter.web` enthält die Seiten, gemeinsame Regeln dafür
+stehen in Abschnitt 8.7. Dateiformat und Inhalt der Seiten stehen in den User Stories.
 
 ## 6. Laufzeitsicht
 
@@ -444,7 +445,8 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
 - **Fremde Seiten lösen Aktionen aus (CSRF):** U4
 - **Eingeschleuste Skripte (XSS):** JTE maskiert Ausgaben, dazu eine Content Security Policy
   ([ADR 3](ADR/0003-html-vom-server.md))
-- **Präparierte Excel-Dateien:** U8
+- **Präparierte Excel-Dateien:** Nur eine Funktion in `adapter.excel` öffnet Excel-Dateien
+  (Abschnitt 5.2.6), Kriterien in U8 und U20
 - **Note bei falscher Person:** Namensabgleich
   ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen))
 - **Nachträgliches Fälschen:** [ADR 13](ADR/0013-zwei-datenbankbenutzer.md)
