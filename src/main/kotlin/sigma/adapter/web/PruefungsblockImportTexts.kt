@@ -149,6 +149,12 @@ class ImportPreviewView(
         }
 }
 
+/**
+ * Several names as a cell of the list separates them. A name may contain a comma, so commas
+ * would show one name `Analysis, Algebra` like the two names `Analysis` and `Algebra`.
+ */
+private fun namenText(namen: List<String>): String = namen.joinToString(" | ")
+
 /** The cells as texts, because they can be invalid. */
 class RejectedRowView(
     val number: Int,
@@ -166,14 +172,14 @@ class ChangedRowView(
     /** Datum, Beginn and names as they are stored. */
     val before: String =
         "${change.before.datum.text}, ${change.before.beginn.text}, " +
-            change.before.namen.joinToString(", ")
+            namenText(change.before.namen)
 
     /** One entry for everything that changes. */
     val changes: List<String> =
         listOfNotNull(
             change.datum?.let { "Datum: ${it.text}" },
             change.beginn?.let { "Beginn: ${it.text}" },
-            change.namen?.let { "Namen: ${it.joinToString(", ")}" },
+            change.namen?.let { "Namen: ${namenText(it)}" },
             change.art?.let { "Art der Bewertung: ${it.text}" },
         ) +
             change.addedPruefer.map {

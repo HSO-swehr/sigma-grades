@@ -69,7 +69,7 @@ class ImportExamplesTest {
                 "demselben Datum, demselben Beginn und denselben Namen.",
             "Zeile|Bisher|Änderungen",
             "3|15.02.2027, 13:00 Uhr, Mathematik 2|Beginn: 14:00 Uhr;" +
-                "Namen: Mathematik 2, Lineare Algebra;" +
+                "Namen: Mathematik 2 | Lineare Algebra;" +
                 "Prüfer*in kommt hinzu: Walter Zeisig (wzeisig);" +
                 "Prüfer*in fällt weg: Gerd Adler (gadler);" +
                 "Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",

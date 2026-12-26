@@ -404,8 +404,9 @@ class PruefungsblockImportTest {
             "6|01.02.2027|13:30|Algebra|$EXISTS.",
             "7|16.2.2027|14:00|Lineare Algebra|Mathematik 2|$EXISTS, siehe Zeile 2.",
             "Zeile|Bisher|Änderungen",
-            "2|01.02.2027, 08:00 Uhr, Analysis, Mathematik 1|Datum: 16.02.2027;Beginn: 14:00 Uhr;" +
-                "Namen: Mathematik 2, Lineare Algebra;Art der Bewertung: unbenotet;" +
+            "2|01.02.2027, 08:00 Uhr, Analysis | Mathematik 1|Datum: 16.02.2027;" +
+                "Beginn: 14:00 Uhr;Namen: Mathematik 2 | Lineare Algebra;" +
+                "Art der Bewertung: unbenotet;" +
                 "Prüfer*in kommt hinzu: Günter Wagner (gwagner);" +
                 // Somebody who is missing in the Benutzerverzeichnis has only the Kennung.
                 "Prüfer*in fällt weg: bkoenig;" +
@@ -421,6 +422,18 @@ class PruefungsblockImportTest {
                 it.value
             },
         ).doesNotContain("<a ")
+    }
+
+    @Test
+    fun `the preview tells one name with a comma from two names`() {
+        write(A, PruefungsblockAngelegt(ANALYSIS.copy(namen = listOf("Analysis, Mathematik 1"))))
+
+        val preview = upload(importList(line(A)))
+
+        assertThat(tableRows(preview.body())).containsExactly(
+            "Zeile|Bisher|Änderungen",
+            "2|01.02.2027, 08:00 Uhr, Analysis, Mathematik 1|Namen: Analysis | Mathematik 1",
+        )
     }
 
     @Test
@@ -487,7 +500,7 @@ class PruefungsblockImportTest {
 
         assertThat(tableRows(preview.body())).containsExactly(
             "Zeile|Bisher|Änderungen",
-            "2|01.03.2027, 08:00 Uhr, Analysis, Mathematik 1|Datum: 01.02.2027;" +
+            "2|01.03.2027, 08:00 Uhr, Analysis | Mathematik 1|Datum: 01.02.2027;" +
                 "Prüfer*in kommt hinzu: Björn König (bkoenig);" +
                 "Prüfer*in kommt hinzu: Thomas Fischer (tfischer);" +
                 "Prüfer*in fällt weg: Günter Wagner (gwagner)",

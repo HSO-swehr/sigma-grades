@@ -415,7 +415,8 @@ Liste mit ihrer ID nennt.
 - Darunter stehen auch die Prüfungsblöcke, die geändert werden, jeder mit der Nummer der Zeile,
   seinem bisherigen Datum, Beginn und Namen und allem, was sich ändert: die neuen Werte für Datum,
   Beginn, Namen und Art der Bewertung und die Prüfer und Studiengänge, die hinzukommen und die
-  wegfallen. Jeder Prüfer steht mit Vorname, Nachname und Kennung da.
+  wegfallen. Jeder Prüfer steht mit Vorname, Nachname und Kennung da. Mehrere Namen trennt die
+  Seite wie die Liste durch senkrechte Striche, weil ein Name ein Komma enthalten darf.
 - Lässt sich die Datei nicht lesen, erscheint stattdessen ein Fehler. Das gilt für eine Datei, die
   keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Formel ohne
   berechneten Wert, für eine Datei ohne Zeilen, für eine mit mehr als 2000 und für eine mit zu viel
