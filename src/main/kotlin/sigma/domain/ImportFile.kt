@@ -76,6 +76,16 @@ sealed interface ImportFileError {
         val columns: List<ImportColumn>,
     ) : ImportFileError
 
+    /**
+     * A cell of the seven columns has a formula without a value. Excel stores the value that it
+     * has calculated last, a program that writes a file may leave it out.
+     */
+    data class FormulaWithoutValue(
+        /** The number of the row in the file, as Excel shows it. */
+        val row: Int,
+        val column: ImportColumn,
+    ) : ImportFileError
+
     data object NoRows : ImportFileError
 
     /** More than [MAX_IMPORT_ROWS]. */

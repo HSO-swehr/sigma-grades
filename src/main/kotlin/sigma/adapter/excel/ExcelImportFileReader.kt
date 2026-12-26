@@ -56,6 +56,11 @@ class ExcelImportFileReader : ImportFileReader {
         for (row in sheet) {
             if (row.rowNum == 0) continue
             val cells = row as XSSFRow
+            columns.forEach { (column, index) ->
+                if (isFormulaWithoutValue(cells.getCell(index))) {
+                    return unreadable(ImportFileError.FormulaWithoutValue(row.rowNum + 1, column))
+                }
+            }
             val texts = columns.mapValues { (column, index) -> text(cells.getCell(index), column) }
             // A row without any of the seven values is skipped.
             if (texts.values.all { it.isEmpty() }) continue
@@ -95,6 +100,17 @@ class ExcelImportFileReader : ImportFileReader {
         art = texts.getValue(ImportColumn.ART),
         studiengaenge = texts.getValue(ImportColumn.STUDIENGAENGE),
     )
+
+    /**
+     * Whether nobody has calculated the formula of the cell. POI would read such a cell as 0 or as
+     * an empty text, so a Beginn would become 00:00 and a cell for the Pruefer would remove them
+     * all. The value is missing, or it is empty although it is no text: only a text can be empty.
+     */
+    private fun isFormulaWithoutValue(cell: XSSFCell?): Boolean {
+        if (cell == null || cell.cellType != CellType.FORMULA) return false
+        val value: String? = cell.rawValue
+        return value == null || (value.isEmpty() && cell.cachedFormulaResultType != CellType.STRING)
+    }
 
     /**
      * The content of a cell without spaces at the edges. A formula gives the value that Excel has

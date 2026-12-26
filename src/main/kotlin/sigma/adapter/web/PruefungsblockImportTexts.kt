@@ -30,6 +30,10 @@ val ImportFileError.text: String
                 } else {
                     "Die Spalten ${names(columns)} kommen in der ersten Zeile mehrfach vor."
                 }
+            is ImportFileError.FormulaWithoutValue ->
+                "In Zeile $row steht in der Spalte ${column.header} eine Formel ohne berechneten " +
+                    "Wert. Bitte öffnen Sie die Datei in Excel, speichern Sie sie und laden Sie " +
+                    "sie noch einmal hoch."
             ImportFileError.NoRows -> "Die Datei enthält keine Zeilen mit Prüfungsblöcken."
             ImportFileError.TooManyRows ->
                 "Die Datei enthält mehr als 2000 Zeilen mit Prüfungsblöcken."

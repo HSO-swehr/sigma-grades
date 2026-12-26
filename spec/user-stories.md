@@ -341,8 +341,11 @@ Liste mit ihrer ID nennt.
   Reihenfolge der Spalten ist frei. Weitere Spalten und leere Zeilen werden übergangen. Jede andere
   Zeile ist ein Prüfungsblock, erlaubt sind höchstens 2000.
 - Was eine `.xlsx`-Datei ist, entscheidet ihr Inhalt und nicht ihr Name. Eine Datei mit
-  aktivierten Makros (`.xlsm`) ist keine. Eine Zelle mit einer Formel liefert den zuletzt
-  berechneten Wert.
+  aktivierten Makros (`.xlsm`) ist keine.
+- Eine Zelle mit einer Formel liefert den zuletzt berechneten Wert. Excel speichert ihn immer,
+  ein Programm, das eine Datei schreibt, nicht unbedingt. Fehlt er in einer der sieben Spalten,
+  ist die Datei ein Fehler: Sonst würde aus der Zelle eine 0 oder eine leere Zelle, also zum
+  Beispiel der Beginn 00:00. Ein berechneter Wert 0 und ein berechneter leerer Text zählen.
 - Überschriften und die Art der Bewertung werden ohne Rücksicht auf Groß- und Kleinschreibung
   und ohne Leerzeichen am Rand gelesen. Die ID darf in Großbuchstaben stehen. Als Text hat
   das Datum die Form `26.01.2027` oder `26.1.2027`, der Beginn die Form `08:00` oder `8:00`.
@@ -409,8 +412,9 @@ Liste mit ihrer ID nennt.
   Beginn, Namen und Art der Bewertung und die Prüfer und Studiengänge, die hinzukommen und die
   wegfallen. Jeder Prüfer steht mit Vorname, Nachname und Kennung da.
 - Lässt sich die Datei nicht lesen, erscheint stattdessen ein Fehler. Das gilt für eine Datei, die
-  keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Datei ohne Zeilen, für
-  eine mit mehr als 2000 und für eine mit zu viel Text. Auch ohne Datei erscheint ein Fehler.
+  keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Formel ohne
+  berechneten Wert, für eine Datei ohne Zeilen, für eine mit mehr als 2000 und für eine mit zu viel
+  Text. Auch ohne Datei erscheint ein Fehler.
 - Die Grenze von 5 MB gilt für die Datei, eine weitere für die ganze Anfrage. Die Datei bleibt im
   Arbeitsspeicher und wird nirgends gespeichert. Eine zu große Datei bekommt eine eigene Meldung.
 - Erst die Bestätigung erstellt und ändert. Vorher entstehen weder Prüfungsblöcke noch Rechte. Gibt

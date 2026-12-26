@@ -790,6 +790,10 @@ class PruefungsblockImportTest {
     fun `a file that is no list shows its error on the page for the upload`() {
         val header = IMPORT_HEADERS
         val bomb = zip(mapOf("xl/worksheets/sheet1.xml" to ByteArray(50 * MEGABYTE)))
+        // Nobody has calculated the formula: the file has no value for it.
+        val sheet = "xl/worksheets/sheet1.xml"
+        val formula = importList(line(beginn = Formula("TIME(8,0,0)", LocalTime.of(8, 0))))
+        val withoutValue = formula.entry(sheet).replace(Regex("(</f>)<v>[^<]*</v>"), "$1")
         val files =
             listOf(
                 "Das ist keine Excel-Datei.".toByteArray() to NOT_XLSX,
@@ -803,6 +807,10 @@ class PruefungsblockImportTest {
                     "Die Spalte Datum kommt in der ersten Zeile mehrfach vor.",
                 xlsx(listOf(header + "ART" + " id ", line())) to
                     "Die Spalten ID und Art kommen in der ersten Zeile mehrfach vor.",
+                formula.withEntries(sheet to withoutValue.toByteArray()) to
+                    "In Zeile 2 steht in der Spalte Beginn eine Formel ohne berechneten Wert. " +
+                    "Bitte öffnen Sie die Datei in Excel, speichern Sie sie und laden Sie sie " +
+                    "noch einmal hoch.",
                 importList() to "Die Datei enthält keine Zeilen mit Prüfungsblöcken.",
                 importList(*(1..2001).map { line(namen = "Prüfung $it") }.toTypedArray()) to
                     "Die Datei enthält mehr als 2000 Zeilen mit Prüfungsblöcken.",

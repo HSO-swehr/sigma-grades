@@ -221,6 +221,104 @@ class ExcelImportFileReaderTest {
     }
 
     @Test
+    fun `a formula without a value makes the file unreadable, in every column`() {
+        // Excel stores the value of every formula. A program that writes a file may leave it out.
+        val calculated =
+            importList(
+                ROW,
+                listOf(
+                    Formula("LOWER(\"$ID\")", ID),
+                    Formula("DATE(2027,1,27)", LocalDate.of(2027, 1, 27)),
+                    Formula("TIME(8,0,0)", LocalTime.of(8, 0)),
+                    Formula("\"Alge\"&\"bra\"", "Algebra"),
+                    Formula("LOWER(\"TFISCHER\")", "tfischer"),
+                    Formula("\"be\"&\"notet\"", "benotet"),
+                    Formula("\"AI\"&\"-B\"", "AI-B"),
+                ),
+            )
+        val sheet = "xl/worksheets/sheet1.xml"
+        val formulas =
+            Regex(
+                "<f>[^<]*</f>",
+            ).findAll(calculated.entry(sheet)).map { it.value }.toList()
+        assertThat(formulas).hasSize(7)
+        assertThat(rows(calculated)).hasSize(2)
+
+        ImportColumn.entries.zip(formulas).forEach { (column, formula) ->
+            val value = Regex("(${Regex.escape(formula)})<v>[^<]*</v>")
+            val changed = calculated.entry(sheet).replace(value, "$1")
+            assertThat(changed).contains("$formula</c>")
+
+            // Otherwise the Beginn would read 00:00, and the Pruefungsblock would lose its
+            // Pruefer, because their cell would be empty.
+            assertThat(error(calculated.withEntries(sheet to changed.toByteArray())))
+                .isEqualTo(ImportFileError.FormulaWithoutValue(3, column))
+        }
+    }
+
+    @Test
+    fun `a formula with an empty value that is no text has no value`() {
+        // Some programs write every formula like this: without a type and with an empty value.
+        val calculated =
+            importList(
+                listOf(
+                    null,
+                    "27.01.2027",
+                    Formula("TIME(8,0,0)", LocalTime.of(8, 0)),
+                    "Compilerbau",
+                    null,
+                    "benotet",
+                    null,
+                ),
+            )
+        val sheet = "xl/worksheets/sheet1.xml"
+        val cell = Regex("""<c r="C2" t="n"( s="[0-9]+")><f>TIME\(8,0,0\)</f><v>[^<]*</v>""")
+        val changed =
+            calculated.entry(sheet).replace(cell, """<c r="C2"$1><f>TIME(8,0,0)</f><v></v>""")
+        assertThat(changed).contains("<f>TIME(8,0,0)</f><v></v>")
+
+        assertThat(rows(calculated).single().beginn).isEqualTo("08:00")
+        assertThat(error(calculated.withEntries(sheet to changed.toByteArray())))
+            .isEqualTo(ImportFileError.FormulaWithoutValue(2, ImportColumn.BEGINN))
+    }
+
+    @Test
+    fun `a formula that was calculated to zero or to an empty text is read`() {
+        val file =
+            importList(
+                listOf(
+                    null,
+                    "27.01.2027",
+                    Formula("TIME(0,0,0)", LocalTime.MIDNIGHT),
+                    "Compilerbau",
+                    Formula("\"\"", ""),
+                    "benotet",
+                    Formula("1-1", 0),
+                ),
+            )
+        assertThat(file.entry("xl/worksheets/sheet1.xml")).contains("<f>\"\"</f><v/>")
+
+        assertThat(rows(file).single())
+            .isEqualTo(ImportRow(2, "", "27.01.2027", "00:00", "Compilerbau", "", "benotet", "0"))
+    }
+
+    @Test
+    fun `a formula without a value in another column or in the first row does not count`() {
+        val calculated =
+            xlsx(
+                listOf(
+                    IMPORT_HEADERS + Formula("\"Bemer\"&\"kung\"", "Bemerkung"),
+                    ROW + Formula("1+1", 2),
+                ),
+            )
+        val sheet = "xl/worksheets/sheet1.xml"
+        val changed = calculated.entry(sheet).replace(Regex("(</f>)<v>[^<]*</v>"), "$1")
+        assertThat(Regex("</f></c>").findAll(changed).toList()).hasSize(2)
+
+        assertThat(rows(calculated.withEntries(sheet to changed.toByteArray()))).hasSize(1)
+    }
+
+    @Test
     fun `a formula with an error gives the text of the error`() {
         val file =
             xlsx(listOf(IMPORT_HEADERS, listOf(null, null, null, "A"))) { workbook ->
