@@ -44,6 +44,7 @@ Für diese Rollen gilt:
 | Prüfungsblöcke mit Zustand sehen                        | nein    | eigene | alle        |
 | Bewertungen eines Prüfungsblocks sehen                  | nein    | eigene | alle        |
 | Datei hochladen, Prüfungsblock abschließen              | nein    | eigene | alle        |
+| Alle Bewertungen vor dem Abschluss löschen              | nein    | eigene | alle        |
 | Abschluss aufheben                                      | nein    | nein   | alle        |
 | Einzelne Bewertung hinzufügen, ändern, löschen          | nein    | nein   | alle        |
 | Gelöschte Bewertungen sehen                             | nein    | nein   | alle        |
@@ -60,8 +61,8 @@ Für diese Rollen gilt:
     änderndem Benutzer sowie einer Begründung gesichert. Gelöschte Einträge werden als gelöscht
     markiert.
   - Als Änderung zählt: neu anlegen, aktualisieren, abschließen, Abschluss aufheben, löschen.
-  - Bei Uploads, beim Abschließen und bei Änderungen am Prüfungskatalog wird die Begründung
-    automatisch erzeugt.
+  - Bei Uploads, beim Löschen aller Bewertungen vor dem Abschluss, beim Abschließen und bei
+    Änderungen am Prüfungskatalog wird die Begründung automatisch erzeugt.
   - Änderungen am Prüfungskatalog werden ebenfalls protokolliert.
 - **Datenschutz, Sicherheit und Korrektheit** sind sehr wichtig, denn es handelt sich um sensible
   Daten. Wer was sehen darf, steht in Abschnitt 2.2. Der Datenschutzbeauftragte wird eingebunden.
@@ -161,13 +162,19 @@ die Anzahl der Einträge zur Bestätigung.
 **Erneutes Hochladen:** Damit kann der Prüfer die Daten korrigieren. Es überschreibt alles, deshalb
 wird nach einer Bestätigung gefragt. Bei fehlenden Datensätzen wird eine extra Warnung angezeigt.
 
+**Alle Bewertungen löschen:** Solange der Prüfungsblock nicht abgeschlossen ist, kann der Prüfer
+alle Bewertungen des Prüfungsblocks auf einmal löschen. Vorher wird nach einer Bestätigung gefragt.
+Der Prüfungsblock ist danach wieder ohne Bewertungen, und das Prüfungsamt kann alle seine
+Informationen ändern (Abschnitt 4.1).
+
 ### 4.4 Prüfungsblock abschließen
 
 Der Prüfer kann die Eingabe der Daten für einen Prüfungsblock "abschließen".
 
 - Das geht nur mit mindestens einer Bewertung und nur, solange der Prüfungsblock nicht
   abgeschlossen ist.
-- Danach sind durch Prüfer keine Änderungen mehr möglich und durch niemanden mehr Uploads.
+- Danach sind durch Prüfer keine Änderungen mehr möglich. Niemand kann mehr hochladen oder alle
+  Bewertungen auf einmal löschen.
 - Erst nach Abschluss sehen Studenten die Bewertung.
 - Der Prüfer und das Prüfungsamt sehen die Bewertungen weiterhin, der Prüfer kann sie
   aber nicht editieren.
@@ -199,7 +206,8 @@ Das Prüfungsamt hat Zugriff auf alle Prüfungsblöcke.
 
 **Vor dem Abschluss:**
 
-- Es kann Bewertungen hochladen und Prüfungsblöcke abschließen, nach denselben Regeln wie Prüfer.
+- Es kann Bewertungen hochladen, alle Bewertungen löschen und Prüfungsblöcke abschließen, nach
+  denselben Regeln wie Prüfer.
 - Auch das Prüfungsamt korrigiert hier nur per Upload, weil der nächste Upload des Prüfers einzelne
   Änderungen unbemerkt überschreiben würde.
 

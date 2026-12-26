@@ -6,7 +6,7 @@ verweisen darauf. "Req." steht für [requirements.md](requirements.md), "Arch." 
 [architecture.md](architecture.md), "ADR" mit Nummer für eine Datei in [ADR/](ADR/). Die genannten
 Abschnitte und ADRs gehören zur Aufgabe.
 
-Kürzel: U1 bis U31 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
+Kürzel: U1 bis U32 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
 und U31 sind entfallen. Eine Nummer bleibt für immer bei ihrer Story, die Reihenfolge steht nur in
 der Übersicht.
 
@@ -40,6 +40,7 @@ der Übersicht.
 
 - [ ] U8 Excel-Datei mit Bewertungen prüfen
 - [ ] U9 Vorschau bestätigen und Bewertungen speichern
+- [ ] U32 Alle Bewertungen eines Prüfungsblocks löschen (nur falls noch nicht abgeschlossen)
 - [ ] U10 Prüfungsblock abschließen
 - [ ] U11 Student sieht seine Noten
 - [ ] U14 Prüfungsamt findet Prüfungsblöcke
@@ -283,7 +284,7 @@ Als Prüfungsamt möchte ich falsche Angaben im Katalog korrigieren. Req. 4.1 ·
 ADR 5, ADR 6, ADR 7 · Braucht: U7
 
 - Tests belegen die Regeln aus Req. 4.1 zum Bearbeiten und Entfernen. Was von Bewertungen abhängt,
-  belegen hier nur Tests von `decide`, den ganzen Ablauf testen U9 und U15.
+  belegen hier nur Tests von `decide`, den ganzen Ablauf testen U9, U32 und U15.
 - Tests belegen ADR 7 für zwei gleichzeitige Änderungen.
 - Für die Eingabe gelten die Regeln aus U6, auch für das Datum.
 - **Gesperrt** sind Datum, Beginn, Namen und Art der Bewertung, solange Bewertungen vorhanden sind
@@ -530,12 +531,36 @@ Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Brauch
   hochgeladen wurde, kann der Vorgang den SHA-256-Wert der Datei festhalten. Für vergangene Uploads
   lässt sich das nicht nachholen.
 
+### U32 Alle Bewertungen eines Prüfungsblocks löschen
+
+Als Prüfer möchte ich alle Bewertungen eines Prüfungsblocks auf einmal löschen, damit ich einen
+Upload zum falschen Prüfungsblock zurücknehmen kann und das Prüfungsamt danach auch Datum, Beginn,
+Namen und Art der Bewertung korrigieren kann. Req. 2.2, 3, 4.1, 4.3 · Arch. 5.2.3, 6.1, 8.2 ·
+ADR 6, ADR 7 · Braucht: U9
+
+- Tests belegen die Regel aus Req. 4.3, für Prüfer und Prüfungsamt: Löschen geht nur mit mindestens
+  einer Bewertung und nur, solange der Prüfungsblock nicht abgeschlossen ist. Den abgeschlossenen
+  belegen hier nur Tests von `decide`, den ganzen Ablauf testet U10.
+- Das Löschen wird auf einer eigenen Seite bestätigt, die die Anzahl der Bewertungen nennt.
+- Es entsteht ein `BewertungGeloescht` pro Bewertung, alle in einem Vorgang (ADR 6). Die Begründung
+  ist "Alle Bewertungen gelöscht" (Req. 3).
+- Danach ist der Prüfungsblock *ohne Bewertungen*, und die Neuberechnung aus den Events ergibt
+  denselben Stand.
+- Hat sich der Prüfungsblock seit der Anzeige geändert, zum Beispiel durch einen neuen Upload, wird
+  nichts gelöscht, und die Seite zeigt den neuen Stand (ADR 7).
+- Verliert der Prüfer nach der Anzeige die Zuordnung, sieht er beim Bestätigen keine Daten mehr,
+  und nichts wird gelöscht.
+- Ein Test spielt den Ablauf durch, für den die Story da ist: hochladen, alle Bewertungen löschen,
+  Datum und Namen ändern (U19), neu hochladen. Entfernen lässt sich der Prüfungsblock nach dem
+  Löschen trotzdem nicht (Req. 4.1).
+
 ### U10 Prüfungsblock abschließen
 
 Als Prüfer möchte ich einen Prüfungsblock abschließen, damit Studenten ihre Noten sehen. Req. 4.4 ·
 Arch. 5.2.3, 6.1, 8.2 · Braucht: U9
 
-- Tests belegen alle Regeln aus Req. 4.4, für Prüfer und Prüfungsamt.
+- Tests belegen alle Regeln aus Req. 4.4, für Prüfer und Prüfungsamt. Dazu gehört, dass nach dem
+  Abschluss niemand mehr alle Bewertungen auf einmal löschen kann (U32).
 - Der Abschluss wird auch abgelehnt, wenn sich seit der Anzeige nur die Stammdaten geändert haben
   (ADR 7).
 - Upload und Abschluss gelingen über den Link auch bei einem Prüfungsblock außerhalb der drei
@@ -990,7 +1015,8 @@ eine Liste von Prüfungsblöcken umwandeln, damit das Prüfungsamt sie prüft, e
 ### U27 Pilot
 
 Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungsblöcken erproben, bevor es alle
-nutzen. Braucht: U1 bis U19, U22 bis U26, U29, ein Benutzerverzeichnis mit echten Daten (U21 oder
+nutzen. Braucht: U1 bis U19, U22 bis U26, U29, U32, ein Benutzerverzeichnis mit echten Daten (U21
+oder
 S3) und die dort noch offenen Kontrollen von Hand
 
 - Der Pilot läuft wie in Req. 3 beschrieben. *(von Hand)*
