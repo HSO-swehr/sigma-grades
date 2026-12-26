@@ -59,6 +59,9 @@ private val B = matrikelnummer("2222")
 private val ANGELEGT = PruefungsblockAngelegt(STAMMDATEN)
 private val OTHER_ID = pruefungsblockId(2)
 private val RENAMED = STAMMDATEN.copy(namen = listOf("Neu"))
+
+/** Pruefer can change while there are Bewertungen, names cannot (requirements, section 4.1). */
+private val REASSIGNED = STAMMDATEN.copy(pruefer = setOf(kennung("pmeier"), kennung("tfischer")))
 private val NAMEN = STAMMDATEN.namen.toSet()
 private val DERIVED_TABLES =
     listOf("pruefungsblock", "pruefungsblock_pruefer", "pruefungsblock_studiengang", "bewertung")
@@ -317,9 +320,10 @@ class JooqPruefungsblockRepositoryTest {
             "ALTER TABLE $table ADD CONSTRAINT failure CHECK (false) NOT VALID",
         )
 
+        // These two events write all five tables.
         assertThatThrownBy {
             change(
-                PruefungsblockStammdatenGeaendert(STAMMDATEN, RENAMED),
+                PruefungsblockStammdatenGeaendert(STAMMDATEN, REASSIGNED),
                 BewertungEingetragen(B, NOTE_2_0),
             )
         }.hasStackTraceContaining("\"failure\"")

@@ -3,10 +3,45 @@ package sigma.domain
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import sigma.STAMMDATEN
+import sigma.kennung
 import sigma.matrikelnummer
+import sigma.studiengangIds
+import java.time.LocalTime
+
+private val A = matrikelnummer("1111")
+private val ANGELEGT = PruefungsblockAngelegt(STAMMDATEN)
+private val EINGETRAGEN = BewertungEingetragen(A, Bewertung.NOTE_1_3)
+private val GELOESCHT = BewertungGeloescht(A, Bewertung.NOTE_1_3)
+
+/** Each one changes a single value that is locked while there are Bewertungen. */
+private val LOCKED_CHANGES =
+    mapOf(
+        "Datum" to STAMMDATEN.copy(datum = STAMMDATEN.datum.plusDays(1)),
+        "Beginn" to STAMMDATEN.copy(beginn = LocalTime.of(10, 30)),
+        "other names" to STAMMDATEN.copy(namen = listOf("Algebra", "Analysis")),
+        "more names" to STAMMDATEN.copy(namen = STAMMDATEN.namen + "Algebra"),
+        "fewer names" to STAMMDATEN.copy(namen = STAMMDATEN.namen.take(1)),
+        "order of the names" to STAMMDATEN.copy(namen = STAMMDATEN.namen.reversed()),
+        "Art" to STAMMDATEN.copy(art = BewertungArt.UNBENOTET),
+    )
+
+/** Each one changes a single value that can always change. */
+private val FREE_CHANGES =
+    mapOf(
+        "other Pruefer" to STAMMDATEN.copy(pruefer = setOf(kennung("tfischer"))),
+        "more Pruefer" to STAMMDATEN.copy(pruefer = STAMMDATEN.pruefer + kennung("tfischer")),
+        "no Pruefer" to STAMMDATEN.copy(pruefer = emptySet()),
+        "other Studiengaenge" to STAMMDATEN.copy(studiengaenge = studiengangIds("AKI-B")),
+        "no Studiengaenge" to STAMMDATEN.copy(studiengaenge = emptySet()),
+    )
 
 class DecideTest {
     private val command = PruefungsblockAnlegen(STAMMDATEN)
+
+    private val new = replay(ANGELEGT)
+    private val withBewertung = replay(ANGELEGT, EINGETRAGEN)
+    private val abgeschlossen = replay(ANGELEGT, EINGETRAGEN, PruefungsblockAbgeschlossen(1))
+    private val afterDeletion = replay(ANGELEGT, EINGETRAGEN, GELOESCHT)
 
     @Test
     fun `a new Pruefungsblock has no Bewertungen`() {
@@ -60,4 +95,154 @@ class DecideTest {
     fun `the text of a command for logs contains no names`() {
         assertThat("$command").isEqualTo("PruefungsblockAnlegen")
     }
+
+    // ---------- Changing ----------
+
+    @Test
+    fun `a change of any single value gives one event with the old and the new Stammdaten`() {
+        (LOCKED_CHANGES + FREE_CHANGES).forEach { (what, neu) ->
+            assertChanges(what, new, neu)
+        }
+    }
+
+    @Test
+    fun `the same Stammdaten give no event`() {
+        // Sets are equal in any order.
+        val reordered =
+            STAMMDATEN.copy(
+                pruefer = STAMMDATEN.pruefer.reversed().toSet(),
+                studiengaenge = STAMMDATEN.studiengaenge.reversed().toSet(),
+            )
+
+        listOf(new, withBewertung, abgeschlossen, afterDeletion).forEach { state ->
+            listOf(STAMMDATEN, reordered).forEach {
+                assertThat(decide(state, PruefungsblockAendern(state.version, it)))
+                    .isEqualTo(ActionOutcome.Accepted(emptyList<PruefungsblockEvent>()))
+            }
+        }
+    }
+
+    @Test
+    fun `while there are Bewertungen, Datum, Beginn, Namen and Art cannot change`() {
+        listOf(withBewertung, abgeschlossen).forEach { state ->
+            assertThat(state.locked).isTrue()
+            LOCKED_CHANGES.forEach { (what, neu) ->
+                assertThat(decide(state, PruefungsblockAendern(state.version, neu)))
+                    .describedAs(what)
+                    .isEqualTo(ActionOutcome.Rejected(CommandRejection.STAMMDATEN_LOCKED))
+            }
+        }
+    }
+
+    @Test
+    fun `a locked value is also rejected together with a change of the Pruefer`() {
+        val neu =
+            STAMMDATEN.copy(datum = STAMMDATEN.datum.plusDays(1), pruefer = emptySet())
+
+        assertThat(decide(withBewertung, PruefungsblockAendern(withBewertung.version, neu)))
+            .isEqualTo(ActionOutcome.Rejected(CommandRejection.STAMMDATEN_LOCKED))
+    }
+
+    @Test
+    fun `Pruefer and Studiengaenge change with Bewertungen and after the Abschluss`() {
+        listOf(withBewertung, abgeschlossen).forEach { state ->
+            FREE_CHANGES.forEach { (what, neu) -> assertChanges(what, state, neu) }
+        }
+    }
+
+    @Test
+    fun `after the last Bewertung has been deleted everything can change again`() {
+        assertThat(afterDeletion.locked).isFalse()
+        (LOCKED_CHANGES + FREE_CHANGES).forEach { (what, neu) ->
+            assertChanges(what, afterDeletion, neu)
+        }
+    }
+
+    // ---------- Removing ----------
+
+    @Test
+    fun `removing gives one event with the Stammdaten`() {
+        val outcome = decide(new, PruefungsblockEntfernen(new.version))
+
+        val event = PruefungsblockEntfernt(STAMMDATEN)
+        assertThat(new.removable).isTrue()
+        assertThat(outcome).isEqualTo(ActionOutcome.Accepted(listOf(event)))
+        assertThat(evolve(new, event, new.version.next).entfernt).isTrue()
+    }
+
+    @Test
+    fun `a Pruefungsblock that ever had Bewertungen cannot be removed`() {
+        // Also after the last Bewertung has been deleted.
+        listOf(withBewertung, abgeschlossen, afterDeletion).forEach { state ->
+            assertThat(state.removable).isFalse()
+            assertThat(decide(state, PruefungsblockEntfernen(state.version)))
+                .isEqualTo(ActionOutcome.Rejected(CommandRejection.HAD_BEWERTUNGEN))
+        }
+    }
+
+    // ---------- The state that the Benutzer has seen (ADR 7) ----------
+
+    @Test
+    fun `an older and a newer version are rejected before all other rules`() {
+        val outdated = ActionOutcome.Rejected(CommandRejection.VERSION_OUTDATED)
+        val locked = LOCKED_CHANGES.getValue("Datum")
+        val free = FREE_CHANGES.getValue("no Pruefer")
+
+        listOf(new, withBewertung, afterDeletion).forEach { state ->
+            // There is no older version than the first one.
+            val older = (state.version.value - 1).takeIf { it > 0 }?.let(::EventNr)
+            listOfNotNull(older, state.version.next).forEach { version ->
+                listOf(STAMMDATEN, locked, free).forEach {
+                    assertThat(decide(state, PruefungsblockAendern(version, it)))
+                        .isEqualTo(outdated)
+                }
+                assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(outdated)
+            }
+        }
+    }
+
+    @Test
+    fun `a missing and a removed Pruefungsblock reject both commands, whatever the version`() {
+        val missing = ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING)
+        val removed = replay(ANGELEGT, PruefungsblockEntfernt(STAMMDATEN))
+
+        listOf(null, removed).forEach { state ->
+            listOf(EventNr(1), EventNr(2), EventNr(3)).forEach { version ->
+                val neu = FREE_CHANGES.getValue("no Pruefer")
+                assertThat(decide(state, PruefungsblockAendern(version, neu))).isEqualTo(missing)
+                assertThat(decide(state, PruefungsblockAendern(version, STAMMDATEN)))
+                    .isEqualTo(missing)
+                assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(missing)
+            }
+        }
+    }
+
+    @Test
+    fun `the texts of the commands for changing and removing contain no data`() {
+        assertThat("${PruefungsblockAendern(EventNr(1), STAMMDATEN)}")
+            .isEqualTo("PruefungsblockAendern")
+        assertThat("${PruefungsblockEntfernen(EventNr(1))}").isEqualTo("PruefungsblockEntfernen")
+    }
+
+    /** The command is accepted, and its event leads to the new Stammdaten. */
+    private fun assertChanges(
+        what: String,
+        state: PruefungsblockBewertungen,
+        neu: PruefungsblockStammdaten,
+    ) {
+        val event = PruefungsblockStammdatenGeaendert(state.stammdaten, neu)
+        assertThat(decide(state, PruefungsblockAendern(state.version, neu)))
+            .describedAs(what)
+            .isEqualTo(ActionOutcome.Accepted(listOf(event)))
+        val after = evolve(state, event, state.version.next)
+        assertThat(after).describedAs(what).isEqualTo(
+            state.copy(stammdaten = neu, version = state.version.next),
+        )
+    }
+
+    private fun replay(vararg events: PruefungsblockEvent): PruefungsblockBewertungen =
+        events
+            .foldIndexed(null as PruefungsblockBewertungen?) { i, state, event ->
+                evolve(state, event, EventNr(i + 1))
+            }!!
 }

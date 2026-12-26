@@ -19,6 +19,31 @@ data class PruefungsblockBewertungen(
     val zustand: ZustandPruefungsblock
         get() = ZustandPruefungsblock.of(abgeschlossen, bewertungen.isNotEmpty())
 
+    /**
+     * While there are Bewertungen, Datum, Beginn, Namen and Art der Bewertung stay as they are
+     * (requirements, section 4.1). Deleted Bewertungen do not count, so the last deletion ends it.
+     */
+    val locked: Boolean get() = bewertungen.isNotEmpty()
+
+    /** Only a Pruefungsblock that never had Bewertungen can be removed. */
+    val removable: Boolean get() = !hatteBewertungen
+
+    /**
+     * Whether the Stammdaten may become [neu]. Pruefer and Studiengaenge can always change. The
+     * names are compared as the list that they are, so another order is another value.
+     *
+     * [evolve] uses this rule as well. Whoever makes it stricter after the first event in
+     * production must do that in [decide] only, so that older events can still be read (ADR 5).
+     */
+    fun allows(neu: PruefungsblockStammdaten): Boolean =
+        !locked ||
+            (
+                neu.datum == stammdaten.datum &&
+                    neu.beginn == stammdaten.beginn &&
+                    neu.namen == stammdaten.namen &&
+                    neu.art == stammdaten.art
+            )
+
     /** Without the data, because logs must not contain Bewertungen, names or Matrikelnummern. */
     override fun toString() = "PruefungsblockBewertungen(version $version)"
 }
@@ -86,7 +111,7 @@ private class EventOnPruefungsblock(
             is PruefungsblockStammdatenGeaendert -> change(event)
             is PruefungsblockEntfernt -> {
                 checkFits(event.stammdaten == state.stammdaten) { "the Stammdaten differ" }
-                checkFits(!state.hatteBewertungen) { "there have been Bewertungen" }
+                checkFits(state.removable) { "there have been Bewertungen" }
                 state.copy(entfernt = true)
             }
             is BewertungEingetragen -> {
@@ -121,8 +146,7 @@ private class EventOnPruefungsblock(
 
     private fun change(event: PruefungsblockStammdatenGeaendert): PruefungsblockBewertungen {
         checkFits(event.alt == state.stammdaten) { "the old Stammdaten differ" }
-        val sameArt = event.neu.art == state.stammdaten.art
-        checkFits(sameArt || state.bewertungen.isEmpty()) { "there are Bewertungen" }
+        checkFits(state.allows(event.neu)) { "there are Bewertungen" }
         return state.copy(stammdaten = event.neu)
     }
 

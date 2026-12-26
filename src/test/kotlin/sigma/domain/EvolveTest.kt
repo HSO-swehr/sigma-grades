@@ -101,6 +101,44 @@ class EvolveTest {
         ).isEqualTo(mapOf(A to GueltigeBewertung(BESTANDEN, EventNr(5))))
     }
 
+    /** The same rule as for the command (requirements, section 4.1). */
+    @Test
+    fun `with a Bewertung an event cannot change Datum, Beginn, Namen or Art`() {
+        listOf(
+            STAMMDATEN.copy(datum = STAMMDATEN.datum.plusDays(1)),
+            STAMMDATEN.copy(beginn = STAMMDATEN.beginn.plusMinutes(1)),
+            STAMMDATEN.copy(namen = listOf("Anders")),
+            STAMMDATEN.copy(namen = STAMMDATEN.namen + "Anders"),
+            STAMMDATEN.copy(namen = STAMMDATEN.namen.take(1)),
+            STAMMDATEN.copy(namen = STAMMDATEN.namen.reversed()),
+            STAMMDATEN.copy(art = BewertungArt.UNBENOTET),
+        ).forEach {
+            assertDoesNotFit(
+                "there are Bewertungen",
+                ANGELEGT,
+                BewertungEingetragen(A, NOTE_1_3),
+                PruefungsblockStammdatenGeaendert(STAMMDATEN, it),
+            )
+        }
+    }
+
+    @Test
+    fun `with a Bewertung an event can change Pruefer and Studiengaenge`() {
+        val neu = STAMMDATEN.copy(pruefer = emptySet(), studiengaenge = emptySet())
+
+        val state =
+            replay(
+                ANGELEGT,
+                BewertungEingetragen(A, NOTE_1_3),
+                PruefungsblockAbgeschlossen(1),
+                PruefungsblockStammdatenGeaendert(STAMMDATEN, neu),
+            )
+
+        assertThat(state.stammdaten).isEqualTo(neu)
+        assertThat(state.bewertungen).hasSize(1)
+        assertThat(state.abgeschlossen).isTrue()
+    }
+
     @Test
     fun `the Abschluss can be revoked and repeated`() {
         val events =
