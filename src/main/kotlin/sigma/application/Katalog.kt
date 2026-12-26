@@ -2,26 +2,17 @@ package sigma.application
 
 import sigma.domain.ActionOutcome
 import sigma.domain.Benutzer
-import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
-import sigma.domain.BewertungArt
 import sigma.domain.PruefungsblockAnlegen
 import sigma.domain.PruefungsblockId
-import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.Studiengang
-import sigma.domain.StudiengangId
 import sigma.domain.Vorgang
 import sigma.domain.decide
-import sigma.domain.hasInvisibleCharacters
 import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungsblockRepository
 import sigma.ports.StudiengangDirectory
-import java.time.LocalDate
-import java.time.LocalTime
 
 private const val MAX_RESULTS = 20
-private const val MAX_LENGTH = 200
-private const val MAX_NAMEN = 20
 private val BETWEEN_WORDS = Regex("[\\s\\p{Z}\\p{Cc},]+")
 
 /** Edits the Katalog. Only allowed with [Aktion.KATALOG_BEARBEITEN]. */
@@ -29,6 +20,7 @@ class Katalog(
     private val repository: PruefungsblockRepository,
     private val directory: BenutzerDirectory,
     private val studiengaenge: StudiengangDirectory,
+    private val rules: StammdatenRules,
 ) {
     /** What the form for the [input] offers. Returns `null` if the Benutzer must not use it. */
     fun choices(
@@ -39,7 +31,7 @@ class Katalog(
         if (!Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)) return null
         val kennungen = input.pruefer.mapNotNull(Benutzerkennung::of).toSet()
         return KatalogChoices(
-            selectedPruefer = input.pruefer.map { SelectedPruefer(it, findPruefer(it)) },
+            selectedPruefer = input.pruefer.map { SelectedPruefer(it, rules.findPruefer(it)) },
             pruefer = searchPruefer(prueferSearch, without = kennungen),
             studiengaenge = studiengaenge.all(),
         )
@@ -51,49 +43,13 @@ class Katalog(
         input: PruefungsblockInput,
     ): CreateResult {
         if (!Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)) return CreateResult.NotAllowed
-        val errors = mutableSetOf<InputError>()
-
-        fun <T> require(
-            value: T?,
-            error: InputError,
-        ): T? = value.also { if (it == null) errors += error }
-
-        val datum = require(input.datum, InputError.DATUM)
-        val beginn = require(input.beginn?.takeIf(::isToTheMinute), InputError.BEGINN)
-        val namen = require(cleanNamen(input.namen), InputError.NAMEN)
-        val art = require(input.art, InputError.ART)
-        val pruefer = input.pruefer.map { require(findPruefer(it), InputError.PRUEFER)?.kennung }
-        val studiengaenge =
-            input.studiengaenge.map {
-                require(findStudiengang(it), InputError.STUDIENGAENGE)?.id
-            }
-        // Asked for every input with these three values, also if others have errors.
-        val existing =
-            if (datum != null && beginn != null && namen != null) {
-                repository.findSame(datum, beginn, namen.toSet())
-            } else {
-                null
-            }
-        if (existing != null) errors += InputError.EXISTS
-
-        // The conditions after the first one only tell the compiler what follows from it.
-        if (errors.isNotEmpty() ||
-            datum == null ||
-            beginn == null ||
-            namen == null ||
-            art == null
-        ) {
-            return CreateResult.Rejected(errors, existing)
+        val checked = rules.check(input)
+        val existing = findSame(checked)
+        val stammdaten = checked.stammdaten
+        if (existing != null || stammdaten == null) {
+            val exists = setOfNotNull(InputError.EXISTS.takeIf { existing != null })
+            return CreateResult.Rejected(checked.errors + exists, existing)
         }
-        val stammdaten =
-            PruefungsblockStammdaten(
-                datum = datum,
-                beginn = beginn,
-                namen = namen,
-                pruefer = pruefer.filterNotNull().toSet(),
-                art = art,
-                studiengaenge = studiengaenge.filterNotNull().toSet(),
-            )
         val id = PruefungsblockId.create()
         val vorgang = Vorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblock angelegt")
         val outcome =
@@ -105,31 +61,16 @@ class Katalog(
         }
     }
 
-    private fun isToTheMinute(time: LocalTime) = time.second == 0 && time.nano == 0
-
-    /** Returns `null` if nobody with this Kennung can be assigned to a Pruefungsblock. */
-    private fun findPruefer(kennung: String): Benutzer? =
-        Benutzerkennung
-            .of(kennung)
-            ?.let(directory::find)
-            ?.takeIf { it.rolle == BenutzerRolle.Pruefer }
-
-    private fun findStudiengang(id: String): Studiengang? =
-        StudiengangId.of(id)?.let(studiengaenge::find)
-
     /**
-     * Without spaces at the edges, blank lines and duplicates. Returns `null` if there is no name,
-     * there are too many, or one is invalid.
+     * The Pruefungsblock that exists already with the Datum, the Beginn and the names of the
+     * input. Asked for every input with these three values, also if others have errors.
      */
-    private fun cleanNamen(lines: List<String>): List<String>? =
-        lines
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .takeIf { namen -> namen.size in 1..MAX_NAMEN && namen.all(::isValidName) }
-
-    private fun isValidName(name: String) =
-        name.length <= MAX_LENGTH && !name.hasInvisibleCharacters()
+    private fun findSame(checked: CheckedInput): PruefungsblockId? {
+        val datum = checked.datum ?: return null
+        val beginn = checked.beginn ?: return null
+        val namen = checked.namen ?: return null
+        return repository.findSame(datum, beginn, namen.toSet())
+    }
 
     private fun searchPruefer(
         text: String,
@@ -141,22 +82,6 @@ class Katalog(
         return SearchResult(found.take(MAX_RESULTS), hasMore = found.size > MAX_RESULTS)
     }
 }
-
-/**
- * What somebody has entered, not checked yet. `null` stands for missing or unreadable values. Any
- * valid Datum is allowed, and nobody enters a Semester (requirements, section 4.1).
- */
-class PruefungsblockInput(
-    val datum: LocalDate?,
-    val beginn: LocalTime?,
-    /** One name per entry, with all lines of the input. */
-    val namen: List<String>,
-    val art: BewertungArt?,
-    /** Kennungen. */
-    val pruefer: Set<String>,
-    /** IDs. */
-    val studiengaenge: Set<String>,
-)
 
 class KatalogChoices(
     val selectedPruefer: List<SelectedPruefer>,

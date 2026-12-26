@@ -31,6 +31,7 @@ import sigma.adapter.web.templates.StaticTemplates
 import sigma.application.Katalog
 import sigma.application.Pruefungsamt
 import sigma.application.Pruefungsbloecke
+import sigma.application.StammdatenRules
 import sigma.application.Zugang
 import sigma.domain.Authentication
 import sigma.ports.Authenticator
@@ -115,11 +116,18 @@ class SigmaApplication {
     fun studiengangDirectory(): StudiengangDirectory = studiengaenge()
 
     @Bean
+    fun stammdatenRules(
+        directory: BenutzerDirectory,
+        studiengaenge: StudiengangDirectory,
+    ) = StammdatenRules(directory, studiengaenge)
+
+    @Bean
     fun katalog(
         repository: PruefungsblockRepository,
         directory: BenutzerDirectory,
         studiengaenge: StudiengangDirectory,
-    ) = Katalog(repository, directory, studiengaenge)
+        rules: StammdatenRules,
+    ) = Katalog(repository, directory, studiengaenge, rules)
 
     @Bean
     fun pruefungsbloecke(

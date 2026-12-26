@@ -14,6 +14,7 @@ import sigma.application.AngemeldeterBenutzer
 import sigma.application.CreateResult
 import sigma.application.Katalog
 import sigma.application.PruefungsblockInput
+import sigma.application.StammdatenRules
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.BewertungArt
@@ -82,7 +83,9 @@ private fun createTestpruefungsbloecke(
             member.nachname,
             BenutzerRolle.Pruefungsamt,
         )
-    val katalog = Katalog(repository, directory, studiengaenge())
+    val studiengaenge = studiengaenge()
+    val rules = StammdatenRules(directory, studiengaenge)
+    val katalog = Katalog(repository, directory, studiengaenge, rules)
     testpruefungsbloecke().forEachIndexed { index, input ->
         val result = katalog.create(creator, input)
         check(result is CreateResult.Created) { "Test Pruefungsblock of row ${index + 1}: $result" }

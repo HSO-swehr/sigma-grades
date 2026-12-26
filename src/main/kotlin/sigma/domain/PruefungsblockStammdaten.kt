@@ -6,7 +6,7 @@ import java.time.LocalTime
 /**
  * All information about a Pruefungsblock (requirements, section 4.1). Its Semester is not part of
  * it, because it follows from the Datum. Checks only what always holds, because stored events are
- * read with this type. The limits for input are in the Katalog.
+ * read with this type. The limits for input are in the `StammdatenRules`.
  */
 data class PruefungsblockStammdaten(
     val datum: LocalDate,
