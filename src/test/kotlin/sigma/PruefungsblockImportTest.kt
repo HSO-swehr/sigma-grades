@@ -404,8 +404,8 @@ class PruefungsblockImportTest {
             "6|01.02.2027|13:30|Algebra|$EXISTS.",
             "7|16.2.2027|14:00|Lineare Algebra|Mathematik 2|$EXISTS, siehe Zeile 2.",
             "Zeile|Bisher|Änderungen",
-            "2|01.02.2027, 08:00 Uhr, Analysis | Mathematik 1|Datum: 16.02.2027;" +
-                "Beginn: 14:00 Uhr;Namen: Mathematik 2 | Lineare Algebra;" +
+            "2|01.02.2027, 08:00 Uhr;Analysis;Mathematik 1|Datum: 16.02.2027;" +
+                "Beginn: 14:00 Uhr;Name: Mathematik 2;Name: Lineare Algebra;" +
                 "Art der Bewertung: unbenotet;" +
                 "Prüfer*in kommt hinzu: Günter Wagner (gwagner);" +
                 // Somebody who is missing in the Benutzerverzeichnis has only the Kennung.
@@ -424,15 +424,25 @@ class PruefungsblockImportTest {
         ).doesNotContain("<a ")
     }
 
-    @Test
-    fun `the preview tells one name with a comma from two names`() {
-        write(A, PruefungsblockAngelegt(ANALYSIS.copy(namen = listOf("Analysis, Mathematik 1"))))
+    @ParameterizedTest
+    @ValueSource(
+        strings = ["Analysis, Mathematik 1", "Analysis | Mathematik 1", "Analysis|Mathematik 1"],
+    )
+    fun `the preview tells one name with a separator in it from two names`(name: String) {
+        // Somebody has entered the one name by hand. A list cannot even contain it with a bar.
+        write(A, PruefungsblockAngelegt(ANALYSIS.copy(namen = listOf(name))))
 
-        val preview = upload(importList(line(A)))
+        val html = upload(importList(line(A))).body()
 
-        assertThat(tableRows(preview.body())).containsExactly(
+        // Every name is an entry of its own, before and after.
+        assertThat(html).contains(
+            "<li>$name</li>",
+            "<li>Name: Analysis</li>",
+            "<li>Name: Mathematik 1</li>",
+        )
+        assertThat(tableRows(html)).containsExactly(
             "Zeile|Bisher|Änderungen",
-            "2|01.02.2027, 08:00 Uhr, Analysis, Mathematik 1|Namen: Analysis | Mathematik 1",
+            "2|01.02.2027, 08:00 Uhr;$name|Name: Analysis;Name: Mathematik 1",
         )
     }
 
@@ -500,7 +510,7 @@ class PruefungsblockImportTest {
 
         assertThat(tableRows(preview.body())).containsExactly(
             "Zeile|Bisher|Änderungen",
-            "2|01.03.2027, 08:00 Uhr, Analysis | Mathematik 1|Datum: 01.02.2027;" +
+            "2|01.03.2027, 08:00 Uhr;Analysis;Mathematik 1|Datum: 01.02.2027;" +
                 "Prüfer*in kommt hinzu: Björn König (bkoenig);" +
                 "Prüfer*in kommt hinzu: Thomas Fischer (tfischer);" +
                 "Prüfer*in fällt weg: Günter Wagner (gwagner)",

@@ -68,12 +68,12 @@ class ImportExamplesTest {
             "6|18.02.2027|08:00|Projektmanagement|Es gibt schon einen Prüfungsblock mit " +
                 "demselben Datum, demselben Beginn und denselben Namen.",
             "Zeile|Bisher|Änderungen",
-            "3|15.02.2027, 13:00 Uhr, Mathematik 2|Beginn: 14:00 Uhr;" +
-                "Namen: Mathematik 2 | Lineare Algebra;" +
+            "3|15.02.2027, 13:00 Uhr;Mathematik 2|Beginn: 14:00 Uhr;" +
+                "Name: Mathematik 2;Name: Lineare Algebra;" +
                 "Prüfer*in kommt hinzu: Walter Zeisig (wzeisig);" +
                 "Prüfer*in fällt weg: Gerd Adler (gadler);" +
                 "Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
-            "5|17.02.2027, 10:30 Uhr, IT-Sicherheit|Art der Bewertung: unbenotet;" +
+            "5|17.02.2027, 10:30 Uhr;IT-Sicherheit|Art der Bewertung: unbenotet;" +
                 "Prüfer*in kommt hinzu: Claudia Kranich (ckranich)",
         )
         val list = follow(confirm(changed)).body()

@@ -149,12 +149,6 @@ class ImportPreviewView(
         }
 }
 
-/**
- * Several names as a cell of the list separates them. A name may contain a comma, so commas
- * would show one name `Analysis, Algebra` like the two names `Analysis` and `Algebra`.
- */
-private fun namenText(namen: List<String>): String = namen.joinToString(" | ")
-
 /** The cells as texts, because they can be invalid. */
 class RejectedRowView(
     val number: Int,
@@ -164,24 +158,28 @@ class RejectedRowView(
     val reasons: List<String>,
 )
 
+/**
+ * Every name is an entry of its own, before and after. A name may contain every character that
+ * could separate names in one text, so one name `Analysis, Algebra` or `Analysis | Algebra`
+ * would look like the two names `Analysis` and `Algebra`.
+ */
 class ChangedRowView(
     val number: Int,
     change: RowOutcome.Changed,
     preview: ImportPreview,
 ) {
-    /** Datum, Beginn and names as they are stored. */
-    val before: String =
-        "${change.before.datum.text}, ${change.before.beginn.text}, " +
-            namenText(change.before.namen)
+    /** Datum and Beginn as they are stored, then one entry for every stored name. */
+    val before: List<String> =
+        listOf("${change.before.datum.text}, ${change.before.beginn.text}") + change.before.namen
 
-    /** One entry for everything that changes. */
+    /** One entry for everything that changes. The names are replaced as a whole. */
     val changes: List<String> =
         listOfNotNull(
             change.datum?.let { "Datum: ${it.text}" },
             change.beginn?.let { "Beginn: ${it.text}" },
-            change.namen?.let { "Namen: ${namenText(it)}" },
-            change.art?.let { "Art der Bewertung: ${it.text}" },
         ) +
+            change.namen.orEmpty().map { "Name: $it" } +
+            listOfNotNull(change.art?.let { "Art der Bewertung: ${it.text}" }) +
             change.addedPruefer.map {
                 "Prüfer*in kommt hinzu: ${preview.pruefer[it]?.text ?: it.value}"
             } +

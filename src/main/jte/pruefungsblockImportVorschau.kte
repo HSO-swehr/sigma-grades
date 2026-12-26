@@ -79,7 +79,13 @@
                     @for(row in preview.changed)
                         <tr>
                             <th scope="row">${row.number}</th>
-                            <td>${row.before}</td>
+                            <td>
+                                <ul>
+                                    @for(entry in row.before)
+                                        <li>${entry}</li>
+                                    @endfor
+                                </ul>
+                            </td>
                             <td>
                                 <ul>
                                     @for(change in row.changes)
