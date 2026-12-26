@@ -47,16 +47,16 @@ class MaintenanceCommandTest {
         val ids = rows("SELECT id FROM pruefungsblock ORDER BY id")
         assertThat(initial).hasSize(22)
         assertThat(pruefungsbloecke)
-            .hasSize(10)
+            .hasSize(14)
             .contains(
                 "2027-02-05|10:30:00|Anwendungsentwicklung|unbenotet|sfink,sfink2|" +
                     "AI-B,AKI-B,WIN-B",
                 "2027-01-29|10:30:00|Datenbanksysteme 1 + Datenbanken|benotet|sfink|" +
                     "AI-B,AKI-B,WIN-B",
             )
-        assertThat(ids).hasSize(10)
+        assertThat(ids).hasSize(14)
         assertThat(rows(EVENTS)).containsExactly(
-            "PruefungsblockAngelegt|1|bbutterblume|pruefungsamt|Prüfungsblock angelegt|10",
+            "PruefungsblockAngelegt|1|bbutterblume|pruefungsamt|Prüfungsblock angelegt|14",
         )
         file.writeText("$HEADER\nAAhorn;Neu;Name;;;\nextra;Eva;Extra;student;4711;\n")
         assertThat(run("update-benutzerdatenbank").code).isZero()
@@ -72,9 +72,9 @@ class MaintenanceCommandTest {
         assertThat(rows(PRUEFUNGSBLOECKE)).isEqualTo(pruefungsbloecke)
         // The IDs are random, so every reset creates new ones.
         assertThat(rows("SELECT id FROM pruefungsblock ORDER BY id"))
-            .hasSize(10)
+            .hasSize(14)
             .doesNotContainAnyElementsOf(ids)
-        assertThat(rows(EVENTS)).singleElement().asString().endsWith("|10")
+        assertThat(rows(EVENTS)).singleElement().asString().endsWith("|14")
     }
 
     @Test

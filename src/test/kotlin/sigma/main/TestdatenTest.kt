@@ -1,10 +1,12 @@
 package sigma.main
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.entry
 import org.junit.jupiter.api.Test
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.BewertungArt
+import sigma.domain.Semester
 import java.text.Normalizer
 
 /** The initial data of the test system and of local instances (user stories U3 and U6). */
@@ -34,8 +36,8 @@ class TestdatenTest {
     }
 
     @Test
-    fun `contain ten Pruefungsbloecke, at least one for each Pruefer`() {
-        assertThat(pruefungsbloecke).hasSize(10)
+    fun `contain 14 Pruefungsbloecke, at least one for each Pruefer`() {
+        assertThat(pruefungsbloecke).hasSize(14)
         assertThat(pruefungsbloecke.flatMap { it.pruefer }.toSet())
             .isEqualTo(
                 benutzer
@@ -46,6 +48,34 @@ class TestdatenTest {
         assertThat(pruefungsbloecke.flatMap { it.studiengaenge }.toSet())
             .containsExactlyInAnyOrder("AI-B", "AKI-B", "WIN-B")
         assertThat(pruefungsbloecke.map { it.art }).contains(*BewertungArt.entries.toTypedArray())
+    }
+
+    /**
+     * The lists offer the previous, the current and the next Semester (user story U7). One
+     * Pruefungsblock is older, and one Pruefer has Pruefungsbloecke in all four.
+     */
+    @Test
+    fun `contain Pruefungsbloecke of the three offered Semester and an older one`() {
+        val perSemester =
+            listOf("2026-WS", "2026-SS", "2027-SS", "2025-WS").associateWith { text ->
+                val semester = checkNotNull(Semester.of(text))
+                pruefungsbloecke.filter { checkNotNull(it.datum) in semester }
+            }
+
+        assertThat(perSemester.mapValues { it.value.size })
+            .containsExactly(
+                entry("2026-WS", 10),
+                entry("2026-SS", 2),
+                entry("2027-SS", 1),
+                entry("2025-WS", 1),
+            )
+        assertThat(perSemester.mapValues { (_, own) -> own.count { "sfink" in it.pruefer } })
+            .containsExactly(
+                entry("2026-WS", 2),
+                entry("2026-SS", 1),
+                entry("2027-SS", 1),
+                entry("2025-WS", 1),
+            )
     }
 
     @Test
