@@ -108,6 +108,11 @@ class Katalog(
         if (version == null || version != current.version) return ChangeResult.Outdated
         val checked = rules.check(input)
         val existing = findSame(checked, unlessSameAs = current.stammdaten)
+        // Somebody may have saved since the state was loaded, even the same change. Then the
+        // found one can be this Pruefungsblock itself. The answer is the newer state (ADR 7).
+        if (existing != null && repository.find(id)?.version != version) {
+            return ChangeResult.Outdated
+        }
         val stammdaten = checked.stammdaten
         if (existing != null || stammdaten == null) {
             val exists = setOfNotNull(InputError.EXISTS.takeIf { existing != null })
@@ -164,7 +169,8 @@ class Katalog(
      *
      * A change that keeps the three values of [unlessSameAs] is not asked, so that also one of
      * two equal Pruefungsbloecke can still be changed (ADR 5). The order of the names does not
-     * count. So a change never finds its own Pruefungsblock, whose stored values differ.
+     * count. So a change finds its own Pruefungsblock only if somebody else has saved these
+     * values since [unlessSameAs] was loaded.
      */
     private fun findSame(
         checked: CheckedInput,

@@ -624,6 +624,38 @@ class PruefungsblockAendernTest {
             .containsExactly("Name ${saved[0]}|2")
     }
 
+    /**
+     * Everybody sends the same change. Whoever comes second must not be told that the saved
+     * change is another Pruefungsblock that exists already. `KatalogTest` has the exact moment.
+     */
+    @Test
+    fun `of simultaneous equal changes one is saved, and the others are outdated`() {
+        val id = create()
+        val neu = STORED.copy(datum = LocalDate.of(2027, 2, 2), namen = listOf("Algebra"))
+        val input = fields(neu) + SAVE + ("version" to "1") + client.csrf("/")
+        val clients = List(8) { TestClient(server.url()).apply { cookie = client.cookie } }
+
+        val responses =
+            clients
+                .map {
+                    CompletableFuture.supplyAsync { it.post(formUrl(id), *input.toTypedArray()) }
+                }.map { it.join() }
+
+        assertThat(responses.filter { it.statusCode() == 303 }).hasSize(1)
+        assertThat(responses.filter { it.statusCode() == 200 })
+            .hasSize(7)
+            .allSatisfy {
+                assertThat(it.body())
+                    .contains(OUTDATED, "<h2>Aktueller Stand</h2>", "<dd>02.02.2027</dd>")
+                    .doesNotContain(EXISTS, "Vorhandenen Prüfungsblock öffnen", REJECTED)
+            }
+        assertThat(events(id))
+            .containsExactly(
+                PruefungsblockAngelegt(STORED),
+                PruefungsblockStammdatenGeaendert(STORED, neu),
+            )
+    }
+
     @Test
     fun `a missing, an unreadable and another version count as outdated`() {
         val id = create()
