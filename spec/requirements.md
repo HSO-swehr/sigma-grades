@@ -93,9 +93,10 @@ Prüfungsblock.
   Februar des folgenden Jahres.
 - **Beginn:** die Uhrzeit, auf die Minute genau.
 - **Namen:** Ein Prüfungsblock hat einen oder mehrere Namen. Prüfer und Studenten sehen alle davon.
-- **Keine ID von außen:** Der Prüfungsplan enthält keine IDs, weder für die Prüfungen des
-  Hauptsystems noch für die Prüfungsblöcke. Man findet einen Prüfungsblock über seine Namen, sein
-  Datum und seine Prüfer.
+- **ID:** Der Prüfungsplan enthält keine IDs, weder für die Prüfungen des Hauptsystems noch für
+  die Prüfungsblöcke. Jeder Prüfungsblock hat deshalb eine eigene ID von sigma, die sich nie
+  ändert. Die Liste für den Import nennt sie, damit eine geänderte Zeile ihren Prüfungsblock
+  wiederfindet. Menschen finden einen Prüfungsblock über seine Namen, sein Datum und seine Prüfer.
 - **Schon vorhanden:** Einen Prüfungsblock gibt es schon, wenn es einen mit demselben Datum,
   demselben Beginn und denselben Namen gibt. Die Reihenfolge der Namen zählt nicht, die Prüfer
   zählen nicht. Was es schon gibt, entsteht kein zweites Mal, weder beim Anlegen von Hand noch
@@ -112,9 +113,10 @@ Prüfungsblock.
   Rolle Prüfer.
 - **Studiengänge** haben eine ID und einen Namen, zum Beispiel AI-B und Angewandte Informatik. Es
   gibt eine feste, kleine Liste, nur daraus kann gewählt werden. Gespeichert wird nur die ID.
-- **Bearbeiten:** Alle Informationen sind durch das Prüfungsamt editierbar. Die Art der Bewertung
-  ist gesperrt, solange Bewertungen vorhanden sind. Nach dem Löschen der letzten ist sie wieder
-  änderbar.
+- **Bearbeiten:** Solange ein Prüfungsblock keine Bewertungen hat, kann das Prüfungsamt alle
+  Informationen ändern. Solange Bewertungen vorhanden sind, sind Datum, Beginn, Namen und Art der
+  Bewertung gesperrt. Prüfer und Studiengänge bleiben änderbar. Nach dem Löschen der letzten
+  Bewertung ist wieder alles änderbar.
 - **Entfernen:** Einen irrtümlich angelegten Prüfungsblock kann das Prüfungsamt entfernen, wenn er
   nie Bewertungen hatte. Er bleibt entfernt: Wer ihn noch einmal anlegt, legt einen neuen an.
 

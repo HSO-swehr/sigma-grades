@@ -286,6 +286,9 @@ ADR 5, ADR 6, ADR 7 · Braucht: U7
   belegen hier nur Tests von `decide`, den ganzen Ablauf testen U9 und U15.
 - Tests belegen ADR 7 für zwei gleichzeitige Änderungen.
 - Für die Eingabe gelten die Regeln aus U6, auch für das Datum.
+- **Gesperrt** sind Datum, Beginn, Namen und Art der Bewertung, solange Bewertungen vorhanden sind
+  (Req. 4.1). Das Formular lässt sie dann nicht ändern, und eine Anfrage, die es trotzdem tut,
+  wird abgelehnt.
 - **Schon vorhanden:** Ändern sich Datum, Beginn oder Namen, wird die Eingabe wie beim Anlegen
   abgelehnt, wenn es den Prüfungsblock dann schon gäbe (Req. 4.1, U6). Bei jeder anderen Änderung
   wird das nicht geprüft, damit sich auch einer von zwei gleichen (ADR 5) noch ändern lässt.
@@ -309,18 +312,21 @@ ADR 5, ADR 6, ADR 7 · Braucht: U7
 ### U20 Liste von Prüfungsblöcken importieren
 
 Als Prüfungsamt möchte ich eine Liste von Prüfungsblöcken als Excel-Datei einlesen, damit ich nicht
-jeden Prüfungsblock von Hand anlegen und ändern muss. Req. 4.1 · Arch. 6.2 · ADR 5, ADR 11 ·
-Braucht: U7, U19
+jeden Prüfungsblock von Hand anlegen und ändern muss. Req. 4.1 · Arch. 6.2 · ADR 5, ADR 6,
+ADR 11 · Braucht: U7, U19
 
 Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsplan der Hochschule
-(U30).
+(U30). Danach pflegt das Prüfungsamt sie weiter: Ein Import ändert die Prüfungsblöcke, die die
+Liste mit ihrer ID nennt.
 
 **Format der Datei**
 
 - Gelesen wird das erste Tabellenblatt einer `.xlsx`-Datei mit höchstens 5 MB. Die Überschriften
-  stehen in der ersten Zeile: Datum, Beginn, Namen, Prüfer*innen, Art und Studiengänge. Die
+  stehen in der ersten Zeile: ID, Datum, Beginn, Namen, Prüfer*innen, Art und Studiengänge. Die
   Reihenfolge der Spalten ist frei. Weitere Spalten und leere Zeilen werden übergangen. Jede andere
   Zeile ist ein Prüfungsblock, erlaubt sind höchstens 2000.
+- Spalte `ID`: die ID des Prüfungsblocks, eine UUID (ADR 6). Bei einem vorhandenen steht sie in der
+  Adresse seiner Seite (U6). Die Zelle darf leer sein.
 - Spalte `Datum`: eine Datumszelle oder Text wie `26.01.2027`. Eine Uhrzeit in der Zelle zählt
   nicht.
 - Spalte `Beginn`: eine Zeitzelle oder Text wie `08:00`.
@@ -329,7 +335,6 @@ Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsp
 - Spalte `Art`: `benotet` oder `unbenotet`.
 - Spalte `Studiengänge`: IDs aus der Liste der Studiengänge (U6), getrennt durch Kommas. Die Zelle
   darf leer sein.
-- Für die Werte einer Zeile gelten die Regeln der Eingabe aus U6.
 - Für präparierte Dateien gilt das Kriterium aus U8: Zip-Bomben, Makros und externe Verweise
   richten keinen Schaden an. Entpackt hat die Datei höchstens 4 MB. Diese Story liest als erste
   eine Excel-Datei und bringt den Test dafür mit.
@@ -339,24 +344,27 @@ Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsp
 
 **Zuordnung der Zeilen**
 
-- Eine Zeile meint den Prüfungsblock mit ihrem Datum, ihrem Beginn und ihren Namen (Req. 4.1,
-  "Schon vorhanden").
-- **Erstellt** wird ein Prüfungsblock, den es noch nicht gibt.
-- **Geändert** wird ein vorhandener Prüfungsblock, von dem die Zeile abweicht. Die Zeile ersetzt
-  seine Angaben: Danach hat er genau ihre Prüfer, ihre Art der Bewertung und ihre Studiengänge und
-  die Namen in ihrer Reihenfolge. Eine leere Zelle entfernt alle Prüfer oder alle Studiengänge.
-- **Unverändert** bleibt ein vorhandener Prüfungsblock, von dem die Zeile nicht abweicht.
-- **Abgelehnt** wird eine Zeile mit einem Fehler, zum Beispiel mit einer unbekannten Kennung, einer
-  Person ohne die Rolle Prüfer, einem unbekannten Studiengang oder einem ungültigen Datum. Die
-  Rolle brauchen nur die Prüfer der Zeile. Ein gespeicherter Prüfer, den sie nicht nennt, entfällt,
-  mit oder ohne Rolle.
-- Abgelehnt wird auch eine Zeile mit einer anderen Art der Bewertung, solange der Prüfungsblock
-  Bewertungen hat (Req. 4.1). An ihm ändert sich dann nichts, auch nicht seine Prüfer.
-- Abgelehnt wird außerdem eine Zeile mit demselben Datum, demselben Beginn und denselben Namen wie
-  eine frühere Zeile der Datei.
-- Abgelehnt wird schließlich eine Zeile, zu der es mehrere Prüfungsblöcke gibt, bis das Prüfungsamt
-  das behoben hat. Das kommt nur nach gleichzeitigem Anlegen oder Ändern vor (ADR 5).
-- Eine abgelehnte Zeile hält die anderen nicht auf.
+- Welchen Prüfungsblock eine Zeile meint, entscheidet allein ihre ID. Datum, Beginn und Namen
+  lassen sich deshalb über die Liste ändern.
+- **Erstellt** wird ein Prüfungsblock, wenn die Zeile keine ID hat oder eine, die es noch nicht
+  gibt. Er bekommt die ID der Zeile. Fehlt sie, erzeugt sigma eine wie beim Anlegen von Hand.
+- **Geändert** wird der Prüfungsblock mit der ID der Zeile, wenn sie von ihm abweicht. Die Zeile
+  ersetzt alle seine Angaben. Eine leere Zelle entfernt alle Prüfer oder alle Studiengänge.
+- **Unverändert** bleibt der Prüfungsblock mit der ID der Zeile, wenn sie nicht von ihm abweicht.
+- Für eine Zeile gelten dieselben Regeln wie für die Eingabe im Formular: beim Erstellen die aus
+  U6, beim Ändern die aus U19.
+- **Abgelehnt** wird eine Zeile, die das Formular nicht annähme, zum Beispiel
+  - mit einer unbekannten Kennung, einer Person ohne die Rolle Prüfer, einem unbekannten
+    Studiengang oder einem ungültigen Datum,
+  - mit einem anderen Datum, einem anderen Beginn, anderen Namen oder einer anderen Art der
+    Bewertung, solange der Prüfungsblock Bewertungen hat (Req. 4.1),
+  - mit Datum, Beginn und Namen, die es schon gibt (Req. 4.1, "Schon vorhanden"). Das gilt auch,
+    wenn sie in einer früheren Zeile der Datei stehen.
+- Abgelehnt wird auch eine Zeile, deren ID keine UUID ist, zu einem entfernten Prüfungsblock gehört
+  (ADR 6) oder schon in einer früheren Zeile der Datei steht.
+- An dem Prüfungsblock einer abgelehnten Zeile ändert sich nichts, auch nicht seine Prüfer. Die
+  anderen Zeilen hält sie nicht auf.
+- Ein Prüfungsblock, den die Liste nicht nennt, bleibt, wie er ist.
 
 **Bestätigung und Import**
 
@@ -366,9 +374,9 @@ Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsp
 - Darunter stehen die abgelehnten Zeilen, jede mit der Nummer der Zeile, Datum, Beginn, Namen und
   allen Gründen.
 - Darunter stehen auch die Prüfungsblöcke, die geändert werden, jeder mit der Nummer der Zeile,
-  Datum, Beginn, Namen und allem, was sich ändert: die Prüfer und die Studiengänge, die hinzukommen
-  und die wegfallen, die Art der Bewertung vorher und nachher und eine andere Reihenfolge der
-  Namen. Jeder Prüfer steht mit Vorname, Nachname und Kennung da.
+  seinem bisherigen Datum, Beginn und Namen und allem, was sich ändert: die neuen Werte für Datum,
+  Beginn, Namen und Art der Bewertung und die Prüfer und Studiengänge, die hinzukommen und die
+  wegfallen. Jeder Prüfer steht mit Vorname, Nachname und Kennung da.
 - Lässt sich die Datei nicht lesen, erscheint stattdessen ein Fehler. Das gilt für eine Datei, die
   keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Datei ohne Zeilen und
   für eine mit mehr als 2000.
@@ -387,11 +395,9 @@ Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsp
 - Danach erscheint die Liste der Prüfungsblöcke (U7) mit den Zahlen. Ein hinzugekommener Prüfer hat
   sofort Zugriff, ein weggefallener verliert ihn sofort, und der Prüfer einer abgelehnten Zeile
   bekommt keinen.
-- Dieselbe Datei ein zweites Mal ändert nichts. Was inzwischen von Hand an Prüfern, Art oder
-  Studiengängen geändert wurde, setzt sie auf ihren Stand zurück. Die Seite zur Bestätigung zeigt
-  das vorher. Ein Prüfungsblock, der inzwischen entfernt wurde oder ein anderes Datum, einen
-  anderen Beginn oder andere Namen bekommen hat, entsteht neu, weil es ihn so nicht mehr gibt
-  (Req. 4.1).
+- Dieselbe Datei ein zweites Mal ändert nichts: Zeilen mit ID bleiben unverändert, Zeilen ohne ID
+  werden abgelehnt, weil es ihren Prüfungsblock schon gibt. Was inzwischen von Hand geändert wurde,
+  setzt eine Zeile mit ID auf ihren Stand zurück. Die Seite zur Bestätigung zeigt das vorher.
 - Zwei gleichzeitige Importe legen keinen Prüfungsblock doppelt an, auch nicht nach einem doppelten
   Klick auf die Bestätigung. ADR 5 schließt eine Sperre bisher aus und beschreibt danach diese
   Ausnahme.
@@ -400,7 +406,7 @@ Die Liste schreibt das Prüfungsamt selbst, oder sie entsteht aus dem Prüfungsp
   dieselbe Antwort wie bei einer unbekannten Adresse.
 - Arch. 6.2, ADR 11 und die beiden Absätze zum Import in Req. 4.1 beschreiben danach den neuen
   Stand: Importiert wird eine Liste und nicht mehr der Prüfungsplan, eine Zeile ersetzt die Angaben
-  eines vorhandenen Prüfungsblocks, und die Seite zeigt Zahlen, Änderungen und abgelehnte Zeilen
+  des Prüfungsblocks mit ihrer ID, und die Seite zeigt Zahlen, Änderungen und abgelehnte Zeilen
   statt aller Prüfungsblöcke.
 - Tastatur und Screenreader sind geprüft, falls U26 schon abgeschlossen ist. *(von Hand)*
 
@@ -511,8 +517,8 @@ Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Brauch
   Wurde der Prüfungsblock inzwischen abgeschlossen, wird abgelehnt.
 - Tests belegen die Folgen aus ADR 11 für zwei Tabs und für 2000 Zeilen.
 - Nach dem Speichern erscheinen alle Bewertungen des Prüfungsblocks.
-- Ab jetzt lässt sich die Art der Bewertung nicht mehr ändern und der Prüfungsblock nicht mehr
-  entfernen (Req. 4.1).
+- Ab jetzt sind Datum, Beginn, Namen und Art der Bewertung gesperrt, und der Prüfungsblock lässt
+  sich nicht mehr entfernen (Req. 4.1).
 
 **Bei der Planung zu klären**
 
@@ -582,8 +588,8 @@ damit Fehler korrigiert werden können. Req. 4.6 · Arch. 5.2.3, 6.1, 8.2 · Bra
   erhalten. Gibt es drei, gelingen beide ohne Rückfrage.
 - Wurde eine Bewertung gelöscht und gleich wieder hinzugefügt, scheitert ein altes Formular zum
   Ändern.
-- Nach dem Löschen der letzten Bewertung ist die Art der Bewertung wieder änderbar. Entfernen lässt
-  sich der Prüfungsblock trotzdem nicht (Req. 4.1).
+- Nach dem Löschen der letzten Bewertung sind Datum, Beginn, Namen und Art der Bewertung wieder
+  änderbar. Entfernen lässt sich der Prüfungsblock trotzdem nicht (Req. 4.1).
 - Studenten sehen nach einer Korrektur sofort den neuen Wert.
 - Wird der Person die Rolle Prüfungsamt entzogen, während ein Formular offen ist, entsteht beim
   Absenden kein Event.
@@ -913,8 +919,9 @@ eine Liste von Prüfungsblöcken umwandeln, damit das Prüfungsamt sie prüft, e
 
 **Umwandlung**
 
-- Das Programm schreibt eine `.xlsx`-Datei im Format von U20, mit einem Prüfungsblock pro Zeile. Ein
-  Test importiert die Liste aus der Beispieldatei, und keine Zeile wird abgelehnt.
+- Das Programm schreibt eine `.xlsx`-Datei im Format von U20, mit einem Prüfungsblock pro Zeile.
+  Jede Zeile bekommt eine neue, zufällige ID. Ein Test importiert die Liste aus der Beispieldatei,
+  und keine Zeile wird abgelehnt.
 - Prüfer werden nach Req. 4.1 zugeordnet. Gesucht wird unter allen Personen mit der Rolle Prüfer,
   mit der Vereinheitlichung, die U8 für den Namensabgleich beschreibt. Bei genau einem Treffer steht
   die Kennung in der Liste. Sonst fehlt dieser Prüfer dort, und das Prüfungsamt ergänzt ihn. Eine
@@ -972,12 +979,12 @@ eine Liste von Prüfungsblöcken umwandeln, damit das Prüfungsamt sie prüft, e
   Sonst zählt eines, das am Anfang steht und nur ein Fachsemester übrig lässt. Sind zwei Lesarten
   möglich, meldet es einen Fehler und rät nicht. Mit dieser Regel sind alle 269 Werte des echten
   Plans eindeutig. Die Regel "keine Ziffer am Ende" in `StudiengangId` und U6 braucht U3 weiterhin.
-- **Geänderter Plan:** Ein neuer Plan mit geändertem Datum, Beginn oder Namen ergibt beim Import
-  einen neuen Prüfungsblock, und der alte bleibt, bis das Prüfungsamt ihn ändert oder entfernt.
-  Bei jedem Prüfungsblock, den es schon gibt, ersetzt die neue Liste Prüfer, Art und Studiengänge
-  (U20). Was das Prüfungsamt in der vorigen Liste oder von Hand ergänzt hat, muss deshalb auch in
-  der neuen stehen. Sonst fehlen die Prüfer ohne eindeutige Zuordnung wieder, und die Art ist
-  wieder `benotet`.
+- **Geänderter Plan:** Jede Umwandlung vergibt neue IDs, die Liste aus einem geänderten Plan trifft
+  also keinen vorhandenen Prüfungsblock. Der Import lehnt ihre Zeilen ab, soweit es sie unverändert
+  schon gibt, und legt die mit anderem Datum, Beginn oder Namen neu an. Gedacht ist es anders: Das
+  Prüfungsamt pflegt nach dem ersten Import seine Liste weiter und trägt Änderungen des Plans dort
+  von Hand ein (U20). Soll das Programm das später übernehmen, braucht es die vorige Liste als
+  Eingabe, um deren IDs zu übernehmen.
 - Die Vereinheitlichung von Namen: siehe U8.
 
 ### U27 Pilot

@@ -197,12 +197,12 @@ Adapter importieren sich nicht gegenseitig.
 
 - **PruefungsblockBewertungen** ist das Aggregate: Stammdaten, Bewertungen, Abschluss und Version.
   Die Version ist die Nummer des letzten Events.
-- Die **ID** eines Prüfungsblocks ist eine UUID, die sigma beim Anlegen erzeugt
-  ([ADR 6](ADR/0006-events-pro-pruefungsblock.md)). Sie gehört nicht zu den Stammdaten, sondern ist
-  der Schlüssel, unter dem seine Events gespeichert sind.
+- Die **ID** eines Prüfungsblocks ist eine UUID. sigma erzeugt sie beim Anlegen, oder die
+  importierte Liste bringt sie mit ([ADR 6](ADR/0006-events-pro-pruefungsblock.md)). Sie gehört
+  nicht zu den Stammdaten, sondern ist der Schlüssel, unter dem seine Events gespeichert sind.
 - Die **Stammdaten** sind die Angaben aus
-  [requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog). Alle sind änderbar. Ein
-  Semester gehört nicht dazu, es folgt aus dem Datum.
+  [requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog). Dort steht auch, wann sie
+  sich ändern lassen. Ein Semester gehört nicht dazu, es folgt aus dem Datum.
 - Pro Matrikelnummer gibt es höchstens eine gültige **Bewertung**. Die möglichen Werte sind als
   geschlossener Typ modelliert.
 - Der Zustand eines Prüfungsblocks wird berechnet
