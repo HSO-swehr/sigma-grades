@@ -164,6 +164,8 @@ internal class SheetRow(
     /** Counted from 1, as Excel shows it. */
     val number: Int,
     private val cells: List<SheetCell>,
+    /** The array formulas that stand in this row. [Formulas] knows what they mean for cells. */
+    val arrayFormulas: List<ArrayFormula>,
 ) : Iterable<SheetCell> by cells {
     /** The cell in the column with this index, counted from 0. */
     fun cell(column: Int): SheetCell? = cells.getOrNull(cells.binarySearchBy(column) { it.column })
@@ -175,17 +177,57 @@ internal class SheetCell(
     val column: Int,
     val type: String?,
     val style: String?,
-    private val hasFormula: Boolean,
+    /** Whether the cell contains a formula itself. For array formulas see [Formulas]. */
+    val hasFormula: Boolean,
     val value: String?,
     val inline: String?,
 ) {
-    /**
-     * Whether nobody has calculated the formula of the cell. Such a cell would read as empty, so a
-     * cell for the Pruefer would remove them all. The value is missing, or it is empty although it
-     * is no text: only a text can be empty.
-     */
-    val isFormulaWithoutValue: Boolean
-        get() = hasFormula && (value == null || (value.isEmpty() && type !in TEXT_TYPES))
+    /** The value is there, and it is empty only if it is a text: only a text can be empty. */
+    val hasValue: Boolean
+        get() = value != null && (value.isNotEmpty() || type in TEXT_TYPES)
+}
+
+/**
+ * The cells that an array formula fills, from the row of the formula downwards. The formula and
+ * its range stand in the first cell only, the other cells have nothing but their values.
+ */
+internal class ArrayFormula(
+    /** Counted from 0. */
+    val columns: IntRange,
+    val lastRow: Int,
+)
+
+/**
+ * Finds the formulas that nobody has calculated, in the [columns] that a reader uses. Such a cell
+ * would read as empty, so a cell for the Pruefer would remove them all.
+ *
+ * A cell has a formula if it contains one or if an array formula fills it. Then it needs a value,
+ * even if the file has no cell at that place.
+ */
+internal class Formulas(
+    private val columns: Collection<Int>,
+) {
+    /** For each column the last row that an array formula fills, as far as the sheet was read. */
+    private val filledUntil = HashMap<Int, Int>()
+
+    /** Takes note of the array formulas of a row. Every row goes here, in the order of the sheet. */
+    fun see(row: SheetRow) {
+        for (formula in row.arrayFormulas) {
+            columns
+                .filter { it in formula.columns }
+                .forEach { filledUntil.merge(it, formula.lastRow, ::maxOf) }
+        }
+    }
+
+    /** Whether the row has a formula without a value in this column. [see] comes first. */
+    fun lacksValue(
+        row: SheetRow,
+        column: Int,
+    ): Boolean {
+        val cell = row.cell(column)
+        val hasFormula = cell?.hasFormula == true || (filledUntil[column] ?: 0) >= row.number
+        return hasFormula && cell?.hasValue != true
+    }
 }
 
 private val TEXT_TYPES = setOf("s", "str", "inlineStr")

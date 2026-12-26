@@ -380,6 +380,7 @@ Liste mit ihrer ID nennt.
     Zeichen zeigen
   - 11.000 Zeilen, deren Zellen alle auf denselben Text aus 2 Millionen Leerzeichen zeigen
   - eine Überschrift aus einem Buchstaben mit 900.000 Akzenten
+  - 84.000 Matrixformeln, deren Bereiche fast das ganze Tabellenblatt füllen
   - XML, das 200.000 Ebenen tief verschachtelt ist
   - Teile mit so vielen Einträgen, wie in 4 MB passen, und 4002 Zellen mit je eigenem Zahlenformat
 - Zwei Beispieldateien entstehen mit dieser Story: eine erste Liste und eine geänderte Fassung

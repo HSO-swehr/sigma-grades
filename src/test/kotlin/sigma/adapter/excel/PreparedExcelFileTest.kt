@@ -259,6 +259,21 @@ class PreparedExcelFileTest {
     }
 
     @Test
+    fun `thousands of array formulas with large ranges are read in time`() {
+        // Each fills nearly the whole sheet, but none of the seven columns.
+        val formula = "<c><f t=\"array\" ref=\"H1:XFD1048576\"/><v>1</v></c>"
+        val formulas =
+            (3..86).joinToString("") {
+                "<row r=\"$it\"><c r=\"H$it\"/>${formula.repeat(1000)}</row>"
+            }
+        val file = rawXlsx(HEADERS + ONE_ROW + formulas)
+
+        assertThat(file.size).isLessThan(100_000)
+        assertThat(unzip(file).values.sumOf { it.size }).isGreaterThan(4_000_000)
+        assertThat(readInTime(file)).isNull()
+    }
+
+    @Test
     fun `XML that is nested deeply makes a file unreadable`() {
         val deep = "<a>".repeat(200_000) + "</a>".repeat(200_000)
         val files =

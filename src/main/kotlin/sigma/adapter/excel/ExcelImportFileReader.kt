@@ -59,17 +59,20 @@ private class ImportSheet(
         if (twice.isNotEmpty()) return unreadable(ImportFileError.DuplicateColumns(twice))
         val columns = found.mapValues { it.value.single() }
 
+        val formulas = Formulas(columns.values)
+        headers?.let(formulas::see)
         val rows = mutableListOf<ImportRow>()
         for (row in sheet) {
-            val cells = columns.mapValues { (_, index) -> row.cell(index) }
-            cells.forEach { (column, cell) ->
-                if (cell != null && cell.isFormulaWithoutValue) {
+            formulas.see(row)
+            columns.forEach { (column, index) ->
+                if (formulas.lacksValue(row, index)) {
                     return unreadable(ImportFileError.FormulaWithoutValue(row.number, column))
                 }
             }
             val texts =
-                cells.mapValues { (column, cell) ->
-                    text(cell, column) ?: return unreadable(ImportFileError.TooMuchText)
+                columns.mapValues { (column, index) ->
+                    text(row.cell(index), column)
+                        ?: return unreadable(ImportFileError.TooMuchText)
                 }
             // A row without any of the seven values is skipped.
             if (texts.values.all { it.isEmpty() }) continue

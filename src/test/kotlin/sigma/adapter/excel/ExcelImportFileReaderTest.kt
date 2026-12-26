@@ -324,6 +324,69 @@ class ExcelImportFileReaderTest {
         assertThat(rows(calculated.withEntries(sheet to changed.toByteArray()))).hasSize(1)
     }
 
+    /**
+     * An array formula stands in the first cell of its range only, together with the range. The
+     * other cells of the range have nothing but their values.
+     */
+    @Test
+    fun `a cell in the range of an array formula needs a value as well`() {
+        val name = "<c r=\"D@\" t=\"inlineStr\"><is><t>Algebra</t></is></c>"
+        val first =
+            "<c r=\"E2\" t=\"str\"><f t=\"array\" ref=\"E2:E3\">A1:A2</f><v>tfischer</v></c>"
+
+        fun file(second: String) =
+            rawXlsx(
+                HEADERS +
+                    "<row r=\"2\">${name.replace("@", "2")}$first</row>" +
+                    "<row r=\"3\">${name.replace("@", "3")}$second</row>" +
+                    "<row r=\"4\">${name.replace("@", "4")}</row>",
+            )
+
+        // The row below the range has no cell for the Pruefer, and that is no error.
+        assertThat(rows(file("<c r=\"E3\" t=\"str\"><v>amueller</v></c>")).map { it.pruefer })
+            .containsExactly("tfischer", "amueller", "")
+        // A text that was calculated to be empty is a value.
+        assertThat(rows(file("<c r=\"E3\" t=\"str\"><v></v></c>")).map { it.pruefer })
+            .containsExactly("tfischer", "", "")
+        val withoutValue =
+            listOf(
+                "<c r=\"E3\"/>",
+                "<c r=\"E3\" t=\"str\"/>",
+                "<c r=\"E3\"><v></v></c>",
+                // The file does not even have the cell.
+                "",
+            )
+        withoutValue.forEach {
+            assertThat(error(file(it)))
+                .describedAs(it)
+                .isEqualTo(ImportFileError.FormulaWithoutValue(3, ImportColumn.PRUEFER))
+        }
+    }
+
+    @Test
+    fun `the range of an array formula can span columns and start in the first row`() {
+        val name = "<c r=\"D2\" t=\"inlineStr\"><is><t>Algebra</t></is></c>"
+        val wide = "<c r=\"D2\" t=\"str\"><f t=\"array\" ref=\"D2:F2\">A1:C1</f><v>Algebra</v></c>"
+        val header =
+            "<c r=\"E1\" t=\"str\"><f t=\"array\" ref=\"E1:E2\">A1:A2</f>" +
+                "<v>Pr\u00fcfer*innen</v></c>"
+        val headers = HEADERS.replace(inlineCell("Pr\u00fcfer*innen"), header)
+        assertThat(headers).isNotEqualTo(HEADERS)
+        // Another column than the seven, and a formula for a single cell.
+        val elsewhere =
+            "<c r=\"H2\"><f t=\"array\" ref=\"H2:I3\">A1:B2</f><v>1</v></c>" +
+                "<c r=\"I2\"/></row><row r=\"3\">${name.replace("2", "3")}<c r=\"H3\"/>"
+        val single = "<c r=\"E2\" t=\"str\"><f t=\"array\" ref=\"E2\">A1</f><v>tfischer</v></c>"
+
+        assertThat(error(rawXlsx("$HEADERS<row r=\"2\">$wide<c r=\"F2\"/></row>")))
+            .isEqualTo(ImportFileError.FormulaWithoutValue(2, ImportColumn.PRUEFER))
+        assertThat(error(rawXlsx("$headers<row r=\"2\">$name</row>")))
+            .isEqualTo(ImportFileError.FormulaWithoutValue(2, ImportColumn.PRUEFER))
+        assertThat(rows(rawXlsx("$HEADERS<row r=\"2\">$name$elsewhere</row>"))).hasSize(2)
+        assertThat(rows(rawXlsx("$HEADERS<row r=\"2\">$name$single</row><row>$name</row>")))
+            .hasSize(2)
+    }
+
     @Test
     fun `a formula with an error gives the text of the error`() {
         val file =

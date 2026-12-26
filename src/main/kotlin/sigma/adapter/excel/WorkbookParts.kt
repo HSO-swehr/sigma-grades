@@ -257,13 +257,17 @@ private fun rows(part: ByteArray): Sequence<SheetRow> =
                 val number = xml.attribute("r")?.toInt() ?: (last + 1)
                 if (number <= last || number > MAX_ROW) throw InvalidWorkbook()
                 last = number
-                yield(SheetRow(number, cells(xml)))
+                yield(row(xml, number))
             }
         }
     }
 
-private fun cells(xml: XmlCursor): List<SheetCell> {
+private fun row(
+    xml: XmlCursor,
+    number: Int,
+): SheetRow {
     val cells = mutableListOf<SheetCell>()
+    val arrayFormulas = mutableListOf<ArrayFormula>()
     var last = -1
     while (xml.nextChild()) {
         if (!xml.at(MAIN, "c")) {
@@ -281,8 +285,11 @@ private fun cells(xml: XmlCursor): List<SheetCell> {
         while (xml.nextChild()) {
             when {
                 xml.at(MAIN, "f") -> {
+                    val kind = xml.attribute("t")
+                    val range = xml.attribute("ref")
                     // The cells of a data table name the table, they have no formula of their own.
-                    if (xml.attribute("t") != "dataTable") hasFormula = true
+                    if (kind != "dataTable") hasFormula = true
+                    if (kind == "array" && range != null) arrayFormulas += arrayFormula(range)
                     xml.skip()
                 }
                 xml.at(MAIN, "v") -> value = xml.text()
@@ -292,12 +299,23 @@ private fun cells(xml: XmlCursor): List<SheetCell> {
         }
         cells += SheetCell(column, type, style, hasFormula, value, inline)
     }
-    return cells
+    return SheetRow(number, cells, arrayFormulas)
+}
+
+/** The range of an array formula: two corners like `E2:E3`, or one cell like `E2`. */
+private fun arrayFormula(range: String): ArrayFormula {
+    val corners = range.split(':', limit = 3)
+    val rows = corners.map { it.dropWhile(::isColumnLetter).toInt() }
+    if (corners.size > 2 || rows.any { it !in 1..MAX_ROW }) throw InvalidWorkbook()
+    val columns = corners.map(::column)
+    return ArrayFormula(columns.min()..columns.max(), rows.max())
 }
 
 /** The index of the column in a reference like `D2`, counted from 0. */
 private fun column(reference: String): Int {
-    val letters = reference.takeWhile { it in 'A'..'Z' }
+    val letters = reference.takeWhile(::isColumnLetter)
     if (letters.isEmpty() || letters.length > MAX_COLUMN_LETTERS) throw InvalidWorkbook()
     return letters.fold(0) { index, letter -> index * LETTERS + (letter - 'A' + 1) } - 1
 }
+
+private fun isColumnLetter(character: Char) = character in 'A'..'Z'
