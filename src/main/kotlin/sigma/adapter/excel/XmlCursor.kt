@@ -109,6 +109,11 @@ internal class XmlCursor(
 /**
  * The parser of the JDK, not one that happens to be on the classpath. It processes no document
  * type and fetches nothing. A factory is not made for several threads, so every part gets its own.
+ *
+ * The parser counts every `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&apos;` as an entity of one
+ * character, and on its own it allows a part 100,000 of them. A part may have as many as fit: each
+ * takes at least four bytes, so a part within [MAX_UNPACKED_BYTES] never reaches that number.
+ * There are no other entities without a document type.
  */
 private fun factory(): XMLInputFactory =
     XMLInputFactory.newDefaultFactory().apply {
@@ -116,5 +121,7 @@ private fun factory(): XMLInputFactory =
         setProperty(XMLInputFactory.SUPPORT_DTD, false)
         setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false)
         setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "")
+        setProperty("jdk.xml.maxGeneralEntitySizeLimit", MAX_UNPACKED_BYTES)
+        setProperty("jdk.xml.totalEntitySizeLimit", MAX_UNPACKED_BYTES)
         setXMLResolver { _, _, _, _ -> throw XMLStreamException() }
     }

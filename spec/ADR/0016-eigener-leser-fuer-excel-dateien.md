@@ -43,6 +43,10 @@ POI, der Arbeitsmappen liest und schreibt (`poi-ooxml`), gehört nur noch zu den
 - Er ist strenger als Excel. Zeilen und Zellen müssen in der Datei von oben nach unten und von
   links nach rechts stehen, wie Excel und LibreOffice sie schreiben. Ein Dokumenttyp (DTD) in
   einem Teil macht die Datei unlesbar. Das Format "Strict Open XML" liest er nicht.
+- Für jeden Teil gelten die Grenzen, die das JDK seinem XML-Parser vorgibt: höchstens 100 Ebenen,
+  200 Attribute je Element und Namen mit 1000 Zeichen. Arbeitsmappen bleiben weit darunter. Die
+  Grenzen für Entitäten sind dagegen auf die entpackte Größe angehoben: Der Parser zählt auch
+  jedes `&amp;` und `&lt;` als Entität, und davon darf ein Text beliebig viele enthalten.
 - Die Tests schreiben ihre Dateien mit POI oder als Text. Ob Dateien aus Excel und LibreOffice
   richtig gelesen werden, wird deshalb zusätzlich von Hand geprüft.
 - Jeder weitere Leser, zuerst der für Bewertungen (U8), öffnet Dateien mit derselben Funktion

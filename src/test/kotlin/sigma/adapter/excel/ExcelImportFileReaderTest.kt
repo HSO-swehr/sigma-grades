@@ -15,6 +15,7 @@ import sigma.entry
 import sigma.importList
 import sigma.inlineCell
 import sigma.rawXlsx
+import sigma.unzip
 import sigma.withEntries
 import sigma.xlsx
 import java.time.LocalDate
@@ -467,6 +468,53 @@ class ExcelImportFileReaderTest {
 
         assertThat(rows(file(inFirstRow = 33))).hasSize(50)
         assertThat(error(file(inFirstRow = 34))).isEqualTo(ImportFileError.TooMuchText)
+    }
+
+    /** `&`, `<`, `>` and quotation marks are written as references in XML, like `&amp;`. */
+    @Test
+    fun `texts may contain any number of characters that XML escapes`() {
+        val names = List(2000) { "${"&".repeat(30)} $it" }
+        val file =
+            xlsx(
+                listOf(IMPORT_HEADERS + "Bemerkung") +
+                    names.map {
+                        listOf(
+                            null,
+                            null,
+                            null,
+                            it,
+                            null,
+                            null,
+                            null,
+                            "<&>'\"$it".repeat(9),
+                        )
+                    },
+            )
+        assertThat(Regex("&(amp|lt|gt);").findAll(file.entry("xl/sharedStrings.xml")).count())
+            .isGreaterThan(100_000)
+
+        assertThat(rows(file).map { it.namen }).isEqualTo(names)
+    }
+
+    @Test
+    fun `a part that consists of escaped characters is read`() {
+        val list = "$HEADERS<row><c r=\"D2\" t=\"inlineStr\"><is><t>Algebra</t></is></c>"
+        val files =
+            listOf(
+                // In a cell of another column, in a text that no cell uses and in a format.
+                rawXlsx(
+                    "$list<c r=\"H2\" t=\"inlineStr\"><is><t>${"&lt;".repeat(
+                        1_000_000,
+                    )}</t></is></c></row>",
+                ),
+                rawXlsx("$list</row>", strings = "<si><t>${"&amp;".repeat(800_000)}</t></si>"),
+                rawXlsx("$list</row>", styles = listOf("&quot;".repeat(600_000))),
+            )
+
+        files.forEach { file ->
+            assertThat(unzip(file).values.sumOf { it.size }).isGreaterThan(3_500_000)
+            assertThat(rows(file).map { it.namen }).containsExactly("Algebra")
+        }
     }
 
     @Test

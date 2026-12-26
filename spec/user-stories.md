@@ -343,11 +343,14 @@ Liste mit ihrer ID nennt.
 - Was eine `.xlsx`-Datei ist, entscheidet ihr Inhalt und nicht ihr Name. Eine Datei mit
   aktivierten Makros (`.xlsm`) ist keine. Zeilen und Zellen stehen in der Datei von oben nach unten
   und von links nach rechts, wie Excel und LibreOffice sie schreiben, sonst ist sie nicht lesbar
-  (ADR 16).
+  (ADR 16). Welche Zeichen die Texte enthalten, spielt keine Rolle: Auch eine Datei voller `&`,
+  `<` und Anführungszeichen wird gelesen.
 - Eine Zelle mit einer Formel liefert den zuletzt berechneten Wert. Excel speichert ihn immer,
   ein Programm, das eine Datei schreibt, nicht unbedingt. Fehlt er in einer der sieben Spalten,
   ist die Datei ein Fehler: Sonst würde aus der Zelle eine 0 oder eine leere Zelle, also zum
   Beispiel der Beginn 00:00. Ein berechneter Wert 0 und ein berechneter leerer Text zählen.
+  Das gilt auch für jede Zelle im Bereich einer Matrixformel: Die Formel steht nur in der ersten
+  Zelle des Bereichs, einen Wert braucht jede, auch wenn die Datei für sie keine Zelle enthält.
 - Überschriften und die Art der Bewertung werden ohne Rücksicht auf Groß- und Kleinschreibung
   und ohne Leerzeichen am Rand gelesen. Die ID darf in Großbuchstaben stehen. Als Text hat
   das Datum die Form `26.01.2027` oder `26.1.2027`, der Beginn die Form `08:00` oder `8:00`.
