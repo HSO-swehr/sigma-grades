@@ -42,6 +42,7 @@ der Übersicht.
 - [ ] U9 Vorschau bestätigen und Bewertungen speichern
 - [ ] U32 Alle Bewertungen eines Prüfungsblocks löschen (nur falls noch nicht abgeschlossen)
 - [ ] U10 Prüfungsblock abschließen
+
 - [ ] U11 Student sieht seine Noten
 - [ ] U14 Prüfungsamt findet Prüfungsblöcke
 
