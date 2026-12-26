@@ -1,6 +1,6 @@
 # ADR 6: Events pro Prüfungsblock, ein Event pro geänderter Bewertung
 
-Status: angenommen (22.12.2026), geändert (24.12.2026)
+Status: angenommen (22.12.2026), geändert (26.12.2026)
 
 ## Kontext
 
@@ -9,7 +9,7 @@ mindestens einer Bewertung". Ein Upload ändert viele Bewertungen auf einmal, di
 pro Bewertung angezeigt.
 
 Der Prüfungsplan enthält keine IDs, weder für die Prüfungen des Hauptsystems noch für die
-Prüfungsblöcke. Alle Stammdaten können sich ändern, auch das Semester.
+Prüfungsblöcke. Alle Stammdaten können sich ändern.
 
 ## Entscheidung
 

@@ -85,17 +85,23 @@ Der Katalog enthält die Prüfungsblöcke ([Glossar](architecture.md#12-glossar)
 dem Prüfungsplan erstellt. Art der Bewertung, Prüfer, Upload und Abschluss gibt es einmal pro
 Prüfungsblock.
 
-- **Informationen pro Prüfungsblock:** Semester, Datum, Beginn, Namen, verantwortliche Prüfer, Art
-  der Bewertung, Studiengänge. Prüfer und Studiengänge dürfen fehlen.
+- **Informationen pro Prüfungsblock:** Datum, Beginn, Namen, verantwortliche Prüfer, Art der
+  Bewertung, Studiengänge. Prüfer und Studiengänge dürfen fehlen.
+- **Semester:** Das Semester eines Prüfungsblocks folgt aus seinem Datum. Es wird weder eingegeben
+  noch gespeichert und dient nur dazu, Listen einzugrenzen. Das Sommersemester eines Jahres reicht
+  vom 1. März bis zum 31. August, das Wintersemester vom 1. September bis zum letzten Tag im
+  Februar des folgenden Jahres.
 - **Beginn:** die Uhrzeit, auf die Minute genau.
 - **Namen:** Ein Prüfungsblock hat einen oder mehrere Namen. Prüfer und Studenten sehen alle davon.
 - **Keine ID von außen:** Der Prüfungsplan enthält keine IDs, weder für die Prüfungen des
   Hauptsystems noch für die Prüfungsblöcke. Man findet einen Prüfungsblock über seine Namen, sein
   Datum und seine Prüfer.
-- **Schon vorhanden:** Einen Prüfungsblock gibt es schon, wenn das Semester einen mit denselben
-  Prüfern, demselben Datum und demselben Beginn hat. Die Reihenfolge der Prüfer zählt nicht. Ein
-  Prüfungsblock ohne Prüfer gleicht keinem anderen. Was es schon gibt, wird nicht noch einmal
-  angelegt, weder von Hand noch beim Import.
+- **Schon vorhanden:** Einen Prüfungsblock gibt es schon, wenn es einen mit demselben Datum,
+  demselben Beginn und denselben Namen gibt. Die Reihenfolge der Namen zählt nicht, die Prüfer
+  zählen nicht. Was es schon gibt, entsteht kein zweites Mal, weder beim Anlegen von Hand noch
+  durch eine Änderung noch beim Import. Zwei Prüfungsblöcke zur selben Zeit mit denselben Namen
+  gibt es deshalb nicht, auch nicht mit verschiedenen Prüfern: Einer von beiden bekommt einen
+  anderen oder einen weiteren Namen.
 - **Zuordnung beim Import:** Prüfer stehen im Prüfungsplan nur mit Nachnamen, bei gleichen
   Nachnamen mit dem Anfang des Vornamens. Das System schlägt Zuordnungen zu Kennungen vor, das
   Prüfungsamt bestätigt sie vor dem Import. Nicht eindeutige Zuordnungen bleiben zunächst leer, das
@@ -106,9 +112,9 @@ Prüfungsblock.
   Rolle Prüfer.
 - **Studiengänge** haben eine ID und einen Namen, zum Beispiel AI-B und Angewandte Informatik. Es
   gibt eine feste, kleine Liste, nur daraus kann gewählt werden. Gespeichert wird nur die ID.
-- **Bearbeiten:** Alle Informationen sind durch das Prüfungsamt editierbar, auch das Semester. Die
-  Art der Bewertung ist gesperrt, solange Bewertungen vorhanden sind. Nach dem Löschen der letzten
-  ist sie wieder änderbar.
+- **Bearbeiten:** Alle Informationen sind durch das Prüfungsamt editierbar. Die Art der Bewertung
+  ist gesperrt, solange Bewertungen vorhanden sind. Nach dem Löschen der letzten ist sie wieder
+  änderbar.
 - **Entfernen:** Einen irrtümlich angelegten Prüfungsblock kann das Prüfungsamt entfernen, wenn er
   nie Bewertungen hatte. Er bleibt entfernt: Wer ihn noch einmal anlegt, legt einen neuen an.
 

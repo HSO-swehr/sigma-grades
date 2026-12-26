@@ -1,6 +1,6 @@
 # Architektur von sigma
 
-Stand: 24.12.2026. Gegliedert nach [arc42](https://arc42.org)
+Stand: 26.12.2026. Gegliedert nach [arc42](https://arc42.org)
 
 Welches Dokument was enthält, steht in [CONTRIBUTING.md](../CONTRIBUTING.md#documents).
 
@@ -201,8 +201,8 @@ Adapter importieren sich nicht gegenseitig.
   ([ADR 6](ADR/0006-events-pro-pruefungsblock.md)). Sie gehört nicht zu den Stammdaten, sondern ist
   der Schlüssel, unter dem seine Events gespeichert sind.
 - Die **Stammdaten** sind die Angaben aus
-  [requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog), auch das Semester. Alle
-  sind änderbar.
+  [requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog). Alle sind änderbar. Ein
+  Semester gehört nicht dazu, es folgt aus dem Datum.
 - Pro Matrikelnummer gibt es höchstens eine gültige **Bewertung**. Die möglichen Werte sind als
   geschlossener Typ modelliert.
 - Der Zustand eines Prüfungsblocks wird berechnet
@@ -615,18 +615,20 @@ Bewusst zurückgestellt sind:
   nur Prüfungsblöcke
 - **Prüfungsamt:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte). Bezeichnet auch die
   einzelne Person mit dieser Rolle
-- **Prüfungsblock:** Was dieselben Prüfer am selben Tag zur selben Uhrzeit abnehmen. Jeder Block
-  des Prüfungsplans wird ein Prüfungsblock. Er hat einen oder mehrere Namen, weil das Hauptsystem
-  dafür oft mehrere Prüfungen führt, je Studiengang eine oder mehr. Diese einzelnen Prüfungen kennt
-  sigma nicht, weil es keine Prüfungsanmeldungen verwaltet. Seine ID heißt im Code
-  `PruefungsblockId`
+- **Prüfungsblock:** Was am selben Tag zur selben Uhrzeit unter denselben Namen geprüft wird. Wann
+  es einen Prüfungsblock schon gibt, regelt
+  [requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog). Jeder Block des
+  Prüfungsplans wird ein Prüfungsblock. Er hat einen oder mehrere Namen, weil das Hauptsystem dafür
+  oft mehrere Prüfungen führt, je Studiengang eine oder mehr. Diese einzelnen Prüfungen kennt sigma
+  nicht, weil es keine Prüfungsanmeldungen verwaltet. Seine ID heißt im Code `PruefungsblockId`
 - **Prüfungsplan:** Datei der Hochschule, aus der der Katalog importiert wird
 - **Rolle:** Student, Prüfer oder Prüfungsamt, siehe [Rechtetabelle](requirements.md#22-rechte). Im
   Code `BenutzerRolle`
 - **Semester:** Sommer- oder Wintersemester eines Jahres, geschrieben `2026-SS` oder `2026-WS`. Beim
-  Wintersemester zählt das Jahr, in dem es beginnt
+  Wintersemester zählt das Jahr, in dem es beginnt. Ein Prüfungsblock gehört zu dem Semester, in dem
+  sein Datum liegt ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog))
 - **Sitzung:** Zeit vom Login bis zum Abmelden oder bis zum automatischen Ende (U4)
-- **Stammdaten:** alle Angaben zu einem Prüfungsblock, auch das Semester
+- **Stammdaten:** alle Angaben zu einem Prüfungsblock
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Im Code
   `PruefungsblockStammdaten`
 - **Student:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)

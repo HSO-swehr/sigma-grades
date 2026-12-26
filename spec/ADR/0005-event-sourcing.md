@@ -1,6 +1,6 @@
 # ADR 5: Event Sourcing für alle fachlichen Daten
 
-Status: angenommen (22.12.2026), geändert (24.12.2026)
+Status: angenommen (22.12.2026), geändert (26.12.2026)
 
 ## Kontext
 
@@ -15,9 +15,9 @@ der Wahrheit. Für Abfragen gibt es Tabellen mit dem aktuellen Stand, die in der
 aktualisiert werden. Entscheidungen beruhen auf den Events, nicht auf diesen Tabellen.
 
 Die einzige Ausnahme: Ob es einen Prüfungsblock schon gibt
-([requirements.md, Abschnitt 4.1](../requirements.md#41-prüfungskatalog)), wird beim Anlegen und
-beim Import in den abgeleiteten Tabellen nachgesehen. Die Frage betrifft alle Prüfungsblöcke eines
-Semesters und ist keine Regel der Events eines einzelnen.
+([requirements.md, Abschnitt 4.1](../requirements.md#41-prüfungskatalog)), wird beim Anlegen, beim
+Ändern und beim Import in den abgeleiteten Tabellen nachgesehen. Die Frage betrifft alle
+Prüfungsblöcke und ist keine Regel der Events eines einzelnen.
 
 Nicht im Eventlog stehen Sitzungen, das aktuelle Semester und die Personendaten aus dem
 Benutzerverzeichnis ([ADR 8](0008-benutzerverzeichnis.md)). Sie gehören der Hochschule.
@@ -29,10 +29,10 @@ Benutzerverzeichnis ([ADR 8](0008-benutzerverzeichnis.md)). Sie gehören der Hoc
   Eventlog läuft jede Nacht und nach jedem Update.
 - Alte Events müssen dauerhaft lesbar bleiben. Jede Version hat ein Beispiel als Testdatei.
 - **Strengere Regeln:** Beim Lesen entstehen die Werte eines Events mit den heutigen Typen, zum
-  Beispiel Semester, Kennung, Matrikelnummer und ID eines Studiengangs. Wird dort eine Regel
-  strenger, ist ein altes Event nicht mehr lesbar, und ein einziges unlesbares Event sperrt seinen
-  ganzen Prüfungsblock. Deshalb werden diese Typen nur großzügiger, oder das Format bekommt eine
-  eigene Funktion zum Lesen. Eine neue Einschränkung für Eingaben gehört in `decide` oder in den
+  Beispiel Kennung, Matrikelnummer und ID eines Studiengangs. Wird dort eine Regel strenger, ist ein
+  altes Event nicht mehr lesbar, und ein einziges unlesbares Event sperrt seinen ganzen
+  Prüfungsblock. Deshalb werden diese Typen nur großzügiger, oder das Format bekommt eine eigene
+  Funktion zum Lesen. Eine neue Einschränkung für Eingaben gehört in `decide` oder in den
   Anwendungsfall.
 - **Großzügigere Regeln:** Ein neuer Wert einer Bewertung oder eine gelockerte Regel ändert, was
   die vorige Version lesen kann, obwohl Typ und Version des Formats gleich bleiben. Immer wenn sich
@@ -52,4 +52,6 @@ Benutzerverzeichnis ([ADR 8](0008-benutzerverzeichnis.md)). Sie gehören der Hoc
 - Probebuchungen im Produktivsystem gibt es nicht, weil Events dauerhaft sind.
 - Legen zwei Personen gleichzeitig denselben Prüfungsblock an, kann er doppelt entstehen. Das
   schadet nicht: Das Prüfungsamt entfernt den zweiten, solange er keine Bewertungen hat. Deshalb
-  gibt es dafür weder einen eindeutigen Index noch eine Sperre.
+  gibt es dafür weder einen eindeutigen Index noch eine Sperre. Dasselbe gilt, wenn zwei
+  gleichzeitige Änderungen zwei Prüfungsblöcke gleich machen. Das Prüfungsamt ändert dann einen von
+  beiden noch einmal.
