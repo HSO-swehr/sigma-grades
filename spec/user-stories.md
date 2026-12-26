@@ -35,7 +35,7 @@ der Übersicht.
 - [x] U6 Prüfungsblock anlegen
 - [x] U7 Prüfer sieht seine Prüfungsblöcke (bringt vorher den Code von U6 auf den Stand von
   Req. 4.1)
-- [ ] U19 Prüfungsblock ändern und entfernen
+- [x] U19 Prüfungsblock ändern und entfernen
 - [ ] U20 Liste von Prüfungsblöcken importieren
 
 - [ ] U8 Excel-Datei mit Bewertungen prüfen
