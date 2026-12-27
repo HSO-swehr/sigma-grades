@@ -239,12 +239,13 @@ internal class Styles(
 
 /**
  * Whether a number format contains a letter that stands for a part of a date or a time (ECMA-376,
- * part 1, section 18.8.31). A format for numbers has letters only in `General` and in the
- * exponent, as in `0.00E+00`. Every other letter belongs to a date or a time, also the era and
- * its year in `ge.m.d`, the calendar in `B2d/m/yyyy` and the weekday in `aaaa`, which POI does
- * not know. What a format only shows is no such letter: text in quotation marks, the character
- * after `\`, `_` or `*` and what brackets hold, which is a colour, a condition or a language.
- * Only hours, minutes or seconds in brackets count the time that has passed.
+ * part 1, section 18.8.31). A format for numbers has letters only in `General`, in the exponent,
+ * as in `0.00E+00`, and before Thai digits, as in `t0.00`. Every other letter belongs to a date
+ * or a time, also the era and its year in `ge.m.d`, the calendar in `B2d/m/yyyy` and the weekday
+ * in `aaaa`, which POI does not know. What a format only shows is no such letter: text in
+ * quotation marks, the character after `\`, `_` or `*` and what brackets hold, which is a colour,
+ * a condition or a language. Only hours, minutes or seconds in brackets count the time that has
+ * passed.
  *
  * All parts of the format are looked at, also those for negative numbers and for zero. Every
  * character is looked at once, so a long format takes no longer than its length.
@@ -263,6 +264,7 @@ private fun hasDateLetters(format: String): Boolean {
             }
             format.startsWith(GENERAL, i, ignoreCase = true) -> i += GENERAL.length - 1
             isExponent(format, i) -> i++
+            isBeforeThaiDigits(format, i) -> i++
             character.isLetter() -> return true
         }
         i++
@@ -294,6 +296,15 @@ private fun isExponent(
         (sign == '+' || sign == '-') &&
         digit != null &&
         digit in DIGITS
+}
+
+/** `t` directly before a digit shows a number in Thai digits (section 18.8.30, format 60). */
+private fun isBeforeThaiDigits(
+    format: String,
+    index: Int,
+): Boolean {
+    val digit = format.getOrNull(index + 1)
+    return format[index].equals('t', ignoreCase = true) && digit != null && digit in DIGITS
 }
 
 private fun styles(part: ByteArray): Styles {

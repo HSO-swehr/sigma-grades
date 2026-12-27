@@ -515,6 +515,8 @@ class ExcelUploadFileReaderTest {
                 "[\$-404]e-m-d",
                 "e",
                 "rr",
+                // A date in Thai digits.
+                "td/m/yyyy",
                 // The Hijri calendar.
                 "B2d/mm/yyyy",
                 "[\$-1060401]B2d/mm/yyyy;@",
@@ -562,6 +564,16 @@ class ExcelUploadFileReaderTest {
                 "0.00E+00",
                 "##0.0E+0",
                 "0.0e-0",
+                // Thai digits: the formats 59 to 62 and 67 to 70 that Excel brings along.
+                "t0",
+                "t0.00",
+                "t#,##0",
+                "t#,##0.00",
+                "t0%",
+                "t0.00%",
+                "t# ?/?",
+                "t# ??/??",
+                "[Red]T0.0;-t0.0",
                 // Currencies, as a text, as a sign and with a language.
                 "#,##0.00\\ \"€\"",
                 "#,##0.00 €",
