@@ -29,6 +29,9 @@ val PruefungsblockId.uploadUrl: String get() = "$url/hochladen"
 /** The address of the page that deletes all Bewertungen of the Pruefungsblock. */
 val PruefungsblockId.deleteBewertungenUrl: String get() = "$url/bewertungen-loeschen"
 
+/** The address of the page that closes the Pruefungsblock. */
+val PruefungsblockId.closeUrl: String get() = "$url/abschliessen"
+
 const val LISTE = "/pruefungsbloecke"
 
 /** The import of a list of Pruefungsbloecke (user story U20). */

@@ -10,6 +10,9 @@ enum class Notice(
     CHANGED("Der Prüfungsblock wurde geändert."),
     UNCHANGED("Es wurde nichts gespeichert, weil die Angaben unverändert sind."),
     REMOVED("Der Prüfungsblock wurde entfernt."),
+    CLOSED(
+        "Der Prüfungsblock wurde abgeschlossen. Die Studierenden sehen jetzt ihre Bewertungen.",
+    ),
 }
 
 /** The [text] waits for the page with the address [path]. */

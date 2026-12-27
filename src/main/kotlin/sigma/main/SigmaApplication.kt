@@ -24,6 +24,7 @@ import sigma.adapter.web.BewertungenLoeschenController
 import sigma.adapter.web.ErrorPageController
 import sigma.adapter.web.LoginController
 import sigma.adapter.web.PageFactory
+import sigma.adapter.web.PruefungsblockAbschliessenController
 import sigma.adapter.web.PruefungsblockAendernController
 import sigma.adapter.web.PruefungsblockAnlegenController
 import sigma.adapter.web.PruefungsblockController
@@ -34,6 +35,7 @@ import sigma.adapter.web.SitzungFilter
 import sigma.adapter.web.StartseiteController
 import sigma.adapter.web.securityFilterChain
 import sigma.adapter.web.templates.StaticTemplates
+import sigma.application.Abschluss
 import sigma.application.BewertungUpload
 import sigma.application.Bewertungen
 import sigma.application.Katalog
@@ -175,6 +177,12 @@ class SigmaApplication {
     ) = Pruefungsbloecke(repository, queries, directory, studiengaenge, settings.semester)
 
     @Bean
+    fun abschluss(
+        repository: PruefungsblockRepository,
+        pruefungsbloecke: Pruefungsbloecke,
+    ) = Abschluss(repository, pruefungsbloecke)
+
+    @Bean
     fun pageFactory(settings: ServerSettings) =
         PageFactory(commit(), testsystem = settings.login == LoginMode.TEST)
 
@@ -219,6 +227,12 @@ class SigmaApplication {
         pages: PageFactory,
         bewertungen: Bewertungen,
     ) = BewertungenLoeschenController(templates, pages, bewertungen)
+
+    @Bean
+    fun pruefungsblockAbschliessenController(
+        pages: PageFactory,
+        abschluss: Abschluss,
+    ) = PruefungsblockAbschliessenController(templates, pages, abschluss)
 
     @Bean
     fun pruefungsblockController(

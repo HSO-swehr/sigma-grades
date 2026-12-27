@@ -904,7 +904,8 @@ class BewertungenSpeichernTest {
                 assertThat(address).matches(
                     "/|/logout|/sitzung/verlaengern|/assets/[a-z-]+\\.(css|js|xlsx)|" +
                         "#[A-Za-z]+|/pruefungsbloecke\\?semester=2026-WS|" +
-                        "/pruefungsblock/$KLAUSUR_ID(/hochladen|/bewertungen-loeschen)?",
+                        "/pruefungsblock/$KLAUSUR_ID" +
+                        "(/hochladen|/abschliessen|/bewertungen-loeschen)?",
                 )
             }
         }

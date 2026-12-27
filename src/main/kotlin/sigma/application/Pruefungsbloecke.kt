@@ -2,6 +2,7 @@ package sigma.application
 
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
+import sigma.domain.EventNr
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockScope
@@ -65,6 +66,7 @@ class Pruefungsbloecke(
         val seesBewertungen = Rechte.darf(benutzer, Aktion.BEWERTUNGEN_SEHEN, stammdaten.pruefer)
         return PruefungsblockDetails(
             ansicht(id, stammdaten, pruefungsblock.zustand, directory::find),
+            pruefungsblock.version,
             if (seesBewertungen) bewertungen(pruefungsblock) else emptyList(),
         )
     }
@@ -112,9 +114,13 @@ class PruefungsblockAnsicht(
     val semester: Semester?,
 )
 
-/** What the page of a single Pruefungsblock shows. */
+/**
+ * What the page of a single Pruefungsblock shows. All of it is the state with the [version], which
+ * an Abschluss names (ADR 7).
+ */
 class PruefungsblockDetails(
     val pruefungsblock: PruefungsblockAnsicht,
+    val version: EventNr,
     /** The valid ones by name. Empty if the Benutzer must not see them. */
     val bewertungen: List<BewertungAnsicht>,
 )

@@ -1,17 +1,20 @@
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.changeUrl
+@import sigma.adapter.web.closeUrl
 @import sigma.adapter.web.deleteBewertungenUrl
 @import sigma.adapter.web.listUrl
 @import sigma.adapter.web.removeUrl
 @import sigma.adapter.web.text
 @import sigma.adapter.web.uploadUrl
 @import sigma.application.PruefungsblockDetails
+@import sigma.domain.ZustandPruefungsblock
 
 @param page: Page
 @param details: PruefungsblockDetails
 @param notice: String?
 @param editsKatalog: Boolean
 @param uploads: Boolean
+@param closes: Boolean
 @param deletes: Boolean
 
 !{val pruefungsblock = details.pruefungsblock}
@@ -25,8 +28,15 @@
         <dd>${pruefungsblock.zustand.text}</dd>
         @template.pruefungsblockStammdaten(stammdaten = pruefungsblock.stammdaten, pruefer = pruefungsblock.pruefer, studiengaenge = pruefungsblock.studiengaenge, withNamen = false)
     </dl>
+    @if(pruefungsblock.zustand == ZustandPruefungsblock.ABGESCHLOSSEN)
+        <p>Korrekturen macht nur noch das Prüfungsamt.</p>
+    @endif
     @if(uploads)
         <p><a href="${pruefungsblock.id.uploadUrl}">Bewertungen hochladen</a></p>
+    @endif
+    @if(closes)
+        <p>Studierende sehen die Bewertungen erst nach dem Abschluss.</p>
+        <p><a href="${pruefungsblock.id.closeUrl}">Prüfungsblock abschließen</a></p>
     @endif
     @if(deletes)
         <p><a href="${pruefungsblock.id.deleteBewertungenUrl}">Alle Bewertungen löschen</a></p>

@@ -38,15 +38,17 @@ class PruefungsblockController(
         val editsKatalog = Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)
         // The link to the upload is there for whoever may upload, until the Abschluss.
         val pruefer = pruefungsblock.stammdaten.pruefer
-        val uploads =
-            Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer) &&
-                pruefungsblock.zustand != ZustandPruefungsblock.ABGESCHLOSSEN
-        // The link for deleting is there as long as there is something that can be deleted.
+        val zustand = pruefungsblock.zustand
+        val mayUploadAndClose = Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer)
+        val uploads = mayUploadAndClose && zustand != ZustandPruefungsblock.ABGESCHLOSSEN
+        // The links for the Abschluss and for deleting need Bewertungen that are still open.
+        val hasOpenBewertungen = zustand == ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
+        val closes = mayUploadAndClose && hasOpenBewertungen
         val deletes =
-            Rechte.darf(benutzer, Aktion.ALLE_BEWERTUNGEN_LOESCHEN, pruefer) &&
-                pruefungsblock.zustand == ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
+            Rechte.darf(benutzer, Aktion.ALLE_BEWERTUNGEN_LOESCHEN, pruefer) && hasOpenBewertungen
+        val page = pages.page(request)
         return templates
-            .pruefungsblock(pages.page(request), details, notice, editsKatalog, uploads, deletes)
+            .pruefungsblock(page, details, notice, editsKatalog, uploads, closes, deletes)
             .render()
     }
 }

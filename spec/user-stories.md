@@ -694,13 +694,35 @@ Namen und Art der Bewertung korrigieren kann. Req. 2.2, 3, 4.1, 4.3, 4.4 · Arch
 
 ### U10 Prüfungsblock abschließen
 
-Als Prüfer möchte ich einen Prüfungsblock abschließen, damit Studenten ihre Noten sehen. Req. 4.4 ·
-Arch. 5.2.3, 6.1, 8.2 · Braucht: U9
+Als Prüfer möchte ich einen Prüfungsblock abschließen, damit Studenten ihre Noten sehen. Req. 2.2,
+3, 4.4, 4.5 · Arch. 5.2.3, 6.1, 8.2, 8.5, 8.7 · ADR 7, ADR 10 · Braucht: U9, U32
 
 - Tests belegen alle Regeln aus Req. 4.4, für Prüfer und Prüfungsamt. Dazu gehört, dass nach dem
   Abschluss niemand mehr alle Bewertungen auf einmal löschen kann (U32).
+- Dass Studenten ihre Bewertungen erst nach dem Abschluss sehen, belegt U11.
+- Der Abschluss wird auf einer eigenen Seite bestätigt, unter `/pruefungsblock/{id}/abschliessen`.
+  Die Seite des Prüfungsblocks verweist darauf, solange er Bewertungen hat und nicht abgeschlossen
+  ist. Wer nicht abschließen darf, bekommt dieselbe Antwort wie bei einem Prüfungsblock, den es
+  nicht gibt (Arch. 8.5).
+- Die Seite zeigt alle Stammdaten, die Anzahl und alle Bewertungen. So bestätigt niemand einen
+  Stand, den er nicht gesehen hat. Sie sagt, was der Abschluss bewirkt und dass danach nur noch das
+  Prüfungsamt korrigiert.
+- Hat der Prüfungsblock keine Bewertungen oder ist er schon abgeschlossen, sagt die Seite das und
+  hat keine Schaltfläche.
+- Es entsteht ein `PruefungsblockAbgeschlossen` mit der Anzahl der Bewertungen. Die Begründung ist
+  "Prüfungsblock abgeschlossen" (Req. 3).
 - Der Abschluss wird auch abgelehnt, wenn sich seit der Anzeige nur die Stammdaten geändert haben
   (ADR 7).
+- Jede Änderung am Prüfungsblock seit der Anzeige verhindert den Abschluss, und die Seite zeigt den
+  neuen Stand (ADR 7). Nach einem doppelten Klick auf die Schaltfläche sagt sie, dass der
+  Prüfungsblock inzwischen abgeschlossen ist. Ein geänderter Name im Benutzerverzeichnis zählt
+  nicht.
+- Verliert der Prüfer nach der Anzeige die Zuordnung, sieht er beim Bestätigen keine Daten mehr, und
+  der Prüfungsblock bleibt offen.
+- Die Seite des Prüfungsblocks sagt vor dem Abschluss, dass Studenten die Bewertungen erst danach
+  sehen, und nach dem Abschluss, dass nur noch das Prüfungsamt korrigiert.
+- Das Datum spielt keine Rolle: Auch ein Prüfungsblock mit einem Datum in der Zukunft lässt sich
+  abschließen.
 - Upload und Abschluss gelingen über den Link auch bei einem Prüfungsblock außerhalb der drei
   Semester (Req. 4.5).
 
