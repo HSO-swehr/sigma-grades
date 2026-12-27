@@ -23,6 +23,9 @@ val PruefungsblockId.changeUrl: String get() = "$url/aendern"
 /** The address of the page that removes the Pruefungsblock. */
 val PruefungsblockId.removeUrl: String get() = "$url/entfernen"
 
+/** The address of the page that uploads the Bewertungen of the Pruefungsblock. */
+val PruefungsblockId.uploadUrl: String get() = "$url/hochladen"
+
 const val LISTE = "/pruefungsbloecke"
 
 /** The import of a list of Pruefungsbloecke (user story U20). */
@@ -34,6 +37,14 @@ fun listUrl(semester: Semester?): String =
 
 /** The name of the list, as its heading and as the link to it. */
 fun listTitle(onlyOwn: Boolean): String = if (onlyOwn) "Meine Prüfungsblöcke" else "Prüfungsblöcke"
+
+/** For example "Art, Beginn und Datum". */
+fun enumeration(items: List<String>): String =
+    if (items.size < 2) {
+        items.joinToString()
+    } else {
+        "${items.dropLast(1).joinToString()} und ${items.last()}"
+    }
 
 /** For example "1 Prüfungsblock". */
 fun pruefungsbloeckeText(count: Int): String =

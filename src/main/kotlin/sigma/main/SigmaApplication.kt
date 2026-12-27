@@ -11,6 +11,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
 import sigma.adapter.directory.TestAuthenticator
 import sigma.adapter.excel.ExcelImportFileReader
+import sigma.adapter.excel.ExcelUploadFileReader
 import sigma.adapter.persistence.JooqPruefungsblockQueries
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.adapter.persistence.SchemaCheck
@@ -18,6 +19,7 @@ import sigma.adapter.persistence.UmgebungMarking
 import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerDirectory
 import sigma.adapter.persistence.benutzerdatenbank.UpdateBenutzerdatenbank.Result
 import sigma.adapter.persistence.migrate
+import sigma.adapter.web.BewertungUploadController
 import sigma.adapter.web.ErrorPageController
 import sigma.adapter.web.LoginController
 import sigma.adapter.web.PageFactory
@@ -31,6 +33,7 @@ import sigma.adapter.web.SitzungFilter
 import sigma.adapter.web.StartseiteController
 import sigma.adapter.web.securityFilterChain
 import sigma.adapter.web.templates.StaticTemplates
+import sigma.application.BewertungUpload
 import sigma.application.Katalog
 import sigma.application.KatalogImport
 import sigma.application.Pruefungsamt
@@ -44,6 +47,7 @@ import sigma.ports.ImportFileReader
 import sigma.ports.PruefungsblockQueries
 import sigma.ports.PruefungsblockRepository
 import sigma.ports.StudiengangDirectory
+import sigma.ports.UploadFileReader
 import java.nio.file.Path
 import java.time.Clock
 import java.util.Properties
@@ -147,6 +151,16 @@ class SigmaApplication {
     ) = KatalogImport(files, repository, directory, studiengaenge, rules)
 
     @Bean
+    fun uploadFileReader(): UploadFileReader = ExcelUploadFileReader()
+
+    @Bean
+    fun bewertungUpload(
+        files: UploadFileReader,
+        repository: PruefungsblockRepository,
+        directory: BenutzerDirectory,
+    ) = BewertungUpload(files, repository, directory)
+
+    @Bean
     fun pruefungsbloecke(
         repository: PruefungsblockRepository,
         queries: PruefungsblockQueries,
@@ -188,6 +202,12 @@ class SigmaApplication {
         pages: PageFactory,
         katalogImport: KatalogImport,
     ) = PruefungsblockImportController(templates, pages, katalogImport)
+
+    @Bean
+    fun bewertungUploadController(
+        pages: PageFactory,
+        upload: BewertungUpload,
+    ) = BewertungUploadController(templates, pages, upload)
 
     @Bean
     fun pruefungsblockController(

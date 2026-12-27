@@ -3,12 +3,14 @@
 @import sigma.adapter.web.listUrl
 @import sigma.adapter.web.removeUrl
 @import sigma.adapter.web.text
+@import sigma.adapter.web.uploadUrl
 @import sigma.application.PruefungsblockAnsicht
 
 @param page: Page
 @param pruefungsblock: PruefungsblockAnsicht
 @param notice: String?
 @param editsKatalog: Boolean
+@param uploads: Boolean
 
 @template.layout(title = pruefungsblock.stammdaten.namen.joinToString(", "), page = page, content = @`
     @if(notice != null)
@@ -19,6 +21,9 @@
         <dd>${pruefungsblock.zustand.text}</dd>
         @template.pruefungsblockStammdaten(stammdaten = pruefungsblock.stammdaten, pruefer = pruefungsblock.pruefer, studiengaenge = pruefungsblock.studiengaenge, withNamen = false)
     </dl>
+    @if(uploads)
+        <p><a href="${pruefungsblock.id.uploadUrl}">Bewertungen hochladen</a></p>
+    @endif
     @if(editsKatalog)
         <p><a href="${pruefungsblock.id.changeUrl}">Prüfungsblock ändern</a></p>
         <p><a href="${pruefungsblock.id.removeUrl}">Prüfungsblock entfernen</a></p>

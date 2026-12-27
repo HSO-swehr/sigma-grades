@@ -1,10 +1,6 @@
 package sigma.adapter.excel
 
-import org.apache.poi.hssf.record.crypto.Biff8EncryptionKey
-import org.apache.poi.hssf.usermodel.HSSFWorkbook
-import org.apache.poi.poifs.crypt.EncryptionInfo
 import org.apache.poi.poifs.crypt.EncryptionMode
-import org.apache.poi.poifs.filesystem.POIFSFileSystem
 import org.apache.poi.ss.usermodel.FormulaError
 import org.apache.poi.xssf.usermodel.XSSFWorkbookType
 import org.assertj.core.api.Assertions.assertThat
@@ -28,9 +24,10 @@ import sigma.inlineCell
 import sigma.rawXlsx
 import sigma.unzip
 import sigma.withEntries
+import sigma.withPassword
+import sigma.xls
 import sigma.xlsx
 import sigma.zip
-import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -740,36 +737,7 @@ class ExcelUploadFileReaderTest {
 
     /** A file in the format of Excel before 2007, with the same content as the other files. */
     private fun xls(password: String? = null): ByteArray =
-        HSSFWorkbook().use { workbook ->
-            val sheet = workbook.createSheet("Tabelle1")
-            listOf(UPLOAD_HEADERS, ROW).forEachIndexed { rowIndex, values ->
-                val row = sheet.createRow(rowIndex)
-                values.forEachIndexed {
-                    column,
-                    value,
-                    ->
-                    row.createCell(column).setCellValue(value)
-                }
-            }
-            Biff8EncryptionKey.setCurrentUserPassword(password)
-            try {
-                ByteArrayOutputStream().also(workbook::write).toByteArray()
-            } finally {
-                Biff8EncryptionKey.setCurrentUserPassword(null)
-            }
-        }
-
-    /** The file as Excel saves it with a password for opening. */
-    private fun withPassword(
-        file: ByteArray,
-        mode: EncryptionMode,
-    ): ByteArray =
-        POIFSFileSystem().use { fileSystem ->
-            val encryptor = EncryptionInfo(mode).encryptor
-            encryptor.confirmPassword("geheim")
-            encryptor.getDataStream(fileSystem).use { it.write(file) }
-            ByteArrayOutputStream().also(fileSystem::writeFilesystem).toByteArray()
-        }
+        xls(listOf(UPLOAD_HEADERS, ROW), password)
 
     private fun rows(file: ByteArray): List<UploadRow> =
         when (val result = reader.read(file)) {

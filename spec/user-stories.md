@@ -486,12 +486,26 @@ Liste mit ihrer ID nennt.
 ### U8 Excel-Datei mit Bewertungen prüfen
 
 Als Prüfer möchte ich bei einer fehlerhaften Datei alle Fehler auf einmal sehen, damit ich sie in
-einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
+einem Durchgang korrigieren kann. Req. 4.3, 4.4, 5 · Arch. 5.2.6, 6.2, 8.5, 8.6 · ADR 10, ADR 16 ·
+Braucht: U7, U20
+
+**Seite**
+
+- Der Upload steht unter `/pruefungsblock/{id}/hochladen`, die Seite des Prüfungsblocks verweist
+  darauf. Wer nicht hochladen darf, bekommt dieselbe Antwort wie bei einem Prüfungsblock, den es
+  nicht gibt (Arch. 8.5). Bei einem abgeschlossenen Prüfungsblock fehlt das Formular, und eine
+  Datei wird nicht gelesen (Req. 4.4).
+- Diese Story prüft nur. Nach einer Datei ohne Fehler nennt die Seite die Anzahl der Bewertungen
+  und sagt, dass nichts gespeichert wurde. Vorschau und Speichern folgen mit U9.
+- Die Seite nennt die erlaubten Überschriften und die Bewertungen, die die Art der Bewertung des
+  Prüfungsblocks erlaubt.
 
 **Format der Datei**
 
 - Gelesen wird das erste Tabellenblatt einer `.xlsx`-Datei. Zusätzliche Spalten werden nicht
   gespeichert.
+- Was eine `.xlsx`-Datei ist, entscheidet ihr Inhalt und nicht ihr Name (U20). Eine alte
+  Excel-Datei (`.xls`) und eine Datei mit Passwort bekommen je eine eigene Meldung.
 - Die Überschriften stehen in der ersten Zeile. Erlaubt sind, ohne Rücksicht auf Groß- und
   Kleinschreibung:
 
@@ -511,6 +525,9 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
   - jede Groß- und Kleinschreibung sowie "täuschung" statt "taeuschung"
   - Formeln, verwendet wird der in der Datei gespeicherte Wert
   - leere Zeilen, sie werden ignoriert
+- Eine Zeile ist leer, wenn ihre vier Zellen leer sind. In jeder anderen Zeile ist jede leere der
+  vier Zellen ein Fehler, auch Vorname und Nachname.
+- Eine Zahl wird gelesen, wie Excel sie anzeigt, mit 15 Stellen. `1,30` als Text ist 1,3.
 - Fehler sind:
   - eine Zelle im Format Datum (aus "1.3" wurde der 1. März), mit Hinweis auf die Ursache
   - eine Note mit weiteren Nachkommastellen (1,34), gerundet wird nicht
@@ -518,6 +535,13 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
   - eine Formel ohne gespeicherten Wert
   - `.xls` oder `.csv`, mit Hinweis auf das richtige Format
   - Dateien, die größer als 5 MB oder mit Passwort geschützt sind
+- Eine Formel ohne gespeicherten Wert, ein Fehlerwert wie `#REF!` und eine Zelle im Format Datum
+  sind Fehler ihrer Zeile, in jeder der vier Spalten.
+- Eine Matrikelnummer hat in einer Datei höchstens 15 Ziffern, mehr behält Excel nicht.
+- Ein Vorname oder Nachname hat höchstens 100 Zeichen und keine unsichtbaren. Ein längerer Name
+  wird nicht vereinheitlicht.
+- Alle gelesenen Zellen enthalten zusammen höchstens 1 Million Zeichen: die der ersten Zeile und
+  die der vier Spalten in jeder weiteren Zeile.
 - Jeder dieser Fälle ist durch einen Test mit einer Datei abgedeckt, auch zusätzliche Spalten und
   ein zweites Tabellenblatt.
 
@@ -529,6 +553,9 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
   das Prüfungsamt ergänzt die Bewertung nach dem Abschluss, sobald die Person im
   Benutzerverzeichnis steht. Bleibt sonst keine Zeile übrig: warten, bis sie dort steht, dann
   hochladen.
+- Der Ausweg steht einmal über den Fehlern. "Sonst keine Zeile übrig" heißt: Keine Zeile der Datei
+  hat eine bekannte Matrikelnummer.
+- Eine doppelte Matrikelnummer ist ein Fehler der späteren Zeile, der die frühere nennt.
 - 2000 Bewertungen plus Kopfzeile sind erlaubt, 2001 nicht.
 - Tests belegen für jede Art der Bewertung alle erlaubten Werte aus Req. 5 und dass andere Noten wie
   1,5 und Werte der falschen Art Fehler sind.
@@ -547,25 +574,20 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
     auf ihn folgt. Er passt zu jedem Vornamen, der so beginnt. Die Vornamen passen auch, wenn ihre
     Buchstaben gleich sind (Karlheinz und Karl-Heinz).
   - Ein Name ohne Buchstaben passt zu keinem.
+- Unter den Fehlern einer abgelehnten Datei stehen die Zeilen mit bekannter Matrikelnummer, deren
+  Name abweicht, mit dem Namen aus der Datei und dem aus dem Benutzerverzeichnis. Sie sind
+  Hinweise und keine Fehler. Die abweichenden Namen einer Datei ohne Fehler zeigt die Vorschau
+  (U9).
 - Ein Test enthält einen nicht mehr aktiven Studenten (Req. 6.2).
 - Zip-Bomben, Makros und externe Verweise richten keinen Schaden an. Zeit und Speicher für das
   Lesen hängen nur von der Größe der Datei ab, nicht von ihrem Inhalt (ADR 16). Texte, auf die
   viele Zellen zeigen, zählen für jede gelesene Zelle.
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
-  Ausgefüllt wird sie ohne Fehler angenommen.
-
-**Bei der Planung zu klären**
-
-- Die Grenze von 5 MB muss wirken, bevor die Datei gespeichert ist. Der Container der Anwendung ist
-  schreibgeschützt und `/tmp` ein `tmpfs`, temporäre Dateien eines Uploads belegen also den
-  Arbeitsspeicher der VM. Zu setzen sind die Grenzen des Uploads selbst, für die Datei und für die
-  ganze Anfrage.
-- Optional: Die Zeilen einer Datei und ihre Fehler sind die nächsten technischen Typen, die in
-  `domain` landen würden, weil `ports` nur Interfaces enthalten darf. Diese Konvention lässt sich
-  lockern, wenn ein solcher Typ keinen sinnvollen Platz in der Domäne hat. `Authentication` und
-  `Umgebung` liegen aus diesem Grund dort.
-- Die Vereinheitlichung von Namen brauchen U8, U21 und U30. Eine reine Funktion in `domain` dient
-  allen dreien.
+  Ausgefüllt wird sie ohne Fehler angenommen. Sie steht unter `/assets/bewertungen-vorlage.xlsx`
+  und gilt für beide Arten der Bewertung.
+- Zwei Beispieldateien liegen in `src/test/resources/sigma/upload`: eine ohne Fehler und eine mit
+  Fehlern und einem abweichenden Namen. Sie nennen nur Personen der Testdaten (U3). Ein Test
+  vergleicht die Vorlage und beide Beispieldateien mit ihrer Quelle im Testcode.
 
 ### U9 Vorschau bestätigen und Bewertungen speichern
 
@@ -599,9 +621,9 @@ Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Brauch
 
 **Bei der Planung zu klären**
 
-- Die Namen in `AbweichenderNameBestaetigt` kommen aus Zellen der Datei und bleiben für immer. Sie
-  brauchen eine Höchstlänge und die Regel für unsichtbare Zeichen, bevor sie in ein Event gelangen.
-  Eine Zelle fasst 32.767 Zeichen.
+- Die Namen in `AbweichenderNameBestaetigt` kommen aus Zellen der Datei und bleiben für immer.
+  Höchstlänge und unsichtbare Zeichen regelt U8 für die Datei. Dieselbe Regel gilt für die Namen
+  im Formular, bevor sie in ein Event gelangen.
 - Optional: Ein Upload hinterlässt kein eigenes Event, und ein Upload, der nichts ändert,
   hinterlässt keine Spur. Sollen Prüfer und Prüfungsamt später klären können, welche Datei
   hochgeladen wurde, kann der Vorgang den SHA-256-Wert der Datei festhalten. Für vergangene Uploads

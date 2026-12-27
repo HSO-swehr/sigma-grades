@@ -11,6 +11,7 @@ import sigma.application.Aktion
 import sigma.application.Pruefungsbloecke
 import sigma.application.Rechte
 import sigma.domain.PruefungsblockId
+import sigma.domain.ZustandPruefungsblock
 
 /** Shows a single Pruefungsblock. */
 @RestController
@@ -34,8 +35,13 @@ class PruefungsblockController(
         val notice = request.session.takeNotice(pruefungsblock.id.url)
         // Whoever may edit the Katalog gets the links for changing and removing.
         val editsKatalog = Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)
+        // The link to the upload is there for whoever may upload, until the Abschluss.
+        val pruefer = pruefungsblock.stammdaten.pruefer
+        val uploads =
+            Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer) &&
+                pruefungsblock.zustand != ZustandPruefungsblock.ABGESCHLOSSEN
         return templates
-            .pruefungsblock(pages.page(request), pruefungsblock, notice, editsKatalog)
+            .pruefungsblock(pages.page(request), pruefungsblock, notice, editsKatalog, uploads)
             .render()
     }
 }

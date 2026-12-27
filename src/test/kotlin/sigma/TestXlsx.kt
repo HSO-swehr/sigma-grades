@@ -1,5 +1,10 @@
 package sigma
 
+import org.apache.poi.hssf.record.crypto.Biff8EncryptionKey
+import org.apache.poi.hssf.usermodel.HSSFWorkbook
+import org.apache.poi.poifs.crypt.EncryptionInfo
+import org.apache.poi.poifs.crypt.EncryptionMode
+import org.apache.poi.poifs.filesystem.POIFSFileSystem
 import org.apache.poi.xssf.usermodel.XSSFCell
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import org.apache.poi.xssf.usermodel.XSSFWorkbookType
@@ -55,6 +60,40 @@ fun importList(vararg rows: List<Any?>): ByteArray = xlsx(listOf(IMPORT_HEADERS)
 
 /** A file with Bewertungen with the usual headers and these [rows] below them. */
 fun bewertungen(vararg rows: List<Any?>): ByteArray = xlsx(listOf(UPLOAD_HEADERS) + rows)
+
+/**
+ * A file in the format of Excel before 2007 (`.xls`) whose first sheet has these [rows] of texts,
+ * with a [password] for opening if there is one.
+ */
+fun xls(
+    rows: List<List<String>>,
+    password: String? = null,
+): ByteArray =
+    HSSFWorkbook().use { workbook ->
+        val sheet = workbook.createSheet("Tabelle1")
+        rows.forEachIndexed { rowIndex, values ->
+            val row = sheet.createRow(rowIndex)
+            values.forEachIndexed { column, value -> row.createCell(column).setCellValue(value) }
+        }
+        Biff8EncryptionKey.setCurrentUserPassword(password)
+        try {
+            ByteArrayOutputStream().also(workbook::write).toByteArray()
+        } finally {
+            Biff8EncryptionKey.setCurrentUserPassword(null)
+        }
+    }
+
+/** The [file] as Excel saves it with a password for opening. */
+fun withPassword(
+    file: ByteArray,
+    mode: EncryptionMode = EncryptionMode.agile,
+): ByteArray =
+    POIFSFileSystem().use { fileSystem ->
+        val encryptor = EncryptionInfo(mode).encryptor
+        encryptor.confirmPassword("geheim")
+        encryptor.getDataStream(fileSystem).use { it.write(file) }
+        ByteArrayOutputStream().also(fileSystem::writeFilesystem).toByteArray()
+    }
 
 private fun set(
     cell: XSSFCell,

@@ -41,15 +41,7 @@ val ImportFileError.text: String
                 "Die Liste enthält zu viel Text. Bitte teilen Sie sie auf mehrere Dateien auf."
         }
 
-/** For example "Art, Beginn und Datum". */
-private fun names(columns: List<ImportColumn>): String {
-    val headers = columns.map { it.header }
-    return if (headers.size < 2) {
-        headers.joinToString()
-    } else {
-        "${headers.dropLast(1).joinToString()} und ${headers.last()}"
-    }
-}
+private fun names(columns: List<ImportColumn>): String = enumeration(columns.map { it.header })
 
 /** What the preview says before the import. */
 val ImportNumbers.previewText: String

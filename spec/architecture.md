@@ -663,6 +663,7 @@ Bewusst zurückgestellt sind:
   `UploadFile`
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
+- **Vorlage:** leere Excel-Datei mit den Spalten eines Uploads
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird
 - **Zustand eines Prüfungsblocks:** ohne Bewertungen, Bewertungen eingetragen oder abgeschlossen
   ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-eines-prüfungsblocks)). Im Code
