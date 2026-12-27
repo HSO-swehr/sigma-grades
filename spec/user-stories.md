@@ -535,9 +535,18 @@ einem Durchgang korrigieren kann. Req. 4.3, 5 · Arch. 5.2.6, 6.2 · Braucht: U7
 - Der Namensabgleich soll eine falsche Matrikelnummer erkennen, nicht jede andere Schreibweise.
   Meldet er zu viel, geht der echte Zahlendreher unter. Die Tests bilden alle Fälle nach.
   - Keine Abweichung: Groß- und Kleinschreibung, zusätzliche Leerzeichen, Bindestrich statt
-    Leerzeichen, Umlaute und Akzente (Müller und Mueller, René und Rene), nur ein Teil der
-    Vornamen, wenn mindestens einer übereinstimmt, vertauschter Vor- und Nachname
-  - Abweichung: ein anderer Nachname, ganz andere Vornamen
+    Leerzeichen, Umlaute und Akzente (Müller und Mueller, René und Rene), ein Umlaut ohne Punkte
+    und Buchstaben wie ß und ł (Muller, Gross, Pawel), nur ein Teil der Vornamen, wenn mindestens
+    einer übereinstimmt, ein abgekürzter Vorname (A. für Anna), vertauschter Vor- und Nachname
+  - Abweichung: ein anderer Nachname, ganz andere Vornamen, ein Teil eines Doppelnamens (Schmidt
+    und Schmidt-Schulz)
+  - Der Nachname passt, wenn seine Buchstaben gleich sind. Leerzeichen, Bindestriche, Apostrophe
+    und Punkte zählen nicht. Für die Vereinheitlichung sind ae, oe und ue dasselbe wie a, o und u,
+    deshalb gelten auch Bauer und Baur als gleich.
+  - Ein Teil der Vornamen ist eine Abkürzung, wenn er aus einem Buchstaben besteht oder ein Punkt
+    auf ihn folgt. Er passt zu jedem Vornamen, der so beginnt. Die Vornamen passen auch, wenn ihre
+    Buchstaben gleich sind (Karlheinz und Karl-Heinz).
+  - Ein Name ohne Buchstaben passt zu keinem.
 - Ein Test enthält einen nicht mehr aktiven Studenten (Req. 6.2).
 - Zip-Bomben, Makros und externe Verweise richten keinen Schaden an. Zeit und Speicher für das
   Lesen hängen nur von der Größe der Datei ab, nicht von ihrem Inhalt (ADR 16). Texte, auf die

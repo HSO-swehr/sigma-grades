@@ -1,6 +1,6 @@
 # Architektur von sigma
 
-Stand: 26.12.2026. Gegliedert nach [arc42](https://arc42.org)
+Stand: 27.12.2026. Gegliedert nach [arc42](https://arc42.org)
 
 Welches Dokument was enthält, steht in [CONTRIBUTING.md](../CONTRIBUTING.md#documents).
 
@@ -212,6 +212,8 @@ Adapter importieren sich nicht gegenseitig.
   Benutzerverzeichnis verwenden dieselbe Schreibweise.
 - Prüfer werden nur mit ihrer Benutzerkennung gespeichert, Studenten nur mit ihrer Matrikelnummer
   ([ADR 12](ADR/0012-name-aus-datei-im-eventlog.md)).
+- Die Vereinheitlichung von Namen und der Namensabgleich sind reine Funktionen. Welche Schreibweisen
+  als gleich gelten, steht in U8.
 
 #### 5.2.2 `domain`: Events
 
@@ -625,6 +627,9 @@ Bewusst zurückgestellt sind:
   Im Code `ImportFile`
 - **Markierung:** legt für eine Datenbank dauerhaft fest, ob sie zum Test oder zur Produktion
   gehört. Im Code `Umgebung`
+- **Namensabgleich:** Vergleich von Vorname und Nachname aus einer Datei mit dem
+  Benutzerverzeichnis
+  ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen))
 - **Port:** Interface, mit dem die Anwendung beschreibt, was sie von außen braucht
 - **Prüfer:** Rolle, siehe [Rechtetabelle](requirements.md#22-rechte)
 - **Prüfung:** eine Prüfung des Hauptsystems, mit eigener ID dort. sigma kennt sie nicht, sondern
