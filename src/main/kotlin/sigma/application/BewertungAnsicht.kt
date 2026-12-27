@@ -36,7 +36,7 @@ fun ansichten(
             compareBy<BewertungAnsicht> { it.name == null }
                 .thenBy(german) { it.name?.nachname.orEmpty() }
                 .thenBy(german) { it.name?.vorname.orEmpty() }
-                .thenBy { it.matrikelnummer.value.toBigInteger() },
+                .thenBy { it.matrikelnummer },
         )
 }
 

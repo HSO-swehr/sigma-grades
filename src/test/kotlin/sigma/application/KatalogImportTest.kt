@@ -3,9 +3,11 @@ package sigma.application
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertTimeout
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import sigma.COLLIDING_LETTERS
 import sigma.TestDatabase
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.application.ImportConfirmation.Imported
@@ -26,6 +28,7 @@ import sigma.application.RowReasonKind.PRUEFER_UNKNOWN
 import sigma.application.RowReasonKind.PRUEFER_WITHOUT_ROLLE
 import sigma.application.RowReasonKind.REMOVED
 import sigma.application.RowReasonKind.STUDIENGANG_UNKNOWN
+import sigma.collidingTexts
 import sigma.domain.ActionOutcome
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
@@ -56,6 +59,7 @@ import sigma.pruefungsblockId
 import sigma.studiengangIds
 import sigma.testBenutzer
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -805,6 +809,29 @@ class KatalogImportTest {
         directory.replace(Benutzer(kennung("tfischer"), "Tom", "Fischer", BenutzerRolle.Pruefer))
 
         assertThat(confirm(shown)).isEqualTo(imported(changed = 1))
+    }
+
+    @Test
+    fun `Kennungen that share a hash code take no longer than others`() {
+        // As many as the limit for the text of a file allows, spread over its rows.
+        val cells =
+            collidingTexts(44_000, COLLIDING_LETTERS, length = 10)
+                .chunked(22) { it.joinToString(",") }
+        val rows = cells.mapIndexed { index, cell -> row(index + 2, pruefer = cell) }
+
+        // A fraction of a second. If a Benutzerkennung had no order, it would take about 9.
+        val outcomes = assertTimeout(Duration.ofSeconds(3)) { check(*rows.toTypedArray()) }
+
+        assertThat(outcomes).hasSize(2000)
+        assertThat(outcomes.first()).isEqualTo(
+            rejected(
+                *cells
+                    .first()
+                    .split(",")
+                    .map { RowReason(PRUEFER_UNKNOWN, it) }
+                    .toTypedArray(),
+            ),
+        )
     }
 
     @Test

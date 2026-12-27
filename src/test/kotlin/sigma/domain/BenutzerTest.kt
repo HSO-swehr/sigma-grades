@@ -49,6 +49,28 @@ class BenutzerTest {
     }
 
     @Test
+    fun `Matrikelnummern have the order of the numbers and Kennungen that of the text`() {
+        val nummern = listOf("9", "10", "99999", "100001", "100002", "12345678901234567890")
+        val kennungen = listOf("a", "aa", "ab", "b")
+
+        assertThat(
+            nummern
+                .reversed()
+                .map { Matrikelnummer.of(it)!! }
+                .sorted()
+                .map { it.value },
+        ).isEqualTo(nummern)
+        assertThat(
+            kennungen
+                .reversed()
+                .map { Benutzerkennung.of(it)!! }
+                .sorted()
+                .map { it.value },
+        ).isEqualTo(kennungen)
+        assertThat(Matrikelnummer.of("10")!!.compareTo(Matrikelnummer.of("10")!!)).isZero()
+    }
+
+    @Test
     fun `names must not be empty`() {
         val benutzer = benutzer(null)
         assertThatIllegalArgumentException().isThrownBy { benutzer.copy(vorname = " ") }

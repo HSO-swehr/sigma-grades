@@ -6,6 +6,7 @@ import org.jooq.impl.DSL
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertTimeout
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -32,6 +33,7 @@ import sigma.domain.PruefungsblockStammdatenGeaendert
 import sigma.domain.Vorgang
 import java.net.http.HttpResponse
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.concurrent.CompletableFuture
@@ -710,6 +712,26 @@ class BewertungenSpeichernTest {
         ).forEach { assertThat(it.body()).contains(UPLOAD_TITLE, UNREADABLE) }
         assertThat(data()).isEqualTo(before)
         assertThat(client.saveBewertungen(KLAUSUR_ID, form).statusCode()).isEqualTo(303)
+    }
+
+    @Test
+    fun `a form with names that share a hash code takes no longer than others of its size`() {
+        val form = vorschau(upload(bewertungen(MUELLER)))
+        val before = data()
+        // As many as fit into the form. The 1 is there because no Matrikelnummer begins with 0.
+        val names =
+            collidingTexts(28_000, COLLIDING_DIGITS, length = 15).joinToString(",") {
+                "{\"matrikelnummer\":\"1$it\",\"vorname\":\"\",\"nachname\":\"\"}"
+            }
+        val prepared = form.replace("\"namen\":[", "\"namen\":[$names,")
+
+        // A fraction of a second. If a Matrikelnummer had no order, it would take about 15.
+        val response =
+            assertTimeout(Duration.ofSeconds(3)) { client.saveBewertungen(KLAUSUR_ID, prepared) }
+
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.body()).contains(PREVIEW_TITLE, DIFFERS)
+        assertThat(data()).isEqualTo(before)
     }
 
     @Test

@@ -635,6 +635,8 @@ ADR 12 · Braucht: U8
   Formular.
 - Für die Zeilen im Formular gelten dieselben Regeln wie für die Datei (U8), auch die Höchstlänge
   der Namen und die Regel für unsichtbare Zeichen. Erst danach gelangt ein Name in ein Event.
+- Wie lange die Prüfung eines Formulars dauert, hängt nur von seiner Größe ab. Ein Test belegt das
+  mit Tausenden von Matrikelnummern, die denselben Hashwert haben.
 - Doppelte Matrikelnummern werden gesucht, bevor aus den Zeilen eine `Map` entsteht, beim Lesen der
   Datei und des Formulars. Sonst ginge eine Zeile unbemerkt verloren.
 - Das Formular enthält zu jeder Abweichung die Matrikelnummer und den angezeigten Namen aus dem
