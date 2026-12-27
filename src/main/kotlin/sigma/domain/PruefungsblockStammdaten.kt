@@ -20,8 +20,13 @@ data class PruefungsblockStammdaten(
 ) {
     init {
         require(beginn.second == 0 && beginn.nano == 0) { "The Beginn has seconds" }
-        require(namen.isNotEmpty()) { "There is no name" }
-        require(namen.none { it.isBlank() }) { "A name is empty" }
-        require(namen.distinct().size == namen.size) { "A name occurs twice" }
+        requireNamen(namen)
     }
+}
+
+/** What always holds for the names of a Pruefungsblock. The messages do not contain them. */
+internal fun requireNamen(namen: List<String>) {
+    require(namen.isNotEmpty()) { "There is no name" }
+    require(namen.none { it.isBlank() }) { "A name is empty" }
+    require(namen.distinct().size == namen.size) { "A name occurs twice" }
 }

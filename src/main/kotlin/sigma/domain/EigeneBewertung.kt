@@ -10,7 +10,7 @@ data class EigeneBewertung(
     val bewertung: Bewertung,
 ) {
     init {
-        require(namen.isNotEmpty()) { "There is no name" }
+        requireNamen(namen)
     }
 
     /** Without the data, because logs must not contain Bewertungen or names. */

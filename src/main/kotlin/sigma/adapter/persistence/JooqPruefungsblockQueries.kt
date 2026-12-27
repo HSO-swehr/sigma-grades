@@ -105,6 +105,7 @@ class JooqPruefungsblockQueries(
                 PRUEFUNGSBLOCK.ID,
                 PRUEFUNGSBLOCK.NAMEN,
                 PRUEFUNGSBLOCK.DATUM,
+                PRUEFUNGSBLOCK.ART,
                 BEWERTUNG.BEWERTUNG_,
             ).from(BEWERTUNG)
             .join(PRUEFUNGSBLOCK)
@@ -151,10 +152,13 @@ private fun summary(record: Record): PruefungsblockSummary =
 
 private fun eigeneBewertung(record: Record): EigeneBewertung =
     read(record) {
+        val bewertung = bewertung(checkNotNull(record[BEWERTUNG.BEWERTUNG_]))
+        val allowed = art(checkNotNull(record[PRUEFUNGSBLOCK.ART])) in bewertung.arten
+        check(allowed) { "The Art der Bewertung does not allow the value" }
         EigeneBewertung(
             namen = namen(record),
             datum = checkNotNull(record[PRUEFUNGSBLOCK.DATUM]),
-            bewertung = bewertung(checkNotNull(record[BEWERTUNG.BEWERTUNG_])),
+            bewertung = bewertung,
         )
     }
 

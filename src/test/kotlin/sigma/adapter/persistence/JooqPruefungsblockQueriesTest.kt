@@ -53,6 +53,9 @@ private val B = matrikelnummer("2222")
 private val WS_2026 = Semester.of("2026-WS")!!
 private val SS_2027 = Semester.of("2027-SS")!!
 
+/** The message about a Bewertung that the Art of its Pruefungsblock does not allow. */
+private const val OTHER_ART = "The Art der Bewertung does not allow the value"
+
 /** The lists read the derived tables with the rights of the application. */
 class JooqPruefungsblockQueriesTest {
     private val database = TestDatabase().migrated()
@@ -364,24 +367,37 @@ class JooqPruefungsblockQueriesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(
-        strings = [
-            "UPDATE bewertung SET bewertung = '1,4'",
-            "UPDATE bewertung SET bewertung = 'Krank'",
-            "UPDATE pruefungsblock SET namen = '{}'",
-            "UPDATE pruefungsblock SET namen = '{Informatik 1,NULL}'",
-        ],
+    @CsvSource(
+        "UPDATE bewertung SET bewertung = '1,4' | Invalid Bewertung",
+        "UPDATE bewertung SET bewertung = 'Krank' | Invalid Bewertung",
+        // The Pruefungsblock is benotet (requirements, section 5).
+        "UPDATE bewertung SET bewertung = 'bestanden' | $OTHER_ART",
+        "UPDATE bewertung SET bewertung = '1,3'; " +
+            "UPDATE pruefungsblock SET art = 'unbenotet' | $OTHER_ART",
+        "UPDATE pruefungsblock SET namen = '{}' | There is no name",
+        "UPDATE pruefungsblock SET namen = '{Informatik 1,NULL}' | Required value was null.",
+        "UPDATE pruefungsblock SET namen = ARRAY[''] | A name is empty",
+        "UPDATE pruefungsblock SET namen = ARRAY['Informatik 1', ' '] | A name is empty",
+        "UPDATE pruefungsblock SET namen = ARRAY['Informatik 1', 'Informatik 1'] | " +
+            "A name occurs twice",
+        delimiter = '|',
+        quoteCharacter = '"',
     )
-    fun `an invalid value of an own Bewertung is an error that reveals nothing`(sql: String) {
+    fun `an invalid value of an own Bewertung is an error that reveals nothing`(
+        sql: String,
+        problem: String,
+    ) {
         create(1, STAMMDATEN, BewertungEingetragen(A, KRANK), PruefungsblockAbgeschlossen(1))
         execute(database.asApplication(), sql)
 
         assertThatIllegalStateException()
             .isThrownBy { eigene(A) }
-            .withMessageStartingWith("Pruefungsblock ${pruefungsblockId(1)} in the derived tables")
-            .satisfies({
+            .withMessage(
+                "Pruefungsblock ${pruefungsblockId(1)} in the derived tables: $problem",
+            ).satisfies({
                 assertThat(it.stackTraceToString())
-                    .doesNotContain("Informatik", "1111", "1,4", "Krank", "krank")
+                    .doesNotContain("Informatik", "1111", "1,4", "1,3", "Krank", "krank")
+                    .doesNotContain("bestanden")
             })
     }
 
