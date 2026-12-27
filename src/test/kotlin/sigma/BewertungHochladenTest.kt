@@ -33,9 +33,12 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 private const val TITLE = "<h1>Bewertungen hochladen</h1>"
+
+/** Only a file without errors leads to the preview (user story U9). */
+private const val PREVIEW_TITLE = "<h1>Bewertungen prüfen</h1>"
 private const val FORM_FIELD = "<input type=\"file\" id=\"datei\" name=\"datei\" accept=\".xlsx\">"
 private const val NOT_ACCEPTED = "<p>Die Datei wurde nicht angenommen.</p>"
-private const val NOTHING_SAVED = "Es wurde nichts gespeichert."
+private const val NOTHING_SAVED = "Bisher ist nichts gespeichert."
 private const val NOT_XLSX =
     "Die Datei ist keine lesbare .xlsx-Datei. Eine Datei in einem anderen Format, zum Beispiel " +
         ".csv, speichern Sie bitte in Excel als Excel-Arbeitsmappe (.xlsx)."
@@ -87,7 +90,8 @@ private val LEFEVRE = listOf(100002, "René", "Lefèvre", "2,0")
 /**
  * The upload of the Bewertungen of a Pruefungsblock (user story U8), tested with the complete
  * server and with Excel files that the tests write. The story only checks a file, so every test
- * ends with the same events and derived tables with which it has begun.
+ * ends with the same events and derived tables with which it has begun. BewertungenSpeichernTest
+ * has the tests for the preview and for saving (user story U9).
  */
 class BewertungHochladenTest {
     private val client = TestClient(server.url())
@@ -134,7 +138,7 @@ class BewertungHochladenTest {
                 "<form method=\"post\" action=\"${uploadUrl(KLAUSUR_ID)}\" " +
                     "enctype=\"multipart/form-data\">",
             ).contains("<label for=\"datei\">Excel-Datei</label>", FORM_FIELD)
-            .contains("<button>Datei prüfen</button>")
+            .contains("<button name=\"aktion\" value=\"pruefen\">Datei prüfen</button>")
             .contains("<a href=\"/pruefungsblock/$KLAUSUR_ID\">Zurück zum Prüfungsblock</a>")
             .doesNotContain("<div role=\"alert\">", "role=\"status\"", "<table", "bestanden")
         assertUnchanged()
@@ -180,7 +184,7 @@ class BewertungHochladenTest {
     // ---------- A file without errors ----------
 
     @Test
-    fun `a file without errors shows the number of Bewertungen and saves nothing`() {
+    fun `a file without errors leads to the preview and saves nothing`() {
         val file =
             bewertungen(
                 MUELLER,
@@ -195,32 +199,29 @@ class BewertungHochladenTest {
 
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.body())
-            .contains(TITLE)
-            .contains(
-                "<p role=\"status\">Die Datei enthält keine Fehler: 5 Bewertungen. " +
-                    "$NOTHING_SAVED</p>",
-            )
-            // The page is ready for the next file.
-            .contains(FORM_FIELD, "<dd>Analysis</dd>")
-            .doesNotContain("<div role=\"alert\">", "<table", "Müller", "100001")
+            .contains(PREVIEW_TITLE, "<p>$NOTHING_SAVED</p>", "<dd>Analysis</dd>")
+            .contains("Die Datei enthält 5 Bewertungen: 5 neu, 0 geändert, 0 unverändert.")
+            .doesNotContain("<div role=\"alert\">", FORM_FIELD, "Fehler")
+        assertThat(tableRows(response.body())).containsExactly(
+            "Zeile|Nachname|Vorname|Matrikelnummer|Bewertung|Änderung",
+            "2|Müller|Anna|100001|1,3|neu",
+            "3|Lefèvre|René|100002|2,0|neu",
+            "5|Schmidt-Schulz|Karl-Heinz|100003|3,7|neu",
+            "6|Weber|Maria Luisa|100004|krank|neu",
+            "7|Groß|Jörg|100005|5,0|neu",
+        )
         assertUnchanged()
     }
 
     @Test
-    fun `one Bewertung has the singular, and a name that deviates shows nothing more`() {
+    fun `one Bewertung has the singular, and a name that deviates is no error`() {
         val response = upload(bewertungen(listOf(100001, "Erika", "Muster", "1,0")))
 
         assertThat(response.body())
-            .contains(
-                "<p role=\"status\">Die Datei enthält keine Fehler: 1 Bewertung. " +
-                    "$NOTHING_SAVED</p>",
-            ).doesNotContain(
-                "<div role=\"alert\">",
-                "<table",
-                "Abweichende Namen",
-                "Muster",
-                "Müller",
-            )
+            .contains(PREVIEW_TITLE, "<p>$NOTHING_SAVED</p>")
+            .contains("Die Datei enthält 1 Bewertung: 1 neu, 0 geändert, 0 unverändert.")
+            .contains("Abweichende Namen: 1 Zeile")
+            .doesNotContain("<div role=\"alert\">", FORM_FIELD, "Fehler")
         assertUnchanged()
     }
 
@@ -238,7 +239,7 @@ class BewertungHochladenTest {
 
         assertThat(page.statusCode()).isEqualTo(200)
         assertThat(page.body()).contains(TITLE, FORM_FIELD)
-        assertThat(response.body()).contains("Die Datei enthält keine Fehler: 1 Bewertung.")
+        assertThat(response.body()).contains(PREVIEW_TITLE, "Die Datei enthält 1 Bewertung: ")
         assertUnchanged()
     }
 
@@ -253,7 +254,7 @@ class BewertungHochladenTest {
         val note = bewertungen(MUELLER)
 
         assertThat(client.uploadBewertungen(PROJEKT_ID, valid).body())
-            .contains("Die Datei enthält keine Fehler: 3 Bewertungen.")
+            .contains(PREVIEW_TITLE, "Die Datei enthält 3 Bewertungen: ")
         assertThat(tableRows(client.uploadBewertungen(PROJEKT_ID, note).body())).containsExactly(
             "Zeile|Matrikelnummer|Vorname|Nachname|Bewertung|Fehler",
             "2|100001|Anna|Müller|1,3|" +
@@ -276,8 +277,8 @@ class BewertungHochladenTest {
 
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.body())
-            .contains("Die Datei enthält keine Fehler: 2000 Bewertungen. $NOTHING_SAVED")
-            .doesNotContain("<table")
+            .contains(PREVIEW_TITLE, "<p>$NOTHING_SAVED</p>")
+            .contains("Die Datei enthält 2000 Bewertungen: 2000 neu, 0 geändert, 0 unverändert.")
         assertUnchanged()
     }
 
@@ -324,7 +325,7 @@ class BewertungHochladenTest {
             .contains(SOME_UNKNOWN, DEVIATIONS)
             .contains("<caption id=\"fehler-titel\">Fehler in der Datei: 13 Zeilen</caption>")
             .contains("<caption id=\"namen-titel\">Abweichende Namen: 3 Zeilen</caption>")
-            .doesNotContain(NONE_KNOWN, "role=\"status\"", NOTHING_SAVED)
+            .doesNotContain(NONE_KNOWN, "role=\"status\"", PREVIEW_TITLE, NOTHING_SAVED)
         assertThat(tableRows(html)).containsExactly(
             "Zeile|Matrikelnummer|Vorname|Nachname|Bewertung|Fehler",
             "3||René|Lefèvre|2,0|Matrikelnummer fehlt.",
@@ -377,7 +378,7 @@ class BewertungHochladenTest {
 
         val html = upload(file).body()
 
-        assertThat(html).contains("1 Zeile enthält Fehler.").doesNotContain("keine Fehler")
+        assertThat(html).contains("1 Zeile enthält Fehler.").doesNotContain(PREVIEW_TITLE)
         assertThat(tableRows(html)).containsExactly(
             "Zeile|Matrikelnummer|Vorname|Nachname|Bewertung|Fehler",
             "2|100001|Anna|Müller||Bewertung: $DATE_HINT",
@@ -405,7 +406,7 @@ class BewertungHochladenTest {
 
         val html = upload(file).body()
 
-        assertThat(html).contains("2 Zeilen enthalten Fehler.").doesNotContain("keine Fehler")
+        assertThat(html).contains("2 Zeilen enthalten Fehler.").doesNotContain(PREVIEW_TITLE)
         assertThat(tableRows(html)).containsExactly(
             "Zeile|Matrikelnummer|Vorname|Nachname|Bewertung|Fehler",
             "2|100001|Anna|Müller||Bewertung: $DATE_HINT",
@@ -537,7 +538,7 @@ class BewertungHochladenTest {
             assertThat(response.body())
                 .contains(TITLE, FORM_FIELD, "<div role=\"alert\">")
                 .contains("<p><a href=\"#datei\">$error</a></p>", NOT_ACCEPTED)
-                .doesNotContain("<table", "role=\"status\"", "keine Fehler")
+                .doesNotContain("<table", "role=\"status\"", PREVIEW_TITLE)
         }
         columns.forEach { (file, error) ->
             val response = upload(file)
@@ -546,7 +547,7 @@ class BewertungHochladenTest {
             assertThat(response.body())
                 .contains(TITLE, FORM_FIELD, "<div role=\"alert\">")
                 .contains("<p><a href=\"#datei\">$error</p>", NOT_ACCEPTED)
-                .doesNotContain("<table", "role=\"status\"", "keine Fehler")
+                .doesNotContain("<table", "role=\"status\"", PREVIEW_TITLE)
         }
         assertUnchanged()
     }
@@ -556,7 +557,7 @@ class BewertungHochladenTest {
         val file = FormFile(bewertungen(MUELLER), name = "notizen.txt", type = "text/plain")
         val text = FormFile("Matrikelnummer;Bewertung".toByteArray(), name = "bewertungen.xlsx")
 
-        assertThat(upload(file).body()).contains("Die Datei enthält keine Fehler: 1 Bewertung.")
+        assertThat(upload(file).body()).contains(PREVIEW_TITLE, "Die Datei enthält 1 Bewertung: ")
         assertThat(upload(text).body()).contains(NOT_XLSX, NOT_ACCEPTED)
     }
 
@@ -565,15 +566,16 @@ class BewertungHochladenTest {
         val url = uploadUrl(KLAUSUR_ID)
         val responses =
             listOf(
-                client.postMultipart(url, client.csrf("/")),
+                client.postMultipart(url, client.csrf("/"), PRUEFEN),
                 // A browser sends this if no file is chosen.
                 client.postMultipart(
                     url,
                     client.csrf("/"),
+                    PRUEFEN,
                     "datei" to FormFile(ByteArray(0), name = ""),
                 ),
-                client.postMultipart(url, client.csrf("/"), "datei" to "a text"),
-                client.post(url, client.csrf("/"), "datei" to "a text"),
+                client.postMultipart(url, client.csrf("/"), PRUEFEN, "datei" to "a text"),
+                client.post(url, client.csrf("/"), PRUEFEN, "datei" to "a text"),
             )
 
         responses.forEach {
@@ -633,6 +635,7 @@ class BewertungHochladenTest {
                 other.uploadBewertungen(KLAUSUR_ID, bewertungen(MUELLER)),
                 other.uploadBewertungen(KLAUSUR_ID, bewertungen(listOf("x"))),
                 other.uploadBewertungen(KLAUSUR_ID, "kein Excel".toByteArray()),
+                other.postMultipart(url, other.csrf("/"), PRUEFEN),
                 other.postMultipart(url, other.csrf("/")),
                 other.post(url, other.csrf("/")),
             )
@@ -674,6 +677,7 @@ class BewertungHochladenTest {
                     pruefungsamt.postMultipart(
                         url,
                         pruefungsamt.csrf("/"),
+                        PRUEFEN,
                         "datei" to bewertungen(MUELLER),
                     ),
                 )
@@ -698,6 +702,7 @@ class BewertungHochladenTest {
             client.postMultipart(
                 uploadUrl(KLAUSUR_ID),
                 token,
+                PRUEFEN,
                 "datei" to bewertungen(MUELLER),
             )
 
@@ -706,7 +711,7 @@ class BewertungHochladenTest {
         assertThat(response.body()).contains("Seite nicht gefunden").doesNotContain("Analysis")
         // The Pruefer who has come uploads at once.
         assertThat(loggedIn("sfischer").uploadBewertungen(KLAUSUR_ID, bewertungen(MUELLER)).body())
-            .contains("Die Datei enthält keine Fehler: 1 Bewertung.")
+            .contains(PREVIEW_TITLE, "Die Datei enthält 1 Bewertung: ")
         assertUnchanged()
     }
 
@@ -719,11 +724,12 @@ class BewertungHochladenTest {
             client.postMultipart(
                 uploadUrl(KLAUSUR_ID),
                 token,
+                PRUEFEN,
                 "datei" to bewertungen(MUELLER),
             )
 
         assertThat(response.statusCode()).isNotEqualTo(200)
-        assertThat(response.body()).doesNotContain("keine Fehler", "Analysis")
+        assertThat(response.body()).doesNotContain(PREVIEW_TITLE, "Analysis")
         assertUnchanged()
     }
 
@@ -743,7 +749,7 @@ class BewertungHochladenTest {
                 client.uploadBewertungen(KLAUSUR_ID, bewertungen(LEFEVRE)),
                 // A file with errors is not read either.
                 client.uploadBewertungen(KLAUSUR_ID, "kein Excel".toByteArray()),
-                client.postMultipart(uploadUrl(KLAUSUR_ID), client.csrf("/")),
+                client.postMultipart(uploadUrl(KLAUSUR_ID), client.csrf("/"), PRUEFEN),
                 pruefungsamt.get(uploadUrl(KLAUSUR_ID)),
                 pruefungsamt.uploadBewertungen(KLAUSUR_ID, bewertungen(LEFEVRE)),
             )
@@ -759,7 +765,7 @@ class BewertungHochladenTest {
                     "<div role=\"alert\">",
                     "role=\"status\"",
                     "Vorlage",
-                ).doesNotContain("keine Fehler", "nicht angenommen")
+                ).doesNotContain(PREVIEW_TITLE, "nicht angenommen")
         }
         assertThat(withoutToken(pages[1])).isEqualTo(withoutToken(pages[0]))
         assertUnchanged()
@@ -774,14 +780,14 @@ class BewertungHochladenTest {
 
         val responses =
             listOf(
-                client.postMultipart(url, "datei" to file),
-                client.postMultipart(url, "_csrf" to "falsch", "datei" to file),
-                client.post(url),
+                client.postMultipart(url, PRUEFEN, "datei" to file),
+                client.postMultipart(url, "_csrf" to "falsch", PRUEFEN, "datei" to file),
+                client.post(url, PRUEFEN),
             )
 
         responses.forEach {
             assertThat(it.statusCode()).isEqualTo(403)
-            assertThat(it.body()).contains("Formular veraltet").doesNotContain("keine Fehler")
+            assertThat(it.body()).contains("Formular veraltet").doesNotContain(PREVIEW_TITLE)
         }
         assertUnchanged()
     }
@@ -793,7 +799,11 @@ class BewertungHochladenTest {
         val responses =
             listOf(
                 anonymous.get(uploadUrl(KLAUSUR_ID)),
-                anonymous.postMultipart(uploadUrl(KLAUSUR_ID), "datei" to bewertungen(MUELLER)),
+                anonymous.postMultipart(
+                    uploadUrl(KLAUSUR_ID),
+                    PRUEFEN,
+                    "datei" to bewertungen(MUELLER),
+                ),
             )
 
         responses.forEach {
@@ -841,14 +851,15 @@ class BewertungHochladenTest {
             "4|100002|$secret $secret|René Lefèvre",
         )
         assertThat(pages[0].body()).contains("&lt;script&gt;x&lt;/script&gt;", secret)
-        assertThat(pages[1].body()).contains("Die Datei enthält keine Fehler: 2 Bewertungen.")
+        assertThat(pages[1].body()).contains(PREVIEW_TITLE, "Die Datei enthält 2 Bewertungen: ")
         pages.forEach {
             assertThat(it.statusCode()).isEqualTo(200)
             assertThat(it.body()).doesNotContain(html, "<b>")
             assertThat(addresses(it.body()).joinToString())
                 .doesNotContain(secret, "script", "100001", "777777", "$secret.xlsx")
         }
-        assertThat(pages.drop(1).joinToString { it.body() }).doesNotContain(secret, "777777")
+        assertThat(tableRows(pages[1].body())).contains("3|100002|$secret $secret|René Lefèvre")
+        assertThat(pages.drop(2).joinToString { it.body() }).doesNotContain(secret, "777777")
         assertThat(output.all).doesNotContain(secret, "script", "100001", "100002", "777777")
         assertUnchanged()
     }

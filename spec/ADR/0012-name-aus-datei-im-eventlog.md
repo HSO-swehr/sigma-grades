@@ -1,6 +1,6 @@
 # ADR 12: Name aus der Datei bei bestätigter Abweichung im Eventlog
 
-Status: angenommen (22.12.2026), geändert (24.12.2026)
+Status: angenommen (22.12.2026), geändert (27.12.2026)
 
 ## Kontext
 
@@ -18,5 +18,7 @@ einzige Ausnahme von der Regel, keine Namen zu speichern.
 ## Folgen
 
 - Die Historie der Bewertung zeigt den Namen an.
+- Jeder Upload fragt erneut nach den abweichenden Namen und protokolliert sie erneut, auch wenn
+  derselbe Name schon bestätigt wurde.
 - Ein Name steht dauerhaft im Eventlog. Der Datenschutzbeauftragte hat bestätigt, dass das
   zulässig ist ([requirements.md, Abschnitt 7.4](../requirements.md#74-datenschutzbeauftragter)).

@@ -667,6 +667,8 @@ Bewusst zurückgestellt sind:
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Vorlage:** leere Excel-Datei mit den Spalten eines Uploads
+- **Vorschau:** zeigt vor dem Speichern eines Uploads oder Imports, was sich ändert
+  ([ADR 11](ADR/0011-vorschau-im-formular.md)). Im Code `UploadPreview` und `ImportPreview`
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird
 - **Wegfallende Bewertung:** gespeicherte Bewertung, die in einer neu hochgeladenen Datei fehlt. Sie
   wird beim Speichern gelöscht

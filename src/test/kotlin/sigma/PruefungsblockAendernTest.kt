@@ -82,8 +82,9 @@ private val CHANGED =
     )
 
 /**
- * Changing and removing a Pruefungsblock, tested with the complete server. Nothing can enter
- * Bewertungen by the rules yet, so the tests write them as events like the application.
+ * Changing and removing a Pruefungsblock, tested with the complete server. The tests write
+ * Bewertungen as events, without an upload. BewertungenSpeichernTest shows that uploaded ones lock
+ * the Stammdaten as well.
  */
 class PruefungsblockAendernTest {
     private val client = TestClient(server.url())
@@ -1396,7 +1397,7 @@ class PruefungsblockAendernTest {
         assertThat(data()).isEqualTo(before)
     }
 
-    /** Writes the events like the application, which no page can do yet for Bewertungen. */
+    /** Writes the events like the application. */
     private fun create(
         stammdaten: PruefungsblockStammdaten = STORED,
         vararg events: PruefungsblockEvent,

@@ -19,6 +19,7 @@ import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.PruefungsblockAbgeschlossen
+import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.Vorgang
 import java.nio.file.Files
@@ -26,17 +27,22 @@ import java.time.Clock
 
 private const val TITLE = "Bewertungen hochladen"
 private const val NAME = "Algorithmen und Datenstrukturen"
-private const val ACCEPTED =
-    "Die Datei enthält keine Fehler: 10 Bewertungen. Es wurde nichts gespeichert."
+private const val PREVIEW = "Bewertungen prüfen"
+private const val CHECK = "Datei prüfen"
+private const val SAVE = "Bewertungen speichern"
+private const val NAMES_CHECKED =
+    "Ich habe die abweichenden Namen geprüft. Die Matrikelnummern stimmen."
+private const val DELETION_WANTED = "Die wegfallenden Bewertungen sollen gelöscht werden."
+private const val NOTHING_TO_SAVE = "Es gibt nichts zu speichern"
 private const val ERRORS = "Fehler in der Datei: 8 Zeilen"
 private const val DEVIATIONS = "Abweichende Namen: 1 Zeile"
 private const val NOT_XLSX = "Die Datei ist keine lesbare .xlsx-Datei."
 private const val XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 /**
- * The upload of Bewertungen (user story U8) in a browser, only operated with the keyboard. The
- * database has the test data, to which the example files refer: the Pruefer sfink2 is assigned to
- * the Pruefungsblock "Algorithmen und Datenstrukturen".
+ * The upload of Bewertungen (user stories U8 and U9) in a browser, only operated with the
+ * keyboard. The database has the test data, to which the example files refer: the Pruefer sfink2
+ * is assigned to the Pruefungsblock "Algorithmen und Datenstrukturen".
  */
 class BewertungHochladenUiTest {
     private val database = TestDatabase().withTestdaten()
@@ -53,45 +59,141 @@ class BewertungHochladenUiTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `a Pruefer checks the valid example file with the keyboard`(javaScript: Boolean) {
+    fun `a Pruefer uploads the example files with the keyboard`(javaScript: Boolean) {
         login(javaScript = javaScript)
-        tabTo(link("Meine Prüfungsblöcke"))
-        page.keyboard().press("Enter")
-        tabTo(link(NAME))
-        page.keyboard().press("Enter")
+        press(link("Meine Prüfungsblöcke"))
+        press(link(NAME))
         assertThat(heading()).hasText(NAME)
         assertAccessible(javaScript)
-        tabTo(link(TITLE))
-        page.keyboard().press("Enter")
+        press(link(TITLE))
 
         assertThat(heading()).hasText(TITLE)
         assertThat(path()).isEqualTo(uploadUrl(pruefungsblock()))
         assertThat(page.getByText("Erlaubte Bewertungen: 1,0; 1,3;")).isVisible()
         assertAccessible(javaScript)
         choose(example(UploadExamples.VALID))
-        tabTo(button("Datei prüfen"))
+        press(button(CHECK))
+
+        // The preview. Without JavaScript, too, the address says nothing about the file.
+        assertThat(heading()).hasText(PREVIEW)
+        assertThat(path()).isEqualTo(uploadUrl(pruefungsblock()))
+        assertThat(page.getByText("10 neu, 0 geändert, 0 unverändert.")).isVisible()
+        assertThat(alert()).hasCount(0)
+        assertThat(page.getByRole(AriaRole.CHECKBOX)).hasCount(0)
+        assertThat(page.getByRole(AriaRole.TABLE)).hasCount(1)
+        assertThat(rows("Alle Bewertungen der Datei: 10")).hasCount(11)
+        assertAccessible(javaScript)
+        // The link jumps over the table, so that the button is next.
+        press(link("Zum Speichern"))
+        page.keyboard().press("Tab")
+        assertThat(button(SAVE)).isFocused()
         page.keyboard().press("Enter")
 
-        assertThat(heading()).hasText(TITLE)
-        assertThat(page.getByRole(AriaRole.STATUS)).hasText(ACCEPTED)
-        assertThat(page.getByRole(AriaRole.TABLE)).hasCount(0)
-        assertThat(alert()).hasCount(0)
-        // The address says nothing about the file.
-        assertThat(path()).isEqualTo(uploadUrl(pruefungsblock()))
-        assertAccessible(javaScript)
-        // The way back.
-        tabTo(link("Zurück zum Prüfungsblock"))
-        page.keyboard().press("Enter")
         assertThat(heading()).hasText(NAME)
-        assertThat(page.getByText("ohne Bewertungen")).isVisible()
+        assertThat(status()).hasText(
+            "Die Bewertungen sind gespeichert: 10 neu, 0 geändert, 0 unverändert, 0 gelöscht.",
+        )
+        assertThat(page.getByText("Bewertungen eingetragen")).isVisible()
+        assertThat(rows("Bewertungen: 10")).hasCount(11)
+        assertAccessible(javaScript)
+
+        // The second file, with everything that needs a confirmation.
+        press(link(TITLE))
+        assertThat(page.getByText("sind 10 Bewertungen gespeichert.")).isVisible()
+        assertAccessible(javaScript)
+        choose(example(UploadExamples.CHANGED))
+        press(button(CHECK))
+        assertThat(heading()).hasText(PREVIEW)
+        assertThat(page.getByRole(AriaRole.TABLE)).hasCount(4)
+        assertThat(page.getByRole(AriaRole.TABLE).getByRole(AriaRole.LINK)).hasCount(0)
+        assertAccessible(javaScript)
+        // The links lead to the tables.
+        press(link("Zu den abweichenden Namen"))
+        page.keyboard().press("Tab")
+        assertThat(region(DEVIATIONS)).isFocused()
+        assertThat(table(DEVIATIONS)).containsText("Lena Fichte")
+        press(button(SAVE))
+
+        // Both are missing, and the links lead to the checkboxes.
+        assertThat(heading()).hasText(PREVIEW)
+        assertThat(alert()).containsText("Diese Bestätigungen fehlen:")
+        assertThat(alert().getByRole(AriaRole.LINK)).hasCount(2)
+        assertAccessible(javaScript)
+        press(alert().getByRole(AriaRole.LINK).nth(1))
+        assertThat(field(DELETION_WANTED)).isFocused()
+        page.keyboard().press("Space")
+        press(button(SAVE))
+        assertThat(alert()).containsText("Diese Bestätigung fehlt:")
+        assertThat(field(DELETION_WANTED)).isChecked()
+        assertThat(field(NAMES_CHECKED)).not().isChecked()
+        assertAccessible(javaScript)
+        press(alert().getByRole(AriaRole.LINK))
+        assertThat(field(NAMES_CHECKED)).isFocused()
+        page.keyboard().press("Space")
+        press(button(SAVE))
+
+        assertThat(heading()).hasText(NAME)
+        assertThat(status()).hasText(
+            "Die Bewertungen sind gespeichert: 0 neu, 2 geändert, 6 unverändert, 2 gelöscht.",
+        )
+        assertThat(rows("Bewertungen: 8")).hasCount(9)
+        assertThat(path()).isEqualTo("/pruefungsblock/${pruefungsblock()}")
+    }
+
+    @Test
+    fun `an outdated preview, a file without changes and the Abschluss are accessible`() {
+        open()
+        choose(example(UploadExamples.VALID))
+        press(button(CHECK))
+        assertThat(heading()).hasText(PREVIEW)
+        // Another tab of the same Sitzung is faster.
+        val first = page
+        page = first.context().newPage()
+        page.navigate(server.url() + uploadUrl(pruefungsblock()))
+        choose(example(UploadExamples.VALID))
+        press(button(CHECK))
+        press(button(SAVE))
+        assertThat(heading()).hasText(NAME)
+
+        // The first tab saves nothing, and nothing is left to save.
+        page = first
+        press(button(SAVE))
+        assertThat(heading()).hasText(PREVIEW)
+        assertThat(alert()).containsText("weil sich seit der Vorschau etwas geändert hat")
+        assertThat(page.getByText(NOTHING_TO_SAVE)).isVisible()
+        assertThat(button(SAVE)).hasCount(0)
+        assertAccessible()
+
+        // The way back to the choice of a file. The same file again changes nothing.
+        press(link("Andere Datei wählen, ohne zu speichern"))
+        assertThat(heading()).hasText(TITLE)
+        choose(example(UploadExamples.VALID))
+        press(button(CHECK))
+        assertThat(alert()).hasCount(0)
+        assertThat(page.getByText(NOTHING_TO_SAVE)).isVisible()
+        assertThat(page.getByRole(AriaRole.CHECKBOX)).hasCount(0)
+        assertAccessible()
+
+        // The Abschluss between the preview and saving.
+        press(link("Andere Datei wählen, ohne zu speichern"))
+        choose(example(UploadExamples.CHANGED))
+        press(button(CHECK))
+        assertThat(heading()).hasText(PREVIEW)
+        store(PruefungsblockAbgeschlossen(10))
+        press(button(SAVE))
+        assertThat(heading()).hasText(TITLE)
+        assertThat(alert()).containsText("weil der Prüfungsblock inzwischen abgeschlossen wurde")
+        assertThat(field("Excel-Datei")).hasCount(0)
+        assertAccessible()
+        press(link("Zurück zum Prüfungsblock"))
+        assertThat(rows("Bewertungen: 10")).hasCount(11)
     }
 
     @Test
     fun `both tables of a rejected file are reached with the keyboard`() {
         open()
         choose(example(UploadExamples.ERRORS))
-        tabTo(button("Datei prüfen"))
-        page.keyboard().press("Enter")
+        press(button(CHECK))
 
         assertThat(heading()).hasText(TITLE)
         assertThat(alert()).containsText("Die Datei wurde nicht angenommen: 8 Zeilen enthalten")
@@ -104,13 +206,12 @@ class BewertungHochladenUiTest {
         assertThat(table(DEVIATIONS)).containsText("Lena Kiefer")
         assertThat(table(DEVIATIONS)).containsText("Paul Fichte")
         assertThat(page.getByRole(AriaRole.TABLE).getByRole(AriaRole.LINK)).hasCount(0)
-        assertThat(page.getByRole(AriaRole.STATUS)).hasCount(0)
+        assertThat(status()).hasCount(0)
         assertAccessible()
         // The form is still there for the corrected file.
         choose(example(UploadExamples.VALID))
-        tabTo(button("Datei prüfen"))
-        page.keyboard().press("Enter")
-        assertThat(page.getByRole(AriaRole.STATUS)).hasText(ACCEPTED)
+        press(button(CHECK))
+        assertThat(heading()).hasText(PREVIEW)
     }
 
     @Test
@@ -132,16 +233,14 @@ class BewertungHochladenUiTest {
         open()
 
         // Without a file.
-        tabTo(button("Datei prüfen"))
-        page.keyboard().press("Enter")
+        press(button(CHECK))
         assertThat(heading()).hasText(TITLE)
         assertThat(alert()).hasText("Bitte wählen Sie eine Datei aus.")
         assertAccessible()
 
         // The error leads to the field.
         choose(FilePayload("bewertungen.xlsx", XLSX, "Das ist keine Excel-Datei.".toByteArray()))
-        tabTo(button("Datei prüfen"))
-        page.keyboard().press("Enter")
+        press(button(CHECK))
         assertThat(alert()).containsText(NOT_XLSX)
         assertThat(alert()).containsText("Die Datei wurde nicht angenommen.")
         assertAccessible()
@@ -151,8 +250,7 @@ class BewertungHochladenUiTest {
 
         // A missing column names the template.
         choose(xlsx(listOf(UPLOAD_HEADERS - "Bewertung", listOf(100001, "Anna", "Ahorn"))))
-        tabTo(button("Datei prüfen"))
-        page.keyboard().press("Enter")
+        press(button(CHECK))
         assertThat(alert()).containsText("In der ersten Zeile fehlt die Spalte Bewertung.")
         assertThat(alert().getByRole(AriaRole.LINK)).hasText(
             arrayOf("In der ersten Zeile fehlt die Spalte Bewertung.", "Vorlage"),
@@ -167,21 +265,22 @@ class BewertungHochladenUiTest {
                 ByteArray(6 * 1024 * 1024) { (it % 251).toByte() },
             ),
         )
-        tabTo(button("Datei prüfen"))
-        page.keyboard().press("Enter")
+        press(button(CHECK))
         assertThat(heading()).hasText("Datei zu groß")
         assertAccessible()
 
         // After the Abschluss.
-        abschliessen()
+        store(
+            BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_0),
+            PruefungsblockAbgeschlossen(1),
+        )
         page.navigate(server.url() + uploadUrl(pruefungsblock()))
         assertThat(heading()).hasText(TITLE)
         assertThat(page.getByText("Dieser Prüfungsblock ist abgeschlossen.")).isVisible()
         assertThat(field("Excel-Datei")).hasCount(0)
-        assertThat(button("Datei prüfen")).hasCount(0)
+        assertThat(button(CHECK)).hasCount(0)
         assertAccessible()
-        tabTo(link("Zurück zum Prüfungsblock"))
-        page.keyboard().press("Enter")
+        press(link("Zurück zum Prüfungsblock"))
         assertThat(heading()).hasText(NAME)
         assertThat(link(TITLE)).hasCount(0)
     }
@@ -203,14 +302,12 @@ class BewertungHochladenUiTest {
         open(width = 320)
         assertFitsScreen()
         choose(FilePayload("bewertungen.xlsx", XLSX, zip(mapOf("text.txt" to ByteArray(1)))))
-        tabTo(button("Datei prüfen"))
-        page.keyboard().press("Enter")
+        press(button(CHECK))
         assertThat(alert()).containsText(NOT_XLSX)
         assertFitsScreen()
 
         choose(file)
-        tabTo(button("Datei prüfen"))
-        page.keyboard().press("Enter")
+        press(button(CHECK))
         assertThat(alert()).containsText("3 Zeilen enthalten Fehler")
         assertFitsScreen()
         // The tables are wider than the screen and scroll in their regions, with the keyboard.
@@ -223,13 +320,42 @@ class BewertungHochladenUiTest {
         assertFitsScreen()
         assertAccessible()
 
-        choose(example(UploadExamples.VALID))
-        tabTo(button("Datei prüfen"))
-        page.keyboard().press("Enter")
-        assertThat(page.getByRole(AriaRole.STATUS)).hasText(ACCEPTED)
+        // The preview with all four tables and the alert, with long names on both sides.
+        execute(
+            database.asMigration(),
+            "UPDATE benutzer SET vorname = '$word', nachname = '$word' " +
+                "WHERE matrikelnummer IN ('100001', '100002')",
+        )
+        store(
+            BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_0),
+            BewertungEingetragen(matrikelnummer("100002"), Bewertung.TAEUSCHUNG),
+        )
+        page.navigate(server.url() + uploadUrl(pruefungsblock()))
+        assertThat(page.getByText("sind 2 Bewertungen gespeichert.")).isVisible()
         assertFitsScreen()
+        val other = "Donaudampfschifffahrtsgesellschaftskapitän"
+        choose(bewertungen(listOf(100001, other, other, "taeuschung")))
+        press(button(CHECK))
+        assertThat(heading()).hasText(PREVIEW)
+        assertThat(page.getByRole(AriaRole.TABLE)).hasCount(4)
+        assertFitsScreen()
+        press(button(SAVE))
+        assertThat(alert()).containsText("Diese Bestätigungen fehlen:")
+        assertFitsScreen()
+        listOf(
+            DEVIATIONS,
+            "Wegfallende Bewertungen: 1",
+            "Geänderte Bewertungen: 1",
+            "Alle Bewertungen der Datei: 1",
+        ).forEach {
+            assertThat(region(it).evaluate("e => e.scrollWidth > e.clientWidth")).isEqualTo(true)
+            tabTo(region(it))
+            page.keyboard().press("ArrowRight")
+            assertThat(scrollsRight(region(it))).isTrue()
+        }
+        assertAccessible()
 
-        abschliessen()
+        store(PruefungsblockAbgeschlossen(2))
         page.navigate(server.url() + uploadUrl(pruefungsblock()))
         assertThat(page.getByText("Dieser Prüfungsblock ist abgeschlossen.")).isVisible()
         assertFitsScreen()
@@ -251,20 +377,15 @@ class BewertungHochladenUiTest {
             }
         }
 
-    /** Enters a Bewertung and closes the Pruefungsblock, without the browser. */
-    private fun abschliessen() {
+    /** Writes the events for the Pruefungsblock, without the browser. */
+    private fun store(vararg events: PruefungsblockEvent) {
         val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
         val vorgang = Vorgang(kennung("sfink2"), BenutzerRolle.Pruefer, "Test")
-        val events =
-            listOf(
-                BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_0),
-                PruefungsblockAbgeschlossen(1),
-            )
         val outcome =
             repository.change(
                 pruefungsblock(),
                 vorgang,
-            ) { ActionOutcome.Accepted(events) }
+            ) { ActionOutcome.Accepted(events.toList()) }
         check(outcome is ActionOutcome.Accepted)
     }
 
@@ -311,6 +432,12 @@ class BewertungHochladenUiTest {
         assertThat(heading()).hasText("Startseite")
     }
 
+    /** Reaches the link or the button with the keyboard and uses it. */
+    private fun press(target: Locator) {
+        tabTo(target)
+        page.keyboard().press("Enter")
+    }
+
     private fun tabTo(
         target: Locator,
         maxTabs: Int = 40,
@@ -349,6 +476,11 @@ class BewertungHochladenUiTest {
 
     private fun region(caption: String) =
         page.getByRole(AriaRole.REGION, Page.GetByRoleOptions().setName(caption).setExact(true))
+
+    /** The rows of the table, including the one with the headers. */
+    private fun rows(caption: String) = table(caption).getByRole(AriaRole.ROW)
+
+    private fun status() = page.getByRole(AriaRole.STATUS)
 
     /** The message of the page. The layout has another alert for the end of the Sitzung. */
     private fun alert() = page.locator("main [role=alert]")

@@ -9,6 +9,7 @@ import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.MAX_NAME_LENGTH
 import sigma.domain.MAX_UPLOAD_ROWS
+import sigma.domain.PersonName
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.UploadColumn
 import sigma.domain.UploadFileError
@@ -25,21 +26,32 @@ private const val NONE_KNOWN =
         "Benutzerverzeichnis stehen, und laden Sie die Datei dann hoch."
 
 /** What the page says if the form came without a file. */
-val NO_UPLOAD_FILE = FileErrorView("Bitte wählen Sie eine Datei aus.", rejected = false)
+val NO_UPLOAD_FILE = FileErrorView(NO_FILE, rejected = false)
+
+/** What the page says if the form of a preview was not readable, or belongs to another page. */
+val INVALID_UPLOAD_PREVIEW = FileErrorView(INVALID_PREVIEW, rejected = false)
+
+/** What the page says if somebody confirms a preview after the Abschluss. */
+const val ABGESCHLOSSEN_MEANWHILE =
+    "Es wurde nichts gespeichert, weil der Prüfungsblock inzwischen abgeschlossen wurde."
+
+/** What the page says if the rows of a preview have errors now. */
+const val REJECTED_MEANWHILE =
+    "Es wurde nichts gespeichert, weil sich seit der Vorschau etwas geändert hat."
 
 /** The name of a column in messages: its first header, which the template has as well. */
 val UploadColumn.title: String get() = headers.first()
 
 /**
- * What the page for the upload of Bewertungen shows (user story U8). At most one of [error],
- * [rejected] and [accepted] is there, and none before a file was sent.
+ * What the page for the upload of Bewertungen shows (user story U8). At most one of [error] and
+ * [rejected] is there, and none before a file was sent.
  */
 class BewertungUploadView(
     target: UploadTarget,
     val error: FileErrorView? = null,
     val rejected: RejectedUploadView? = null,
-    /** What the page says about a file without errors. */
-    val accepted: String? = null,
+    /** Why a preview that somebody has confirmed was not saved. */
+    val notSaved: String? = null,
 ) {
     /** The address of the form. */
     val url: String = target.id.uploadUrl
@@ -62,6 +74,16 @@ class BewertungUploadView(
     val benotet: Boolean = stammdaten.art == BewertungArt.BENOTET
 
     val maxRows: Int = MAX_UPLOAD_ROWS
+
+    /** Says that a file replaces the stored Bewertungen, or `null` if there are none. */
+    val replaces: String? =
+        when (val count = target.anzahlBewertungen) {
+            0 -> null
+            1 -> "Für diesen Prüfungsblock ist 1 Bewertung gespeichert. Die Datei ersetzt sie."
+            else ->
+                "Für diesen Prüfungsblock sind $count Bewertungen gespeichert. Die Datei " +
+                    "ersetzt sie alle."
+        }
 }
 
 class UploadColumnView(
@@ -145,10 +167,6 @@ private fun names(columns: List<UploadColumn>): String = enumeration(columns.map
 /** For example "25 Bewertungen". */
 fun bewertungenText(count: Int): String = if (count == 1) "1 Bewertung" else "$count Bewertungen"
 
-/** What the page says about a file without errors. Nothing is saved before user story U9. */
-fun acceptedText(count: Int): String =
-    "Die Datei enthält keine Fehler: ${bewertungenText(count)}. Es wurde nichts gespeichert."
-
 /** The errors of a rejected file and the names that do not fit their Matrikelnummer. */
 class RejectedUploadView(
     result: UploadCheck.Rejected,
@@ -186,15 +204,13 @@ class RejectedUploadView(
             )
         }
 
-    val deviationsCaption: String = "Abweichende Namen: ${zeilenText(result.deviations.size)}"
-
     val deviations: List<NameDeviationView> =
         result.deviations.map {
             NameDeviationView(
                 number = it.row,
                 matrikelnummer = it.matrikelnummer.value,
-                inFile = "${it.vorname} ${it.nachname}",
-                inDirectory = "${it.student.vorname} ${it.student.nachname}",
+                inFile = PersonName(it.vorname, it.nachname).text,
+                inDirectory = it.student.name.text,
             )
         }
 }
@@ -219,6 +235,9 @@ class NameDeviationView(
     /** Vorname and Nachname of the student with this Matrikelnummer. */
     val inDirectory: String,
 )
+
+/** For example "Anna Müller". */
+val PersonName.text: String get() = "$vorname $nachname"
 
 /**
  * What is wrong with a cell. The message begins with the name of its column and quotes the

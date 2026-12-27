@@ -29,8 +29,11 @@ import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
+import sigma.domain.BewertungChange
 import sigma.domain.BewertungEingetragen
+import sigma.domain.HochgeladeneBewertung
 import sigma.domain.Matrikelnummer
+import sigma.domain.PersonName
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEntfernt
@@ -156,8 +159,11 @@ class BewertungUploadTest {
             checked(4, "100002", Bewertung.KRANK, "René", "Lefèvre", "rlefevre"),
             checked(7, "100005", Bewertung.NOTE_5_0, "Jörg", "Groß", "jgross"),
         )
-        assertThat(accepted.rows.map { it.student.vorname to it.student.nachname })
-            .containsExactly("Anna" to "Müller", "René" to "Lefèvre", "Jörg" to "Groß")
+        assertThat(accepted.rows.map { it.eintrag.nameImVerzeichnis }).containsExactly(
+            PersonName("Anna", "Müller"),
+            PersonName("René", "Lefèvre"),
+            PersonName("Jörg", "Groß"),
+        )
     }
 
     @ParameterizedTest
@@ -172,7 +178,11 @@ class BewertungUploadTest {
         allowed.forEach {
             files.rows = listOf(row(2, bewertung = it.notation))
             val accepted = upload.check(PRUEFER, id, FILE) as UploadCheck.Accepted
-            assertThat(accepted.rows.single().bewertung).isEqualTo(it)
+            assertThat(
+                accepted.preview.rows
+                    .single()
+                    .eintrag.bewertung,
+            ).isEqualTo(it)
         }
         files.rows =
             others.mapIndexed { index, bewertung ->
@@ -202,7 +212,7 @@ class BewertungUploadTest {
                 row(6, "100005", "Jörg", "Groß", "FEHLT"),
             )
 
-        assertThat(accepted.rows.map { it.bewertung }).containsExactly(
+        assertThat(accepted.rows.map { it.eintrag.bewertung }).containsExactly(
             Bewertung.NOTE_1_3,
             Bewertung.NOTE_2_0,
             Bewertung.NOTE_3_7,
@@ -223,8 +233,8 @@ class BewertungUploadTest {
         assertThat(
             accepted.rows
                 .single()
-                .student.kennung,
-        ).isEqualTo(kennung("amueller"))
+                .eintrag.nameImVerzeichnis,
+        ).isEqualTo(person("amueller").name)
     }
 
     // ---------- The errors of the requirements, section 4.3 ----------
@@ -572,8 +582,16 @@ class BewertungUploadTest {
                 row(6, "100005", "Jörg\u202E", "Groß"),
             )
 
-        assertThat(accepted.rows.single().vorname).isEqualTo(long)
-        assertThat(accepted.rows.single().nameDeviates).isTrue()
+        assertThat(
+            accepted.rows
+                .single()
+                .eintrag.nameInDatei.vorname,
+        ).isEqualTo(long)
+        assertThat(
+            accepted.rows
+                .single()
+                .eintrag.nameDeviates,
+        ).isTrue()
         assertThat(rejected.rows.map { it.errors.map { error -> error.kind to error.column } })
             .containsExactly(
                 listOf(NAME_TOO_LONG to VORNAME),
@@ -626,7 +644,7 @@ class BewertungUploadTest {
                 row(7, "100008", "Lars", "Berg"),
             )
 
-        assertThat(accepted.rows.map { it.number to it.nameDeviates }).containsExactly(
+        assertThat(accepted.rows.map { it.number to it.eintrag.nameDeviates }).containsExactly(
             2 to true,
             3 to false,
             4 to false,
@@ -637,9 +655,14 @@ class BewertungUploadTest {
         assertThat(
             accepted.rows
                 .first()
-                .student.kennung,
-        ).isEqualTo(kennung("amueller"))
-        assertThat(accepted.rows.first().vorname).isEqualTo("René")
+                .eintrag.nameImVerzeichnis,
+        ).isEqualTo(person("amueller").name)
+        assertThat(
+            accepted.rows
+                .first()
+                .eintrag.nameInDatei,
+        ).isEqualTo(PersonName("René", "Lefèvre"))
+        assertThat(accepted.deviations.map { it.number }).containsExactly(2, 7)
     }
 
     @Test
@@ -810,7 +833,7 @@ class BewertungUploadTest {
             )
         assertThat(texts.joinToString())
             .doesNotContain(secret, "999999", "100001", "1,34", "Müller")
-            .contains("RejectedRow(2)", "NameDeviation(3)", "CheckedRow(2)")
+            .contains("RejectedRow(2)", "NameDeviation(3)", "PreviewedRow(2)")
             .contains("UploadRowError(BEWERTUNG_DECIMALS, BEWERTUNG)")
     }
 
@@ -823,7 +846,7 @@ class BewertungUploadTest {
         return upload.check(PRUEFER, KLAUSUR_ID, FILE)
     }
 
-    private fun accepted(vararg rows: UploadRow) = check(*rows) as UploadCheck.Accepted
+    private fun accepted(vararg rows: UploadRow) = (check(*rows) as UploadCheck.Accepted).preview
 
     private fun rejected(vararg rows: UploadRow) = check(*rows) as UploadCheck.Rejected
 
@@ -836,14 +859,15 @@ class BewertungUploadTest {
         vorname: String,
         nachname: String,
         kennung: String,
-    ) = CheckedRow(
-        number = number,
-        matrikelnummer = matrikelnummer(matrikelnummer),
-        bewertung = bewertung,
-        vorname = vorname,
-        nachname = nachname,
-        student = person(kennung),
-        nameDeviates = false,
+    ) = PreviewedRow(
+        number,
+        HochgeladeneBewertung(
+            matrikelnummer(matrikelnummer),
+            bewertung,
+            nameInDatei = PersonName(vorname, nachname),
+            nameImVerzeichnis = person(kennung).name,
+        ),
+        BewertungChange.New,
     )
 
     private fun deviation(

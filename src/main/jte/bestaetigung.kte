@@ -1,0 +1,15 @@
+@import sigma.adapter.web.ConfirmationView
+
+@param view: ConfirmationView
+@param form: String
+@param label: String
+
+<%--
+    A checkbox next to the table that it is about. It belongs to the form with the ID "form". It is
+    not "required", because a browser would name only one missing confirmation at a time.
+--%>
+<p>
+    <input type="checkbox" id="${view.field}" name="${view.field}" value="ja" form="${form}"
+        checked="${view.given}" aria-invalid="${if (view.missing) "true" else null}">
+    <label for="${view.field}">${label}</label>
+</p>

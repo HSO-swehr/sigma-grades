@@ -7,8 +7,6 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.multipart.MultipartRequest
-import org.springframework.web.util.WebUtils
 import sigma.adapter.web.templates.Templates
 import sigma.application.AngemeldeterBenutzer
 import sigma.application.ImportCheck
@@ -16,10 +14,6 @@ import sigma.application.ImportConfirmation
 import sigma.application.ImportPreview
 import sigma.application.KatalogImport
 import sigma.domain.ImportFileError
-
-private const val NO_FILE = "Bitte wählen Sie eine Datei aus."
-private const val INVALID_PREVIEW =
-    "Die Vorschau ließ sich nicht lesen. Bitte laden Sie die Datei noch einmal hoch."
 
 /**
  * The import of a list of Pruefungsbloecke (user story U20): a page for the upload, and the
@@ -60,14 +54,8 @@ class PruefungsblockImportController(
         request: HttpServletRequest,
         benutzer: AngemeldeterBenutzer,
     ): ResponseEntity<String> {
-        val file =
-            WebUtils
-                .getNativeRequest(request, MultipartRequest::class.java)
-                ?.getFile("datei")
-                // A form without a chosen file sends an empty one.
-                ?.takeUnless { it.isEmpty }
-                ?: return upload(request, NO_FILE)
-        return when (val result = katalogImport.check(benutzer, file.bytes)) {
+        val file = request.uploadedFile ?: return upload(request, NO_FILE)
+        return when (val result = katalogImport.check(benutzer, file)) {
             is ImportCheck.Checked -> preview(request, result.preview)
             is ImportCheck.Unreadable -> upload(request, result.error.text)
             ImportCheck.NotAllowed -> throw notFound()

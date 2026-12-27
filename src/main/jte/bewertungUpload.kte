@@ -1,7 +1,6 @@
 @import sigma.adapter.web.BewertungUploadView
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.VORLAGE
-@import sigma.adapter.web.text
 
 @param page: Page
 @param view: BewertungUploadView
@@ -15,13 +14,20 @@
             @endif
         </div>
     @endif
-    @if(view.rejected != null)
+    @if(view.notSaved != null || view.rejected != null)
         <div role="alert">
-            <p>${view.rejected.summary}</p>
-            @if(view.rejected.unknownHint != null)
-                <p>${view.rejected.unknownHint}</p>
+            @if(view.notSaved != null)
+                <p>${view.notSaved}</p>
+            @endif
+            @if(view.rejected != null)
+                <p>${view.rejected.summary}</p>
+                @if(view.rejected.unknownHint != null)
+                    <p>${view.rejected.unknownHint}</p>
+                @endif
             @endif
         </div>
+    @endif
+    @if(view.rejected != null)
         <%--
             No links in the tables: they would lead away from a page that only answers a form. A
             table that is wider than the screen scrolls in its region, also with the keyboard.
@@ -61,49 +67,17 @@
         </div>
         @if(view.rejected.deviations.isNotEmpty())
             <p>Diese Namen passen nicht zur Matrikelnummer. Das sind keine Fehler. Bitte prüfen Sie, ob die Matrikelnummer stimmt.</p>
-            <div class="tabelle" role="region" aria-labelledby="namen-titel" tabindex="0">
-                <table>
-                    <caption id="namen-titel">${view.rejected.deviationsCaption}</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">Zeile</th>
-                            <th scope="col">Matrikelnummer</th>
-                            <th scope="col">Name in der Datei</th>
-                            <th scope="col">Name im Benutzerverzeichnis</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @for(row in view.rejected.deviations)
-                            <tr>
-                                <th scope="row">${row.number}</th>
-                                <td>${row.matrikelnummer}</td>
-                                <td>${row.inFile}</td>
-                                <td>${row.inDirectory}</td>
-                            </tr>
-                        @endfor
-                    </tbody>
-                </table>
-            </div>
+            @template.abweichendeNamen(rows = view.rejected.deviations)
         @endif
     @endif
-    @if(view.accepted != null)
-        <p role="status">${view.accepted}</p>
-    @endif
-    <dl>
-        <dt>Namen</dt>
-        @for(name in view.stammdaten.namen)
-            <dd>${name}</dd>
-        @endfor
-        <dt>Datum</dt>
-        <dd>${view.stammdaten.datum.text}</dd>
-        <dt>Beginn</dt>
-        <dd>${view.stammdaten.beginn.text}</dd>
-        <dt>Art der Bewertung</dt>
-        <dd>${view.stammdaten.art.text}</dd>
-    </dl>
+    @template.bewertungUploadPruefungsblock(stammdaten = view.stammdaten)
     @if(view.abgeschlossen)
         <p>Dieser Prüfungsblock ist abgeschlossen. Es können keine Bewertungen mehr hochgeladen werden.</p>
     @else
+        <p>Nach dem Hochladen zeigt eine Vorschau, was sich ändert. Gespeichert wird erst, wenn Sie die Vorschau bestätigen.</p>
+        @if(view.replaces != null)
+            <p>${view.replaces}</p>
+        @endif
         <p>Die Datei ist eine Excel-Datei (.xlsx) mit höchstens 5 MB. Gelesen wird das erste Tabellenblatt. Die erste Zeile enthält die Überschriften, jede weitere Zeile ist eine Bewertung. Erlaubt sind höchstens ${view.maxRows} Bewertungen. Die Reihenfolge der Spalten ist frei, weitere Spalten und leere Zeilen werden übergangen. Bei Überschriften und Bewertungen zählt Groß- und Kleinschreibung nicht.</p>
         <p>Die Datei braucht diese vier Spalten:</p>
         <ul>
@@ -119,7 +93,7 @@
                 <label for="datei">Excel-Datei</label>
                 <input type="file" id="datei" name="datei" accept=".xlsx">
             </p>
-            <p><button>Datei prüfen</button></p>
+            <p><button name="aktion" value="pruefen">Datei prüfen</button></p>
         </form>
     @endif
     <p><a href="${view.back}">Zurück zum Prüfungsblock</a></p>

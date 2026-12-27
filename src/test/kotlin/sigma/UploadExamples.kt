@@ -16,19 +16,20 @@ private const val TEMPLATE_WIDTH = 20
 private const val WIDTH_UNIT = 256
 
 /**
- * The source of the Excel files of user story U8 that are stored in the repository: the empty
- * template that the page for the upload offers, and two example files for trying the upload by
- * hand. The examples name only people of the test data (`test_users.csv`) and fit the
+ * The source of the Excel files of the user stories U8 and U9 that are stored in the repository:
+ * the empty template that the page for the upload offers, and three example files for trying the
+ * upload by hand. The examples name only people of the test data (`test_users.csv`) and fit the
  * Pruefungsblock "Algorithmen und Datenstrukturen" of the test data, which is benotet.
  *
  * The examples are in `src/test/resources/sigma/upload`, the template is part of the application.
- * To write all three again after a change here, run:
+ * To write all four again after a change here, run:
  *
  *     SIGMA_WRITE_UPLOAD_EXAMPLES=1 ./gradlew test --tests 'sigma.UploadExamplesTest'
  */
 object UploadExamples {
     const val VALID = "bewertungen.xlsx"
     const val ERRORS = "bewertungen-fehler.xlsx"
+    const val CHANGED = "bewertungen-geaendert.xlsx"
     const val TEMPLATE_SHEET = "Bewertungen"
 
     /** The format of a cell that keeps what is typed, so `1.3` does not become a date. */
@@ -92,6 +93,26 @@ object UploadExamples {
             listOf(100010, "Tim", "Tanne", "1,5"),
         )
 
+    /**
+     * A file for an upload after [valid]. Two Bewertungen are different, two are missing (the ones
+     * of 100007 and 100009), and the other six stay the same. One name deviates.
+     */
+    val changed: List<List<Any?>> =
+        listOf(
+            UPLOAD_HEADERS,
+            listOf(100001, "Anna", "Ahorn", "1,3"),
+            // Was 2,0.
+            listOf(100002, "Jörg", "Süßkirsche", "1,7"),
+            listOf(100003, "René", "Linde", "2,3"),
+            listOf(100004, "Karl-Heinz", "Eiche", "3,7"),
+            // Was 4,0.
+            listOf(100005, "Maria Luisa", "Buche", "2,0"),
+            listOf(100006, "Ayşe", "Birke", "1,7"),
+            // The Nachname of the student with the Matrikelnummer 100007.
+            listOf(100008, "Lena", "Fichte", "fehlt"),
+            listOf(100010, "Tim", "Tanne", "5,0"),
+        )
+
     /** The valid example as a file, with a second sheet that is not read. */
     fun validFile(): ByteArray =
         xlsx(valid) { workbook ->
@@ -102,6 +123,8 @@ object UploadExamples {
         }
 
     fun errorsFile(): ByteArray = xlsx(errors)
+
+    fun changedFile(): ByteArray = xlsx(changed)
 
     /**
      * The empty template: one sheet with the four headers. The whole column of the Bewertung has
@@ -158,6 +181,7 @@ object UploadExamples {
         Files.createDirectories(directory)
         Files.write(directory.resolve(VALID), validFile())
         Files.write(directory.resolve(ERRORS), errorsFile())
+        Files.write(directory.resolve(CHANGED), changedFile())
         Files.write(templateFile, template())
     }
 }

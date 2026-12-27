@@ -24,9 +24,9 @@ private const val XLSX = "application/vnd.openxmlformats-officedocument.spreadsh
 private const val BEWERTUNG = 3
 
 /**
- * The Excel files of user story U8 in the repository are what their source in [UploadExamples]
- * says: the template that the page offers, and the two example files, which give their outcomes
- * when they are uploaded into the test data.
+ * The Excel files of the user stories U8 and U9 in the repository are what their source in
+ * [UploadExamples] says: the template that the page offers, and the three example files, which
+ * give their outcomes when they are uploaded into the test data.
  */
 class UploadExamplesTest {
     private val client = TestClient(server.url()).apply { login("sfink2") }
@@ -40,6 +40,8 @@ class UploadExamplesTest {
             .isEqualTo(UploadFile.Rows(UploadExamples.expected(UploadExamples.valid)))
         assertThat(reader.read(UploadExamples.file(UploadExamples.ERRORS)))
             .isEqualTo(UploadFile.Rows(UploadExamples.expected(UploadExamples.errors)))
+        assertThat(reader.read(UploadExamples.file(UploadExamples.CHANGED)))
+            .isEqualTo(UploadFile.Rows(UploadExamples.expected(UploadExamples.changed)))
         // What the source says: the numbers as in Excel, and cells as they are read.
         val valid = UploadExamples.expected(UploadExamples.valid)
         assertThat(valid.map { it.number }).containsExactly(2, 3, 4, 5, 7, 8, 9, 10, 11, 12)
@@ -79,11 +81,12 @@ class UploadExamplesTest {
 
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.body())
+            .contains("<h1>Bewertungen prüfen</h1>", "<p>Bisher ist nichts gespeichert.</p>")
             .contains(
-                "<p role=\"status\">Die Datei enthält keine Fehler: 10 Bewertungen. " +
-                    "Es wurde nichts gespeichert.</p>",
+                "Die Datei enthält 10 Bewertungen: 10 neu, 0 geändert, 0 unverändert. " +
+                    "Wegfallende Bewertungen: 0. Abweichende Namen: 0.",
             ).contains("<dd>Algorithmen und Datenstrukturen</dd>", "<dd>benotet</dd>")
-            .doesNotContain("<table", "<div role=\"alert\">")
+            .doesNotContain("<div role=\"alert\">", "type=\"checkbox\"")
         assertThat(data()).isEqualTo(before)
     }
 
@@ -116,6 +119,65 @@ class UploadExamplesTest {
             "8|100007|Lena Kiefer|Paul Fichte",
         )
         assertThat(data()).isEqualTo(before)
+    }
+
+    @Test
+    fun `the changed example after the valid one, and then the valid one again`() {
+        // A database of its own, because this test saves.
+        val own = TestDatabase().withTestdaten()
+        startServer(own, clock = TestClock()).use { server ->
+            val client = TestClient(server.url()).apply { login("sfink2") }
+            val id = own.exampleBlock()
+
+            fun upload(name: String) = client.uploadBewertungen(id, UploadExamples.file(name))
+
+            fun save(
+                preview: HttpResponse<String>,
+                vararg confirmations: Pair<String, String>,
+            ): String {
+                val saved = client.saveBewertungen(id, preview, *confirmations)
+                assertThat(saved.statusCode()).isEqualTo(303)
+                return client.get(saved.location!!).body()
+            }
+
+            assertThat(save(upload(UploadExamples.VALID)))
+                .contains("10 neu, 0 geändert, 0 unverändert, 0 gelöscht.")
+            val changed = upload(UploadExamples.CHANGED)
+
+            assertThat(changed.body()).contains(
+                "Die Datei enthält 8 Bewertungen: 0 neu, 2 geändert, 6 unverändert. " +
+                    "Wegfallende Bewertungen: 2. Abweichende Namen: 1.",
+            )
+            assertThat(tableRows(changed.body()).take(9)).containsExactly(
+                "Zeile|Matrikelnummer|Name in der Datei|Name im Benutzerverzeichnis",
+                "8|100008|Lena Fichte|Lena Kiefer",
+                "Nachname|Vorname|Matrikelnummer|Bewertung",
+                "Fichte|Paul|100007|krank",
+                "Schwarz-Erle|Vera|100009|taeuschung",
+                "Zeile|Nachname|Vorname|Matrikelnummer|Bisher|Neu",
+                "3|Süßkirsche|Jörg|100002|2,0|1,7",
+                "6|Buche|Maria Luisa|100005|4,0|2,0",
+                "Zeile|Nachname|Vorname|Matrikelnummer|Bewertung|Änderung",
+            )
+            assertThat(save(changed, NAMEN_BESTAETIGT, WEGFALL_BESTAETIGT))
+                .contains("0 neu, 2 geändert, 6 unverändert, 2 gelöscht.", "Bewertungen: 8")
+
+            val again = upload(UploadExamples.VALID)
+            assertThat(again.body()).doesNotContain("type=\"checkbox\"")
+            assertThat(save(again))
+                .contains("2 neu, 2 geändert, 6 unverändert, 0 gelöscht.", "Bewertungen: 10")
+            assertThat(
+                own.texts(
+                    "SELECT typ || ' ' || count(*) FROM events " +
+                        "WHERE begruendung = 'Bewertungen hochgeladen' GROUP BY typ ORDER BY typ",
+                ),
+            ).containsExactly(
+                "AbweichenderNameBestaetigt 1",
+                "BewertungEingetragen 12",
+                "BewertungGeaendert 4",
+                "BewertungGeloescht 2",
+            )
+        }
     }
 
     // ---------- Template ----------
@@ -172,7 +234,7 @@ class UploadExamplesTest {
         assertThat(upload(template).body())
             .contains("<a href=\"#datei\">Die Datei enthält keine einzige Bewertung.</a>")
         assertThat(upload(filled).body())
-            .contains("Die Datei enthält keine Fehler: 3 Bewertungen. Es wurde nichts gespeichert.")
+            .contains("Die Datei enthält 3 Bewertungen: 3 neu, 0 geändert, 0 unverändert.")
     }
 
     // ---------- Helpers ----------
@@ -196,21 +258,24 @@ class UploadExamplesTest {
     /** Everything that saving Bewertungen could change. */
     private fun data(): List<String> =
         listOf("events", "pruefungsblock", "pruefungsblock_pruefer", "bewertung").flatMap {
-            texts("SELECT '$it ' || t::text FROM $it t ORDER BY 1")
+            database.texts("SELECT '$it ' || t::text FROM $it t ORDER BY 1")
         }
 
     private companion object {
         val database = TestDatabase().withTestdaten()
         val server = startServer(database, clock = TestClock())
-        val pruefungsblock: PruefungsblockId by lazy {
+        val pruefungsblock: PruefungsblockId by lazy { database.exampleBlock() }
+
+        /** The Pruefungsblock of the test data to which the examples refer. */
+        fun TestDatabase.exampleBlock(): PruefungsblockId {
             val name = "Algorithmen und Datenstrukturen"
-            PruefungsblockId.of(
+            return PruefungsblockId.of(
                 texts("SELECT id::text FROM pruefungsblock WHERE namen = ARRAY['$name']").single(),
             )!!
         }
 
-        fun texts(query: String): List<String> =
-            database.asApplication().connection.use { connection ->
+        fun TestDatabase.texts(query: String): List<String> =
+            asApplication().connection.use { connection ->
                 connection.createStatement().executeQuery(query).use {
                     generateSequence { if (it.next()) it.getString(1) else null }.toList()
                 }

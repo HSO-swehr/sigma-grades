@@ -13,12 +13,19 @@ import sigma.application.UploadErrorKind.MATRIKELNUMMER_UNKNOWN
 import sigma.application.UploadErrorKind.MISSING
 import sigma.application.UploadErrorKind.NAME_INVISIBLE
 import sigma.application.UploadErrorKind.NAME_TOO_LONG
+import sigma.domain.ActionOutcome
 import sigma.domain.Benutzer
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
+import sigma.domain.BewertungenHochladen
+import sigma.domain.CommandRejection
+import sigma.domain.EventNr
+import sigma.domain.HochgeladeneBewertung
 import sigma.domain.MAX_NAME_LENGTH
+import sigma.domain.MAX_UPLOAD_ROWS
 import sigma.domain.Matrikelnummer
 import sigma.domain.PersonName
+import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.UploadCell
@@ -26,6 +33,9 @@ import sigma.domain.UploadColumn
 import sigma.domain.UploadFile
 import sigma.domain.UploadFileError
 import sigma.domain.UploadRow
+import sigma.domain.Vorgang
+import sigma.domain.compare
+import sigma.domain.decide
 import sigma.domain.hasInvisibleCharacters
 import sigma.domain.namesMatch
 import sigma.ports.BenutzerDirectory
@@ -38,13 +48,19 @@ import sigma.ports.UploadFileReader
  */
 const val MAX_MATRIKELNUMMER_DIGITS = 15
 
+/** The first row of a file has the headers. */
+private const val FIRST_ROW = 2
+
 /** A number with decimal places, with a comma or a dot. Excel writes 100001.5 like this. */
 private val DECIMAL_NUMBER = Regex("[0-9]+[.,]([0-9]+)")
 
 /**
- * Checks an Excel file with the Bewertungen of a Pruefungsblock (user story U8). Only allowed with
+ * The upload of the Bewertungen of a Pruefungsblock: checking an Excel file (user story U8), and
+ * saving it after somebody has confirmed the preview (user story U9). Only allowed with
  * [Aktion.HOCHLADEN_UND_ABSCHLIESSEN] and until the Abschluss (requirements, section 4.4).
- * Otherwise no file is read. Nothing is saved here: preview and saving follow with user story U9.
+ * Otherwise no file is read.
+ *
+ * The confirmation checks everything again, and saves only what the preview has shown (ADR 11).
  */
 class BewertungUpload(
     private val files: UploadFileReader,
@@ -60,12 +76,10 @@ class BewertungUpload(
         id: PruefungsblockId,
     ): UploadTarget? {
         val pruefungsblock = repository.find(id) ?: return null
-        val stammdaten = pruefungsblock.stammdaten
-        val allowed = Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, stammdaten.pruefer)
-        return if (allowed) UploadTarget(id, stammdaten, pruefungsblock.abgeschlossen) else null
+        return if (mayUpload(benutzer, pruefungsblock)) UploadTarget(id, pruefungsblock) else null
     }
 
-    /** Reads the [file] and checks it. Saves nothing. */
+    /** Reads the [file], checks it and says what it would change. Saves nothing. */
     fun check(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
@@ -80,13 +94,113 @@ class BewertungUpload(
     }
 
     /**
+     * Saves the Bewertungen of a preview that somebody has confirmed, all of them or none. Nothing
+     * that the form has [shown] is trusted: its rows are checked like those of a file, and the
+     * preview is computed again.
+     */
+    fun confirm(
+        benutzer: AngemeldeterBenutzer,
+        id: PruefungsblockId,
+        shown: ShownUpload,
+    ): UploadConfirmation {
+        val target = find(benutzer, id) ?: return UploadConfirmation.NotFound
+        if (target.abgeschlossen) return UploadConfirmation.Abgeschlossen(target)
+        if (!valid(id, shown)) return UploadConfirmation.Invalid(target)
+        val preview =
+            when (val checked = check(target, shown.rows)) {
+                is UploadCheck.Rejected -> return UploadConfirmation.Rejected(checked)
+                is UploadCheck.Accepted -> checked.preview
+            }
+        val reason = reasonNotToSave(preview, shown)
+        if (reason != null) return UploadConfirmation.NotSaved(preview, reason)
+        val outcome = save(benutzer, preview, shown)
+        return when (outcome) {
+            is ActionOutcome.Accepted -> UploadConfirmation.Saved(preview.numbers)
+            is ActionOutcome.Rejected ->
+                when (outcome.reason) {
+                    // Somebody was faster. Now the Pruefungsblock has another version, so the
+                    // second attempt ends above with the new state.
+                    CommandRejection.PRUEFUNGSBLOCK_MISSING,
+                    CommandRejection.VERSION_OUTDATED,
+                    -> confirm(benutzer, id, shown)
+                    else -> error("Unexpected rejection: ${outcome.reason}")
+                }
+        }
+    }
+
+    /** People are not looked up here: nobody waits for them while the Pruefungsblock is locked. */
+    private fun save(
+        benutzer: AngemeldeterBenutzer,
+        preview: UploadPreview,
+        shown: ShownUpload,
+    ): ActionOutcome<PruefungsblockBewertungen> {
+        val vorgang = Vorgang(benutzer.kennung, benutzer.rolle, "Bewertungen hochgeladen")
+        val command =
+            BewertungenHochladen(
+                version = shown.version,
+                eintraege = preview.rows.map { it.eintrag },
+                bestaetigteNamen = if (shown.namesConfirmed) shown.names.toMap() else emptyMap(),
+                wegfallBestaetigt = shown.droppedConfirmed,
+            )
+        return repository.change(preview.target.id, vorgang) { state ->
+            // Again with the state under the lock (architecture, section 6.1).
+            if (state != null && !mayUpload(benutzer, state)) {
+                ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING)
+            } else {
+                decide(state, command)
+            }
+        }
+    }
+
+    private fun mayUpload(
+        benutzer: AngemeldeterBenutzer,
+        pruefungsblock: PruefungsblockBewertungen,
+    ): Boolean {
+        val pruefer = pruefungsblock.stammdaten.pruefer
+        return Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer)
+    }
+
+    /** What a preview can have sent. The rows themselves are checked like those of a file. */
+    private fun valid(
+        id: PruefungsblockId,
+        shown: ShownUpload,
+    ): Boolean {
+        val numbers = shown.rows.map { it.number }
+        val ascending = numbers.zipWithNext().all { (earlier, later) -> earlier < later }
+        val people = shown.names.map { it.first }
+        return shown.pruefungsblock == id &&
+            numbers.size in 1..MAX_UPLOAD_ROWS &&
+            numbers.first() >= FIRST_ROW &&
+            ascending &&
+            people.toSet().size == people.size
+    }
+
+    /** `null` if the [preview] is what the form has [shown] and everything is confirmed. */
+    private fun reasonNotToSave(
+        preview: UploadPreview,
+        shown: ShownUpload,
+    ): NotSavedReason? {
+        val differs =
+            shown.version != preview.target.version || shown.names.toMap() != preview.names
+        val names = preview.deviations.isNotEmpty() && !shown.namesConfirmed
+        val dropped = preview.dropped.isNotEmpty() && !shown.droppedConfirmed
+        return when {
+            differs -> NotSavedReason.Differs
+            names || dropped -> NotSavedReason.Unconfirmed(names, dropped)
+            !preview.savable -> NotSavedReason.NothingToSave
+            else -> null
+        }
+    }
+
+    /**
      * Checks all rows, so that all errors of a file appear at once (requirements, section 4.3).
-     * The Benutzerverzeichnis is asked once for all of them.
+     * The Benutzerverzeichnis is asked once, for the students of the file and for those whose
+     * Bewertungen are stored.
      */
     private fun check(
         target: UploadTarget,
         rows: List<UploadRow>,
-    ): UploadCheck {
+    ): CheckedRows {
         val read = rows.map { ReadRow(it, target.stammdaten.art) }
         // The first row with a Matrikelnummer. Every later one with the same is an error.
         val firstRows = HashMap<Matrikelnummer, Int>()
@@ -95,16 +209,17 @@ class BewertungUpload(
             val earlier = firstRows.putIfAbsent(matrikelnummer, row.number)
             if (earlier != null) row.add(MATRIKELNUMMER_TWICE, UploadColumn.MATRIKELNUMMER, earlier)
         }
-        val studenten =
-            if (firstRows.isEmpty()) emptyMap() else directory.findStudenten(firstRows.keys)
+        val people = firstRows.keys + target.pruefungsblock.bewertungen.keys
+        val studenten = if (people.isEmpty()) emptyMap() else directory.findStudenten(people)
         read.forEach { row ->
             if (row.matrikelnummer != null && row.matrikelnummer !in studenten) {
                 row.add(MATRIKELNUMMER_UNKNOWN, UploadColumn.MATRIKELNUMMER)
             }
         }
-        val checked = read.map { it.checked(studenten) }
+        val eintraege = read.map { it.eintrag(studenten) }
         return if (read.all { it.errors.isEmpty() }) {
-            UploadCheck.Accepted(target, checked.filterNotNull())
+            val numbers = read.map { it.number }
+            UploadCheck.Accepted(preview(target, numbers, eintraege.filterNotNull(), studenten))
         } else {
             UploadCheck.Rejected(
                 target = target,
@@ -113,6 +228,24 @@ class BewertungUpload(
                 noKnownMatrikelnummer = read.none { it.matrikelnummer in studenten },
             )
         }
+    }
+
+    /** The [numbers] are those of the rows with the [eintraege]. */
+    private fun preview(
+        target: UploadTarget,
+        numbers: List<Int>,
+        eintraege: List<HochgeladeneBewertung>,
+        studenten: Map<Matrikelnummer, Benutzer>,
+    ): UploadPreview {
+        val comparison = compare(target.pruefungsblock.bewertungen, eintraege)
+        return UploadPreview(
+            target = target,
+            rows =
+                eintraege.indices.map {
+                    PreviewedRow(numbers[it], eintraege[it], comparison.changes[it])
+                },
+            dropped = ansichten(comparison.dropped, studenten),
+        )
     }
 }
 
@@ -145,20 +278,15 @@ private class ReadRow(
         errorsOf.getValue(column) += UploadRowError(kind, column, shown(column), earlier)
     }
 
-    /** The row if nothing is wrong with it. */
-    fun checked(studenten: Map<Matrikelnummer, Benutzer>): CheckedRow? {
+    /** What the row says, if nothing is wrong with it. */
+    fun eintrag(studenten: Map<Matrikelnummer, Benutzer>): HochgeladeneBewertung? {
         val student = studenten[matrikelnummer]
         if (errors.isNotEmpty() || student == null) return null
-        val vorname = checkNotNull(vorname)
-        val nachname = checkNotNull(nachname)
-        return CheckedRow(
-            number = number,
+        return HochgeladeneBewertung(
             matrikelnummer = checkNotNull(matrikelnummer),
             bewertung = checkNotNull(bewertung),
-            vorname = vorname,
-            nachname = nachname,
-            student = student,
-            nameDeviates = !namesMatch(PersonName(vorname, nachname), student.name),
+            nameInDatei = PersonName(checkNotNull(vorname), checkNotNull(nachname)),
+            nameImVerzeichnis = student.name,
         )
     }
 
@@ -222,7 +350,8 @@ private class ReadRow(
 
     /**
      * A name that is too long is never normalized: for a prepared text that takes much longer
-     * than the text is long. The same limits hold for the names in an event (user story U9).
+     * than the text is long. The rows of a form are checked here as well, so the same limits
+     * hold for every name that gets into an event (user story U9).
      */
     private fun name(
         column: UploadColumn,
@@ -261,13 +390,20 @@ private class ReadRow(
     }
 }
 
-/** The Pruefungsblock of an upload, as its page shows it. */
+/** The Pruefungsblock of an upload, in the state in which it was loaded. */
 class UploadTarget(
     val id: PruefungsblockId,
-    val stammdaten: PruefungsblockStammdaten,
+    val pruefungsblock: PruefungsblockBewertungen,
+) {
+    val version: EventNr get() = pruefungsblock.version
+    val stammdaten: PruefungsblockStammdaten get() = pruefungsblock.stammdaten
+
     /** After the Abschluss nobody can upload (requirements, section 4.4). */
-    val abgeschlossen: Boolean,
-)
+    val abgeschlossen: Boolean get() = pruefungsblock.abgeschlossen
+
+    /** How many Bewertungen an upload replaces. */
+    val anzahlBewertungen: Int get() = pruefungsblock.bewertungen.size
+}
 
 /** What checking a file has found. */
 sealed interface UploadCheck {
@@ -293,31 +429,15 @@ sealed interface UploadCheck {
         val deviations: List<NameDeviation>,
         /** No row of the file has a Matrikelnummer that the Benutzerverzeichnis knows. */
         val noKnownMatrikelnummer: Boolean,
-    ) : UploadCheck
+    ) : CheckedRows
 
     class Accepted(
-        val target: UploadTarget,
-        /** Every row of the file, in its order. */
-        val rows: List<CheckedRow>,
-    ) : UploadCheck
+        val preview: UploadPreview,
+    ) : CheckedRows
 }
 
-/** A row without errors. Its texts are hidden from logs. */
-data class CheckedRow(
-    /** The number of the row in the file, as Excel shows it. */
-    val number: Int,
-    val matrikelnummer: Matrikelnummer,
-    val bewertung: Bewertung,
-    /** As the file has it. */
-    val vorname: String,
-    val nachname: String,
-    /** Whom the Benutzerverzeichnis knows under the Matrikelnummer. */
-    val student: Benutzer,
-    /** The name of the file does not fit the [student] (requirements, section 4.3). */
-    val nameDeviates: Boolean,
-) {
-    override fun toString() = "CheckedRow($number)"
-}
+/** The results for rows that could be checked. */
+sealed interface CheckedRows : UploadCheck
 
 /**
  * A row with errors and what its cells show: their text or the code of an error value. A date

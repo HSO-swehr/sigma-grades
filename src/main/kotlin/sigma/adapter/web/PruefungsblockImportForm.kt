@@ -5,16 +5,6 @@ import sigma.application.ShownRow
 import sigma.application.shown
 import sigma.domain.ImportRow
 import sigma.domain.MAX_IMPORT_ROWS
-import tools.jackson.databind.JsonNode
-import tools.jackson.module.kotlin.jacksonMapperBuilder
-
-/**
- * The largest field `zeilen` that a preview may have. It must stay below the limits for a file
- * and for a request in application.yaml, which also hold for this field.
- */
-private const val MAX_FIELD_BYTES = 4 * 1024 * 1024
-
-private val mapper = jacksonMapperBuilder().build()
 
 /** One row of a preview in the field `zeilen`. The names are part of the format of the form. */
 private data class FormRow(
@@ -37,8 +27,8 @@ private data class FormRow(
  */
 object PruefungsblockImportForm {
     /** Returns `null` if the preview is too large for a form. Then it must not be shown. */
-    fun write(preview: ImportPreview): String? {
-        val rows =
+    fun write(preview: ImportPreview): String? =
+        FormJson.write(
             preview.rows.map {
                 FormRow(
                     zeile = it.row.number,
@@ -51,30 +41,14 @@ object PruefungsblockImportForm {
                     studiengaenge = it.row.studiengaenge,
                     gezeigt = it.outcome.shown,
                 )
-            }
-        // One line, because a browser would change line breaks while sending the form.
-        val json = mapper.writeValueAsString(rows)
-        return json.takeIf { it.toByteArray().size <= MAX_FIELD_BYTES }
-    }
+            },
+        )
 
-    /**
-     * Reads what [write] has written. Returns `null` for everything else, also for a text with
-     * further fields or other types. Nothing of the field is logged, it contains names.
-     */
+    /** Reads what [write] has written. Returns `null` for everything else. */
     fun read(json: String?): List<ShownRow>? =
-        try {
-            val tree = mapper.readTree(json.orEmpty())
-            if (!tree.isArray || tree.size() > MAX_IMPORT_ROWS) {
-                null
-            } else {
-                val rows = mapper.treeToValue(tree, Array<FormRow>::class.java).toList()
-                // Jackson converts some wrong types silently, for example numbers into texts.
-                check(mapper.valueToTree<JsonNode>(rows) == tree) { "The format differs" }
-                rows.map(::shownRow)
-            }
-        } catch (_: Exception) {
-            // Without the cause, because its message can contain the field.
-            null
+        FormJson.read(json, Array<FormRow>::class.java) { rows ->
+            check(rows.size <= MAX_IMPORT_ROWS) { "There are too many rows" }
+            rows.map(::shownRow)
         }
 
     private fun shownRow(row: FormRow): ShownRow {

@@ -1,0 +1,18 @@
+@import sigma.adapter.web.text
+@import sigma.domain.PruefungsblockStammdaten
+
+@param stammdaten: PruefungsblockStammdaten
+
+<%-- For whoever uploads Bewertungen: is it the right Pruefungsblock? --%>
+<dl>
+    <dt>Namen</dt>
+    @for(name in stammdaten.namen)
+        <dd>${name}</dd>
+    @endfor
+    <dt>Datum</dt>
+    <dd>${stammdaten.datum.text}</dd>
+    <dt>Beginn</dt>
+    <dd>${stammdaten.beginn.text}</dd>
+    <dt>Art der Bewertung</dt>
+    <dd>${stammdaten.art.text}</dd>
+</dl>

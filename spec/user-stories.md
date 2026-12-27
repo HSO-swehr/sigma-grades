@@ -602,21 +602,39 @@ Braucht: U7, U20
 ### U9 Vorschau bestätigen und Bewertungen speichern
 
 Als Prüfer möchte ich vor dem Speichern sehen, was sich ändert, damit ich Verwechslungen bemerke.
-Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Braucht: U8
+Req. 3, 4.1, 4.3, 4.4 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2, 8.5, 8.7 · ADR 6, ADR 7, ADR 10, ADR 11,
+ADR 12 · Braucht: U8
 
 - Die Vorschau zeigt Namen, Datum und Beginn des Prüfungsblocks, die Anzahl der Einträge, alle
   Bewertungen, neue, geänderte und wegfallende Einträge sowie abweichende Namen im Vergleich.
+- Die Vorschau steht unter der Adresse des Uploads (U8) und ersetzt dort die Meldung für eine Datei
+  ohne Fehler. Abweichende Namen, wegfallende und geänderte Bewertungen haben je eine eigene
+  Tabelle, die geänderten mit altem und neuem Wert. Darunter stehen alle Bewertungen in der
+  Reihenfolge der Datei, jede als neu, geändert oder unverändert.
 - Abweichende Namen und wegfallende Einträge müssen getrennt bestätigt werden. Die eine Bestätigung
   ersetzt die andere nicht.
+- Eine Bestätigung gilt für alle abweichenden Namen, eine zweite für alle wegfallenden Bewertungen.
+  Fehlt eine, wird nichts gespeichert, und die Seite nennt jede fehlende.
+- Abweichende Namen werden bei jedem Upload neu bestätigt und protokolliert, auch wenn derselbe Name
+  schon früher bestätigt wurde (ADR 12).
 - Vor der Bestätigung wird nichts gespeichert.
 - Welche Events entstehen, regeln ADR 6 und ADR 12. Für gleiche Zeilen entsteht keines. Wird nur ein
   abweichender Name bestätigt, bleibt `lastEvent` der Bewertung unverändert.
+- Alle Events eines Uploads sind ein Vorgang mit der Begründung "Bewertungen hochgeladen" (Req. 3).
+- Gibt es nichts zu speichern, sagt die Seite das und hat keine Schaltfläche. Ein Upload, der nichts
+  ändert, hinterlässt keine Spur, und kein Event nennt die hochgeladene Datei.
 - Ein Test lädt eine Datei mit neuem, geändertem, wegfallendem und gleichem Eintrag hoch. Schlägt
   der letzte Schreibschritt fehl, bleibt alles unverändert.
 - Auch ein geänderter Name im Benutzerverzeichnis führt zu einer neuen Vorschau (ADR 11).
+- Das Formular enthält den angezeigten Namen jeder Person auf der Seite. Ändert sich einer im
+  Benutzerverzeichnis, erscheint eine neue Vorschau, auch wenn er noch zur Datei passt.
+- Jede Änderung am Prüfungsblock seit der Vorschau führt zu einer neuen, auch eine andere Zuordnung
+  der Prüfer und ein doppelter Klick auf die Bestätigung (ADR 7).
 - Tests belegen, dass beim Bestätigen erneut geprüft wird: mit einer leeren Liste, doppelten und
   unbekannten Matrikelnummern, unzulässigen Bewertungen und einem falschen Prüfungsblock im
   Formular.
+- Für die Zeilen im Formular gelten dieselben Regeln wie für die Datei (U8), auch die Höchstlänge
+  der Namen und die Regel für unsichtbare Zeichen. Erst danach gelangt ein Name in ein Event.
 - Doppelte Matrikelnummern werden gesucht, bevor aus den Zeilen eine `Map` entsteht, beim Lesen der
   Datei und des Formulars. Sonst ginge eine Zeile unbemerkt verloren.
 - Das Formular enthält zu jeder Abweichung die Matrikelnummer und den angezeigten Namen aus dem
@@ -626,18 +644,14 @@ Req. 4.3 · Arch. 5.2.2, 5.2.3, 6.1, 6.2, 8.2 · ADR 6, ADR 11, ADR 12 · Brauch
   Wurde der Prüfungsblock inzwischen abgeschlossen, wird abgelehnt.
 - Tests belegen die Folgen aus ADR 11 für zwei Tabs und für 2000 Zeilen.
 - Nach dem Speichern erscheinen alle Bewertungen des Prüfungsblocks.
+- Die Seite des Prüfungsblocks zeigt alle Bewertungen mit Name und Matrikelnummer, sortiert nach
+  Nachname. Wer im Benutzerverzeichnis fehlt, steht dort nur mit der Matrikelnummer.
+- Die Seite zum Hochladen sagt, dass eine Datei alle bisherigen Bewertungen ersetzt, und nennt ihre
+  Anzahl.
 - Ab jetzt sind Datum, Beginn, Namen und Art der Bewertung gesperrt, und der Prüfungsblock lässt
   sich nicht mehr entfernen (Req. 4.1).
-
-**Bei der Planung zu klären**
-
-- Die Namen in `AbweichenderNameBestaetigt` kommen aus Zellen der Datei und bleiben für immer.
-  Höchstlänge und unsichtbare Zeichen regelt U8 für die Datei. Dieselbe Regel gilt für die Namen
-  im Formular, bevor sie in ein Event gelangen.
-- Optional: Ein Upload hinterlässt kein eigenes Event, und ein Upload, der nichts ändert,
-  hinterlässt keine Spur. Sollen Prüfer und Prüfungsamt später klären können, welche Datei
-  hochgeladen wurde, kann der Vorgang den SHA-256-Wert der Datei festhalten. Für vergangene Uploads
-  lässt sich das nicht nachholen.
+- Eine dritte Beispieldatei zeigt nach der ersten aus U8 geänderte, wegfallende und unveränderte
+  Bewertungen und einen abweichenden Namen.
 
 ### U32 Alle Bewertungen eines Prüfungsblocks löschen
 
