@@ -229,6 +229,69 @@ class DecideTest {
         }
     }
 
+    // ---------- Abschluss ----------
+
+    @Test
+    fun `the Abschluss gives one event with the number of valid Bewertungen`() {
+        val several =
+            replay(
+                ANGELEGT,
+                EINGETRAGEN,
+                BewertungEingetragen(B, Bewertung.KRANK),
+                BewertungEingetragen(C, Bewertung.NOTE_2_0),
+                BewertungGeaendert(B, Bewertung.KRANK, Bewertung.NOTE_5_0),
+                // Does not count any more.
+                BewertungGeloescht(C, Bewertung.NOTE_2_0),
+            )
+
+        listOf(withBewertung to 1, several to 2).forEach { (state, anzahl) ->
+            val event = PruefungsblockAbgeschlossen(anzahl)
+            assertThat(decide(state, PruefungsblockAbschliessen(state.version)))
+                .isEqualTo(ActionOutcome.Accepted(listOf(event)))
+            val after = evolve(state, event, state.version.next)
+            assertThat(after)
+                .isEqualTo(state.copy(version = state.version.next, abgeschlossen = true))
+            assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.ABGESCHLOSSEN)
+        }
+    }
+
+    @Test
+    fun `without a valid Bewertung there is no Abschluss`() {
+        listOf(new, afterDeletion).forEach { state ->
+            assertThat(decide(state, PruefungsblockAbschliessen(state.version)))
+                .isEqualTo(ActionOutcome.Rejected(CommandRejection.NO_BEWERTUNGEN))
+        }
+    }
+
+    @Test
+    fun `there is no second Abschluss, until the first one is revoked`() {
+        assertThat(decide(abgeschlossen, PruefungsblockAbschliessen(abgeschlossen.version)))
+            .isEqualTo(ActionOutcome.Rejected(CommandRejection.ABGESCHLOSSEN))
+
+        val corrected =
+            replay(
+                ANGELEGT,
+                EINGETRAGEN,
+                PruefungsblockAbgeschlossen(1),
+                PruefungsblockAbschlussAufgehoben,
+                BewertungEingetragen(B, Bewertung.KRANK),
+            )
+        assertThat(decide(corrected, PruefungsblockAbschliessen(corrected.version)))
+            .isEqualTo(ActionOutcome.Accepted(listOf(PruefungsblockAbgeschlossen(2))))
+    }
+
+    @Test
+    fun `a change of the Stammdaten alone makes the seen state of an Abschluss outdated`() {
+        val neu = FREE_CHANGES.getValue("other Pruefer")
+        val changed = PruefungsblockStammdatenGeaendert(STAMMDATEN, neu)
+        val state = evolve(withBewertung, changed, withBewertung.version.next)
+
+        assertThat(decide(state, PruefungsblockAbschliessen(withBewertung.version)))
+            .isEqualTo(ActionOutcome.Rejected(CommandRejection.VERSION_OUTDATED))
+        assertThat(decide(state, PruefungsblockAbschliessen(state.version)))
+            .isEqualTo(ActionOutcome.Accepted(listOf(PruefungsblockAbgeschlossen(1))))
+    }
+
     // ---------- The state that the Benutzer has seen (ADR 7) ----------
 
     @Test
@@ -247,6 +310,7 @@ class DecideTest {
                 }
                 assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(outdated)
                 assertThat(decide(state, AlleBewertungenLoeschen(version))).isEqualTo(outdated)
+                assertThat(decide(state, PruefungsblockAbschliessen(version))).isEqualTo(outdated)
             }
         }
     }
@@ -264,6 +328,7 @@ class DecideTest {
                     .isEqualTo(missing)
                 assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(missing)
                 assertThat(decide(state, AlleBewertungenLoeschen(version))).isEqualTo(missing)
+                assertThat(decide(state, PruefungsblockAbschliessen(version))).isEqualTo(missing)
             }
         }
     }
@@ -274,6 +339,8 @@ class DecideTest {
             .isEqualTo("PruefungsblockAendern")
         assertThat("${PruefungsblockEntfernen(EventNr(1))}").isEqualTo("PruefungsblockEntfernen")
         assertThat("${AlleBewertungenLoeschen(EventNr(1))}").isEqualTo("AlleBewertungenLoeschen")
+        assertThat("${PruefungsblockAbschliessen(EventNr(1))}")
+            .isEqualTo("PruefungsblockAbschliessen")
     }
 
     /** The command is accepted, and its event leads to the new Stammdaten. */

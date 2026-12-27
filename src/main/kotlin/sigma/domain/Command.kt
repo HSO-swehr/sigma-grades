@@ -36,6 +36,16 @@ data class AlleBewertungenLoeschen(
     override fun toString() = "AlleBewertungenLoeschen"
 }
 
+/**
+ * Ends the input of Bewertungen (requirements, section 4.4). [version] is the state that the
+ * Benutzer has seen (ADR 7).
+ */
+data class PruefungsblockAbschliessen(
+    val version: EventNr,
+) : Command {
+    override fun toString() = "PruefungsblockAbschliessen"
+}
+
 /** Why [decide] rejects a command. */
 enum class CommandRejection : RejectionReason {
     PRUEFUNGSBLOCK_EXISTS,
@@ -53,12 +63,12 @@ enum class CommandRejection : RejectionReason {
     HAD_BEWERTUNGEN,
 
     /**
-     * After the Abschluss nobody can upload or delete all Bewertungen at once (requirements,
-     * section 4.4).
+     * After the Abschluss nobody can upload, delete all Bewertungen at once or close the
+     * Pruefungsblock again (requirements, section 4.4).
      */
     ABGESCHLOSSEN,
 
-    /** An upload contains no Bewertung, or there is none that could be deleted. */
+    /** An upload contains no Bewertung, or there is none to delete or for an Abschluss. */
     NO_BEWERTUNGEN,
 
     /** An upload contains a Matrikelnummer more than once. */
@@ -98,6 +108,7 @@ fun decide(
         is PruefungsblockEntfernen -> onSeen(state, command.version, ::remove)
         is BewertungenHochladen -> onSeen(state, command.version) { upload(it, command) }
         is AlleBewertungenLoeschen -> onSeen(state, command.version, ::deleteAll)
+        is PruefungsblockAbschliessen -> onSeen(state, command.version, ::close)
     }
 
 /**
@@ -137,15 +148,25 @@ private fun remove(state: PruefungsblockBewertungen): ActionOutcome<List<Pruefun
 
 /** One event per Bewertung with the value that it has now (ADR 6). */
 private fun deleteAll(state: PruefungsblockBewertungen): ActionOutcome<List<PruefungsblockEvent>> =
+    withOpenBewertungen(state) {
+        state.bewertungen.map { (matrikelnummer, gueltige) ->
+            BewertungGeloescht(matrikelnummer, gueltige.bewertung)
+        }
+    }
+
+/** The event names how many valid Bewertungen there are. Deleted ones do not count. */
+private fun close(state: PruefungsblockBewertungen): ActionOutcome<List<PruefungsblockEvent>> =
+    withOpenBewertungen(state) { listOf(PruefungsblockAbgeschlossen(state.bewertungen.size)) }
+
+/** For commands that need at least one Bewertung and are over with the Abschluss. */
+private fun withOpenBewertungen(
+    state: PruefungsblockBewertungen,
+    events: () -> List<PruefungsblockEvent>,
+): ActionOutcome<List<PruefungsblockEvent>> =
     when (state.zustand) {
         ZustandPruefungsblock.ABGESCHLOSSEN ->
             ActionOutcome.Rejected(CommandRejection.ABGESCHLOSSEN)
         ZustandPruefungsblock.OHNE_BEWERTUNGEN ->
             ActionOutcome.Rejected(CommandRejection.NO_BEWERTUNGEN)
-        ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN ->
-            ActionOutcome.Accepted(
-                state.bewertungen.map { (matrikelnummer, gueltige) ->
-                    BewertungGeloescht(matrikelnummer, gueltige.bewertung)
-                },
-            )
+        ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN -> ActionOutcome.Accepted(events())
     }
