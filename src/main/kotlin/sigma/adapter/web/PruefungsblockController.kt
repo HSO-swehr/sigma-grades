@@ -41,8 +41,12 @@ class PruefungsblockController(
         val uploads =
             Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer) &&
                 pruefungsblock.zustand != ZustandPruefungsblock.ABGESCHLOSSEN
+        // The link for deleting is there as long as there is something that can be deleted.
+        val deletes =
+            Rechte.darf(benutzer, Aktion.ALLE_BEWERTUNGEN_LOESCHEN, pruefer) &&
+                pruefungsblock.zustand == ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
         return templates
-            .pruefungsblock(pages.page(request), details, notice, editsKatalog, uploads)
+            .pruefungsblock(pages.page(request), details, notice, editsKatalog, uploads, deletes)
             .render()
     }
 }

@@ -33,9 +33,7 @@ import sigma.domain.UploadColumn
 import sigma.domain.UploadFile
 import sigma.domain.UploadFileError
 import sigma.domain.UploadRow
-import sigma.domain.Vorgang
 import sigma.domain.compare
-import sigma.domain.decide
 import sigma.domain.hasInvisibleCharacters
 import sigma.domain.namesMatch
 import sigma.ports.BenutzerDirectory
@@ -76,7 +74,9 @@ class BewertungUpload(
         id: PruefungsblockId,
     ): UploadTarget? {
         val pruefungsblock = repository.find(id) ?: return null
-        return if (mayUpload(benutzer, pruefungsblock)) UploadTarget(id, pruefungsblock) else null
+        val pruefer = pruefungsblock.stammdaten.pruefer
+        val allowed = Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer)
+        return if (allowed) UploadTarget(id, pruefungsblock) else null
     }
 
     /** Reads the [file], checks it and says what it would change. Saves nothing. */
@@ -134,7 +134,6 @@ class BewertungUpload(
         preview: UploadPreview,
         shown: ShownUpload,
     ): ActionOutcome<PruefungsblockBewertungen> {
-        val vorgang = Vorgang(benutzer.kennung, benutzer.rolle, "Bewertungen hochgeladen")
         val command =
             BewertungenHochladen(
                 version = shown.version,
@@ -142,22 +141,13 @@ class BewertungUpload(
                 bestaetigteNamen = if (shown.namesConfirmed) shown.names.toMap() else emptyMap(),
                 wegfallBestaetigt = shown.droppedConfirmed,
             )
-        return repository.change(preview.target.id, vorgang) { state ->
-            // Again with the state under the lock (architecture, section 6.1).
-            if (state != null && !mayUpload(benutzer, state)) {
-                ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING)
-            } else {
-                decide(state, command)
-            }
-        }
-    }
-
-    private fun mayUpload(
-        benutzer: AngemeldeterBenutzer,
-        pruefungsblock: PruefungsblockBewertungen,
-    ): Boolean {
-        val pruefer = pruefungsblock.stammdaten.pruefer
-        return Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer)
+        return repository.changeAllowed(
+            benutzer,
+            preview.target.id,
+            Aktion.HOCHLADEN_UND_ABSCHLIESSEN,
+            "Bewertungen hochgeladen",
+            command,
+        )
     }
 
     /** What a preview can have sent. The rows themselves are checked like those of a file. */

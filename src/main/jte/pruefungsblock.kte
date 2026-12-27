@@ -1,5 +1,6 @@
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.changeUrl
+@import sigma.adapter.web.deleteBewertungenUrl
 @import sigma.adapter.web.listUrl
 @import sigma.adapter.web.removeUrl
 @import sigma.adapter.web.text
@@ -11,6 +12,7 @@
 @param notice: String?
 @param editsKatalog: Boolean
 @param uploads: Boolean
+@param deletes: Boolean
 
 !{val pruefungsblock = details.pruefungsblock}
 
@@ -25,6 +27,9 @@
     </dl>
     @if(uploads)
         <p><a href="${pruefungsblock.id.uploadUrl}">Bewertungen hochladen</a></p>
+    @endif
+    @if(deletes)
+        <p><a href="${pruefungsblock.id.deleteBewertungenUrl}">Alle Bewertungen löschen</a></p>
     @endif
     @if(editsKatalog)
         <p><a href="${pruefungsblock.id.changeUrl}">Prüfungsblock ändern</a></p>

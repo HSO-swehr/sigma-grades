@@ -3,7 +3,7 @@
 
 @param stammdaten: PruefungsblockStammdaten
 
-<%-- For whoever uploads Bewertungen: is it the right Pruefungsblock? --%>
+<%-- For whoever uploads or deletes Bewertungen: is it the right Pruefungsblock? --%>
 <dl>
     <dt>Namen</dt>
     @for(name in stammdaten.namen)

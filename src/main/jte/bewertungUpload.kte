@@ -70,7 +70,7 @@
             @template.abweichendeNamen(rows = view.rejected.deviations)
         @endif
     @endif
-    @template.bewertungUploadPruefungsblock(stammdaten = view.stammdaten)
+    @template.bewertungenPruefungsblock(stammdaten = view.stammdaten)
     @if(view.abgeschlossen)
         <p>Dieser Prüfungsblock ist abgeschlossen. Es können keine Bewertungen mehr hochgeladen werden.</p>
     @else

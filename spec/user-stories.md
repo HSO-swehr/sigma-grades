@@ -659,19 +659,33 @@ ADR 12 · Braucht: U8
 
 Als Prüfer möchte ich alle Bewertungen eines Prüfungsblocks auf einmal löschen, damit ich einen
 Upload zum falschen Prüfungsblock zurücknehmen kann und das Prüfungsamt danach auch Datum, Beginn,
-Namen und Art der Bewertung korrigieren kann. Req. 2.2, 3, 4.1, 4.3 · Arch. 5.2.3, 6.1, 8.2 ·
-ADR 6, ADR 7 · Braucht: U9
+Namen und Art der Bewertung korrigieren kann. Req. 2.2, 3, 4.1, 4.3, 4.4 · Arch. 5.2.3, 6.1, 8.2,
+8.5, 8.7 · ADR 6, ADR 7, ADR 10 · Braucht: U9
 
 - Tests belegen die Regel aus Req. 4.3, für Prüfer und Prüfungsamt: Löschen geht nur mit mindestens
   einer Bewertung und nur, solange der Prüfungsblock nicht abgeschlossen ist. Den abgeschlossenen
   belegen hier nur Tests von `decide`, den ganzen Ablauf testet U10.
 - Das Löschen wird auf einer eigenen Seite bestätigt, die die Anzahl der Bewertungen nennt.
+- Die Bestätigung steht unter `/pruefungsblock/{id}/bewertungen-loeschen`. Die Seite des
+  Prüfungsblocks verweist darauf, solange er Bewertungen hat und nicht abgeschlossen ist. Wer nicht
+  löschen darf, bekommt dieselbe Antwort wie bei einem Prüfungsblock, den es nicht gibt (Arch. 8.5).
+- Die Seite zeigt Namen, Datum, Beginn und Art der Bewertung und die Anzahl, aber nicht die
+  einzelnen Bewertungen. Sie sagt, dass sich das Löschen nicht rückgängig machen lässt und dass die
+  gelöschten Bewertungen protokolliert bleiben.
+- Hat der Prüfungsblock keine Bewertungen oder ist er abgeschlossen, sagt die Seite das und hat
+  keine Schaltfläche.
 - Es entsteht ein `BewertungGeloescht` pro Bewertung, alle in einem Vorgang (ADR 6). Die Begründung
   ist "Alle Bewertungen gelöscht" (Req. 3).
 - Danach ist der Prüfungsblock *ohne Bewertungen*, und die Neuberechnung aus den Events ergibt
   denselben Stand.
+- Nach dem Löschen erscheint die Seite des Prüfungsblocks und nennt einmal die Anzahl der gelöschten
+  Bewertungen.
 - Hat sich der Prüfungsblock seit der Anzeige geändert, zum Beispiel durch einen neuen Upload, wird
   nichts gelöscht, und die Seite zeigt den neuen Stand (ADR 7).
+- Jede Änderung am Prüfungsblock seit der Anzeige verhindert das Löschen, auch eine andere Zuordnung
+  der Prüfer und ein doppelter Klick auf die Schaltfläche (ADR 7).
+- Eine Vorschau (U9), die vor dem Löschen geöffnet wurde, lässt sich danach nicht speichern. Es
+  erscheint eine neue.
 - Verliert der Prüfer nach der Anzeige die Zuordnung, sieht er beim Bestätigen keine Daten mehr,
   und nichts wird gelöscht.
 - Ein Test spielt den Ablauf durch, für den die Story da ist: hochladen, alle Bewertungen löschen,

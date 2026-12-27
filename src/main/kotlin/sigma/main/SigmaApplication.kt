@@ -20,6 +20,7 @@ import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerDirectory
 import sigma.adapter.persistence.benutzerdatenbank.UpdateBenutzerdatenbank.Result
 import sigma.adapter.persistence.migrate
 import sigma.adapter.web.BewertungUploadController
+import sigma.adapter.web.BewertungenLoeschenController
 import sigma.adapter.web.ErrorPageController
 import sigma.adapter.web.LoginController
 import sigma.adapter.web.PageFactory
@@ -34,6 +35,7 @@ import sigma.adapter.web.StartseiteController
 import sigma.adapter.web.securityFilterChain
 import sigma.adapter.web.templates.StaticTemplates
 import sigma.application.BewertungUpload
+import sigma.application.Bewertungen
 import sigma.application.Katalog
 import sigma.application.KatalogImport
 import sigma.application.Pruefungsamt
@@ -161,6 +163,9 @@ class SigmaApplication {
     ) = BewertungUpload(files, repository, directory)
 
     @Bean
+    fun bewertungen(repository: PruefungsblockRepository) = Bewertungen(repository)
+
+    @Bean
     fun pruefungsbloecke(
         repository: PruefungsblockRepository,
         queries: PruefungsblockQueries,
@@ -208,6 +213,12 @@ class SigmaApplication {
         pages: PageFactory,
         upload: BewertungUpload,
     ) = BewertungUploadController(templates, pages, upload)
+
+    @Bean
+    fun bewertungenLoeschenController(
+        pages: PageFactory,
+        bewertungen: Bewertungen,
+    ) = BewertungenLoeschenController(templates, pages, bewertungen)
 
     @Bean
     fun pruefungsblockController(

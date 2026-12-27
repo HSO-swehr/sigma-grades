@@ -23,7 +23,7 @@
         </div>
     @endif
     <p>Bisher ist nichts gespeichert.</p>
-    @template.bewertungUploadPruefungsblock(stammdaten = view.stammdaten)
+    @template.bewertungenPruefungsblock(stammdaten = view.stammdaten)
     <p id="zahlen">${view.numbers}</p>
     @if(!view.savable)
         <p>Es gibt nichts zu speichern: Die Datei enthält genau die gespeicherten Bewertungen.</p>
