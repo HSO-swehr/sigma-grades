@@ -537,6 +537,9 @@ Braucht: U7, U20
   - Dateien, die größer als 5 MB oder mit Passwort geschützt sind
 - Eine Formel ohne gespeicherten Wert, ein Fehlerwert wie `#REF!` und eine Zelle im Format Datum
   sind Fehler ihrer Zeile, in jeder der vier Spalten.
+- Als Format Datum zählt jedes Format für ein Datum oder eine Uhrzeit. Dazu gehören die Formate,
+  die Excel für Chinesisch, Japanisch, Koreanisch und Thai mitbringt und die eine Datei nur mit
+  ihrer Nummer nennt (27 bis 36, 50 bis 58 und 71 bis 81).
 - Eine Matrikelnummer hat in einer Datei höchstens 15 Ziffern, mehr behält Excel nicht.
 - Ein Vorname oder Nachname hat höchstens 100 Zeichen und keine unsichtbaren. Ein längerer Name
   wird nicht vereinheitlicht.

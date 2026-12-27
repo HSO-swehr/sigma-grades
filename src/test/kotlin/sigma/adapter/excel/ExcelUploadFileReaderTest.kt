@@ -423,6 +423,80 @@ class ExcelUploadFileReaderTest {
         assertThat(rows(file).single().bewertung).isEqualTo(UploadCell.Date)
     }
 
+    /**
+     * Excel brings along formats for dates and times in Chinese, Japanese, Korean and Thai. A
+     * file names them by their number only (ECMA-376, part 1, section 18.8.30).
+     */
+    @Test
+    fun `a number in a date format that Excel brings along for another language is a date`() {
+        val formats = (27..36) + (50..58) + (71..81)
+        // The number 2 in all four columns: read as a number, it would be the Note 2,0.
+        val file =
+            xlsx(listOf(UPLOAD_HEADERS) + formats.map { listOf(2, 2, 2, 2) }) { workbook ->
+                formats.forEachIndexed { i, format ->
+                    val style = workbook.createCellStyle().apply { dataFormat = format.toShort() }
+                    workbook.getSheetAt(0).getRow(i + 1).forEach { it.cellStyle = style }
+                }
+            }
+
+        val rows = rows(file)
+
+        assertThat(rows).hasSize(30)
+        rows.forEachIndexed { i, row ->
+            assertThat(UploadColumn.entries.map(row::cell))
+                .describedAs("format ${formats[i]}")
+                .containsOnly(UploadCell.Date)
+        }
+        // The file itself does not say what the formats look like.
+        assertThat(file.entry("xl/styles.xml")).doesNotContain("<numFmt ")
+    }
+
+    @Test
+    fun `a number in a number format that Excel brings along stays a number`() {
+        // Among them the Thai formats for numbers and numbers that have no format at all.
+        val formats =
+            (0..13) + (23..26) + (37..44) + (48..49) + (59..70) + listOf(82, 100, 163, 200)
+        val file =
+            xlsx(listOf(UPLOAD_HEADERS) + formats.map { listOf(2, 2, 2, 2) }) { workbook ->
+                formats.forEachIndexed { i, format ->
+                    val style = workbook.createCellStyle().apply { dataFormat = format.toShort() }
+                    workbook.getSheetAt(0).getRow(i + 1).forEach { it.cellStyle = style }
+                }
+            }
+
+        val rows = rows(file)
+
+        assertThat(rows).hasSize(formats.size)
+        rows.forEachIndexed { i, row ->
+            assertThat(UploadColumn.entries.map(row::cell))
+                .describedAs("format ${formats[i]}")
+                .containsOnly(UploadCell.Text("2"))
+        }
+    }
+
+    @Test
+    fun `a format that the file defines itself counts, whatever its number is`() {
+        // The numbers of a Korean date and of a Thai number, with other formats in this file.
+        val formats = mapOf(55 to "0.0", 60 to "dd.mm.yyyy")
+        val file =
+            xlsx(
+                listOf(UPLOAD_HEADERS) + formats.map { listOf("100001", "A", "A", 2) },
+            ) { workbook ->
+                formats.entries.forEachIndexed { i, (number, format) ->
+                    workbook.stylesSource.putNumberFormat(number.toShort(), format)
+                    val cell = workbook.getSheetAt(0).getRow(i + 1).getCell(3)
+                    cell.cellStyle =
+                        workbook.createCellStyle().apply { dataFormat = number.toShort() }
+                }
+            }
+
+        assertThat(file.entry("xl/styles.xml"))
+            .contains("numFmtId=\"55\" formatCode=\"0.0\"")
+            .contains("numFmtId=\"60\" formatCode=\"dd.mm.yyyy\"")
+        assertThat(rows(file).map { it.bewertung })
+            .containsExactly(UploadCell.Text("2"), UploadCell.Date)
+    }
+
     @Test
     fun `a number in another format is a number, also in the text format of the template`() {
         val formats = listOf("@", "0.0", "0.00", "General", "#,##0.0", "0%")

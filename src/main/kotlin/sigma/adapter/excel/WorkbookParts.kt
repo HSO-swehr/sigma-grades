@@ -23,6 +23,14 @@ private const val LETTERS = 26
 private const val MAX_FORMAT_LENGTH = 255
 
 /**
+ * The formats for dates and times that Excel brings along for Chinese, Japanese and Korean (27 to
+ * 36 and 50 to 58) and for Thai (71 to 81). A file names them by their number only, and how they
+ * look depends on the language of Excel, but each of them shows a date or a time in every one of
+ * these languages (ECMA-376, part 1, section 18.8.30). POI does not know them.
+ */
+private val DATE_FORMATS_OF_OTHER_LANGUAGES = (27..36) + (50..58) + (71..81)
+
+/**
  * The workbook in the archive, or `null` if its main part is something else than the workbook of
  * an `.xlsx` file: its content type says what a file is, not its name. Reads the first sheet in
  * the order of the workbook, also if it is hidden. A first sheet that is no table has no rows.
@@ -196,13 +204,22 @@ internal class Styles(
 ) {
     private val dates = HashMap<Int, Boolean>()
 
-    /** Whether cells with this style show a date or a time. */
+    /**
+     * Whether cells with this style show a date or a time. A format that the workbook defines
+     * itself counts, whatever its number is. Otherwise the number stands for a format that Excel
+     * brings along.
+     */
     fun isDate(style: Int): Boolean {
         val id = cellFormats.getOrNull(style) ?: return false
         return dates.getOrPut(id) {
-            val format: String? = formats[id] ?: BuiltinFormats.getBuiltinFormat(id)
-            val short = format == null || format.length <= MAX_FORMAT_LENGTH
-            short && DateUtil.isADateFormat(id, format)
+            val own = formats[id]
+            if (own == null && id in DATE_FORMATS_OF_OTHER_LANGUAGES) {
+                true
+            } else {
+                val format: String? = own ?: BuiltinFormats.getBuiltinFormat(id)
+                val short = format == null || format.length <= MAX_FORMAT_LENGTH
+                short && DateUtil.isADateFormat(id, format)
+            }
         }
     }
 }

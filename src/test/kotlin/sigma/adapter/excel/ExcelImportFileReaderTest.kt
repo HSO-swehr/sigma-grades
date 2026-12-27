@@ -175,6 +175,36 @@ class ExcelImportFileReaderTest {
         assertThat(rows(file).single().beginn).isEqualTo("08:00")
     }
 
+    /**
+     * Excel brings along formats for dates and times in Chinese, Japanese, Korean and Thai. A
+     * file names them by their number only (ECMA-376, part 1, section 18.8.30).
+     */
+    @Test
+    fun `a date and a time in a format that Excel brings along for another language are read`() {
+        // 31 is a Chinese date with year, month and day, 32 a time with hours and minutes.
+        val file =
+            xlsx(
+                listOf(
+                    IMPORT_HEADERS,
+                    listOf(null, 46413, 0.5, "A"),
+                    listOf(null, 46413, 0.5, "B"),
+                ),
+            ) { workbook ->
+                listOf(31 to 32, 58 to 76).forEachIndexed { i, (date, time) ->
+                    val row = workbook.getSheetAt(0).getRow(i + 1)
+                    row.getCell(1).cellStyle =
+                        workbook.createCellStyle().apply { dataFormat = date.toShort() }
+                    row.getCell(2).cellStyle =
+                        workbook.createCellStyle().apply { dataFormat = time.toShort() }
+                }
+            }
+
+        val rows = rows(file)
+
+        assertThat(rows.map { it.datum }).containsExactly("26.01.2027", "26.01.2027")
+        assertThat(rows.map { it.beginn }).containsExactly("12:00", "12:00")
+    }
+
     @Test
     fun `a number is no Datum and no Beginn, whatever its format is`() {
         val file =

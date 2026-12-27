@@ -367,6 +367,25 @@ class BewertungHochladenTest {
     }
 
     @Test
+    fun `a number in a date format of another language is no Note`() {
+        // Format 55 is a date in Korean. The file names only its number.
+        val file =
+            xlsx(listOf(UPLOAD_HEADERS, listOf(100001, "Anna", "Müller", 2))) { workbook ->
+                val cell = workbook.getSheetAt(0).getRow(1).getCell(3)
+                cell.cellStyle = workbook.createCellStyle().apply { dataFormat = 55 }
+            }
+
+        val html = upload(file).body()
+
+        assertThat(html).contains("1 Zeile enthält Fehler.").doesNotContain("keine Fehler")
+        assertThat(tableRows(html)).containsExactly(
+            "Zeile|Matrikelnummer|Vorname|Nachname|Bewertung|Fehler",
+            "2|100001|Anna|Müller||Bewertung: $DATE_HINT",
+        )
+        assertUnchanged()
+    }
+
+    @Test
     fun `one row with an error has the singular, and no table of names without a deviation`() {
         val html =
             upload(
