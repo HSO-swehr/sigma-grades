@@ -6,7 +6,7 @@ verweisen darauf. "Req." steht für [requirements.md](requirements.md), "Arch." 
 [architecture.md](architecture.md), "ADR" mit Nummer für eine Datei in [ADR/](ADR/). Die genannten
 Abschnitte und ADRs gehören zur Aufgabe.
 
-Kürzel: U1 bis U32 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
+Kürzel: U1 bis U33 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
 und U31 sind entfallen. Eine Nummer bleibt für immer bei ihrer Story, die Reihenfolge steht nur in
 der Übersicht.
 
@@ -743,6 +743,86 @@ Als Student möchte ich meine Noten sehen, sobald ein Prüfungsblock abgeschloss
 - Der Port für die Listen: siehe U7. Neben der Note stehen alle Namen des Prüfungsblocks
   (Req. 4.1).
 
+### U33 Modernes und seriöses Design
+
+Als Benutzer möchte ich eine übersichtliche und seriöse Oberfläche, damit ich mich schnell
+zurechtfinde und dem System vertraue. Req. 2.2, 3, 4.2 · Arch. 8.6 bis 8.8 · ADR 3, ADR 10 ·
+Braucht: U11
+
+Die Story ändert Aussehen, Navigation und Aufbau aller Seiten, die es bis dahin gibt. Regeln,
+Rechte, Events und die Texte der Meldungen bleiben, wie sie sind.
+
+**Aussehen**
+
+- Grundlage ist Pico CSS 2, als unveränderte Datei mit ihrer Lizenz im Repository. sigma liefert sie
+  selbst aus. Alle eigenen Regeln stehen in `sigma.css`.
+- Es gibt eine Akzentfarbe, ein dunkles Blau (`#1d4e89`). Dazu kommen nur Rot für Fehler und
+  Löschen, Gelb für Warnungen und das Testsystem, Grün für Erfolg und Grautöne. Jede Farbe steht
+  einmal als Variable am Anfang von `sigma.css`.
+- Links steht eine dunkelblaue Leiste, oben mit Logo und Navigation, unten mit Name, Rolle und
+  Abmelden. Sie bleibt beim Scrollen stehen. Auf schmalen Bildschirmen steht sie über dem Inhalt und
+  scrollt mit.
+- Der Inhalt steht in weißen Kästen auf hellgrauem Grund und nutzt die Breite für die Tabellen.
+- Verwendet werden die Schriften des Betriebssystems. Eine Schriftdatei gibt es nicht.
+- Die Seiten sind immer hell. Ein Test belegt das für einen Browser, der dunkle Seiten bevorzugt,
+  denn Pico schaltet sonst von selbst um.
+- **Logo:** der Schriftzug "sigma" in einer serifenlosen Schrift. Der Punkt auf dem i trägt die
+  Akzentfarbe, in der Leiste aufgehellt. Die Buchstaben sind Umrisse in einem SVG und sehen deshalb
+  überall gleich aus. Das Logo steht in der Leiste und auf der Seite zur Anmeldung, ein weißes "s"
+  auf blauem Grund ist das Symbol im Browser-Tab. Screenreader lesen "sigma".
+- Das Testsystem ist auf jeder Seite an einem gelben Streifen mit dem Wort TESTSYSTEM zu erkennen.
+- Der Zustand eines Prüfungsblocks steht überall in derselben farbigen Marke, immer mit Text.
+- Die Content Security Policy bleibt unverändert (Arch. 8.6). Sie blockiert die Symbole, die Pico
+  als `data:`-Adressen enthält, zum Beispiel den Haken in einem Kästchen. `sigma.css` ersetzt sie
+  durch eigene Dateien. Ein Test öffnet jede Seite und schlägt fehl, wenn der Browser einen Verstoß
+  meldet.
+
+**Navigation**
+
+- Jede Seite nach dem Login hat dieselbe Leiste. Der Commit steht weiterhin unten auf jeder Seite
+  (U2).
+- Die Navigation enthält nur, was die Rolle sehen darf: für das Prüfungsamt "Prüfungsblöcke", für
+  Prüfer "Meine Prüfungsblöcke", für Studenten "Meine Noten". U17 ergänzt die Suche nach Studenten.
+  Der Eintrag der aktuellen Seite ist hervorgehoben und trägt `aria-current`.
+- Eine eigene Startseite gibt es nicht mehr. `/` führt Prüfer und Prüfungsamt zur Liste der
+  Prüfungsblöcke und Studenten zu ihren Noten, ebenso das Logo. Das ersetzt die Kriterien zur
+  Startseite in U1, U7 und U20.
+- Eine Seite unterhalb einer anderen beginnt mit einem Link zurück, zum Beispiel vom Prüfungsblock
+  zur Liste seines Semesters (U7). Die Links am Ende der Seiten entfallen.
+- Der erste Link jeder Seite führt direkt zum Inhalt. Er erscheint, sobald er den Fokus hat.
+
+**Aufbau der Seiten**
+
+- Die Aktionen einer Seite stehen zusammen unter der Überschrift, und nur die erlaubten
+  (Req. 2.2). Beim Prüfungsamt gehören "Prüfungsblock anlegen" und "Liste importieren" zur Liste.
+- Die Seite eines Prüfungsblocks hebt den nächsten Schritt hervor (Req. 4.2): "Bewertungen
+  hochladen" im Zustand *ohne Bewertungen*, "Prüfungsblock abschließen" im Zustand *Bewertungen
+  eingetragen*, keinen im Zustand *abgeschlossen*. Aktionen, die etwas löschen oder entfernen, sind
+  rot.
+- Danach folgen die Angaben und darunter die Bewertungen.
+- Ein Link sieht aus wie eine Schaltfläche, wenn er zu einer Aktion führt. Er bleibt aber ein Link,
+  auch für Screenreader.
+- Formulare sind in Abschnitte mit Überschrift gegliedert. Die Schaltfläche zum Absenden steht am
+  Ende, daneben ein Link zum Abbrechen.
+- Meldungen stehen in einem farbigen Kasten unter der Überschrift: Fehler, Warnung oder Erfolg.
+  Fehler eines Felds stehen zusätzlich am Feld, wie bisher. Der Hinweis auf das Ende der Sitzung
+  (U4) bleibt auch beim Scrollen sichtbar.
+- Studenten lesen ihre Noten bei 320 Pixeln Breite ohne waagrechtes Scrollen, auch innerhalb der
+  Tabelle. Das Datum steht dort unter den Namen der Prüfung.
+
+**Für jede Seite**
+
+- Tests belegen für jede Seite: Sie besteht die Prüfung mit axe, und bei 320 Pixeln Breite braucht
+  sie kein waagrechtes Scrollen (U7). Der Fokus der Tastatur ist überall deutlich sichtbar.
+- Alles funktioniert weiterhin ohne JavaScript (ADR 3).
+- Bestehende Tests ändern sich nur, wo diese Story einen Link, eine Überschrift oder eine Seite
+  verschiebt oder entfernt. Der Commit nennt jeden dieser Fälle.
+- Leiste, Meldungen, Aktionen, Zustand und Tabellen sind Bausteine, die spätere Stories
+  wiederverwenden. Arch. 8.7 beschreibt sie danach kurz, und ADR 3 nennt Pico CSS.
+- Die Seite `/deployment` bleibt, wie sie ist. Sie kommt vom Webserver und funktioniert auch, wenn
+  sigma nicht läuft.
+- Der Entwickler hat jede Seite in jeder Rolle angesehen, am Rechner und am Telefon. *(von Hand)*
+
 ### U14 Prüfungsamt findet Prüfungsblöcke
 
 Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, damit ich den Stand
@@ -1178,9 +1258,8 @@ eine Liste von Prüfungsblöcken umwandeln, damit das Prüfungsamt sie prüft, e
 ### U27 Pilot
 
 Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungsblöcken erproben, bevor es alle
-nutzen. Braucht: U1 bis U19, U22 bis U26, U29, U32, ein Benutzerverzeichnis mit echten Daten (U21
-oder
-S3) und die dort noch offenen Kontrollen von Hand
+nutzen. Braucht: U1 bis U19, U22 bis U26, U29, U32, U33, ein Benutzerverzeichnis mit echten Daten
+(U21 oder S3) und die dort noch offenen Kontrollen von Hand
 
 - Der Pilot läuft wie in Req. 3 beschrieben. *(von Hand)*
 - Einbezogen sind das Prüfungsamt und einige Prüfer mit ihren echten Dateien. *(von Hand)*
