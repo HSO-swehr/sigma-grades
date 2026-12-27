@@ -43,7 +43,7 @@ der Übersicht.
 - [x] U32 Alle Bewertungen eines Prüfungsblocks löschen (nur falls noch nicht abgeschlossen)
 - [x] U10 Prüfungsblock abschließen
 
-- [ ] U11 Student sieht seine Noten
+- [x] U11 Student sieht seine Noten
 - [ ] U33 Modernes und seriöses Design
 
 - [ ] U14 Prüfungsamt findet Prüfungsblöcke
