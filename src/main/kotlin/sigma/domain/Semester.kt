@@ -13,7 +13,7 @@ data class Semester(
     val art: Semesterart,
 ) : Comparable<Semester> {
     init {
-        require(jahr in YEARS) { "The year must have four digits" }
+        require(jahr in YEARS) { "The year is out of range" }
     }
 
     val previous: Semester
@@ -50,17 +50,30 @@ data class Semester(
 
     override fun compareTo(other: Semester) = compareValuesBy(this, other, { it.jahr }, { it.art })
 
-    /** The notation that [of] reads, for example `2026-WS`. Its text sorts by time, too. */
+    /** The notation that [of] reads, for example `2026-WS`. Such texts sort by time, too. */
     override fun toString() = "$jahr-${art.kuerzel}"
 
     companion object {
-        private val YEARS = 1000..9999
+        /**
+         * Nobody enters a Datum or a Semester before the year 1000. But January and February of
+         * that year belong to the Wintersemester that begins in 999.
+         */
+        private val YEARS = 999..9999
         private val FORMAT = Regex("([1-9][0-9]{3})-(SS|WS)")
 
-        /** Returns `null` if the text is not valid. */
+        /** Returns `null` if the text is not valid. The year must have four digits. */
         fun of(text: String): Semester? =
             FORMAT.matchEntire(text)?.destructured?.let { (jahr, kuerzel) ->
                 Semester(jahr.toInt(), Semesterart.entries.single { it.kuerzel == kuerzel })
+            }
+
+        /** The one that contains the [datum]. */
+        fun containing(datum: LocalDate): Semester =
+            when (datum.month) {
+                in Month.MARCH..Month.AUGUST -> Semester(datum.year, Semesterart.SOMMERSEMESTER)
+                in Month.SEPTEMBER..Month.DECEMBER ->
+                    Semester(datum.year, Semesterart.WINTERSEMESTER)
+                else -> Semester(datum.year - 1, Semesterart.WINTERSEMESTER)
             }
     }
 }

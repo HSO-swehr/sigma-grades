@@ -23,7 +23,20 @@ class SemesterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["", "2026", "2026-ws", "26-WS", "0026-WS", " 2026-WS", "2026-WS1"])
+    @ValueSource(
+        strings = [
+            "",
+            "2026",
+            "2026-ws",
+            "26-WS",
+            "0026-WS",
+            " 2026-WS",
+            "2026-WS1",
+            // The one before the first year that somebody can enter.
+            "999-WS",
+            "0999-WS",
+        ],
+    )
     fun `rejects invalid Semester`(text: String) {
         assertThat(Semester.of(text)).isNull()
     }
@@ -82,6 +95,39 @@ class SemesterTest {
         val semesters = (2025..2029).flatMap { jahr -> arten.map { Semester(jahr, it) } }
 
         assertThat(semesters.filter { datum in it }.map { "$it" }).containsExactly(expected)
+        assertThat("${Semester.containing(datum)}").isEqualTo(expected)
+    }
+
+    /** Every Datum that somebody can enter has a year with four digits (user story U6). */
+    @ParameterizedTest
+    @CsvSource(
+        "1000-01-01, 999, WINTERSEMESTER",
+        "1000-02-28, 999, WINTERSEMESTER",
+        "1000-03-01, 1000, SOMMERSEMESTER",
+        "9999-02-28, 9998, WINTERSEMESTER",
+        "9999-08-31, 9999, SOMMERSEMESTER",
+        "9999-12-31, 9999, WINTERSEMESTER",
+    )
+    fun `the first and the last possible Datum have a Semester, too`(
+        datum: LocalDate,
+        jahr: Int,
+        art: Semesterart,
+    ) {
+        val semester = Semester.containing(datum)
+
+        assertThat(semester).isEqualTo(Semester(jahr, art))
+        assertThat(datum in semester).isTrue()
+    }
+
+    @Test
+    fun `every day of a leap year and of the year before is in its Semester`() {
+        val first = LocalDate.of(2027, 1, 1)
+
+        val days = first.datesUntil(LocalDate.of(2029, 1, 1)).toList()
+
+        assertThat(days).hasSize(365 + 366).allSatisfy {
+            assertThat(it in Semester.containing(it)).isTrue()
+        }
     }
 
     @ParameterizedTest

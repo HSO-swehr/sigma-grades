@@ -73,6 +73,19 @@ class RechteTest {
         }
     }
 
+    /** Requirements, section 2.2: "Eigene Bewertungen abgeschlossener Prüfungsblöcke sehen". */
+    @Test
+    fun `only a student gets a scope for Bewertungen, with the own Matrikelnummer`() {
+        fun scope(rolle: BenutzerRolle) =
+            Rechte.eigeneBewertungen(AngemeldeterBenutzer(KENNUNG, "Vera", "Beispiel", rolle))
+
+        listOf("1", "100001").map { Matrikelnummer.of(it)!! }.forEach {
+            assertThat(scope(BenutzerRolle.Student(it, null))?.matrikelnummer).isEqualTo(it)
+        }
+        assertThat(scope(BenutzerRolle.Pruefer)).isNull()
+        assertThat(scope(BenutzerRolle.Pruefungsamt)).isNull()
+    }
+
     @Test
     fun `the table above is complete`() {
         assertThat(Aktion.entries).hasSize(11)

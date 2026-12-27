@@ -1,5 +1,7 @@
 package sigma.ports
 
+import sigma.domain.EigeneBewertung
+import sigma.domain.EigeneBewertungenScope
 import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockSummary
 import sigma.domain.Semester
@@ -11,4 +13,10 @@ interface PruefungsblockQueries {
         scope: PruefungsblockScope,
         semester: Semester,
     ): List<PruefungsblockSummary>
+
+    /**
+     * The valid Bewertungen of the student of the [scope], by Datum, Beginn and names of their
+     * Pruefungsblock. Only those after the Abschluss (requirements, section 4.4).
+     */
+    fun eigeneBewertungen(scope: EigeneBewertungenScope): List<EigeneBewertung>
 }

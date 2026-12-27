@@ -10,7 +10,10 @@ import sigma.adapter.persistence.jooq.tables.references.PRUEFUNGSBLOCK
 import sigma.adapter.persistence.jooq.tables.references.PRUEFUNGSBLOCK_PRUEFER
 import sigma.adapter.persistence.jooq.tables.references.PRUEFUNGSBLOCK_STUDIENGANG
 import sigma.domain.Benutzerkennung
+import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
+import sigma.domain.EigeneBewertung
+import sigma.domain.EigeneBewertungenScope
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockStammdaten
@@ -59,6 +62,15 @@ private val HAT_BEWERTUNGEN: Field<Boolean> =
             ),
         ).`as`("hat_bewertungen")
 
+/** The names are sorted like German text, as the database is set up. */
+private val ORDER: List<Field<*>> =
+    listOf(
+        PRUEFUNGSBLOCK.DATUM,
+        PRUEFUNGSBLOCK.BEGINN,
+        PRUEFUNGSBLOCK.NAMEN,
+        PRUEFUNGSBLOCK.ID,
+    )
+
 /** Reads the derived tables, which contain no removed Pruefungsblock. */
 class JooqPruefungsblockQueries(
     dataSource: DataSource,
@@ -83,13 +95,25 @@ class JooqPruefungsblockQueries(
             ).from(PRUEFUNGSBLOCK)
             .where(PRUEFUNGSBLOCK.DATUM.between(semester.firstDay, semester.lastDay))
             .and(within(scope))
-            // The names are sorted like German text, as the database is set up.
-            .orderBy(
-                PRUEFUNGSBLOCK.DATUM,
-                PRUEFUNGSBLOCK.BEGINN,
-                PRUEFUNGSBLOCK.NAMEN,
+            .orderBy(ORDER)
+            .fetch(::summary)
+
+    /** All conditions are part of the statement, for the same reason as in [within]. */
+    override fun eigeneBewertungen(scope: EigeneBewertungenScope): List<EigeneBewertung> =
+        db
+            .select(
                 PRUEFUNGSBLOCK.ID,
-            ).fetch(::summary)
+                PRUEFUNGSBLOCK.NAMEN,
+                PRUEFUNGSBLOCK.DATUM,
+                BEWERTUNG.BEWERTUNG_,
+            ).from(BEWERTUNG)
+            .join(PRUEFUNGSBLOCK)
+            .on(PRUEFUNGSBLOCK.ID.eq(BEWERTUNG.PRUEFUNGSBLOCK_ID))
+            .where(BEWERTUNG.MATRIKELNUMMER.eq(scope.matrikelnummer.value))
+            .and(BEWERTUNG.GELOESCHT.isFalse)
+            .and(PRUEFUNGSBLOCK.ABGESCHLOSSEN.isTrue)
+            .orderBy(ORDER)
+            .fetch(::eigeneBewertung)
 
     /** Part of the statement, so that rows outside the scope never leave the database. */
     private fun within(scope: PruefungsblockScope): Condition =
@@ -106,18 +130,13 @@ class JooqPruefungsblockQueries(
         }
 }
 
-/**
- * An invalid value is an error and never skipped (architecture, section 8.3). The messages do not
- * contain the values, because logs must not contain names.
- */
-private fun summary(record: Record): PruefungsblockSummary {
-    val id = PruefungsblockId(checkNotNull(record[PRUEFUNGSBLOCK.ID]))
-    try {
+private fun summary(record: Record): PruefungsblockSummary =
+    read(record) { id ->
         val stammdaten =
             PruefungsblockStammdaten(
                 datum = checkNotNull(record[PRUEFUNGSBLOCK.DATUM]),
                 beginn = checkNotNull(record[PRUEFUNGSBLOCK.BEGINN]),
-                namen = checkNotNull(record[PRUEFUNGSBLOCK.NAMEN]).map { checkNotNull(it) },
+                namen = namen(record),
                 pruefer = record[PRUEFER_OF_ROW].orEmpty().map(::kennung).toSet(),
                 art = art(checkNotNull(record[PRUEFUNGSBLOCK.ART])),
                 studiengaenge = record[STUDIENGAENGE_OF_ROW].orEmpty().map(::studiengang).toSet(),
@@ -127,11 +146,36 @@ private fun summary(record: Record): PruefungsblockSummary {
                 abgeschlossen = checkNotNull(record[PRUEFUNGSBLOCK.ABGESCHLOSSEN]),
                 hatBewertungen = checkNotNull(record[HAT_BEWERTUNGEN]),
             )
-        return PruefungsblockSummary(id, stammdaten, zustand)
+        PruefungsblockSummary(id, stammdaten, zustand)
+    }
+
+private fun eigeneBewertung(record: Record): EigeneBewertung =
+    read(record) {
+        EigeneBewertung(
+            namen = namen(record),
+            datum = checkNotNull(record[PRUEFUNGSBLOCK.DATUM]),
+            bewertung = bewertung(checkNotNull(record[BEWERTUNG.BEWERTUNG_])),
+        )
+    }
+
+/**
+ * An invalid value is an error and never skipped (architecture, section 8.3). The messages do not
+ * contain the values, because logs must not contain names or Bewertungen.
+ */
+private fun <T> read(
+    record: Record,
+    convert: (PruefungsblockId) -> T,
+): T {
+    val id = PruefungsblockId(checkNotNull(record[PRUEFUNGSBLOCK.ID]))
+    try {
+        return convert(id)
     } catch (e: RuntimeException) {
         throw IllegalStateException("Pruefungsblock $id in the derived tables: ${e.message}", e)
     }
 }
+
+private fun namen(record: Record): List<String> =
+    checkNotNull(record[PRUEFUNGSBLOCK.NAMEN]).map { checkNotNull(it) }
 
 private fun kennung(text: String?): Benutzerkennung =
     exact(checkNotNull(text), Benutzerkennung::of, Benutzerkennung::value)
@@ -141,3 +185,6 @@ private fun studiengang(text: String?): StudiengangId =
 
 private fun art(name: String): BewertungArt =
     checkNotNull(BewertungArt.entries.find { name(it) == name }) { "Invalid Art der Bewertung" }
+
+private fun bewertung(name: String): Bewertung =
+    checkNotNull(Bewertung.entries.find { name(it) == name }) { "Invalid Bewertung" }

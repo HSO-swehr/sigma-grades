@@ -1,8 +1,8 @@
 package sigma.domain
 
 /**
- * Marks what creates a [PruefungsblockScope]. Only `Rechte` may opt in (ADR 10), everywhere else
- * the compiler rejects the call.
+ * Marks what creates a [PruefungsblockScope] or an [EigeneBewertungenScope]. Only `Rechte` may opt
+ * in (ADR 10), everywhere else the compiler rejects the call.
  */
 @RequiresOptIn(level = RequiresOptIn.Level.ERROR)
 @Retention(AnnotationRetention.BINARY)
@@ -26,3 +26,14 @@ sealed interface PruefungsblockScope {
             val pruefer: Benutzerkennung,
         ) : PruefungsblockScope
 }
+
+/**
+ * Whose Bewertungen a query for a student may return: those of the student with the
+ * [matrikelnummer]. It is no [PruefungsblockScope], because students never get whole
+ * Pruefungsbloecke. Like there, a data class would have a `copy` without the opt-in.
+ */
+class EigeneBewertungenScope
+    @CreatesScope
+    constructor(
+        val matrikelnummer: Matrikelnummer,
+    )

@@ -14,9 +14,16 @@ import sigma.application.AngemeldeterBenutzer
 import sigma.application.Rechte
 import sigma.domain.ActionOutcome.Accepted
 import sigma.domain.BenutzerRolle
+import sigma.domain.Bewertung
+import sigma.domain.Bewertung.KRANK
 import sigma.domain.Bewertung.NOTE_1_3
+import sigma.domain.Bewertung.NOTE_2_7
+import sigma.domain.Bewertung.NOTE_5_0
 import sigma.domain.BewertungEingetragen
+import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
+import sigma.domain.EigeneBewertung
+import sigma.domain.Matrikelnummer
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAbschlussAufgehoben
 import sigma.domain.PruefungsblockAngelegt
@@ -35,6 +42,7 @@ import sigma.execute
 import sigma.kennung
 import sigma.matrikelnummer
 import sigma.pruefungsblockId
+import sigma.recalculateDerivedTables
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
@@ -247,6 +255,148 @@ class JooqPruefungsblockQueriesTest {
 
         assertThat(queries.list(all, WS_2026).single())
             .hasToString("PruefungsblockSummary(${pruefungsblockId(1)})")
+    }
+
+    // ---------- The own Bewertungen of a student (user story U11) ----------
+
+    @Test
+    fun `a student gets the own Bewertung after the Abschluss and nothing before`() {
+        create(1, STAMMDATEN, BewertungEingetragen(A, NOTE_1_3), BewertungEingetragen(B, KRANK))
+        assertThat(eigene(A)).isEmpty()
+        assertThat(eigene(B)).isEmpty()
+
+        change(1, PruefungsblockAbgeschlossen(2))
+
+        // All names, in the order of the input.
+        val namen = listOf("Einführung in die Informatik", "Informatik 1")
+        val datum = LocalDate.of(2027, 2, 1)
+        assertThat(eigene(A)).containsExactly(EigeneBewertung(namen, datum, NOTE_1_3))
+        assertThat(eigene(B)).containsExactly(EigeneBewertung(namen, datum, KRANK))
+        // Nobody else, also not with a similar Matrikelnummer.
+        listOf("111", "11111", "3333").forEach {
+            assertThat(eigene(matrikelnummer(it))).describedAs(it).isEmpty()
+        }
+        // The other Pruefungsbloecke of the same student do not become visible.
+        create(2, OTHER_STAMMDATEN, BewertungEingetragen(A, Bewertung.BESTANDEN))
+        assertThat(eigene(A)).hasSize(1)
+    }
+
+    @Test
+    fun `the own Bewertungen follow every later event`() {
+        create(1, STAMMDATEN, BewertungEingetragen(A, NOTE_1_3), BewertungEingetragen(B, KRANK))
+        change(1, PruefungsblockAbgeschlossen(2))
+
+        fun assertSeen(
+            ofA: Bewertung?,
+            ofB: Bewertung?,
+        ) {
+            repeat(2) {
+                assertThat(eigene(A).map { it.bewertung }).isEqualTo(listOfNotNull(ofA))
+                assertThat(eigene(B).map { it.bewertung }).isEqualTo(listOfNotNull(ofB))
+                // The second time from tables that were calculated again.
+                database.recalculateDerivedTables()
+            }
+        }
+        assertSeen(NOTE_1_3, KRANK)
+
+        change(1, BewertungGeaendert(A, NOTE_1_3, NOTE_2_7))
+        assertSeen(NOTE_2_7, KRANK)
+
+        change(1, BewertungGeloescht(A, NOTE_2_7))
+        assertSeen(null, KRANK)
+
+        change(1, PruefungsblockAbschlussAufgehoben)
+        assertSeen(null, null)
+
+        change(1, BewertungEingetragen(A, NOTE_5_0), BewertungGeaendert(B, KRANK, NOTE_1_3))
+        assertSeen(null, null)
+
+        change(1, PruefungsblockAbgeschlossen(2))
+        assertSeen(NOTE_5_0, NOTE_1_3)
+    }
+
+    @Test
+    fun `sorts the own Bewertungen by Datum, Beginn and names, over all Semester`() {
+        fun stammdaten(
+            datum: String,
+            beginn: Int,
+            vararg namen: String,
+        ) = STAMMDATEN.copy(
+            datum = LocalDate.parse(datum),
+            beginn = LocalTime.of(beginn, 0),
+            namen = namen.toList(),
+        )
+        val sorted =
+            listOf(
+                // The first and the last Datum that somebody can enter.
+                stammdaten("1000-01-01", 8, "Zoologie"),
+                stammdaten("2026-02-02", 8, "Zoologie"),
+                stammdaten("2027-02-01", 8, "Zoologie"),
+                stammdaten("2027-02-01", 10, "Mathematik"),
+                stammdaten("2027-02-01", 10, "Mathematik", "Algebra"),
+                stammdaten("2027-02-01", 10, "Ökologie"),
+                stammdaten("2027-02-01", 10, "Physik"),
+                stammdaten("2027-07-08", 8, "Analysis"),
+                stammdaten("9999-12-31", 8, "Analysis"),
+            )
+        listOf(4, 9, 2, 7, 1, 8, 3, 6, 5).forEach { number ->
+            val events = arrayOf(BewertungEingetragen(A, KRANK), PruefungsblockAbgeschlossen(1))
+            create(number, sorted[number - 1], *events)
+        }
+
+        assertThat(eigene(A))
+            .isEqualTo(sorted.map { EigeneBewertung(it.namen, it.datum, KRANK) })
+    }
+
+    @Test
+    fun `reads every Bewertung`() {
+        Bewertung.entries.forEachIndexed { index, bewertung ->
+            create(
+                index + 1,
+                STAMMDATEN.copy(namen = listOf("Name $index"), art = bewertung.arten.first()),
+                BewertungEingetragen(A, bewertung),
+                PruefungsblockAbgeschlossen(1),
+            )
+        }
+
+        assertThat(eigene(A).associate { it.namen.single() to it.bewertung })
+            .isEqualTo(Bewertung.entries.associateBy { "Name ${it.ordinal}" })
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "UPDATE bewertung SET bewertung = '1,4'",
+            "UPDATE bewertung SET bewertung = 'Krank'",
+            "UPDATE pruefungsblock SET namen = '{}'",
+            "UPDATE pruefungsblock SET namen = '{Informatik 1,NULL}'",
+        ],
+    )
+    fun `an invalid value of an own Bewertung is an error that reveals nothing`(sql: String) {
+        create(1, STAMMDATEN, BewertungEingetragen(A, KRANK), PruefungsblockAbgeschlossen(1))
+        execute(database.asApplication(), sql)
+
+        assertThatIllegalStateException()
+            .isThrownBy { eigene(A) }
+            .withMessageStartingWith("Pruefungsblock ${pruefungsblockId(1)} in the derived tables")
+            .satisfies({
+                assertThat(it.stackTraceToString())
+                    .doesNotContain("Informatik", "1111", "1,4", "Krank", "krank")
+            })
+    }
+
+    @Test
+    fun `an own Bewertung shows none of its data as text`() {
+        create(1, STAMMDATEN, BewertungEingetragen(A, KRANK), PruefungsblockAbgeschlossen(1))
+
+        assertThat("${eigene(A)}").isEqualTo("[EigeneBewertung]")
+    }
+
+    /** Asks [Rechte] like the application does, as the student with this [matrikelnummer]. */
+    private fun eigene(matrikelnummer: Matrikelnummer): List<EigeneBewertung> {
+        val rolle = BenutzerRolle.Student(matrikelnummer, null)
+        val student = AngemeldeterBenutzer(kennung("student"), "Vera", "Beispiel", rolle)
+        return queries.eigeneBewertungen(Rechte.eigeneBewertungen(student)!!)
     }
 
     private fun scope(
