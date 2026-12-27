@@ -9,6 +9,8 @@ import sigma.studiengangIds
 import java.time.LocalTime
 
 private val A = matrikelnummer("1111")
+private val B = matrikelnummer("2222")
+private val C = matrikelnummer("3333")
 private val ANGELEGT = PruefungsblockAngelegt(STAMMDATEN)
 private val EINGETRAGEN = BewertungEingetragen(A, Bewertung.NOTE_1_3)
 private val GELOESCHT = BewertungGeloescht(A, Bewertung.NOTE_1_3)
@@ -180,6 +182,53 @@ class DecideTest {
         }
     }
 
+    // ---------- Deleting all Bewertungen ----------
+
+    @Test
+    fun `deleting all Bewertungen gives one event for each valid one with its current value`() {
+        val state =
+            replay(
+                ANGELEGT,
+                EINGETRAGEN,
+                BewertungEingetragen(B, Bewertung.KRANK),
+                BewertungEingetragen(C, Bewertung.NOTE_2_0),
+                BewertungGeaendert(B, Bewertung.KRANK, Bewertung.NOTE_5_0),
+                // Was deleted before, so nothing is left to delete.
+                BewertungGeloescht(C, Bewertung.NOTE_2_0),
+            )
+
+        val outcome = decide(state, AlleBewertungenLoeschen(state.version))
+
+        val events = listOf(GELOESCHT, BewertungGeloescht(B, Bewertung.NOTE_5_0))
+        assertThat(outcome).isEqualTo(ActionOutcome.Accepted(events))
+        val after = events.fold(state) { before, e -> evolve(before, e, before.version.next) }
+        assertThat(after).isEqualTo(
+            state.copy(version = EventNr(8), bewertungen = emptyMap(), hatteBewertungen = true),
+        )
+        assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.OHNE_BEWERTUNGEN)
+        assertThat(after.locked).isFalse()
+        assertThat(after.removable).isFalse()
+    }
+
+    @Test
+    fun `after the Abschluss nobody can delete all Bewertungen, until it is revoked`() {
+        assertThat(decide(abgeschlossen, AlleBewertungenLoeschen(abgeschlossen.version)))
+            .isEqualTo(ActionOutcome.Rejected(CommandRejection.ABGESCHLOSSEN))
+
+        val revoked =
+            evolve(abgeschlossen, PruefungsblockAbschlussAufgehoben, abgeschlossen.version.next)
+        assertThat(decide(revoked, AlleBewertungenLoeschen(revoked.version)))
+            .isEqualTo(ActionOutcome.Accepted(listOf(GELOESCHT)))
+    }
+
+    @Test
+    fun `without a valid Bewertung there is nothing to delete`() {
+        listOf(new, afterDeletion).forEach { state ->
+            assertThat(decide(state, AlleBewertungenLoeschen(state.version)))
+                .isEqualTo(ActionOutcome.Rejected(CommandRejection.NO_BEWERTUNGEN))
+        }
+    }
+
     // ---------- The state that the Benutzer has seen (ADR 7) ----------
 
     @Test
@@ -188,7 +237,7 @@ class DecideTest {
         val locked = LOCKED_CHANGES.getValue("Datum")
         val free = FREE_CHANGES.getValue("no Pruefer")
 
-        listOf(new, withBewertung, afterDeletion).forEach { state ->
+        listOf(new, withBewertung, abgeschlossen, afterDeletion).forEach { state ->
             // There is no older version than the first one.
             val older = (state.version.value - 1).takeIf { it > 0 }?.let(::EventNr)
             listOfNotNull(older, state.version.next).forEach { version ->
@@ -197,12 +246,13 @@ class DecideTest {
                         .isEqualTo(outdated)
                 }
                 assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(outdated)
+                assertThat(decide(state, AlleBewertungenLoeschen(version))).isEqualTo(outdated)
             }
         }
     }
 
     @Test
-    fun `a missing and a removed Pruefungsblock reject both commands, whatever the version`() {
+    fun `a missing and a removed Pruefungsblock reject every command, whatever the version`() {
         val missing = ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING)
         val removed = replay(ANGELEGT, PruefungsblockEntfernt(STAMMDATEN))
 
@@ -213,15 +263,17 @@ class DecideTest {
                 assertThat(decide(state, PruefungsblockAendern(version, STAMMDATEN)))
                     .isEqualTo(missing)
                 assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(missing)
+                assertThat(decide(state, AlleBewertungenLoeschen(version))).isEqualTo(missing)
             }
         }
     }
 
     @Test
-    fun `the texts of the commands for changing and removing contain no data`() {
+    fun `the texts of the commands with a version contain no data`() {
         assertThat("${PruefungsblockAendern(EventNr(1), STAMMDATEN)}")
             .isEqualTo("PruefungsblockAendern")
         assertThat("${PruefungsblockEntfernen(EventNr(1))}").isEqualTo("PruefungsblockEntfernen")
+        assertThat("${AlleBewertungenLoeschen(EventNr(1))}").isEqualTo("AlleBewertungenLoeschen")
     }
 
     /** The command is accepted, and its event leads to the new Stammdaten. */

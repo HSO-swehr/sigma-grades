@@ -25,6 +25,7 @@ class RechteTest {
         "PRUEFUNGSBLOECKE_SEHEN,       NEIN, EIGENE, JA",
         "BEWERTUNGEN_SEHEN,            NEIN, EIGENE, JA",
         "HOCHLADEN_UND_ABSCHLIESSEN,   NEIN, EIGENE, JA",
+        "ALLE_BEWERTUNGEN_LOESCHEN,    NEIN, EIGENE, JA",
         "ABSCHLUSS_AUFHEBEN,           NEIN, NEIN,   JA",
         "EINZELNE_BEWERTUNG_AENDERN,   NEIN, NEIN,   JA",
         "GELOESCHTE_BEWERTUNGEN_SEHEN, NEIN, NEIN,   JA",
@@ -74,7 +75,7 @@ class RechteTest {
 
     @Test
     fun `the table above is complete`() {
-        assertThat(Aktion.entries).hasSize(10)
+        assertThat(Aktion.entries).hasSize(11)
     }
 
     /**

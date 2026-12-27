@@ -26,6 +26,16 @@ data class PruefungsblockEntfernen(
     override fun toString() = "PruefungsblockEntfernen"
 }
 
+/**
+ * Deletes all Bewertungen at once (requirements, section 4.3). [version] is the state that the
+ * Benutzer has seen (ADR 7).
+ */
+data class AlleBewertungenLoeschen(
+    val version: EventNr,
+) : Command {
+    override fun toString() = "AlleBewertungenLoeschen"
+}
+
 /** Why [decide] rejects a command. */
 enum class CommandRejection : RejectionReason {
     PRUEFUNGSBLOCK_EXISTS,
@@ -42,10 +52,13 @@ enum class CommandRejection : RejectionReason {
     /** See [PruefungsblockBewertungen.removable]. */
     HAD_BEWERTUNGEN,
 
-    /** After the Abschluss nobody can upload (requirements, section 4.4). */
+    /**
+     * After the Abschluss nobody can upload or delete all Bewertungen at once (requirements,
+     * section 4.4).
+     */
     ABGESCHLOSSEN,
 
-    /** An upload needs at least one Bewertung. */
+    /** An upload contains no Bewertung, or there is none that could be deleted. */
     NO_BEWERTUNGEN,
 
     /** An upload contains a Matrikelnummer more than once. */
@@ -84,6 +97,7 @@ fun decide(
             onSeen(state, command.version) { change(it, command.stammdaten) }
         is PruefungsblockEntfernen -> onSeen(state, command.version, ::remove)
         is BewertungenHochladen -> onSeen(state, command.version) { upload(it, command) }
+        is AlleBewertungenLoeschen -> onSeen(state, command.version, ::deleteAll)
     }
 
 /**
@@ -119,4 +133,19 @@ private fun remove(state: PruefungsblockBewertungen): ActionOutcome<List<Pruefun
         ActionOutcome.Accepted(listOf(PruefungsblockEntfernt(state.stammdaten)))
     } else {
         ActionOutcome.Rejected(CommandRejection.HAD_BEWERTUNGEN)
+    }
+
+/** One event per Bewertung with the value that it has now (ADR 6). */
+private fun deleteAll(state: PruefungsblockBewertungen): ActionOutcome<List<PruefungsblockEvent>> =
+    when (state.zustand) {
+        ZustandPruefungsblock.ABGESCHLOSSEN ->
+            ActionOutcome.Rejected(CommandRejection.ABGESCHLOSSEN)
+        ZustandPruefungsblock.OHNE_BEWERTUNGEN ->
+            ActionOutcome.Rejected(CommandRejection.NO_BEWERTUNGEN)
+        ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN ->
+            ActionOutcome.Accepted(
+                state.bewertungen.map { (matrikelnummer, gueltige) ->
+                    BewertungGeloescht(matrikelnummer, gueltige.bewertung)
+                },
+            )
     }
