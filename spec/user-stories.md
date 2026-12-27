@@ -41,7 +41,7 @@ der Übersicht.
 - [ ] U8 Excel-Datei mit Bewertungen prüfen
 - [x] U9 Vorschau bestätigen und Bewertungen speichern
 - [x] U32 Alle Bewertungen eines Prüfungsblocks löschen (nur falls noch nicht abgeschlossen)
-- [ ] U10 Prüfungsblock abschließen
+- [x] U10 Prüfungsblock abschließen
 
 - [ ] U11 Student sieht seine Noten
 - [ ] U33 Modernes und seriöses Design
