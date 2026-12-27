@@ -124,7 +124,7 @@ class BewertungenAnzeigenTest {
     @ParameterizedTest
     @ValueSource(strings = ["amueller", "sfischer"])
     fun `a student and a Pruefer who is not assigned see no Bewertung`(kennung: String) {
-        // Also the student whose Bewertung it is: the own ones follow with user story U11.
+        // Also the student whose Bewertung it is: the own ones are on another page (U11).
         write(entered("100001", Bewertung.NOTE_1_3), PruefungsblockAbgeschlossen(1))
         val other = loggedIn(kennung)
 

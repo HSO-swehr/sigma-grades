@@ -1,0 +1,36 @@
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.text
+@import sigma.application.SemesterNoten
+
+@param page: Page
+@param semesters: List<SemesterNoten>
+
+@template.layout(title = "Meine Noten", page = page, content = @`
+    @if(semesters.isEmpty())
+        <%-- Always the same text, so that nobody learns of a Bewertung before the Abschluss. --%>
+        <p>Für Sie gibt es hier noch keine Noten. Eine Note erscheint, sobald die Bewertungen der Prüfung abgeschlossen sind.</p>
+    @endif
+    @for(entry in semesters)
+        <%-- A table that is wider than the screen scrolls in this region, also with the keyboard. --%>
+        <div class="tabelle" role="region" aria-labelledby="noten-${entry.semester.toString()}" tabindex="0">
+            <table class="noten">
+                <caption id="noten-${entry.semester.toString()}">${entry.semester.text}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Prüfung</th>
+                        <th scope="col">Bewertung</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(bewertung in entry.bewertungen)
+                        <tr>
+                            <th scope="row">${bewertung.namen.joinToString(", ")}<br>${bewertung.datum.text}</th>
+                            <td>${bewertung.bewertung.notation}</td>
+                        </tr>
+                    @endfor
+                </tbody>
+            </table>
+        </div>
+    @endfor
+    <p><a href="/">Zur Startseite</a></p>
+`)

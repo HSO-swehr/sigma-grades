@@ -23,6 +23,7 @@ import sigma.adapter.web.BewertungUploadController
 import sigma.adapter.web.BewertungenLoeschenController
 import sigma.adapter.web.ErrorPageController
 import sigma.adapter.web.LoginController
+import sigma.adapter.web.NotenController
 import sigma.adapter.web.PageFactory
 import sigma.adapter.web.PruefungsblockAbschliessenController
 import sigma.adapter.web.PruefungsblockAendernController
@@ -40,6 +41,7 @@ import sigma.application.BewertungUpload
 import sigma.application.Bewertungen
 import sigma.application.Katalog
 import sigma.application.KatalogImport
+import sigma.application.Noten
 import sigma.application.Pruefungsamt
 import sigma.application.Pruefungsbloecke
 import sigma.application.StammdatenRules
@@ -183,6 +185,9 @@ class SigmaApplication {
     ) = Abschluss(repository, pruefungsbloecke)
 
     @Bean
+    fun noten(queries: PruefungsblockQueries) = Noten(queries)
+
+    @Bean
     fun pageFactory(settings: ServerSettings) =
         PageFactory(commit(), testsystem = settings.login == LoginMode.TEST)
 
@@ -245,6 +250,12 @@ class SigmaApplication {
         pages: PageFactory,
         pruefungsbloecke: Pruefungsbloecke,
     ) = PruefungsbloeckeController(templates, pages, pruefungsbloecke)
+
+    @Bean
+    fun notenController(
+        pages: PageFactory,
+        noten: Noten,
+    ) = NotenController(templates, pages, noten)
 
     @Bean
     fun loginController(

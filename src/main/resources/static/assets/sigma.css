@@ -45,6 +45,15 @@ td {
     padding: 0.2em 1em 0.2em 0;
 }
 
+/*
+ * Students read their Noten without scrolling, also within the table: the names of a Pruefung
+ * break anywhere if a word is longer than the column. "break-word" of the body has no effect on
+ * the width of a column.
+ */
+.noten th[scope="row"] {
+    overflow-wrap: anywhere;
+}
+
 /* One Pruefer per line, without the indentation of a list. */
 td ul {
     list-style: none;

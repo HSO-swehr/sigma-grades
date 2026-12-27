@@ -729,7 +729,7 @@ Als Prüfer möchte ich einen Prüfungsblock abschließen, damit Studenten ihre 
 ### U11 Student sieht seine Noten
 
 Als Student möchte ich meine Noten sehen, sobald ein Prüfungsblock abgeschlossen ist. Req. 2.2,
-4.4 · Arch. 8.5 · Braucht: U10
+4.1, 4.4, 5, 6.2 · Arch. 8.5, 8.7 · ADR 5, ADR 10 · Braucht: U10
 
 - Zwei Studenten desselben Prüfungsblocks sehen vor dem Abschluss nichts, danach jeder genau die
   eigene Note.
@@ -737,11 +737,21 @@ Als Student möchte ich meine Noten sehen, sobald ein Prüfungsblock abgeschloss
 - Gelöschte Bewertungen erscheinen nicht.
 - Ein Test enthält einen nicht mehr aktiven Studenten (Req. 6.2).
 - Ein UI-Test spielt den ganzen Ablauf durch: anlegen, hochladen, abschließen, Note ansehen.
-
-**Bei der Planung zu klären**
-
-- Der Port für die Listen: siehe U7. Neben der Note stehen alle Namen des Prüfungsblocks
-  (Req. 4.1).
+- Die Noten stehen unter `/noten` mit der Überschrift "Meine Noten". Die Startseite verweist
+  Studenten darauf. Alle anderen bekommen dort dieselbe Antwort wie bei einer unbekannten
+  Adresse (Arch. 8.5).
+- Die Seite zeigt alle Noten auf einmal, ohne Auswahl: eine Tabelle pro Semester, das neueste
+  zuerst, darin sortiert nach Datum, Beginn und Namen.
+- Jede Zeile zeigt alle Namen des Prüfungsblocks (Req. 4.1), darunter das Datum, und die
+  Bewertung in der Schreibweise aus Req. 5. Mehr erfahren Studenten über den Prüfungsblock
+  nicht.
+- Gibt es noch keine Note, sagt die Seite das. Der Text verrät nicht, ob schon eine Bewertung
+  eingetragen, aber noch nicht abgeschlossen ist.
+- Eine Abfrage der eigenen Bewertungen verlangt als Parameter, wessen Bewertungen sie liefern
+  darf. Nur die Stelle mit den Rechten erzeugt ihn (ADR 10).
+- Auch ein ungewöhnliches Datum, zum Beispiel im Januar des Jahres 1000, stört die Seite nicht.
+- Bei 320 Pixeln Breite braucht die Seite kein waagrechtes Scrollen, auch nicht innerhalb der
+  Tabelle.
 
 ### U33 Modernes und seriöses Design
 

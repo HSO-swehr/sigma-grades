@@ -24,6 +24,7 @@ class StartseiteController(
                 Umfang.JA -> listTitle(onlyOwn = false)
             }
         val editsKatalog = Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)
-        return templates.startseite(pages.page(request), liste, editsKatalog).render()
+        val hasNoten = Rechte.darf(benutzer, Aktion.EIGENE_BEWERTUNGEN_SEHEN)
+        return templates.startseite(pages.page(request), liste, editsKatalog, hasNoten).render()
     }
 }
