@@ -2,6 +2,7 @@ package sigma.application
 
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
+import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockStammdaten
@@ -51,17 +52,31 @@ class Pruefungsbloecke(
     }
 
     /**
-     * Returns `null` if the Pruefungsblock does not exist or the Benutzer must not see it. Nobody
-     * can tell the difference (architecture, section 8.5).
+     * A single Pruefungsblock with its Bewertungen. Returns `null` if it does not exist or the
+     * Benutzer must not see it. Nobody can tell the difference (architecture, section 8.5).
      */
     fun find(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
-    ): PruefungsblockAnsicht? {
+    ): PruefungsblockDetails? {
         val pruefungsblock = repository.find(id) ?: return null
         val stammdaten = pruefungsblock.stammdaten
         if (!Rechte.darf(benutzer, Aktion.PRUEFUNGSBLOECKE_SEHEN, stammdaten.pruefer)) return null
-        return ansicht(id, stammdaten, pruefungsblock.zustand, directory::find)
+        val seesBewertungen = Rechte.darf(benutzer, Aktion.BEWERTUNGEN_SEHEN, stammdaten.pruefer)
+        return PruefungsblockDetails(
+            ansicht(id, stammdaten, pruefungsblock.zustand, directory::find),
+            if (seesBewertungen) bewertungen(pruefungsblock) else emptyList(),
+        )
+    }
+
+    /** One question for all students of the Pruefungsblock. */
+    private fun bewertungen(pruefungsblock: PruefungsblockBewertungen): List<BewertungAnsicht> {
+        val werte = pruefungsblock.werte
+        return if (werte.isEmpty()) {
+            emptyList()
+        } else {
+            ansichten(werte, directory.findStudenten(werte.keys))
+        }
     }
 
     /**
@@ -95,6 +110,13 @@ class PruefungsblockAnsicht(
     val studiengaenge: Map<StudiengangId, Studiengang?>,
     /** The Semester whose list contains it. `null` if no offered Semester contains its Datum. */
     val semester: Semester?,
+)
+
+/** What the page of a single Pruefungsblock shows. */
+class PruefungsblockDetails(
+    val pruefungsblock: PruefungsblockAnsicht,
+    /** The valid ones by name. Empty if the Benutzer must not see them. */
+    val bewertungen: List<BewertungAnsicht>,
 )
 
 /** The Pruefungsbloecke of the [selected] Semester, by Datum, Beginn and names. */

@@ -13,7 +13,7 @@ import sigma.application.Rechte
 import sigma.domain.PruefungsblockId
 import sigma.domain.ZustandPruefungsblock
 
-/** Shows a single Pruefungsblock. */
+/** Shows a single Pruefungsblock with its Bewertungen. */
 @RestController
 class PruefungsblockController(
     private val templates: Templates,
@@ -27,11 +27,12 @@ class PruefungsblockController(
         request: HttpServletRequest,
     ): String {
         val benutzer = checkNotNull(request.benutzer)
-        val pruefungsblock =
+        val details =
             PruefungsblockId
                 .of(id)
                 ?.let { pruefungsbloecke.find(benutzer, it) }
                 ?: throw notFound()
+        val pruefungsblock = details.pruefungsblock
         val notice = request.session.takeNotice(pruefungsblock.id.url)
         // Whoever may edit the Katalog gets the links for changing and removing.
         val editsKatalog = Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)
@@ -41,7 +42,7 @@ class PruefungsblockController(
             Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer) &&
                 pruefungsblock.zustand != ZustandPruefungsblock.ABGESCHLOSSEN
         return templates
-            .pruefungsblock(pages.page(request), pruefungsblock, notice, editsKatalog, uploads)
+            .pruefungsblock(pages.page(request), details, notice, editsKatalog, uploads)
             .render()
     }
 }

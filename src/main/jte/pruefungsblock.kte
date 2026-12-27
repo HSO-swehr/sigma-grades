@@ -4,13 +4,15 @@
 @import sigma.adapter.web.removeUrl
 @import sigma.adapter.web.text
 @import sigma.adapter.web.uploadUrl
-@import sigma.application.PruefungsblockAnsicht
+@import sigma.application.PruefungsblockDetails
 
 @param page: Page
-@param pruefungsblock: PruefungsblockAnsicht
+@param details: PruefungsblockDetails
 @param notice: String?
 @param editsKatalog: Boolean
 @param uploads: Boolean
+
+!{val pruefungsblock = details.pruefungsblock}
 
 @template.layout(title = pruefungsblock.stammdaten.namen.joinToString(", "), page = page, content = @`
     @if(notice != null)
@@ -27,6 +29,9 @@
     @if(editsKatalog)
         <p><a href="${pruefungsblock.id.changeUrl}">Prüfungsblock ändern</a></p>
         <p><a href="${pruefungsblock.id.removeUrl}">Prüfungsblock entfernen</a></p>
+    @endif
+    @if(details.bewertungen.isNotEmpty())
+        @template.bewertungen(id = "bewertungen", caption = "Bewertungen: ${details.bewertungen.size}", bewertungen = details.bewertungen)
     @endif
     <p><a href="${listUrl(pruefungsblock.semester)}">Zur Liste der Prüfungsblöcke</a></p>
     <p><a href="/">Zur Startseite</a></p>

@@ -1,0 +1,34 @@
+@import sigma.application.BewertungAnsicht
+
+@param id: String
+@param caption: String
+@param bewertungen: List<BewertungAnsicht>
+
+<%-- A table that is wider than the screen scrolls in this region, also with the keyboard. --%>
+<div class="tabelle" id="${id}" role="region" aria-labelledby="${id}-titel" tabindex="0">
+    <table>
+        <caption id="${id}-titel">${caption}</caption>
+        <thead>
+            <tr>
+                <th scope="col">Nachname</th>
+                <th scope="col">Vorname</th>
+                <th scope="col">Matrikelnummer</th>
+                <th scope="col">Bewertung</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for(bewertung in bewertungen)
+                <tr>
+                    @if(bewertung.name != null)
+                        <td>${bewertung.name.nachname}</td>
+                        <td>${bewertung.name.vorname}</td>
+                    @else
+                        <td colspan="2">nicht im Benutzerverzeichnis</td>
+                    @endif
+                    <th scope="row">${bewertung.matrikelnummer.value}</th>
+                    <td>${bewertung.bewertung.notation}</td>
+                </tr>
+            @endfor
+        </tbody>
+    </table>
+</div>
