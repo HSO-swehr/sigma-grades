@@ -39,7 +39,7 @@ der Übersicht.
 - [x] U20 Liste von Prüfungsblöcken importieren
 
 - [ ] U8 Excel-Datei mit Bewertungen prüfen
-- [ ] U9 Vorschau bestätigen und Bewertungen speichern
+- [x] U9 Vorschau bestätigen und Bewertungen speichern
 - [ ] U32 Alle Bewertungen eines Prüfungsblocks löschen (nur falls noch nicht abgeschlossen)
 - [ ] U10 Prüfungsblock abschließen
 
