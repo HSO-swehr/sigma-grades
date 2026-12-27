@@ -13,6 +13,7 @@ The commands run in the [devcontainer](.devcontainer/README.md) without further 
   invented people and Prüfungsblöcke as test data. `tools/run-local stop` ends it. Log in with a
   Kennung from [test_users.csv](src/main/resources/sigma/test_users.csv), for example `aahorn`
   (Student), `sfink` (Prüfer) or `bbutterblume` (Prüfungsamt), and the password `test`.
+  [test-data](test-data/README.md) contains Excel files to upload, with the expected results.
 
 Every push to `main` that passes all checks is deployed to the test system.
 [deploy/README.md](deploy/README.md) explains how it is set up and used.
