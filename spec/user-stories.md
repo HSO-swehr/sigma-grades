@@ -595,8 +595,8 @@ Braucht: U7, U20
 - Eine leere Vorlage steht zum Herunterladen bereit. Ihre Notenspalte ist als Text formatiert.
   Ausgefüllt wird sie ohne Fehler angenommen. Sie steht unter `/assets/bewertungen-vorlage.xlsx`
   und gilt für beide Arten der Bewertung.
-- Zwei Beispieldateien liegen in `src/test/resources/sigma/upload`: eine ohne Fehler und eine mit
-  Fehlern und einem abweichenden Namen. Sie nennen nur Personen der Testdaten (U3). Ein Test
+- Zwei Beispieldateien liegen in `test-data/bewertungen/4-beispiele`: eine ohne Fehler und eine
+  mit Fehlern und einem abweichenden Namen. Sie nennen nur Personen der Testdaten (U3). Ein Test
   vergleicht die Vorlage und beide Beispieldateien mit ihrer Quelle im Testcode.
 
 ### U9 Vorschau bestätigen und Bewertungen speichern

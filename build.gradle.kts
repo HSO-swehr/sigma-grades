@@ -235,6 +235,9 @@ tasks.test {
         "docker/versions.env",
     )
     inputs.dir("deploy")
+    // Read by ImportExamples and UploadExamples.
+    inputs.dir("test-data/pruefungsbloecke")
+    inputs.dir("test-data/bewertungen/4-beispiele")
     doFirst { systemProperty("sigma.jar", jar.get().asFile.path) }
     testLogging {
         events("failed")

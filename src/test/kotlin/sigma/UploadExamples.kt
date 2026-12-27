@@ -21,7 +21,7 @@ private const val WIDTH_UNIT = 256
  * upload by hand. The examples name only people of the test data (`test_users.csv`) and fit the
  * Pruefungsblock "Algorithmen und Datenstrukturen" of the test data, which is benotet.
  *
- * The examples are in `src/test/resources/sigma/upload`, the template is part of the application.
+ * The examples are in `test-data/bewertungen/4-beispiele`, the template is part of the application.
  * To write all four again after a change here, run:
  *
  *     SIGMA_WRITE_UPLOAD_EXAMPLES=1 ./gradlew test --tests 'sigma.UploadExamplesTest'
@@ -34,7 +34,7 @@ object UploadExamples {
 
     /** The format of a cell that keeps what is typed, so `1.3` does not become a date. */
     const val TEXT_FORMAT = "@"
-    val directory: Path = Path.of("src/test/resources/sigma/upload")
+    val directory: Path = Path.of("test-data/bewertungen/4-beispiele")
     val templateFile: Path = Path.of("src/main/resources/static/assets/bewertungen-vorlage.xlsx")
 
     /**

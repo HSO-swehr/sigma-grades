@@ -5,17 +5,16 @@ The password is `test` for everybody. The Prüfungsblöcke are those that every
 `tools/run-local start` creates, plus those of the list `pruefungsbloecke/1-erste-liste.xlsx`.
 
 The expected results follow the [user stories](../spec/user-stories.md) and the
-[requirements](../spec/requirements.md), sections 4.3 and 5. No automatic test reads these files.
-A Prüfungsamt member (`bbutterblume`) can upload every file as well.
+[requirements](../spec/requirements.md), sections 4.3 and 5. A Prüfungsamt member
+(`bbutterblume`) can upload every file as well.
 
 ## 1. Lists of Prüfungsblöcke (U20)
 
 Log in as `bbutterblume`, "Liste importieren".
 
-- `1-erste-liste.xlsx`: creates 5 Prüfungsblöcke. Copy of `pruefungsbloecke.xlsx` in
-  `src/test/resources/sigma/import`.
+- `1-erste-liste.xlsx`: creates 5 Prüfungsblöcke.
 - `2-geaenderte-liste.xlsx`: import it after list 1. 1 is created, 2 are changed, 2 rows are
-  rejected, 1 stays unchanged. Copy of `pruefungsbloecke-geaendert.xlsx`.
+  rejected, 1 stays unchanged.
 - `3-nach-bewertungen.xlsx`: shows the lock by Bewertungen. Use it after list 1, without
   list 2:
   1. Upload `mathematik-1.xlsx` and `webtechnologien.xlsx` (section 2) and save them.
@@ -119,9 +118,24 @@ Two more cases without a file of their own:
 
   Then upload `algorithmen-und-datenstrukturen.xlsx` as `sfink2`. Expected: no error.
 
+## 5. Examples of the user stories: `bewertungen/4-beispiele`
+
+Prüfungsblock "Algorithmen und Datenstrukturen", 28.01.2027, as `sfink2`. It must have no
+Bewertungen yet, so do not upload its file from section 2 before.
+
+1. `bewertungen.xlsx`: 10 new Bewertungen, in many notations. Save.
+2. `bewertungen-geaendert.xlsx`: 2 changed, 6 the same, 2 dropped (100007, 100009) and a deviating
+   name (100008: Fichte instead of Kiefer).
+3. `bewertungen-fehler.xlsx`: rejected with errors in 8 rows. Row 8 has a deviating name, but no
+   error.
+
 ## Changing the files
 
-`generator/Generate.java` writes all files except lists 1 and 2. It needs Apache POI and its
+Automatic tests use the lists 1 and 2 and the files of section 5. Their source is the test code:
+[ImportExamples.kt](../src/test/kotlin/sigma/ImportExamples.kt) and
+[UploadExamples.kt](../src/test/kotlin/sigma/UploadExamples.kt) explain how to write them again.
+
+`generator/Generate.java` writes all other files, which no test reads. It needs Apache POI and its
 libraries, which Gradle has already downloaded for the tests. In the root of the repository:
 
 ```
@@ -130,5 +144,5 @@ jars="$(find ~/.gradle/caches/modules-2 -name '*.jar' |
 java -cp "$jars" test-data/generator/Generate.java test-data
 ```
 
-This changes every Excel file, because each contains the time of its creation. Commit only those
-whose content is different.
+This changes all these Excel files, because each contains the time of its creation. Commit only
+those whose content is different.

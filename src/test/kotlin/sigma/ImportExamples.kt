@@ -20,15 +20,15 @@ private const val COMPILERBAU = "7d2b5c1e-0006-4a6f-9c3d-5e8a1b2c3d06"
  * that shows all four outcomes of a row. They name only people of the test data
  * (`test_users.csv`), and their days differ from those of the Pruefungsbloecke of the test data.
  *
- * The files are in `src/test/resources/sigma/import`, for trying the import by hand. To write them
- * again after a change here, run:
+ * The files are in `test-data/pruefungsbloecke`, for trying the import by hand. To write them again
+ * after a change here, run:
  *
  *     SIGMA_WRITE_IMPORT_EXAMPLES=1 ./gradlew test --tests 'sigma.ImportExamplesTest'
  */
 object ImportExamples {
-    const val FIRST = "pruefungsbloecke.xlsx"
-    const val CHANGED = "pruefungsbloecke-geaendert.xlsx"
-    val directory: Path = Path.of("src/test/resources/sigma/import")
+    const val FIRST = "1-erste-liste.xlsx"
+    const val CHANGED = "2-geaenderte-liste.xlsx"
+    val directory: Path = Path.of("test-data/pruefungsbloecke")
 
     /**
      * The first list creates five Pruefungsbloecke. Datum and Beginn are date and time cells in
