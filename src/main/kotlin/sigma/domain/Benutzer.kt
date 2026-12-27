@@ -7,6 +7,8 @@ data class Benutzer(
     val nachname: String,
     val rolle: BenutzerRolle?,
 ) {
+    val name: PersonName get() = PersonName(vorname, nachname)
+
     init {
         require(vorname.isNotBlank()) { "The Vorname is empty" }
         require(nachname.isNotBlank()) { "The Nachname is empty" }
@@ -14,4 +16,13 @@ data class Benutzer(
 
     /** Only the Kennung, because logs must not contain names or Matrikelnummern. */
     override fun toString() = "Benutzer(${kennung.value})"
+}
+
+/** Vorname and Nachname, from a file or from the Benutzerverzeichnis. */
+data class PersonName(
+    val vorname: String,
+    val nachname: String,
+) {
+    /** Without the name, because logs must not contain it. */
+    override fun toString() = "PersonName"
 }

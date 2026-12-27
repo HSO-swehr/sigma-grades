@@ -41,11 +41,33 @@ enum class CommandRejection : RejectionReason {
 
     /** See [PruefungsblockBewertungen.removable]. */
     HAD_BEWERTUNGEN,
+
+    /** After the Abschluss nobody can upload (requirements, section 4.4). */
+    ABGESCHLOSSEN,
+
+    /** An upload needs at least one Bewertung. */
+    NO_BEWERTUNGEN,
+
+    /** An upload contains a Matrikelnummer more than once. */
+    MATRIKELNUMMER_TWICE,
+
+    /** The Art der Bewertung does not allow a Bewertung. */
+    BEWERTUNG_OTHER_ART,
+
+    /**
+     * A name of the file does not fit its Matrikelnummer, and the Benutzer has not confirmed it
+     * for the name that the Benutzerverzeichnis has now.
+     */
+    NAME_NOT_CONFIRMED,
+
+    /** Bewertungen are missing in the file, and the Benutzer has not confirmed their deletion. */
+    DELETION_NOT_CONFIRMED,
 }
 
 /**
- * Checks all rules that do not need the Benutzerverzeichnis and returns the new events. The [state]
- * is `null` if the Pruefungsblock has no events. A removed one has a state: it stays removed.
+ * Checks all rules that do not need to ask the Benutzerverzeichnis and returns the new events. The
+ * [state] is `null` if the Pruefungsblock has no events. A removed one has a state: it stays
+ * removed.
  */
 fun decide(
     state: PruefungsblockBewertungen?,
@@ -61,6 +83,7 @@ fun decide(
         is PruefungsblockAendern ->
             onSeen(state, command.version) { change(it, command.stammdaten) }
         is PruefungsblockEntfernen -> onSeen(state, command.version, ::remove)
+        is BewertungenHochladen -> onSeen(state, command.version) { upload(it, command) }
     }
 
 /**

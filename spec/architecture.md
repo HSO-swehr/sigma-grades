@@ -253,7 +253,8 @@ fun evolve(state: PruefungsblockBewertungen?, event: PruefungsblockEvent, nr: Ev
   kein Event mehr gültig.
 - Regeln, die das Benutzerverzeichnis oder die Liste der Studiengänge brauchen, prüft `application`
   vorher: Zugeordnete Personen haben die Rolle Prüfer, und Bewertungen werden nur für bekannte
-  Matrikelnummern eingetragen. Löschen geht auch bei unbekannten.
+  Matrikelnummern eingetragen. Löschen geht auch bei unbekannten. Den Namensabgleich macht `decide`
+  selbst. Die Namen aus dem Benutzerverzeichnis gibt `application` mit.
 - Auch ob es einen Prüfungsblock schon gibt, prüft `application` vorher, und zwar als einzige Regel
   mit den abgeleiteten Tabellen ([ADR 5](ADR/0005-event-sourcing.md)).
 - Welche Regeln gelten, steht in [requirements.md](requirements.md).
@@ -593,6 +594,8 @@ Bewusst zurückgestellt sind:
 - **Abgelöst:** frühere Kennung oder Matrikelnummer derselben Person
 - **Abschluss:** beendet die Eingabe der Bewertungen eines Prüfungsblocks
   ([requirements.md, Abschnitt 4.4](requirements.md#44-prüfungsblock-abschließen))
+- **Abweichender Name:** Name in einer Datei, der nach dem Namensabgleich nicht zur Matrikelnummer
+  passt ([ADR 12](ADR/0012-name-aus-datei-im-eventlog.md))
 - **Adapter:** Baustein, der die Anwendung mit Datenbank, LDAP, Excel oder Browser verbindet
 - **Aggregate:** Prüfungsblock mit allen seinen Bewertungen. Wird als Ganzes geprüft und
   gespeichert. Im Code `PruefungsblockBewertungen`
@@ -665,6 +668,8 @@ Bewusst zurückgestellt sind:
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Vorlage:** leere Excel-Datei mit den Spalten eines Uploads
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird
+- **Wegfallende Bewertung:** gespeicherte Bewertung, die in einer neu hochgeladenen Datei fehlt. Sie
+  wird beim Speichern gelöscht
 - **Zustand eines Prüfungsblocks:** ohne Bewertungen, Bewertungen eingetragen oder abgeschlossen
   ([requirements.md, Abschnitt 4.2](requirements.md#42-zustände-eines-prüfungsblocks)). Im Code
   `ZustandPruefungsblock`

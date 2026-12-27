@@ -18,6 +18,7 @@ import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.MAX_NAME_LENGTH
 import sigma.domain.Matrikelnummer
+import sigma.domain.PersonName
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.UploadCell
@@ -157,7 +158,7 @@ private class ReadRow(
             vorname = vorname,
             nachname = nachname,
             student = student,
-            nameDeviates = !namesMatch(vorname, nachname, student),
+            nameDeviates = !namesMatch(PersonName(vorname, nachname), student.name),
         )
     }
 
@@ -180,7 +181,7 @@ private class ReadRow(
         if (matrikelnummer == null || student == null || vorname == null || nachname == null) {
             return null
         }
-        if (namesMatch(vorname, nachname, student)) return null
+        if (namesMatch(PersonName(vorname, nachname), student.name)) return null
         return NameDeviation(number, matrikelnummer, vorname, nachname, student)
     }
 

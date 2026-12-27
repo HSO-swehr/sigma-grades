@@ -260,6 +260,12 @@ class NamensabgleichTest {
         assertThat(namesMatch("-", "-", student("-", "-"))).isFalse()
     }
 
+    private fun namesMatch(
+        vorname: String,
+        nachname: String,
+        known: Benutzer,
+    ) = namesMatch(PersonName(vorname, nachname), known.name)
+
     private fun student(
         vorname: String,
         nachname: String,

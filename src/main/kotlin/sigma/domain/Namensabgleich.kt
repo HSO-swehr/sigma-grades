@@ -41,8 +41,9 @@ private val WRITTEN_OUT = Regex("([aou])e+")
 fun normalizedName(text: String): String = nameParts(text).joinToString(" ") { it.text }
 
 /**
- * Whether a name from a file fits the [benutzer] (requirements, section 4.3). The Namensabgleich
- * is there to find a wrong Matrikelnummer, not every other notation of a name:
+ * Whether the [name] from a file fits the [known] one of the Benutzerverzeichnis (requirements,
+ * section 4.3). The Namensabgleich is there to find a wrong Matrikelnummer, not every other
+ * notation of a name:
  *
  * - The Nachname fits if its letters are the same. Whatever stands between them does not count,
  *   so Schwarz Erle is Schwarz-Erle. A part of a double surname does not fit.
@@ -50,18 +51,17 @@ fun normalizedName(text: String): String = nameParts(text).joinToString(" ") { i
  *   if one of them is an abbreviation of one on the other side: A. for Anna.
  * - The name also fits if Vorname and Nachname are swapped.
  *
- * A name without any letter fits nothing. The caller limits the length of [vorname] and
- * [nachname], see [normalizedName].
+ * A name without any letter fits nothing. The caller limits the length of the [name], see
+ * [normalizedName].
  */
 fun namesMatch(
-    vorname: String,
-    nachname: String,
-    benutzer: Benutzer,
+    name: PersonName,
+    known: PersonName,
 ): Boolean {
-    val vornamen = nameParts(vorname)
-    val nachnamen = nameParts(nachname)
-    val knownVornamen = nameParts(benutzer.vorname)
-    val knownNachnamen = nameParts(benutzer.nachname)
+    val vornamen = nameParts(name.vorname)
+    val nachnamen = nameParts(name.nachname)
+    val knownVornamen = nameParts(known.vorname)
+    val knownNachnamen = nameParts(known.nachname)
     return (sameLetters(nachnamen, knownNachnamen) && vornamenMatch(vornamen, knownVornamen)) ||
         (sameLetters(vornamen, knownNachnamen) && vornamenMatch(nachnamen, knownVornamen))
 }

@@ -70,6 +70,8 @@ class BenutzerTest {
 
         assertThat(student.toString()).isEqualTo("Student")
         assertThat(benutzer(student).toString()).isEqualTo("Benutzer(kennung)")
+        assertThat(benutzer(student).name).isEqualTo(PersonName("Vera", "Beispiel"))
+        assertThat(benutzer(student).name.toString()).isEqualTo("PersonName")
     }
 
     private fun benutzer(rolle: BenutzerRolle?) =
