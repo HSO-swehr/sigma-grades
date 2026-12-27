@@ -16,6 +16,9 @@ import java.util.zip.ZipOutputStream
 val IMPORT_HEADERS =
     listOf("ID", "Datum", "Beginn", "Namen", "Prüfer*innen", "Art", "Studiengänge")
 
+/** The headers of a file with Bewertungen, as the template has them (user story U8). */
+val UPLOAD_HEADERS = listOf("Matrikelnummer", "Vorname", "Nachname", "Bewertung")
+
 /** A cell with a formula and the [value] that Excel has calculated last. */
 class Formula(
     val formula: String,
@@ -49,6 +52,9 @@ fun xlsx(
 
 /** A list of Pruefungsbloecke with the usual headers and these [rows] below them. */
 fun importList(vararg rows: List<Any?>): ByteArray = xlsx(listOf(IMPORT_HEADERS) + rows)
+
+/** A file with Bewertungen with the usual headers and these [rows] below them. */
+fun bewertungen(vararg rows: List<Any?>): ByteArray = xlsx(listOf(UPLOAD_HEADERS) + rows)
 
 private fun set(
     cell: XSSFCell,

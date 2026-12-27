@@ -657,6 +657,10 @@ Bewusst zurückgestellt sind:
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Die ID heißt im Code
   `StudiengangId`
 - **Studium:** Studiengang eines Studenten und, falls bekannt, sein Fachsemester
+- **Upload:** Excel-Datei mit den Bewertungen eines Prüfungsblocks, die ein Prüfer oder das
+  Prüfungsamt hochlädt
+  ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen)). Im Code
+  `UploadFile`
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
   Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Wartungsbefehl:** Befehl aus dem Image der Anwendung, der auf der VM gestartet wird
