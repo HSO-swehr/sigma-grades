@@ -22,6 +22,7 @@ import sigma.domain.UploadRow
 import sigma.entry
 import sigma.inlineCell
 import sigma.rawXlsx
+import sigma.styleWithOwnFormat
 import sigma.unzip
 import sigma.withEntries
 import sigma.withPassword
@@ -497,6 +498,102 @@ class ExcelUploadFileReaderTest {
             .containsExactly(UploadCell.Text("2"), UploadCell.Date)
     }
 
+    /**
+     * A format that the file defines itself can show a date of another calendar, a weekday or a
+     * time that has passed. Excel knows more letters for these than the Gregorian ones (ECMA-376,
+     * part 1, section 18.8.31).
+     */
+    @Test
+    fun `a number in a format for dates that the file defines itself is a date`() {
+        val formats =
+            listOf(
+                // The Japanese and the Taiwanese calendar, with the era and its year.
+                "[\$-411]ge.m.d",
+                "[\$-404]e/m/d",
+                "[\$-411]ge.m.d;@",
+                "[\$-411]ggge\"年\"m\"月\"d\"日\"",
+                "[\$-404]e-m-d",
+                "e",
+                "rr",
+                // The Hijri calendar.
+                "B2d/mm/yyyy",
+                "[\$-1060401]B2d/mm/yyyy;@",
+                // The weekday in East Asian languages, the week and the quarter of LibreOffice.
+                "aaaa",
+                "[\$-804]aaa;@",
+                "\"KW\" ww",
+                "q",
+                // Year, month and day in Chinese without quotation marks.
+                "yyyy年m月d日",
+                // A colour comes before the language.
+                "[Red][\$-407]dd.mm.yyyy",
+                // A time that has passed, also with nothing but text around it.
+                "[h]",
+                "[mm]",
+                "[ss].00",
+                "[h]\" Std.\"",
+                "[HH]\\ \\h",
+                // A date for negative numbers only.
+                "0.0;dd.mm.yyyy",
+                // Longer than the 255 characters that Excel allows.
+                "dd.mm.yyyy\"${"x".repeat(300)}\"",
+            )
+
+        val rows = rows(withOwnFormats(formats))
+
+        assertThat(rows).hasSize(formats.size)
+        rows.forEachIndexed { i, row ->
+            assertThat(UploadColumn.entries.map(row::cell))
+                .describedAs("format ${formats[i]}")
+                .containsOnly(UploadCell.Date)
+        }
+    }
+
+    /** Letters that a format only shows are no date: text, units, colours and currencies. */
+    @Test
+    fun `a number in a format for numbers that the file defines itself stays a number`() {
+        val formats =
+            listOf(
+                "General",
+                "GENERAL",
+                "[\$-407]General",
+                "[DBNum1][\$-804]General",
+                // The exponent.
+                "0.00E+00",
+                "##0.0E+0",
+                "0.0e-0",
+                // Currencies, as a text, as a sign and with a language.
+                "#,##0.00\\ \"€\"",
+                "#,##0.00 €",
+                "#,##0.00\\ [\$€-407]",
+                "[\$USD-409] #,##0.00",
+                // The format for accounting of a German Excel, which only leaves room for "DM".
+                "_-* #,##0.00\\ \"€\"_-;\\-* #,##0.00\\ \"€\"_-;_-* \"-\"??\\ \"€\"_-;_-@_-",
+                "_-* #,##0.00\\ _D_M_-;\\-* #,##0.00\\ _D_M_-;_-* \"-\"??\\ _D_M_-;_-@_-",
+                // Units, with letters that would stand for a day, a month or an hour.
+                "0.0\" kg\"",
+                "0 \"Punkte\"",
+                "0.0\\ \\d",
+                "0\\ \\h",
+                "0*m",
+                // Colours and conditions.
+                "[<=4]0.0;[Red]0.0",
+                "[Color3]0.0;[Blue]-0.0;\"null\";@",
+                "# ?/?",
+                "0.0%",
+                "@",
+            )
+
+        val rows = rows(withOwnFormats(formats))
+
+        assertThat(rows).hasSize(formats.size)
+        rows.forEachIndexed { i, row ->
+            assertThat(UploadColumn.entries.map(row::cell))
+                .describedAs("format ${formats[i]}")
+                .containsOnly(UploadCell.Text("2"))
+        }
+    }
+
     @Test
     fun `a number in another format is a number, also in the text format of the template`() {
         val formats = listOf("@", "0.0", "0.00", "General", "#,##0.0", "0%")
@@ -812,6 +909,20 @@ class ExcelUploadFileReaderTest {
     /** A file in the format of Excel before 2007, with the same content as the other files. */
     private fun xls(password: String? = null): ByteArray =
         xls(listOf(UPLOAD_HEADERS, ROW), password)
+
+    /**
+     * One row for each format with the number 2 in all four columns. Read as a number, it would
+     * be the Note 2,0. The file defines each of the formats itself.
+     */
+    private fun withOwnFormats(formats: List<String>): ByteArray =
+        xlsx(listOf(UPLOAD_HEADERS) + formats.map { listOf(2, 2, 2, 2) }) { workbook ->
+            formats.forEachIndexed { i, format ->
+                val style = workbook.styleWithOwnFormat(format)
+                workbook.getSheetAt(0).getRow(i + 1).forEach { it.cellStyle = style }
+            }
+            val defined = workbook.stylesSource.numberFormats.values
+            check(defined.toList() == formats) { "The file defines $defined" }
+        }
 
     private fun rows(file: ByteArray): List<UploadRow> =
         when (val result = reader.read(file)) {

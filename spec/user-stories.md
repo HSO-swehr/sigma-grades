@@ -540,6 +540,13 @@ Braucht: U7, U20
 - Als Format Datum zählt jedes Format für ein Datum oder eine Uhrzeit. Dazu gehören die Formate,
   die Excel für Chinesisch, Japanisch, Koreanisch und Thai mitbringt und die eine Datei nur mit
   ihrer Nummer nennt (27 bis 36, 50 bis 58 und 71 bis 81).
+- Ein Format, das die Datei selbst festlegt, ist ein Format Datum, sobald einer seiner Abschnitte
+  einen Buchstaben für einen Teil eines Datums oder einer Uhrzeit enthält. Das gilt auch für
+  andere Kalender (`[$-411]ge.m.d`, `[$-404]e/m/d`, `B2d/mm/yyyy`), für Wochentage (`aaaa`) und für
+  vergangene Zeit (`[h]`, `[mm]`, `[ss]`). Ein Format für Zahlen hat Buchstaben nur in `General`
+  und im Exponenten (`0.00E+00`). Nicht als Buchstaben zählen Text in Anführungszeichen, das
+  Zeichen nach `\`, `_` oder `*` und der Inhalt eckiger Klammern, also Farbe, Bedingung und
+  Sprache.
 - Eine Matrikelnummer hat in einer Datei höchstens 15 Ziffern, mehr behält Excel nicht.
 - Ein Vorname oder Nachname hat höchstens 100 Zeichen und keine unsichtbaren. Ein längerer Name
   wird nicht vereinheitlicht.

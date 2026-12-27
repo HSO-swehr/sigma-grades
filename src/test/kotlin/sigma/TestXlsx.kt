@@ -6,6 +6,7 @@ import org.apache.poi.poifs.crypt.EncryptionInfo
 import org.apache.poi.poifs.crypt.EncryptionMode
 import org.apache.poi.poifs.filesystem.POIFSFileSystem
 import org.apache.poi.xssf.usermodel.XSSFCell
+import org.apache.poi.xssf.usermodel.XSSFCellStyle
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import org.apache.poi.xssf.usermodel.XSSFWorkbookType
 import java.io.ByteArrayInputStream
@@ -60,6 +61,13 @@ fun importList(vararg rows: List<Any?>): ByteArray = xlsx(listOf(IMPORT_HEADERS)
 
 /** A file with Bewertungen with the usual headers and these [rows] below them. */
 fun bewertungen(vararg rows: List<Any?>): ByteArray = xlsx(listOf(UPLOAD_HEADERS) + rows)
+
+/**
+ * A style with a number [format] that the file defines itself. Excel does this for every format
+ * that it does not bring along and numbers them from 164 on.
+ */
+fun XSSFWorkbook.styleWithOwnFormat(format: String): XSSFCellStyle =
+    createCellStyle().apply { dataFormat = stylesSource.putNumberFormat(format).toShort() }
 
 /**
  * A file in the format of Excel before 2007 (`.xls`) whose first sheet has these [rows] of texts,

@@ -15,6 +15,7 @@ import sigma.entry
 import sigma.importList
 import sigma.inlineCell
 import sigma.rawXlsx
+import sigma.styleWithOwnFormat
 import sigma.unzip
 import sigma.withEntries
 import sigma.xlsx
@@ -196,6 +197,39 @@ class ExcelImportFileReaderTest {
                         workbook.createCellStyle().apply { dataFormat = date.toShort() }
                     row.getCell(2).cellStyle =
                         workbook.createCellStyle().apply { dataFormat = time.toShort() }
+                }
+            }
+
+        val rows = rows(file)
+
+        assertThat(rows.map { it.datum }).containsExactly("26.01.2027", "26.01.2027")
+        assertThat(rows.map { it.beginn }).containsExactly("12:00", "12:00")
+    }
+
+    /**
+     * A format that the file defines itself can show the date of another calendar (ECMA-376,
+     * part 1, section 18.8.31). What is read is the date that the cell holds.
+     */
+    @Test
+    fun `a date and a time in a format of another calendar are read`() {
+        // The Taiwanese and the Japanese calendar. A colour comes before the language.
+        val formats =
+            listOf(
+                "[\$-404]e/m/d" to "[Red][\$-407]hh:mm",
+                "[\$-411]ge.m.d" to "[\$-411]h\"時\"mm\"分\"",
+            )
+        val file =
+            xlsx(
+                listOf(
+                    IMPORT_HEADERS,
+                    listOf(null, 46413, 0.5, "A"),
+                    listOf(null, 46413, 0.5, "B"),
+                ),
+            ) { workbook ->
+                formats.forEachIndexed { i, (date, time) ->
+                    val row = workbook.getSheetAt(0).getRow(i + 1)
+                    row.getCell(1).cellStyle = workbook.styleWithOwnFormat(date)
+                    row.getCell(2).cellStyle = workbook.styleWithOwnFormat(time)
                 }
             }
 

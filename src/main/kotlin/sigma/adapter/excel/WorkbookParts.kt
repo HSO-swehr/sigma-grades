@@ -18,9 +18,18 @@ private const val LETTERS = 26
 
 /**
  * Excel allows 255 characters for a number format. A longer one comes from a prepared file and is
- * never interpreted, because that could take long.
+ * never given to POI, because that could take long.
  */
 private const val MAX_FORMAT_LENGTH = 255
+
+/** The format of a cell that has none. It is the only word in a format for numbers. */
+private const val GENERAL = "General"
+
+/** The signs that stand for the digits of a number. */
+private const val DIGITS = "0#?"
+
+/** Hours, minutes and seconds. In brackets, they count the time that has passed: `[h]:mm`. */
+private const val TIME_LETTERS = "hms"
 
 /**
  * The formats for dates and times that Excel brings along for Chinese, Japanese and Korean (27 to
@@ -213,15 +222,78 @@ internal class Styles(
         val id = cellFormats.getOrNull(style) ?: return false
         return dates.getOrPut(id) {
             val own = formats[id]
-            if (own == null && id in DATE_FORMATS_OF_OTHER_LANGUAGES) {
-                true
-            } else {
-                val format: String? = own ?: BuiltinFormats.getBuiltinFormat(id)
-                val short = format == null || format.length <= MAX_FORMAT_LENGTH
-                short && DateUtil.isADateFormat(id, format)
+            when {
+                own != null -> hasDateLetters(own) || isDateForPoi(id, own)
+                id in DATE_FORMATS_OF_OTHER_LANGUAGES -> true
+                else -> DateUtil.isADateFormat(id, BuiltinFormats.getBuiltinFormat(id))
             }
         }
     }
+
+    /** POI knows the letters of the Gregorian calendar. What it takes for a date stays one. */
+    private fun isDateForPoi(
+        id: Int,
+        format: String,
+    ): Boolean = format.length <= MAX_FORMAT_LENGTH && DateUtil.isADateFormat(id, format)
+}
+
+/**
+ * Whether a number format contains a letter that stands for a part of a date or a time (ECMA-376,
+ * part 1, section 18.8.31). A format for numbers has letters only in `General` and in the
+ * exponent, as in `0.00E+00`. Every other letter belongs to a date or a time, also the era and
+ * its year in `ge.m.d`, the calendar in `B2d/m/yyyy` and the weekday in `aaaa`, which POI does
+ * not know. What a format only shows is no such letter: text in quotation marks, the character
+ * after `\`, `_` or `*` and what brackets hold, which is a colour, a condition or a language.
+ * Only hours, minutes or seconds in brackets count the time that has passed.
+ *
+ * All parts of the format are looked at, also those for negative numbers and for zero. Every
+ * character is looked at once, so a long format takes no longer than its length.
+ */
+private fun hasDateLetters(format: String): Boolean {
+    var i = 0
+    while (i < format.length) {
+        val character = format[i]
+        when {
+            character == '"' -> i = closing(format, '"', i)
+            character == '\\' || character == '_' || character == '*' -> i++
+            character == '[' -> {
+                val end = closing(format, ']', i)
+                if (isTimePassed(format.substring(i + 1, end))) return true
+                i = end
+            }
+            format.startsWith(GENERAL, i, ignoreCase = true) -> i += GENERAL.length - 1
+            isExponent(format, i) -> i++
+            character.isLetter() -> return true
+        }
+        i++
+    }
+    return false
+}
+
+/** Where the text or the brackets that start at [from] end. Without an end, it is all the rest. */
+private fun closing(
+    format: String,
+    mark: Char,
+    from: Int,
+): Int = format.indexOf(mark, from + 1).let { if (it < 0) format.length else it }
+
+/** `[h]`, `[mm]` or `[ss]`, with any number of the same letter. */
+private fun isTimePassed(brackets: String): Boolean {
+    val letters = brackets.lowercase().toSet()
+    return letters.size == 1 && letters.single() in TIME_LETTERS
+}
+
+/** `E+` or `E-` before the digits of the exponent. In `e-m-d`, `e` is the year of an era. */
+private fun isExponent(
+    format: String,
+    index: Int,
+): Boolean {
+    val sign = format.getOrNull(index + 1)
+    val digit = format.getOrNull(index + 2)
+    return format[index].equals('E', ignoreCase = true) &&
+        (sign == '+' || sign == '-') &&
+        digit != null &&
+        digit in DIGITS
 }
 
 private fun styles(part: ByteArray): Styles {

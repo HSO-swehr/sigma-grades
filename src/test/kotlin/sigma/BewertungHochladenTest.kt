@@ -386,6 +386,35 @@ class BewertungHochladenTest {
     }
 
     @Test
+    fun `a number in a date format of another calendar is no Note`() {
+        // The Japanese and the Taiwanese calendar, in formats that the file defines itself.
+        val formats = listOf("[\$-411]ge.m.d", "[\$-404]e/m/d")
+        val file =
+            xlsx(
+                listOf(
+                    UPLOAD_HEADERS,
+                    listOf(100001, "Anna", "Müller", 2),
+                    listOf(100005, "Jörg", "Groß", 2),
+                ),
+            ) { workbook ->
+                formats.forEachIndexed { i, format ->
+                    val cell = workbook.getSheetAt(0).getRow(i + 1).getCell(3)
+                    cell.cellStyle = workbook.styleWithOwnFormat(format)
+                }
+            }
+
+        val html = upload(file).body()
+
+        assertThat(html).contains("2 Zeilen enthalten Fehler.").doesNotContain("keine Fehler")
+        assertThat(tableRows(html)).containsExactly(
+            "Zeile|Matrikelnummer|Vorname|Nachname|Bewertung|Fehler",
+            "2|100001|Anna|Müller||Bewertung: $DATE_HINT",
+            "3|100005|Jörg|Groß||Bewertung: $DATE_HINT",
+        )
+        assertUnchanged()
+    }
+
+    @Test
     fun `one row with an error has the singular, and no table of names without a deviation`() {
         val html =
             upload(
