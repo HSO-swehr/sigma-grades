@@ -309,14 +309,17 @@ class PruefungsbloeckeTest {
         val id = create(stammdaten("Theoretische Informatik", datum))
         val url = "$PAGE$id"
 
-        listOf(pruefer, pruefungsamt).forEach { client ->
+        listOf(
+            pruefer to "Meine Prüfungsblöcke",
+            pruefungsamt to "Prüfungsblöcke",
+        ).forEach { (client, title) ->
             listOf(LISTE, "$LISTE?semester=2026-SS", "$LISTE?semester=2027-SS").forEach {
                 assertThat(client.get(it).body()).doesNotContain("Theoretische Informatik", url)
             }
             assertThat(client.get(url).body())
                 .contains("<h1>Theoretische Informatik</h1>")
                 // The list without a Semester shows the current one.
-                .contains("<a href=\"$LISTE\">Zur Liste der Prüfungsblöcke</a>")
+                .contains(backLink(LISTE, title))
         }
         // A saved link also works when the Sitzung has ended.
         val later = TestClient(server.url())
@@ -341,7 +344,7 @@ class PruefungsbloeckeTest {
         val html = pruefer.get("$PAGE$id").body()
 
         assertThat(html)
-            .contains("<a href=\"$LISTE?semester=$semester\">Zur Liste der Prüfungsblöcke</a>")
+            .contains(backLink("$LISTE?semester=$semester", "Meine Prüfungsblöcke"))
         assertThat(names(pruefer.get("$LISTE?semester=$semester").body()))
             .containsExactly("Algebra")
     }
@@ -427,6 +430,41 @@ class PruefungsbloeckeTest {
         assertThat(response.body()).doesNotContain("Algebra")
     }
 
+    // ---------- Actions ----------
+
+    @Test
+    fun `a Pruefungsblock offers the next step first and what deletes something last`() {
+        val upload = "gefuellt|hochladen|Bewertungen hochladen"
+        val uploadAgain = "umriss|hochladen|Bewertungen hochladen"
+        val close = "gefuellt|abschliessen|Prüfungsblock abschließen"
+        val change = "umriss|aendern|Prüfungsblock ändern"
+        val delete = "umriss rot|bewertungen-loeschen|Alle Bewertungen löschen"
+        val remove = "umriss rot|entfernen|Prüfungsblock entfernen"
+
+        val empty = create(stammdaten("Algebra"))
+        assertThat(actions(pruefer, empty)).containsExactly(upload)
+        assertThat(actions(pruefungsamt, empty)).containsExactly(upload, change, remove)
+
+        val entered = create(stammdaten("Algebra"), EINGETRAGEN)
+        assertThat(actions(pruefer, entered)).containsExactly(close, uploadAgain, delete)
+        assertThat(actions(pruefungsamt, entered))
+            .containsExactly(close, uploadAgain, change, delete, remove)
+
+        val closed =
+            create(stammdaten("Algebra"), EINGETRAGEN, PruefungsblockAbgeschlossen(1))
+        assertThat(actions(pruefer, closed)).isEmpty()
+        assertThat(actions(pruefungsamt, closed)).containsExactly(change, remove)
+    }
+
+    @Test
+    fun `the list offers actions only to the Pruefungsamt`() {
+        assertThat(actions(pruefungsamt.get(LISTE).body())).containsExactly(
+            "gefuellt|${PAGE}anlegen|Prüfungsblock anlegen",
+            "umriss|$LISTE/importieren|Liste importieren",
+        )
+        assertThat(actions(pruefer.get(LISTE).body())).isEmpty()
+    }
+
     // ---------- Protection ----------
 
     @Test
@@ -484,6 +522,18 @@ class PruefungsbloeckeTest {
         val outcome = repository.change(id, VORGANG) { ActionOutcome.Accepted(events.toList()) }
         check(outcome is ActionOutcome.Accepted)
     }
+
+    /** The look, the address and the text of every link to an action. */
+    private fun actions(html: String): List<String> =
+        Regex("<li class=\"([^\"]*)\"><a href=\"([^\"]*)\">([^<]*)</a></li>")
+            .findAll(html)
+            .map { it.groupValues.drop(1).joinToString("|") }
+            .toList()
+
+    private fun actions(
+        client: TestClient,
+        id: PruefungsblockId,
+    ) = actions(client.get("$PAGE$id").body()).map { it.replace("$PAGE$id/", "") }
 
     private fun headers(html: String): List<String> =
         Regex("<th scope=\"col\">([^<]*)</th>").findAll(html).map { it.groupValues[1] }.toList()

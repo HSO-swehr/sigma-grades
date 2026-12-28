@@ -1,52 +1,37 @@
+@import sigma.adapter.web.ActionLink
+@import sigma.adapter.web.BackLink
+@import sigma.adapter.web.Message
 @import sigma.adapter.web.Page
-@import sigma.adapter.web.changeUrl
-@import sigma.adapter.web.closeUrl
-@import sigma.adapter.web.deleteBewertungenUrl
-@import sigma.adapter.web.listUrl
-@import sigma.adapter.web.removeUrl
-@import sigma.adapter.web.text
-@import sigma.adapter.web.uploadUrl
+@import sigma.adapter.web.title
 @import sigma.application.PruefungsblockDetails
 @import sigma.domain.ZustandPruefungsblock
 
 @param page: Page
 @param details: PruefungsblockDetails
-@param notice: String?
-@param editsKatalog: Boolean
-@param uploads: Boolean
-@param closes: Boolean
-@param deletes: Boolean
+@param back: BackLink
+@param notice: Message?
+@param actions: List<ActionLink>
 
 !{val pruefungsblock = details.pruefungsblock}
 
-@template.layout(title = pruefungsblock.stammdaten.namen.joinToString(", "), page = page, content = @`
-    @if(notice != null)
-        <p role="status">${notice}</p>
+@template.layout(title = pruefungsblock.stammdaten.title, page = page, back = back, zustand = pruefungsblock.zustand, actions = actions, message = @`
+    @template.notice(notice = notice)
+`, content = @`
+    @if(pruefungsblock.zustand == ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN)
+        <p>Studierende sehen die Bewertungen erst nach dem Abschluss.</p>
     @endif
-    <dl>
-        <dt>Zustand</dt>
-        <dd>${pruefungsblock.zustand.text}</dd>
-        @template.pruefungsblockStammdaten(stammdaten = pruefungsblock.stammdaten, pruefer = pruefungsblock.pruefer, studiengaenge = pruefungsblock.studiengaenge, withNamen = false)
-    </dl>
     @if(pruefungsblock.zustand == ZustandPruefungsblock.ABGESCHLOSSEN)
         <p>Korrekturen macht nur noch das Prüfungsamt.</p>
     @endif
-    @if(uploads)
-        <p><a href="${pruefungsblock.id.uploadUrl}">Bewertungen hochladen</a></p>
-    @endif
-    @if(closes)
-        <p>Studierende sehen die Bewertungen erst nach dem Abschluss.</p>
-        <p><a href="${pruefungsblock.id.closeUrl}">Prüfungsblock abschließen</a></p>
-    @endif
-    @if(deletes)
-        <p><a href="${pruefungsblock.id.deleteBewertungenUrl}">Alle Bewertungen löschen</a></p>
-    @endif
-    @if(editsKatalog)
-        <p><a href="${pruefungsblock.id.changeUrl}">Prüfungsblock ändern</a></p>
-        <p><a href="${pruefungsblock.id.removeUrl}">Prüfungsblock entfernen</a></p>
-    @endif
+    <section class="kasten">
+        <h2>Angaben</h2>
+        <dl>
+            @template.pruefungsblockStammdaten(stammdaten = pruefungsblock.stammdaten, pruefer = pruefungsblock.pruefer, studiengaenge = pruefungsblock.studiengaenge, withNamen = false)
+        </dl>
+    </section>
     @if(details.bewertungen.isNotEmpty())
-        @template.bewertungen(id = "bewertungen", caption = "Bewertungen: ${details.bewertungen.size}", bewertungen = details.bewertungen)
+        <section class="kasten">
+            @template.bewertungen(id = "bewertungen", caption = "Bewertungen: ${details.bewertungen.size}", bewertungen = details.bewertungen)
+        </section>
     @endif
-    <p><a href="${listUrl(pruefungsblock.semester)}">Zur Liste der Prüfungsblöcke</a></p>
 `)

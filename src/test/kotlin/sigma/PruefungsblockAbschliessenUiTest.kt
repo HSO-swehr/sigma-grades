@@ -28,7 +28,7 @@ import java.time.LocalTime
 
 /** The heading, the link to the page and its button. */
 private const val TITLE = "Prüfungsblock abschließen"
-private const val CANCEL = "Zurück zum Prüfungsblock, ohne abzuschließen"
+private const val CANCEL = "Abbrechen"
 private const val HINT_BEFORE = "Studierende sehen die Bewertungen erst nach dem Abschluss."
 private const val HINT_AFTER = "Korrekturen macht nur noch das Prüfungsamt."
 private const val NOTICE =
@@ -134,7 +134,7 @@ class PruefungsblockAbschliessenUiTest {
         assertThat(alert()).hasCount(0)
         assertThat(page.getByText("Dieser Prüfungsblock ist abgeschlossen.")).isVisible()
         assertAccessible()
-        press(link("Zurück zum Prüfungsblock"))
+        press(link("Zurück: $NAME"))
         assertThat(heading()).hasText(NAME)
     }
 
@@ -247,7 +247,8 @@ class PruefungsblockAbschliessenUiTest {
     /** The message of the page. The layout has another alert for the end of the Sitzung. */
     private fun alert() = page.locator("main [role=alert]")
 
-    private fun heading() = page.getByRole(AriaRole.HEADING)
+    /** The heading of the page. There are others below it. */
+    private fun heading() = page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setLevel(1))
 
     /** The address without the server. */
     private fun path() = page.url().removePrefix(server.url())

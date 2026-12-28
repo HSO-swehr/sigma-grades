@@ -4,21 +4,28 @@ import jakarta.servlet.http.HttpSession
 
 /** What a page says once about the action that has led to it. */
 enum class Notice(
-    val text: String,
+    text: String,
+    kind: MessageKind = MessageKind.SUCCESS,
 ) {
     CREATED("Der Prüfungsblock wurde angelegt."),
     CHANGED("Der Prüfungsblock wurde geändert."),
-    UNCHANGED("Es wurde nichts gespeichert, weil die Angaben unverändert sind."),
+    UNCHANGED(
+        "Es wurde nichts gespeichert, weil die Angaben unverändert sind.",
+        MessageKind.WARNING,
+    ),
     REMOVED("Der Prüfungsblock wurde entfernt."),
     CLOSED(
         "Der Prüfungsblock wurde abgeschlossen. Die Studierenden sehen jetzt ihre Bewertungen.",
     ),
+    ;
+
+    val message = Message(text, kind)
 }
 
-/** The [text] waits for the page with the address [path]. */
+/** The [message] waits for the page with the address [path]. */
 private data class WaitingNotice(
     val path: String,
-    val text: String,
+    val message: Message,
 )
 
 private const val NOTICE = "sigma.notice"
@@ -30,18 +37,18 @@ private const val NOTICE = "sigma.notice"
 fun HttpSession.setNotice(
     path: String,
     notice: Notice,
-) = setNotice(path, notice.text)
+) = setAttribute(NOTICE, WaitingNotice(path, notice.message))
 
-/** For a notice with numbers, like the one after an import. */
+/** The [text] says with numbers what the action has done, like the one after an import. */
 fun HttpSession.setNotice(
     path: String,
     text: String,
-) = setAttribute(NOTICE, WaitingNotice(path, text))
+) = setAttribute(NOTICE, WaitingNotice(path, Message(text, MessageKind.SUCCESS)))
 
 /** The notice for the page with the address [path], if one waits for it. It is shown only once. */
-fun HttpSession.takeNotice(path: String): String? {
+fun HttpSession.takeNotice(path: String): Message? {
     val waiting = getAttribute(NOTICE) as WaitingNotice?
     if (waiting?.path != path) return null
     removeAttribute(NOTICE)
-    return waiting.text
+    return waiting.message
 }

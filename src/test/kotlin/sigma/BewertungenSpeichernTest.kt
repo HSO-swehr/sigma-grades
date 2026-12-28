@@ -217,7 +217,7 @@ class BewertungenSpeichernTest {
         assertThat(page).contains(
             "<p role=\"status\">Die Bewertungen sind gespeichert: 1 neu, 1 geändert, " +
                 "1 unverändert, 1 gelöscht.</p>",
-            "<dd>Bewertungen eingetragen</dd>",
+            zustandMark("Bewertungen eingetragen"),
         )
         assertThat(tableRows(page)).containsExactly(
             PAGE_HEADERS,

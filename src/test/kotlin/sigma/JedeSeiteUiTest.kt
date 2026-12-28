@@ -81,6 +81,25 @@ private const val TOO_WIDE =
         .map(e => e.outerHTML)
     """
 
+/** The kinds of the messages, by the colour that the browser shows. */
+private const val MESSAGES =
+    """
+    () => {
+        const kinds = ['error', 'warning', 'success']
+        const colorOf = kind => {
+            const example = document.body.appendChild(document.createElement('p'))
+            example.style.color = `var(--${'$'}{kind})`
+            const color = getComputedStyle(example).color
+            example.remove()
+            return color
+        }
+        return [...document.querySelectorAll('.meldung')].map(e => {
+            const color = getComputedStyle(e).borderLeftColor
+            return kinds.find(kind => colorOf(kind) === color)?.toUpperCase()
+        })
+    }
+    """
+
 /** What user story U33 asks of every page. The pages and their states are in [PAGE_STATES]. */
 class JedeSeiteUiTest {
     private val blocked = mutableListOf<String>()
@@ -93,7 +112,7 @@ class JedeSeiteUiTest {
 
     @ParameterizedTest
     @MethodSource("states")
-    fun `every page is accessible, fits a narrow screen, is light and complies with the CSP`(
+    fun `every page is accessible, light, fits a narrow screen and complies with the CSP`(
         state: PageState,
     ) {
         val page = open(state)
@@ -101,6 +120,9 @@ class JedeSeiteUiTest {
         assertThat(blocked).isEmpty()
 
         assertThat(AxeBuilder(page).analyze().violations).isEmpty()
+
+        // Red, yellow or green.
+        assertThat(page.evaluate(MESSAGES)).isEqualTo(state.messages.map { it.name })
 
         // A browser that prefers dark pages.
         val light = page.evaluate(COLORS)

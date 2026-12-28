@@ -129,7 +129,8 @@ class PruefungsblockAbschliessenTest {
                 "<caption id=\"bewertungen-titel\">Bewertungen: 3</caption>",
                 "<form method=\"post\" action=\"${url()}\">",
                 BUTTON,
-                "<a href=\"$KLAUSUR_URL\">Zurück zum Prüfungsblock, ohne abzuschließen</a>",
+                "<a href=\"$KLAUSUR_URL\">Abbrechen</a>",
+                backLink(KLAUSUR_URL, "Analysis, Mathematik 1"),
             ).doesNotContain("<p role=\"alert\">", NO_BEWERTUNGEN, ABGESCHLOSSEN)
         val rows = tableRows(response.body())
         assertThat(rows).containsExactly(
@@ -161,17 +162,17 @@ class PruefungsblockAbschliessenTest {
     fun `the page of the Pruefungsblock says what comes next in each Zustand`(kennung: String) {
         val benutzer = loggedIn(kennung)
         assertThat(benutzer.get(KLAUSUR_URL).body())
-            .contains("<dd>ohne Bewertungen</dd>")
+            .contains(zustandMark("ohne Bewertungen"))
             .doesNotContain("abschliessen", HINT_BEFORE, HINT_AFTER)
 
         write(KLAUSUR_ID, entered("100001", Bewertung.NOTE_1_3))
         assertThat(benutzer.get(KLAUSUR_URL).body())
-            .contains("<dd>Bewertungen eingetragen</dd>", LINK, HINT_BEFORE)
+            .contains(zustandMark("Bewertungen eingetragen"), LINK, HINT_BEFORE)
             .doesNotContain(HINT_AFTER)
 
         write(KLAUSUR_ID, PruefungsblockAbgeschlossen(1))
         assertThat(benutzer.get(KLAUSUR_URL).body())
-            .contains("<dd>abgeschlossen</dd>", HINT_AFTER)
+            .contains(zustandMark("abgeschlossen"), HINT_AFTER)
             .doesNotContain("abschliessen", HINT_BEFORE)
     }
 
@@ -453,7 +454,7 @@ class PruefungsblockAbschliessenTest {
 
         assertThat(response.statusCode()).isEqualTo(303)
         assertThat(benutzer.get(response.location!!).body())
-            .contains("<h1>Fern</h1>", NOTICE, "<dd>abgeschlossen</dd>", "Bewertungen: 2")
+            .contains("<h1>Fern</h1>", NOTICE, zustandMark("abgeschlossen"), "Bewertungen: 2")
         assertThat(events(id).last()).isEqualTo(PruefungsblockAbgeschlossen(2))
     }
 
@@ -607,7 +608,7 @@ class PruefungsblockAbschliessenTest {
     private fun assertShownAsClosed(benutzer: TestClient) {
         val page = benutzer.get(KLAUSUR_URL).body()
         assertThat(page)
-            .contains(NOTICE, "<dd>abgeschlossen</dd>", HINT_AFTER)
+            .contains(NOTICE, zustandMark("abgeschlossen"), HINT_AFTER)
             .doesNotContain("/hochladen", "/bewertungen-loeschen", "/abschliessen")
         assertThat(tableRows(page))
             .containsExactly(HEADERS, "Lefèvre|René|100002|2,0", "Müller|Anna|100001|1,3")
@@ -615,9 +616,9 @@ class PruefungsblockAbschliessenTest {
         assertThat(benutzer.get(KLAUSUR_URL).body()).doesNotContain("role=\"status\"")
         assertThat(tableRows(benutzer.get(LISTE).body()).drop(1)).containsExactly(
             "01.02.2027|08:00 Uhr|<a href=\"$KLAUSUR_URL\">Analysis, Mathematik 1</a>|" +
-                "Thomas Fischer (tfischer)|abgeschlossen",
+                "Thomas Fischer (tfischer)|" + zustandMark("abgeschlossen"),
             "01.02.2027|13:30 Uhr|<a href=\"/pruefungsblock/$PROJEKT_ID\">Projekt</a>|" +
-                "Thomas Fischer (tfischer)|ohne Bewertungen",
+                "Thomas Fischer (tfischer)|" + zustandMark("ohne Bewertungen"),
         )
     }
 
@@ -644,8 +645,14 @@ class PruefungsblockAbschliessenTest {
             assertThat(it.statusCode()).isEqualTo(200)
             assertThat(it.body())
                 .contains(TITLE, reason, "<dd>Analysis</dd>")
-                .contains("<a href=\"$KLAUSUR_URL\">Zurück zum Prüfungsblock</a>")
-                .doesNotContain(BUTTON, "name=\"version\"", "<table", "<p role=\"alert\">")
+                .contains(backLink(KLAUSUR_URL, "Analysis, Mathematik 1"))
+                .doesNotContain(
+                    BUTTON,
+                    "Abbrechen",
+                    "name=\"version\"",
+                    "<table",
+                    "<p role=\"alert\">",
+                )
         }
         assertThat(data()).isEqualTo(before)
     }

@@ -1,0 +1,12 @@
+@import gg.jte.Content
+
+@param button: Content
+@param isDeleting: Boolean = false
+@param cancelUrl: String
+@param cancelText: String = "Abbrechen"
+
+<%-- The end of a form: its button and next to it the link that leads away without doing anything. --%>
+<p class="absenden">
+    <span class="${if (isDeleting) "rot" else null}">${button}</span>
+    <a href="${cancelUrl}">${cancelText}</a>
+</p>

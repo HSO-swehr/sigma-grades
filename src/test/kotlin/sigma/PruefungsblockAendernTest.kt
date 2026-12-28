@@ -280,7 +280,7 @@ class PruefungsblockAendernTest {
         assertThat(client.get(LISTE).body()).doesNotContain("$PAGE$id")
         assertThat(client.get("$LISTE?semester=2027-SS").body()).contains("href=\"$PAGE$id\"")
         assertThat(client.get("$PAGE$id").body())
-            .contains("<a href=\"$LISTE?semester=2027-SS\">Zur Liste der Prüfungsblöcke</a>")
+            .contains(backLink("$LISTE?semester=2027-SS", "Prüfungsblöcke"))
     }
 
     /** Any valid Datum, as when creating (requirements, section 4.5). */
@@ -298,7 +298,7 @@ class PruefungsblockAendernTest {
         }
         val (year, month, day) = datum.split("-")
         assertThat(client.get("$PAGE$id").body())
-            .contains("<dd>$day.$month.$year</dd>", "<a href=\"$LISTE\">Zur Liste")
+            .contains("<dd>$day.$month.$year</dd>", backLink(LISTE, "Prüfungsblöcke"))
     }
 
     // ---------- Input ----------
@@ -818,7 +818,8 @@ class PruefungsblockAendernTest {
             "<form method=\"post\" action=\"$PAGE$id/entfernen\">",
             "<input type=\"hidden\" name=\"version\" value=\"1\">",
             REMOVE_BUTTON,
-            "<a href=\"$PAGE$id\">Zurück zum Prüfungsblock, ohne zu entfernen</a>",
+            "<a href=\"$PAGE$id\">Abbrechen</a>",
+            backLink("$PAGE$id", "Einführung in die Informatik, Informatik 1"),
         )
         assertThat(html).doesNotContain(STAYS, NOT_REMOVED)
         assertThat(data()).isEqualTo(before)
@@ -1130,8 +1131,9 @@ class PruefungsblockAendernTest {
                     "<h1>Prüfungsblock entfernen</h1>",
                     "<p><strong>$STAYS</strong></p>",
                     "<dd>Einführung in die Informatik</dd>",
-                    "<a href=\"$PAGE$id\">Zurück zum Prüfungsblock</a>",
-                ).doesNotContain(REMOVE_BUTTON, "action=\"$PAGE$id/entfernen\"", "bleibt entfernt")
+                    backLink("$PAGE$id", "Einführung in die Informatik, Informatik 1"),
+                ).doesNotContain(REMOVE_BUTTON, "Abbrechen")
+                .doesNotContain("action=\"$PAGE$id/entfernen\"", "bleibt entfernt")
                 .doesNotContain("name=\"version\"", NOT_REMOVED)
         }
         assertThat(data()).isEqualTo(before)

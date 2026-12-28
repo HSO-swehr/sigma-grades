@@ -15,11 +15,19 @@ import org.junit.jupiter.params.provider.ValueSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
 import sigma.domain.BenutzerRolle
+import sigma.domain.Bewertung
+import sigma.domain.BewertungEingetragen
 import sigma.domain.PruefungsblockAngelegt
+import sigma.domain.PruefungsblockEvent
+import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.Vorgang
 import java.time.Clock
 import java.time.LocalDate
+
+private const val BLUE = "rgb(29, 78, 137)"
+private const val RED = "rgb(166, 27, 27)"
+private const val WHITE = "rgb(255, 255, 255)"
 
 /** The list of the Pruefungsbloecke in a browser, only operated with the keyboard. */
 class PruefungsbloeckeUiTest {
@@ -76,7 +84,7 @@ class PruefungsbloeckeUiTest {
         assertAccessible(javaScript)
 
         // Back to the list of the same Semester.
-        tabTo(link("Zur Liste der Prüfungsblöcke"))
+        tabTo(link("Zurück: Meine Prüfungsblöcke"))
         page.keyboard().press("Enter")
         assertThat(heading()).hasText("Meine Prüfungsblöcke")
         assertThat(table("Sommersemester 2026: 1 Prüfungsblock")).isVisible()
@@ -112,6 +120,23 @@ class PruefungsbloeckeUiTest {
             .isVisible()
         assertThat(page.getByRole(AriaRole.TABLE)).hasCount(0)
         assertAccessible()
+    }
+
+    @Test
+    fun `actions are links, the next step is filled and deleting is red`() {
+        val id = create("Algebra", "2027-01-20", "tfischer")
+        val entered = BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_3)
+        write(id, entered)
+        login("uhoffmann")
+
+        press(link("Algebra"))
+
+        assertThat(look("Prüfungsblock abschließen")).isEqualTo("$BLUE $BLUE $WHITE")
+        assertThat(look("Prüfungsblock ändern")).isEqualTo("$WHITE $BLUE $BLUE")
+        assertThat(look("Alle Bewertungen löschen")).isEqualTo("$WHITE $RED $RED")
+        // The last step is red and filled.
+        press(link("Alle Bewertungen löschen"))
+        assertThat(look(button("Endgültig löschen"))).isEqualTo("$RED $RED $WHITE")
     }
 
     @Test
@@ -158,19 +183,38 @@ class PruefungsbloeckeUiTest {
         namen: String,
         datum: String,
         vararg pruefer: String,
-    ) {
+    ): PruefungsblockId {
         val stammdaten: PruefungsblockStammdaten =
             STAMMDATEN.copy(
                 datum = LocalDate.parse(datum),
                 namen = namen.split("|"),
                 pruefer = pruefer.map(::kennung).toSet(),
             )
-        val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
-        repository.change(pruefungsblockId(++created), vorgang) {
-            ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(stammdaten)))
-        }
+        return pruefungsblockId(++created).also { write(it, PruefungsblockAngelegt(stammdaten)) }
     }
+
+    private fun write(
+        id: PruefungsblockId,
+        event: PruefungsblockEvent,
+    ) {
+        val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
+        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
+        repository.change(id, vorgang) { ActionOutcome.Accepted(listOf(event)) }
+    }
+
+    private fun press(target: Locator) {
+        tabTo(target)
+        page.keyboard().press("Enter")
+    }
+
+    /** The colours of the background, the border and the text. */
+    private fun look(target: Locator) =
+        target.evaluate(
+            "e => { const s = getComputedStyle(e); " +
+                "return [s.backgroundColor, s.borderTopColor, s.color].join(' ') }",
+        )
+
+    private fun look(link: String) = look(link(link))
 
     private fun login(
         kennung: String,
@@ -224,7 +268,8 @@ class PruefungsbloeckeUiTest {
     private fun table(caption: String) =
         page.getByRole(AriaRole.TABLE, Page.GetByRoleOptions().setName(caption).setExact(true))
 
-    private fun heading() = page.getByRole(AriaRole.HEADING)
+    /** The heading of the page. There are others below it. */
+    private fun heading() = page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setLevel(1))
 
     /** The address without the server. */
     private fun path() = page.url().removePrefix(server.url())

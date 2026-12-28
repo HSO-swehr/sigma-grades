@@ -89,7 +89,7 @@ class BewertungenAnzeigenTest {
             assertThat(it)
                 .contains("<caption id=\"bewertungen-titel\">Bewertungen: 8</caption>")
                 .contains("role=\"region\" aria-labelledby=\"bewertungen-titel\" tabindex=\"0\"")
-                .contains("<dd>Bewertungen eingetragen</dd>")
+                .contains(zustandMark("Bewertungen eingetragen"))
                 .doesNotContain("Nguyen", "100007")
         }
     }
@@ -106,7 +106,7 @@ class BewertungenAnzeigenTest {
 
         listOf(before, after).forEach {
             assertThat(it)
-                .contains("<dd>ohne Bewertungen</dd>")
+                .contains(zustandMark("ohne Bewertungen"))
                 .doesNotContain("<table", "Bewertungen: ")
         }
     }

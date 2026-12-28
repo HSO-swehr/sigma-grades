@@ -117,7 +117,8 @@ class BewertungenLoeschenTest {
                     "neuen Upload. Die gelöschten bleiben protokolliert.",
                 "<form method=\"post\" action=\"${url()}\">",
                 BUTTON,
-                "<a href=\"$KLAUSUR_URL\">Zurück zum Prüfungsblock, ohne zu löschen</a>",
+                "<a href=\"$KLAUSUR_URL\">Abbrechen</a>",
+                backLink(KLAUSUR_URL, "Analysis, Mathematik 1"),
             ).doesNotContain("<p role=\"alert\">", NO_BEWERTUNGEN, ABGESCHLOSSEN, "<table")
             .doesNotContain("Müller", "Lefèvre", "Groß", "100001", "100002", "100005")
             .doesNotContain("1,3", "2,0", "krank")
@@ -196,14 +197,14 @@ class BewertungenLoeschenTest {
         val page = benutzer.get(KLAUSUR_URL).body()
         assertThat(page)
             .contains("<p role=\"status\">3 Bewertungen wurden gelöscht.</p>")
-            .contains("<dd>ohne Bewertungen</dd>")
+            .contains(zustandMark("ohne Bewertungen"))
             .doesNotContain("<table", "100001", "Müller")
         assertThat(benutzer.get(KLAUSUR_URL).body()).doesNotContain("role=\"status\"")
         assertThat(tableRows(benutzer.get("/pruefungsbloecke").body()).drop(1)).containsExactly(
             "01.02.2027|08:00 Uhr|<a href=\"$KLAUSUR_URL\">Analysis, Mathematik 1</a>|" +
-                "Thomas Fischer (tfischer)|ohne Bewertungen",
+                "Thomas Fischer (tfischer)|" + zustandMark("ohne Bewertungen"),
             "01.02.2027|13:30 Uhr|<a href=\"/pruefungsblock/$PROJEKT_ID\">Projekt</a>|" +
-                "Thomas Fischer (tfischer)|Bewertungen eingetragen",
+                "Thomas Fischer (tfischer)|" + zustandMark("Bewertungen eingetragen"),
         )
     }
 
@@ -596,8 +597,14 @@ class BewertungenLoeschenTest {
             assertThat(it.statusCode()).isEqualTo(200)
             assertThat(it.body())
                 .contains(TITLE, reason, "<dd>Analysis</dd>")
-                .contains("<a href=\"$KLAUSUR_URL\">Zurück zum Prüfungsblock</a>")
-                .doesNotContain(BUTTON, "name=\"version\"", "gelöscht", "<p role=\"alert\">")
+                .contains(backLink(KLAUSUR_URL, "Analysis, Mathematik 1"))
+                .doesNotContain(
+                    BUTTON,
+                    "Abbrechen",
+                    "name=\"version\"",
+                    "gelöscht",
+                    "<p role=\"alert\">",
+                )
         }
         assertThat(data()).isEqualTo(before)
     }
@@ -606,7 +613,7 @@ class BewertungenLoeschenTest {
         benutzer: TestClient,
         zustand: String,
     ) = assertThat(benutzer.get(KLAUSUR_URL).body())
-        .contains("<dd>$zustand</dd>")
+        .contains(zustandMark(zustand))
         .doesNotContain("bewertungen-loeschen", "Alle Bewertungen löschen")
 
     /** Sends the form that changes the Klausur (user story U19) with its current version. */

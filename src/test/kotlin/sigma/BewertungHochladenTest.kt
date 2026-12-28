@@ -176,7 +176,7 @@ class BewertungHochladenTest {
         write(KLAUSUR_ID, PruefungsblockAbgeschlossen(1))
         listOf(client, loggedIn("uhoffmann")).forEach {
             assertThat(it.get(page).body())
-                .contains("<dd>abgeschlossen</dd>")
+                .contains(zustandMark("abgeschlossen"))
                 .doesNotContain("hochladen")
         }
     }

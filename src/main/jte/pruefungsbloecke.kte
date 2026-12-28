@@ -1,44 +1,43 @@
 @import sigma.adapter.web.ActionLink
 @import sigma.adapter.web.LISTE
+@import sigma.adapter.web.Message
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.listTitle
 @import sigma.adapter.web.pruefungsbloeckeText
 @import sigma.adapter.web.text
+@import sigma.adapter.web.title
 @import sigma.adapter.web.url
 @import sigma.application.PruefungsblockListe
 
 @param page: Page
 @param liste: PruefungsblockListe
-@param notice: String?
+@param notice: Message?
 @param actions: List<ActionLink>
 
-@template.layout(title = listTitle(liste.onlyOwn), page = page, actions = actions, content = @`
-    @if(notice != null)
-        <p role="status">${notice}</p>
-    @endif
-    <%-- The Semester is no secret, so it may be part of the address (architecture, section 8.7). --%>
-    <form method="get" action="${LISTE}">
-        <p>
-            <label for="semester">Semester</label>
-            <select id="semester" name="semester">
-                @for(semester in liste.semesters)
-                    <option value="${semester.toString()}" selected="${semester == liste.selected}">${semester.text}@if(semester == liste.currentSemester) (aktuelles Semester)@endif</option>
-                @endfor
-            </select>
-            <button>Anzeigen</button>
-        </p>
-    </form>
-    @if(liste.pruefungsbloecke.isEmpty())
-        @if(liste.onlyOwn)
-            <p>Im ${liste.selected.text} sind Ihnen keine Prüfungsblöcke zugeordnet.</p>
+@template.layout(title = listTitle(liste.onlyOwn), page = page, actions = actions, message = @`
+    @template.notice(notice = notice)
+`, content = @`
+    <section class="kasten liste">
+        <%-- The Semester is no secret, so it may be part of the address (architecture, section 8.7). --%>
+        <form method="get" action="${LISTE}">
+            <p class="zeile">
+                <label for="semester">Semester</label>
+                <select id="semester" name="semester">
+                    @for(semester in liste.semesters)
+                        <option value="${semester.toString()}" selected="${semester == liste.selected}">${semester.text}@if(semester == liste.currentSemester) (aktuelles Semester)@endif</option>
+                    @endfor
+                </select>
+                <span class="umriss"><button>Anzeigen</button></span>
+            </p>
+        </form>
+        @if(liste.pruefungsbloecke.isEmpty())
+            @if(liste.onlyOwn)
+                <p>Im ${liste.selected.text} sind Ihnen keine Prüfungsblöcke zugeordnet.</p>
+            @else
+                <p>Im ${liste.selected.text} gibt es keine Prüfungsblöcke.</p>
+            @endif
         @else
-            <p>Im ${liste.selected.text} gibt es keine Prüfungsblöcke.</p>
-        @endif
-    @else
-        <%-- A table that is wider than the screen scrolls in this region, also with the keyboard. --%>
-        <div class="tabelle" role="region" aria-labelledby="liste-titel" tabindex="0">
-            <table>
-                <caption id="liste-titel">${liste.selected.text}: ${pruefungsbloeckeText(liste.pruefungsbloecke.size)}</caption>
+            @template.tabelle(id = "liste", caption = "${liste.selected.text}: ${pruefungsbloeckeText(liste.pruefungsbloecke.size)}", content = @`
                 <thead>
                     <tr>
                         <th scope="col">Datum</th>
@@ -53,7 +52,7 @@
                         <tr>
                             <td>${pruefungsblock.stammdaten.datum.text}</td>
                             <td>${pruefungsblock.stammdaten.beginn.text}</td>
-                            <th scope="row"><a href="${pruefungsblock.id.url}">${pruefungsblock.stammdaten.namen.joinToString(", ")}</a></th>
+                            <th scope="row"><a href="${pruefungsblock.id.url}">${pruefungsblock.stammdaten.title}</a></th>
                             <td>
                                 @if(pruefungsblock.pruefer.isEmpty())
                                     keine zugeordnet
@@ -65,11 +64,11 @@
                                     </ul>
                                 @endif
                             </td>
-                            <td>${pruefungsblock.zustand.text}</td>
+                            <td>@template.zustand(zustand = pruefungsblock.zustand)</td>
                         </tr>
                     @endfor
                 </tbody>
-            </table>
-        </div>
-    @endif
+            `)
+        @endif
+    </section>
 `)

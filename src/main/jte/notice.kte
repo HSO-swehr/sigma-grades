@@ -1,0 +1,8 @@
+@import sigma.adapter.web.Message
+
+@param notice: Message?
+
+<%-- What the page says once about the action that has led to it. --%>
+@if(notice != null)
+    @template.meldung(kind = notice.kind, content = @`<p role="status">${notice.text}</p>`)
+@endif

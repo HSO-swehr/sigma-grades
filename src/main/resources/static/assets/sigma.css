@@ -419,7 +419,8 @@ footer p {
     background: var(--white);
 }
 
-.kasten > :last-child {
+.kasten > :last-child,
+.kasten > form:last-child > :last-child {
     margin-bottom: 0;
 }
 
@@ -536,6 +537,23 @@ button:hover,
     list-style: none;
 }
 
+/* The Angaben of a Pruefungsblock. */
+dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.35rem 1.5rem;
+}
+
+dt {
+    grid-column: 1;
+    color: var(--muted);
+}
+
+dd {
+    grid-column: 2;
+    margin: 0;
+}
+
 /* ---------- Tables ---------- */
 
 /*
@@ -605,17 +623,24 @@ td li {
     overflow-wrap: anywhere;
 }
 
+/* The Datum and the Beginn stay in one line. The names and the Pruefer share the rest. */
+.liste td:nth-child(-n + 2) {
+    white-space: nowrap;
+}
+
+.liste :is(th[scope="row"], td:nth-child(4)) {
+    min-width: 14rem;
+    overflow-wrap: anywhere;
+}
+
 .noten small {
     font-weight: 400;
 }
 
-.noten thead th:last-child,
-.noten td {
-    text-align: right;
-}
-
-.noten td {
+/* The Bewertung is the last column. */
+:is(.noten, .bewertungen) tr > :last-child {
     font-weight: 600;
+    text-align: right;
     white-space: nowrap;
 }
 
@@ -625,6 +650,28 @@ td li {
 label {
     max-width: 100%;
     font-weight: 600;
+}
+
+/* A short form in one line. */
+.zeile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.zeile > :is(label, input, select) {
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+}
+
+/* The button at the end of a form and the link next to it. */
+.absenden {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.25rem;
 }
 
 /* Otherwise a fieldset does not get narrower than its longest word. */
@@ -646,6 +693,19 @@ p > :is(input, select, textarea):last-child {
 
     .kasten {
         padding: 1rem 0.8rem;
+    }
+
+    dl {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    dd {
+        grid-column: 1;
+    }
+
+    dd:has(+ dt) {
+        margin-bottom: 0.6rem;
     }
 
     th,

@@ -1,4 +1,6 @@
+@import sigma.adapter.web.MessageKind
 @import sigma.adapter.web.Page
+@import sigma.adapter.web.backToPruefungsblock
 @import sigma.adapter.web.bewertungenText
 @import sigma.adapter.web.deleteBewertungenUrl
 @import sigma.adapter.web.url
@@ -9,28 +11,34 @@
 @param summary: BewertungenSummary
 @param outdated: Boolean
 
-@template.layout(title = "Alle Bewertungen löschen", page = page, content = @`
+@template.layout(title = "Alle Bewertungen löschen", page = page, back = backToPruefungsblock(summary.id, summary.stammdaten), message = @`
     @if(outdated)
-        <p role="alert">Es wurde nichts gelöscht, weil sich der Prüfungsblock seit der Anzeige geändert hat. Das kann auch ein doppelter Klick auf die Schaltfläche gewesen sein. Unten steht der aktuelle Stand.</p>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <p role="alert">Es wurde nichts gelöscht, weil sich der Prüfungsblock seit der Anzeige geändert hat. Das kann auch ein doppelter Klick auf die Schaltfläche gewesen sein. Unten steht der aktuelle Stand.</p>
+        `)
     @endif
+    @if(summary.zustand == ZustandPruefungsblock.ABGESCHLOSSEN)
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p><strong>Dieser Prüfungsblock ist abgeschlossen. Seine Bewertungen lassen sich nicht mehr auf einmal löschen.</strong></p>
+        `)
+    @elseif(summary.zustand == ZustandPruefungsblock.OHNE_BEWERTUNGEN)
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p><strong>Dieser Prüfungsblock hat keine Bewertungen.</strong></p>
+        `)
+    @endif
+`, content = @`
     @template.bewertungenPruefungsblock(stammdaten = summary.stammdaten)
     @if(summary.zustand == ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN)
-        <p><strong>${bewertungenText(summary.anzahl)} ${if (summary.anzahl == 1) "wird" else "werden"} gelöscht.</strong></p>
-        <p>Danach ist der Prüfungsblock wieder ohne Bewertungen, und das Prüfungsamt kann alle seine Angaben ändern.</p>
-        <p>Das Löschen lässt sich nicht rückgängig machen. Neue Bewertungen brauchen einen neuen Upload. Die gelöschten bleiben protokolliert.</p>
-        <form method="post" action="${summary.id.deleteBewertungenUrl}">
-            @template.csrf(page = page)
-            <%-- The state that this page shows. Nothing is deleted if it has changed since (ADR 7). --%>
-            <input type="hidden" name="version" value="${summary.version.value}">
-            <p><button>Endgültig löschen</button></p>
-        </form>
-        <p><a href="${summary.id.url}">Zurück zum Prüfungsblock, ohne zu löschen</a></p>
-    @else
-        @if(summary.zustand == ZustandPruefungsblock.ABGESCHLOSSEN)
-            <p><strong>Dieser Prüfungsblock ist abgeschlossen. Seine Bewertungen lassen sich nicht mehr auf einmal löschen.</strong></p>
-        @else
-            <p><strong>Dieser Prüfungsblock hat keine Bewertungen.</strong></p>
-        @endif
-        <p><a href="${summary.id.url}">Zurück zum Prüfungsblock</a></p>
+        <section class="kasten">
+            <p><strong>${bewertungenText(summary.anzahl)} ${if (summary.anzahl == 1) "wird" else "werden"} gelöscht.</strong></p>
+            <p>Danach ist der Prüfungsblock wieder ohne Bewertungen, und das Prüfungsamt kann alle seine Angaben ändern.</p>
+            <p>Das Löschen lässt sich nicht rückgängig machen. Neue Bewertungen brauchen einen neuen Upload. Die gelöschten bleiben protokolliert.</p>
+            <form method="post" action="${summary.id.deleteBewertungenUrl}">
+                @template.csrf(page = page)
+                <%-- The state that this page shows. Nothing is deleted if it has changed since (ADR 7). --%>
+                <input type="hidden" name="version" value="${summary.version.value}">
+                @template.absenden(button = @`<button>Endgültig löschen</button>`, isDeleting = true, cancelUrl = summary.id.url)
+            </form>
+        </section>
     @endif
 `)

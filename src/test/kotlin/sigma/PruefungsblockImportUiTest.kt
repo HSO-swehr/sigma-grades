@@ -350,7 +350,8 @@ class PruefungsblockImportUiTest {
     /** The message of the page. The layout has another alert for the end of the Sitzung. */
     private fun alert() = page.locator("main [role=alert]")
 
-    private fun heading() = page.getByRole(AriaRole.HEADING)
+    /** The heading of the page. There are others below it. */
+    private fun heading() = page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setLevel(1))
 
     /** The address without the server. */
     private fun path() = page.url().removePrefix(server.url())

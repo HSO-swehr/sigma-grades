@@ -47,7 +47,8 @@ class BewertungenAnzeigenUiTest {
         page.getByLabel("Passwort").fill(TEST_PASSWORD)
         page.keyboard().press("Enter")
 
-        assertThat(page.getByRole(AriaRole.HEADING)).hasText(STAMMDATEN.namen.joinToString(", "))
+        assertThat(page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setLevel(1)))
+            .hasText(STAMMDATEN.namen.joinToString(", "))
         assertThat(page.getByRole(AriaRole.ROWHEADER)).hasText(arrayOf("100001", "999999"))
         assertThat(page.getByText("nicht im Benutzerverzeichnis")).isVisible()
         assertThat(page.evaluate("document.documentElement.scrollWidth")).isEqualTo(320)

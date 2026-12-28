@@ -3,6 +3,7 @@ package sigma.adapter.web
 import sigma.domain.Benutzer
 import sigma.domain.BewertungArt
 import sigma.domain.PruefungsblockId
+import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.Semester
 import sigma.domain.Semesterart
 import sigma.domain.Studiengang
@@ -66,6 +67,9 @@ val Semester.text: String
             Semesterart.SOMMERSEMESTER -> "Sommersemester $jahr"
             Semesterart.WINTERSEMESTER -> "Wintersemester $jahr/${"${jahr + 1}".takeLast(2)}"
         }
+
+/** All names, for a heading or a link. */
+val PruefungsblockStammdaten.title: String get() = namen.joinToString(", ")
 
 val BewertungArt.text: String
     get() =

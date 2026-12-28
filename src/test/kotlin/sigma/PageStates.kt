@@ -3,6 +3,10 @@ package sigma
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.AriaRole
 import com.microsoft.playwright.options.FilePayload
+import sigma.adapter.web.MessageKind
+import sigma.adapter.web.MessageKind.ERROR
+import sigma.adapter.web.MessageKind.SUCCESS
+import sigma.adapter.web.MessageKind.WARNING
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.BewertungEingetragen
@@ -16,13 +20,15 @@ import java.time.LocalDate
 
 /**
  * A page in one of its important states, for [JedeSeiteUiTest]. The page has the address [path],
- * as the server maps it. [open] leads the logged in [kennung] to it, and then it shows [text].
+ * as the server maps it. [open] leads the logged in [kennung] to it, and then it shows [text] and
+ * messages in the colours of [messages].
  */
 class PageState(
     val path: String,
     private val name: String,
     val kennung: String?,
     val text: String,
+    vararg val messages: MessageKind,
     val open: Visit.() -> Unit,
 ) {
     override fun toString() = "$path: $name, ${kennung ?: "without login"}"
@@ -100,13 +106,13 @@ val PAGE_STATES: List<PageState> =
 private fun login() =
     listOf(
         PageState("/login", "empty", null, "Anmeldung") { go("/login") },
-        PageState("/login", "after the end of the Sitzung", null, "nicht aktiv") {
+        PageState("/login", "after the end of the Sitzung", null, "nicht aktiv", WARNING) {
             go("/login?meldung=inaktiv")
         },
-        PageState("/login", "after the logout", null, "Sie sind abgemeldet.") {
+        PageState("/login", "after the logout", null, "Sie sind abgemeldet.", SUCCESS) {
             go("/login?meldung=abgemeldet")
         },
-        PageState("/login", "after a wrong password", null, "Kennung oder Passwort falsch.") {
+        PageState("/login", "a wrong password", null, "Kennung oder Passwort falsch.", ERROR) {
             go("/login?ziel=%2Fnoten")
             fill("Kennung", STUDENT)
             fill("Passwort", "wrong")
@@ -161,6 +167,7 @@ private fun liste() =
             "with a message",
             PRUEFUNGSAMT,
             "Der Prüfungsblock wurde entfernt.",
+            SUCCESS,
         ) {
             go("${create().path}/entfernen")
             click("Endgültig entfernen")
@@ -180,9 +187,13 @@ private fun pruefungsblock() =
             },
         )
     } +
-        PageState(BLOCK_PATH, "with a message", PRUEFER, "wurde abgeschlossen.") {
+        PageState(BLOCK_PATH, "with a message", PRUEFER, "wurde abgeschlossen.", SUCCESS) {
             go("${create(ENTERED).path}/abschliessen")
             click("Prüfungsblock abschließen")
+        } +
+        PageState(BLOCK_PATH, "unchanged", PRUEFUNGSAMT, "Es wurde nichts gespeichert", WARNING) {
+            go("${create().path}/aendern")
+            click("Änderungen speichern")
         }
 
 private const val ANLEGEN = "/pruefungsblock/anlegen"
@@ -228,16 +239,16 @@ private fun confirmations(): List<PageState> {
         PageState(close, "possible", PRUEFER, "Nach dem Abschluss sehen") {
             go("${create(ENTERED).path}/abschliessen")
         },
-        PageState(close, "without Bewertungen", PRUEFER, "hat keine Bewertungen") {
+        PageState(close, "without Bewertungen", PRUEFER, "hat keine Bewertungen", WARNING) {
             go("${create().path}/abschliessen")
         },
-        PageState(close, "changed by somebody else", PRUEFER, "seit der Anzeige geändert") {
+        PageState(close, "changed by somebody else", PRUEFER, "seit der Anzeige", ERROR) {
             val id = create(ENTERED)
             go("${id.path}/abschliessen")
             write(id, ALSO_ENTERED)
             click("Prüfungsblock abschließen")
         },
-        PageState(close, "after a double click", PRUEFER, "inzwischen abgeschlossen") {
+        PageState(close, "double click", PRUEFER, "doppelter Klick", WARNING, WARNING) {
             val id = create(ENTERED)
             go("${id.path}/abschliessen")
             write(id, CLOSED)
@@ -246,10 +257,10 @@ private fun confirmations(): List<PageState> {
         PageState(delete, "possible", PRUEFER, "1 Bewertung wird gelöscht.") {
             go("${create(ENTERED).path}/bewertungen-loeschen")
         },
-        PageState(delete, "abgeschlossen", PRUEFER, "nicht mehr auf einmal löschen") {
+        PageState(delete, "abgeschlossen", PRUEFER, "nicht mehr auf einmal", WARNING) {
             go("${create(ENTERED, CLOSED).path}/bewertungen-loeschen")
         },
-        PageState(delete, "changed by somebody else", PRUEFER, "Es wurde nichts gelöscht") {
+        PageState(delete, "changed by somebody else", PRUEFER, "Es wurde nichts gelöscht", ERROR) {
             val id = create(ENTERED)
             go("${id.path}/bewertungen-loeschen")
             write(id, ALSO_ENTERED)
@@ -258,10 +269,10 @@ private fun confirmations(): List<PageState> {
         PageState(remove, "possible", PRUEFUNGSAMT, "bleibt entfernt") {
             go("${create().path}/entfernen")
         },
-        PageState(remove, "with Bewertungen", PRUEFUNGSAMT, "kann nicht entfernt werden") {
+        PageState(remove, "with Bewertungen", PRUEFUNGSAMT, "kann nicht entfernt", WARNING) {
             go("${create(ENTERED).path}/entfernen")
         },
-        PageState(remove, "changed by somebody else", PRUEFUNGSAMT, "wurde nicht entfernt") {
+        PageState(remove, "changed by somebody else", PRUEFUNGSAMT, "nicht entfernt", ERROR) {
             val id = create()
             go("${id.path}/entfernen")
             write(id, PruefungsblockStammdatenGeaendert(BLOCK, CHANGED))

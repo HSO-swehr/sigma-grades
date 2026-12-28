@@ -266,7 +266,8 @@ class NotenUiTest {
     private fun region(caption: String) =
         page.getByRole(AriaRole.REGION, Page.GetByRoleOptions().setName(caption).setExact(true))
 
-    private fun heading() = page.getByRole(AriaRole.HEADING)
+    /** The heading of the page. There are others below it. */
+    private fun heading() = page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setLevel(1))
 
     /** axe itself needs JavaScript. The page is the same without it. */
     private fun assertAccessible(javaScript: Boolean = true) {

@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import sigma.adapter.web.templates.Templates
 import sigma.application.Aktion
+import sigma.application.AngemeldeterBenutzer
+import sigma.application.PruefungsblockAnsicht
 import sigma.application.Pruefungsbloecke
 import sigma.application.Rechte
 import sigma.domain.PruefungsblockId
@@ -34,22 +36,43 @@ class PruefungsblockController(
                 ?: throw notFound()
         val pruefungsblock = details.pruefungsblock
         val notice = request.session.takeNotice(pruefungsblock.id.url)
-        // Whoever may edit the Katalog gets the links for changing and removing.
-        val editsKatalog = Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)
-        // The link to the upload is there for whoever may upload, until the Abschluss.
-        val pruefer = pruefungsblock.stammdaten.pruefer
-        val zustand = pruefungsblock.zustand
-        val mayUploadAndClose = Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer)
-        val uploads = mayUploadAndClose && zustand != ZustandPruefungsblock.ABGESCHLOSSEN
-        // The links for the Abschluss and for deleting need Bewertungen that are still open.
-        val hasOpenBewertungen = zustand == ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
-        val closes = mayUploadAndClose && hasOpenBewertungen
-        val deletes =
-            Rechte.darf(benutzer, Aktion.ALLE_BEWERTUNGEN_LOESCHEN, pruefer) && hasOpenBewertungen
-        val page = pages.page(request)
+        val back = backToList(benutzer, pruefungsblock.semester)
+        val actions = actions(benutzer, pruefungsblock)
         return templates
-            .pruefungsblock(page, details, notice, editsKatalog, uploads, closes, deletes)
+            .pruefungsblock(pages.page(request), details, back, notice, actions)
             .render()
+    }
+
+    /** The next step first, and what deletes or removes something last (requirements 4.2). */
+    private fun actions(
+        benutzer: AngemeldeterBenutzer,
+        pruefungsblock: PruefungsblockAnsicht,
+    ): List<ActionLink> {
+        val id = pruefungsblock.id
+        val pruefer = pruefungsblock.stammdaten.pruefer
+        val editsKatalog = Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)
+        val uploadsAndCloses = Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer)
+        val deletes = Rechte.darf(benutzer, Aktion.ALLE_BEWERTUNGEN_LOESCHEN, pruefer)
+        val isEmpty = pruefungsblock.zustand == ZustandPruefungsblock.OHNE_BEWERTUNGEN
+        // For the Abschluss and for deleting there must be Bewertungen that are still open.
+        val isOpen = pruefungsblock.zustand == ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
+        return buildList {
+            if (uploadsAndCloses && isEmpty) {
+                add(ActionLink("Bewertungen hochladen", id.uploadUrl, ActionKind.NEXT_STEP))
+            }
+            if (uploadsAndCloses && isOpen) {
+                add(ActionLink("Prüfungsblock abschließen", id.closeUrl, ActionKind.NEXT_STEP))
+                add(ActionLink("Bewertungen hochladen", id.uploadUrl))
+            }
+            if (editsKatalog) add(ActionLink("Prüfungsblock ändern", id.changeUrl))
+            if (deletes && isOpen) {
+                val url = id.deleteBewertungenUrl
+                add(ActionLink("Alle Bewertungen löschen", url, ActionKind.DELETING))
+            }
+            if (editsKatalog) {
+                add(ActionLink("Prüfungsblock entfernen", id.removeUrl, ActionKind.DELETING))
+            }
+        }
     }
 }
 

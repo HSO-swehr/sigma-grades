@@ -283,7 +283,7 @@ class PruefungsblockAendernUiTest {
         assertThat(button("Endgültig entfernen")).hasCount(0)
         assertAccessible()
 
-        tabTo(link("Zurück zum Prüfungsblock"))
+        tabTo(link("Zurück: $NAMEN"))
         page.keyboard().press("Enter")
         assertThat(heading()).hasText(NAMEN)
         assertThat(repository.find(id)).isNotNull()

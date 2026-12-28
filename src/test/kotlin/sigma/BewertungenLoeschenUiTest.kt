@@ -29,7 +29,7 @@ import java.time.LocalTime
 
 private const val TITLE = "Alle Bewertungen löschen"
 private const val BUTTON = "Endgültig löschen"
-private const val CANCEL = "Zurück zum Prüfungsblock, ohne zu löschen"
+private const val CANCEL = "Abbrechen"
 private const val NO_BEWERTUNGEN = "Dieser Prüfungsblock hat keine Bewertungen."
 private const val ABGESCHLOSSEN = "Dieser Prüfungsblock ist abgeschlossen."
 private const val NAME = "Analysis"
@@ -129,7 +129,7 @@ class BewertungenLoeschenUiTest {
         assertThat(page.getByText(ABGESCHLOSSEN)).isVisible()
         assertThat(button(BUTTON)).hasCount(0)
         assertAccessible()
-        press(link("Zurück zum Prüfungsblock"))
+        press(link("Zurück: $NAME"))
         assertThat(heading()).hasText(NAME)
     }
 
@@ -228,7 +228,8 @@ class BewertungenLoeschenUiTest {
     /** The message of the page. The layout has another alert for the end of the Sitzung. */
     private fun alert() = page.locator("main [role=alert]")
 
-    private fun heading() = page.getByRole(AriaRole.HEADING)
+    /** The heading of the page. There are others below it. */
+    private fun heading() = page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setLevel(1))
 
     /** The address without the server. */
     private fun path() = page.url().removePrefix(server.url())
