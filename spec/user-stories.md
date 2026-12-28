@@ -958,18 +958,32 @@ kann. Req. 2.2, 3, 4.1, 4.4, 4.6 · Arch. 5.2.3, 6.1, 8.2, 8.5, 8.7 · ADR 7, AD
 ### U17 Studenten suchen, Übersicht pro Person
 
 Als Prüfungsamt möchte ich zu einer Person alle Bewertungen sehen, damit ich Auskunft geben kann.
-Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U15
+Req. 2.2, 4.1, 4.6, 6.2 · Arch. 5.2.5, 8.5, 8.7, 8.11 · ADR 3, ADR 8, ADR 10 · Braucht: U15
 
 - Suche und Übersicht entsprechen Req. 4.6. Die Übersicht zeigt auch den Zustand jedes
   Prüfungsblocks.
 - Nach Löschen und erneutem Hinzufügen erscheint genau eine gültige Bewertung.
 - Auch nicht mehr aktive Studenten werden gefunden, solange das Benutzerverzeichnis sie kennt.
-
-**Bei der Planung zu klären**
-
-- Der Port für die Listen: siehe U7. Die Übersicht zeigt alle Namen eines Prüfungsblocks
-  (Req. 4.1).
-- Die Übersicht zeigt Studiengang und Fachsemester der Person (Req. 6.2).
+- **Suche** unter `/studenten`: Jedes Wort muss im Vornamen, im Nachnamen oder in der
+  Matrikelnummer vorkommen, Teile genügen. Andere Schreibweisen eines Namens werden wie beim
+  Namensabgleich gefunden (U8): "Mueller" findet Müller, "Yildiz" findet Yıldız.
+- Die Suche zeigt höchstens 20 Treffer, sortiert nach Namen, und weist darauf hin, wenn es mehr
+  gibt. Ein Treffer zeigt nur Name und Matrikelnummer. Ein Suchbegriff hat höchstens 200 Zeichen.
+- Die Suche wird per POST gesendet und steht nie in der Adresse (Arch. 8.7). Die Sitzung merkt
+  sie sich wie die Auswahl aus U14, bis zu "Suche zurücksetzen" oder bis zum Ende der Sitzung.
+- Die Navigation des Prüfungsamts enthält "Studierende".
+- **Übersicht** unter `/studenten/{kennung}`: Name, Matrikelnummer, Studiengang und Fachsemester
+  (Req. 6.2), darunter eine Tabelle pro Semester, das neueste zuerst, auch für Semester
+  außerhalb der Auswahl aus U7.
+- Jede Zeile zeigt alle Namen des Prüfungsblocks (Req. 4.1) mit einem Link zu seiner Seite, das
+  Datum, den Zustand und die Bewertung. Korrigiert wird dort (U15).
+- Auch Bewertungen vor dem Abschluss erscheinen. Die Seite sagt, dass Studenten sie noch nicht
+  sehen. Gelöschte Bewertungen erscheinen nicht, sie folgen mit U18.
+- Wer im Benutzerverzeichnis fehlt, wird auch dann nicht gefunden, wenn es Bewertungen zu seiner
+  Matrikelnummer gibt.
+- Alle anderen Rollen bekommen auf beiden Seiten dieselbe Antwort wie bei einer unbekannten
+  Adresse (Arch. 8.5), ebenso das Prüfungsamt bei einer Kennung, die zu keinem Studenten gehört.
+  Eine gemerkte Suche wirkt nicht mehr, wenn die Rolle Prüfungsamt entzogen ist.
 
 ## Pilot
 

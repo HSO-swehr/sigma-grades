@@ -1,0 +1,61 @@
+@import sigma.adapter.web.MAX_SEARCH_LENGTH
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.RESET
+@import sigma.adapter.web.STUDENTEN
+@import sigma.adapter.web.STUDENTEN_TITLE
+@import sigma.adapter.web.caption
+@import sigma.adapter.web.uebersichtUrl
+@import sigma.application.StudentenSuche
+
+@param page: Page
+@param suche: StudentenSuche
+
+!{val result = suche.result}
+
+@template.layout(title = STUDENTEN_TITLE, page = page, content = @`
+    <section class="kasten">
+        <%--
+            Without "autocomplete" the browser would store the names that somebody searches for. The
+            search is no field of the type "search", for which Pico has an icon of its own. The Enter
+            key uses the first button, and the second one belongs to the form below.
+        --%>
+        <form id="auswahl" method="post" action="${STUDENTEN}" autocomplete="off">
+            @template.csrf(page = page)
+            <p>
+                <label for="suche">Name oder Matrikelnummer</label>
+                <input id="suche" name="suche" type="text" maxlength="${MAX_SEARCH_LENGTH}" value="${suche.text}">
+            </p>
+            <p class="zeile">
+                <button>Suchen</button>
+                <span class="umriss"><button form="auswahl-zuruecksetzen" name="aktion" value="${RESET}">Suche zurücksetzen</button></span>
+            </p>
+        </form>
+        <form id="auswahl-zuruecksetzen" method="post" action="${STUDENTEN}">
+            @template.csrf(page = page)
+        </form>
+        <div id="ergebnis">
+            @if(result == null)
+                <p>Bitte geben Sie einen Namen oder eine Matrikelnummer ein.</p>
+            @elseif(result.found.isEmpty())
+                <p>Zu dieser Suche wurde niemand gefunden.</p>
+            @else
+                @template.tabelle(id = "treffer", caption = result.caption, content = @`
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Matrikelnummer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for(student in result.found)
+                            <tr>
+                                <th scope="row"><a href="${student.kennung.uebersichtUrl}">${student.nachname}, ${student.vorname}</a></th>
+                                <td>${student.matrikelnummer?.value}</td>
+                            </tr>
+                        @endfor
+                    </tbody>
+                `)
+            @endif
+        </div>
+    </section>
+`)

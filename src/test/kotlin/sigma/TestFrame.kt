@@ -5,8 +5,8 @@ package sigma
  * Pruefungsamt: files, navigation, the link to the content and the forms for the Sitzung.
  */
 const val FRAME_ADDRESS =
-    "/|#inhalt|/pruefungsbloecke|/logout|/sitzung/verlaengern|/assets/sitzung\\.js|" +
-        "/assets/sigma\\.css|/assets/symbol\\.svg"
+    "/|#inhalt|/pruefungsbloecke|/studenten|/logout|/sitzung/verlaengern|" +
+        "/assets/sitzung\\.js|/assets/sigma\\.css|/assets/symbol\\.svg"
 
 /** The link at the top of a page to the one above it, whose name is [text]. */
 fun backLink(

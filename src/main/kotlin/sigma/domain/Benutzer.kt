@@ -9,6 +9,9 @@ data class Benutzer(
 ) {
     val name: PersonName get() = PersonName(vorname, nachname)
 
+    /** Only students have one. */
+    val matrikelnummer: Matrikelnummer? get() = (rolle as? BenutzerRolle.Student)?.matrikelnummer
+
     init {
         require(vorname.isNotBlank()) { "The Vorname is empty" }
         require(nachname.isNotBlank()) { "The Nachname is empty" }

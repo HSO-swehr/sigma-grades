@@ -1,0 +1,59 @@
+@import sigma.adapter.web.BackLink
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.STUDENTEN
+@import sigma.adapter.web.STUDENTEN_TITLE
+@import sigma.adapter.web.fachsemesterText
+@import sigma.adapter.web.studiengangText
+@import sigma.adapter.web.text
+@import sigma.adapter.web.url
+@import sigma.application.StudentUebersicht
+
+@param page: Page
+@param uebersicht: StudentUebersicht
+
+<%-- It only informs. A Bewertung is changed on the page of its Pruefungsblock (user story U15). --%>
+@template.layout(title = "${uebersicht.name.vorname} ${uebersicht.name.nachname}", page = page, back = BackLink(STUDENTEN_TITLE, STUDENTEN), content = @`
+    <section class="kasten">
+        <h2>Angaben</h2>
+        <dl>
+            <dt>Matrikelnummer</dt>
+            <dd>${uebersicht.matrikelnummer.value}</dd>
+            <dt>Studiengang</dt>
+            <dd>${uebersicht.studiengangText}</dd>
+            <dt>Fachsemester</dt>
+            <dd>${uebersicht.fachsemesterText}</dd>
+        </dl>
+    </section>
+    @if(uebersicht.hasInvisible)
+        <p>Bewertungen, die noch nicht abgeschlossen sind, können Studierende noch nicht sehen.</p>
+    @endif
+    @if(uebersicht.semesters.isEmpty())
+        <section class="kasten">
+            <p>Für diese Person gibt es keine Bewertungen.</p>
+        </section>
+    @endif
+    @for(entry in uebersicht.semesters)
+        <section class="kasten uebersicht">
+            @template.tabelle(id = "bewertungen-${entry.semester}", caption = entry.semester.text, content = @`
+                <thead>
+                    <tr>
+                        <th scope="col">Prüfungsblock</th>
+                        <th scope="col">Datum</th>
+                        <th scope="col">Zustand</th>
+                        <th scope="col">Bewertung</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(bewertung in entry.bewertungen)
+                        <tr>
+                            <th scope="row"><a href="${bewertung.id.url}">${bewertung.namen.joinToString(", ")}</a></th>
+                            <td>${bewertung.datum.text}</td>
+                            <td>@template.zustand(zustand = bewertung.zustand)</td>
+                            <td>${bewertung.bewertung.notation}</td>
+                        </tr>
+                    @endfor
+                </tbody>
+            `)
+        </section>
+    @endfor
+`)

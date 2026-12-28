@@ -8,19 +8,22 @@ import org.junit.jupiter.params.provider.CsvSource
 
 private const val LISTE = "/pruefungsbloecke"
 private const val NOTEN = "/noten"
+private const val STUDENTEN = "/studenten"
+private const val STUDENTEN_ENTRY = "<a href=\"$STUDENTEN\">Studierende</a>"
 
 /** The navigation and the address `/` depend on the Rolle (user story U33). */
 class NavigationTest {
     @ParameterizedTest
     @CsvSource(
-        "amueller, /noten, Meine Noten",
-        "tfischer, /pruefungsbloecke, Meine Prüfungsblöcke",
-        "uhoffmann, /pruefungsbloecke, Prüfungsblöcke",
+        "amueller, /noten, Meine Noten, ''",
+        "tfischer, /pruefungsbloecke, Meine Prüfungsblöcke, ''",
+        "uhoffmann, /pruefungsbloecke, Prüfungsblöcke, '$STUDENTEN_ENTRY'",
     )
     fun `every Rolle sees exactly its entries, and the address without a path leads there`(
         kennung: String,
         url: String,
         text: String,
+        others: String,
     ) {
         val client = TestClient(server.url())
 
@@ -34,8 +37,9 @@ class NavigationTest {
         val page = client.get(url)
         assertThat(page.statusCode()).isEqualTo(200)
         assertThat(page.body()).contains("<h1>$text</h1>")
+        val current = "<a href=\"$url\" aria-current=\"page\">$text</a>"
         assertThat(navigation(page.body()))
-            .containsExactly("<a href=\"$url\" aria-current=\"page\">$text</a>")
+            .isEqualTo(listOf(current, others).filter { it.isNotEmpty() })
     }
 
     @Test
@@ -46,7 +50,7 @@ class NavigationTest {
         assertThat(client.get("/").location).isEqualTo("/login")
         assertThat(client.get("/login").body())
             .contains("<a class=\"zum-inhalt\" href=\"#inhalt\">")
-            .doesNotContain("<nav", LISTE, NOTEN, "Abmelden")
+            .doesNotContain("<nav", LISTE, NOTEN, STUDENTEN, "Abmelden")
     }
 
     @Test
@@ -56,22 +60,33 @@ class NavigationTest {
         val other = "<a href=\"$LISTE\">Prüfungsblöcke</a>"
 
         listOf(LISTE, "$LISTE?semester=2026-SS", "$LISTE?semester=x").forEach {
-            assertThat(navigation(client.get(it).body())).containsExactly(current)
+            assertThat(navigation(client.get(it).body())).containsExactly(current, STUDENTEN_ENTRY)
         }
+        assertThat(navigation(client.get(STUDENTEN).body())).containsExactly(
+            other,
+            "<a href=\"$STUDENTEN\" aria-current=\"page\">Studierende</a>",
+        )
         listOf(
             "$LISTE/importieren",
             "/pruefungsblock/anlegen",
             "/gibt-es-nicht",
             NOTEN,
             "/error",
+            "$STUDENTEN/amueller",
         ).forEach {
-            assertThat(navigation(client.get(it).body())).containsExactly(other)
+            assertThat(navigation(client.get(it).body())).containsExactly(other, STUDENTEN_ENTRY)
         }
     }
 
     /** Otherwise the answer would say that the page exists (architecture, section 8.5). */
     @ParameterizedTest
-    @CsvSource("amueller, $LISTE", "tfischer, $NOTEN", "uhoffmann, $NOTEN")
+    @CsvSource(
+        "amueller, $LISTE",
+        "amueller, $STUDENTEN",
+        "tfischer, $NOTEN",
+        "tfischer, $STUDENTEN",
+        "uhoffmann, $NOTEN",
+    )
     fun `a forbidden page and an unknown address get the same answer`(
         kennung: String,
         forbidden: String,

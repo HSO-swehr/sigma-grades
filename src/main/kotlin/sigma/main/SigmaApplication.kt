@@ -36,6 +36,7 @@ import sigma.adapter.web.PruefungsbloeckeController
 import sigma.adapter.web.SitzungController
 import sigma.adapter.web.SitzungFilter
 import sigma.adapter.web.StartseiteController
+import sigma.adapter.web.StudentenController
 import sigma.adapter.web.securityFilterChain
 import sigma.adapter.web.templates.StaticTemplates
 import sigma.application.Abschluss
@@ -48,6 +49,7 @@ import sigma.application.Noten
 import sigma.application.Pruefungsamt
 import sigma.application.Pruefungsbloecke
 import sigma.application.StammdatenRules
+import sigma.application.Studenten
 import sigma.application.Zugang
 import sigma.domain.Authentication
 import sigma.ports.Authenticator
@@ -197,6 +199,13 @@ class SigmaApplication {
     fun noten(queries: PruefungsblockQueries) = Noten(queries)
 
     @Bean
+    fun studenten(
+        queries: PruefungsblockQueries,
+        directory: BenutzerDirectory,
+        studiengaenge: StudiengangDirectory,
+    ) = Studenten(queries, directory, studiengaenge)
+
+    @Bean
     fun pageFactory(settings: ServerSettings) =
         PageFactory(commit(), testsystem = settings.login == LoginMode.TEST)
 
@@ -277,6 +286,12 @@ class SigmaApplication {
         pages: PageFactory,
         noten: Noten,
     ) = NotenController(templates, pages, noten)
+
+    @Bean
+    fun studentenController(
+        pages: PageFactory,
+        studenten: Studenten,
+    ) = StudentenController(templates, pages, studenten)
 
     @Bean
     fun loginController(

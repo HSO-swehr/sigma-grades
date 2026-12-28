@@ -121,8 +121,8 @@ private val PruefungsblockId.path get() = "/pruefungsblock/$this"
 
 /** Every page of sigma in its important states. A new page has to be added here. */
 val PAGE_STATES: List<PageState> =
-    login() + errors() + noten() + liste() + pruefungsblock() + felder() + confirmations() +
-        korrekturen() + upload() + import()
+    login() + errors() + noten() + liste() + studenten() + pruefungsblock() + felder() +
+        confirmations() + korrekturen() + upload() + import()
 
 private fun login() =
     listOf(
@@ -214,6 +214,41 @@ private fun Visit.filter(search: String) {
         tick("Nur ohne Prüfer*innen")
     }
     go("/pruefungsbloecke")
+}
+
+private fun studenten(): List<PageState> {
+    val search = "/studenten"
+    val uebersicht = "/studenten/{kennung}"
+
+    /** The Sitzung remembers the search, so the page is opened again with its result. */
+    fun Visit.send(
+        text: String,
+        button: String = "Suchen",
+    ) {
+        go(search)
+        fill("Name oder Matrikelnummer", text)
+        page.waitForResponse({ it.request().method() == "POST" }) { click(button) }
+        go(search)
+    }
+    return listOf(
+        PageState(search, "empty", PRUEFUNGSAMT, "Bitte geben Sie einen Namen") {
+            send("", "Suche zurücksetzen")
+        },
+        PageState(search, "with hits", PRUEFUNGSAMT, "Treffer: 16") { send("1000") },
+        PageState(search, "nothing found", PRUEFUNGSAMT, "niemand gefunden") {
+            send("gibt es nicht")
+        },
+        PageState(uebersicht, "without Bewertungen", PRUEFUNGSAMT, "keine Bewertungen") {
+            go("$search/nohnefach")
+        },
+        PageState(uebersicht, "two Semesters", PRUEFUNGSAMT, "noch nicht sehen") {
+            create(ENTERED, CLOSED)
+            val id = create()
+            val summer = BLOCK.copy(datum = LocalDate.of(2027, 7, 1), namen = listOf("Physik"))
+            write(id, PruefungsblockStammdatenGeaendert(BLOCK, summer), ENTERED)
+            go("$search/$STUDENT")
+        },
+    )
 }
 
 private fun pruefungsblock() =

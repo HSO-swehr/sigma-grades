@@ -650,11 +650,13 @@ td:has(li) {
 }
 
 /* The Datum and the Beginn stay in one line. The names and the Pruefer share the rest. */
-.liste td:nth-child(-n + 2) {
+.liste td:nth-child(-n + 2),
+.uebersicht td:nth-child(2) {
     white-space: nowrap;
 }
 
-.liste :is(th[scope="row"], td:nth-child(4)) {
+.liste :is(th[scope="row"], td:nth-child(4)),
+.uebersicht th[scope="row"] {
     min-width: 14rem;
     overflow-wrap: anywhere;
 }
@@ -664,7 +666,7 @@ td:has(li) {
 }
 
 /* The Bewertung is the last column. Only the links to its Korrektur come after it. */
-:is(.noten, .bewertungen:not(.korrigierbar)) tr > :last-child,
+:is(.noten, .uebersicht, .bewertungen:not(.korrigierbar)) tr > :last-child,
 .korrigierbar tr > :nth-last-child(2) {
     font-weight: 600;
     text-align: right;

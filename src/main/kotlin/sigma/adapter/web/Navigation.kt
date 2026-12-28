@@ -13,10 +13,13 @@ import sigma.domain.PruefungsblockStammdaten
  */
 fun navigation(benutzer: AngemeldeterBenutzer): List<NavigationEntry> {
     val liste = listTitle(benutzer)?.let { NavigationEntry(it, LISTE) }
+    val studenten =
+        NavigationEntry(STUDENTEN_TITLE, STUDENTEN)
+            .takeIf { Rechte.darf(benutzer, Aktion.STUDENTEN_SUCHEN) }
     val noten =
         NavigationEntry("Meine Noten", NOTEN)
             .takeIf { Rechte.darf(benutzer, Aktion.EIGENE_BEWERTUNGEN_SEHEN) }
-    return listOfNotNull(liste, noten)
+    return listOfNotNull(liste, studenten, noten)
 }
 
 /** The link from a page below the list back to the list with the address [url]. */

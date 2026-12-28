@@ -475,7 +475,8 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
 - Ein Test öffnet jede Seite in ihren wichtigen Zuständen. Er schlägt fehl, wenn eine Seite in
   seiner Liste fehlt.
 - Namen, Matrikelnummern und Suchbegriffe stehen nie in der URL, damit sie nicht in Logdateien
-  landen. Sie werden per POST übertragen.
+  landen. Sie werden per POST übertragen. Die Kennung darf in der URL stehen, weil auch Logdateien
+  sie enthalten dürfen (Abschnitt 8.11).
 
 ### 8.8 Tests
 
