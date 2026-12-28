@@ -240,11 +240,15 @@ class PruefungsbloeckeUiTest {
     }
 
     /** The colours of the background, the border and the text. */
-    private fun look(target: Locator) =
-        target.evaluate(
+    private fun look(target: Locator): Any? {
+        // An element is there before the stylesheet.
+        target.waitFor()
+        page.waitForLoadState()
+        return target.evaluate(
             "e => { const s = getComputedStyle(e); " +
                 "return [s.backgroundColor, s.borderTopColor, s.color].join(' ') }",
         )
+    }
 
     private fun look(link: String) = look(link(link))
 

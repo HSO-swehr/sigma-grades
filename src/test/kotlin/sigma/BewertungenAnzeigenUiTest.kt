@@ -51,6 +51,8 @@ class BewertungenAnzeigenUiTest {
             .hasText(STAMMDATEN.namen.joinToString(", "))
         assertThat(page.getByRole(AriaRole.ROWHEADER)).hasText(arrayOf("100001", "999999"))
         assertThat(page.getByText("nicht im Benutzerverzeichnis")).isVisible()
+        // The text is there before the stylesheet.
+        page.waitForLoadState()
         assertThat(page.evaluate("document.documentElement.scrollWidth")).isEqualTo(320)
         assertThat(AxeBuilder(page).analyze().violations).isEmpty()
         // The table is wider than the screen, and the keyboard scrolls it.

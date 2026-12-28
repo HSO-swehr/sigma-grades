@@ -442,6 +442,9 @@ class BewertungHochladenUiTest {
         target: Locator,
         maxTabs: Int = 40,
     ) {
+        // A link within the page only moves the focus after the stylesheet has arrived.
+        target.waitFor()
+        page.waitForLoadState()
         repeat(maxTabs) {
             if (target.evaluate("e => e === document.activeElement") == true) return
             page.keyboard().press("Tab")

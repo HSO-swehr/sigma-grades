@@ -8,6 +8,7 @@ import com.microsoft.playwright.Playwright
 import com.microsoft.playwright.Route
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import com.microsoft.playwright.options.AriaRole
+import com.microsoft.playwright.options.LoadState
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -266,6 +267,8 @@ class PruefungsbloeckeAuswahlUiTest {
     @Test
     fun `a change after the end of the Sitzung leads to the login, which says why`() {
         login("uhoffmann")
+        // The script asks for the status once. After the end, its request would lead to the login.
+        page.waitForLoadState(LoadState.NETWORKIDLE)
         clock.advance(Duration.ofMinutes(31))
 
         field("Suche in den Namen").pressSequentially("alg")
@@ -405,6 +408,8 @@ class PruefungsbloeckeAuswahlUiTest {
         field("Passwort").fill(TEST_PASSWORD)
         page.keyboard().press("Enter")
         assertThat(page.getByRole(AriaRole.NAVIGATION)).isVisible()
+        // The navigation is there before the scripts, and without them the list does not change.
+        page.waitForLoadState()
     }
 
     private fun press(target: Locator) {

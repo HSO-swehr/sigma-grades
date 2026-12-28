@@ -288,6 +288,8 @@ class FrameUiTest {
         page.getByLabel("Passwort").fill(TEST_PASSWORD)
         page.keyboard().press("Enter")
         assertThat(page.getByRole(AriaRole.NAVIGATION)).isVisible()
+        // The stylesheet is there, and the script has asked for the status once.
+        page.waitForLoadState(LoadState.NETWORKIDLE)
     }
 
     private fun open(path: String) {

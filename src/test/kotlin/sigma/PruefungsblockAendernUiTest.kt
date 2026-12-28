@@ -399,6 +399,9 @@ class PruefungsblockAendernUiTest {
         target: Locator,
         maxTabs: Int = 90,
     ) {
+        // A page continues where an address like "#pruefer" leads, but only with its stylesheet.
+        target.waitFor()
+        page.waitForLoadState()
         repeat(maxTabs) {
             if (target.evaluate("e => e === document.activeElement") == true) return
             page.keyboard().press("Tab")
