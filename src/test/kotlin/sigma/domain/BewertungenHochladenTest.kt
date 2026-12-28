@@ -69,12 +69,12 @@ class BewertungenHochladenTest {
         val after = after(withBewertungen, events)
         assertThat(after.bewertungen).isEqualTo(
             mapOf(
-                B to GueltigeBewertung(NOTE_1_3, EventNr(3)),
-                E to GueltigeBewertung(NOTE_5_0, EventNr(6)),
-                D to GueltigeBewertung(NOTE_1_0, EventNr(8)),
+                B to GueltigeBewertung(NOTE_1_3, EventNummer(3)),
+                E to GueltigeBewertung(NOTE_5_0, EventNummer(6)),
+                D to GueltigeBewertung(NOTE_1_0, EventNummer(8)),
             ),
         )
-        assertThat(after.version).isEqualTo(EventNr(11))
+        assertThat(after.letzteEventNummer).isEqualTo(EventNummer(11))
         assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN)
     }
 
@@ -174,7 +174,7 @@ class BewertungenHochladenTest {
 
         val after = after(one, listOf(confirmed))
         assertThat(after.bewertungen).isEqualTo(one.bewertungen)
-        assertThat(after.bewertungen.getValue(A).lastEvent).isEqualTo(EventNr(2))
+        assertThat(after.bewertungen.getValue(A).letzteEventNummer).isEqualTo(EventNummer(2))
         assertRejected(NAME_NOT_CONFIRMED, after, upload(after, eintrag))
         assertEvents(after, upload(after, eintrag, namen = mapOf(A to ANNA)), confirmed)
     }
@@ -289,7 +289,7 @@ class BewertungenHochladenTest {
                 assertRejected(
                     PRUEFUNGSBLOCK_MISSING,
                     state,
-                    upload(EventNr(it), eintrag(A, NOTE_1_0)),
+                    upload(EventNummer(it), eintrag(A, NOTE_1_0)),
                 )
             }
         }
@@ -300,7 +300,10 @@ class BewertungenHochladenTest {
         val abgeschlossen = after(withBewertungen, listOf(PruefungsblockAbgeschlossen(4)))
 
         listOf(withBewertungen, abgeschlossen).forEach { state ->
-            listOf(state.version.value - 1, state.version.value + 1).map(::EventNr).forEach {
+            listOf(
+                state.letzteEventNummer.value - 1,
+                state.letzteEventNummer.value + 1,
+            ).map(::EventNummer).forEach {
                 assertRejected(VERSION_OUTDATED, state, upload(it, eintrag(A, NOTE_1_0)))
                 assertRejected(VERSION_OUTDATED, state, upload(it, eintrag(E, BESTANDEN, HANNA)))
                 assertRejected(VERSION_OUTDATED, state, upload(it))
@@ -362,17 +365,17 @@ class BewertungenHochladenTest {
         vararg eintraege: HochgeladeneBewertung,
         namen: Map<Matrikelnummer, PersonName> = emptyMap(),
         wegfall: Boolean = false,
-    ) = BewertungenHochladen(state.version, eintraege.toList(), namen, wegfall)
+    ) = BewertungenHochladen(state.letzteEventNummer, eintraege.toList(), namen, wegfall)
 
     private fun upload(
-        version: EventNr,
+        version: EventNummer,
         vararg eintraege: HochgeladeneBewertung,
     ) = BewertungenHochladen(version, eintraege.toList(), emptyMap(), wegfallBestaetigt = false)
 
     /** The command is accepted with exactly these events, and they fit the state. */
     private fun assertEvents(
         state: PruefungsblockBewertungen,
-        command: Command,
+        command: PruefungsblockCommand,
         vararg events: PruefungsblockEvent,
     ) {
         assertThat(decide(state, command)).isEqualTo(ActionOutcome.Accepted(events.toList()))
@@ -382,7 +385,7 @@ class BewertungenHochladenTest {
     private fun assertRejected(
         reason: CommandRejection,
         state: PruefungsblockBewertungen?,
-        command: Command,
+        command: PruefungsblockCommand,
     ) {
         assertThat(decide(state, command)).isEqualTo(ActionOutcome.Rejected(reason))
     }
@@ -391,11 +394,13 @@ class BewertungenHochladenTest {
         state: PruefungsblockBewertungen,
         events: List<PruefungsblockEvent>,
     ): PruefungsblockBewertungen =
-        events.fold(state) { current, event -> evolve(current, event, current.version.next) }
+        events.fold(
+            state,
+        ) { current, event -> evolve(current, event, current.letzteEventNummer.next) }
 
     private fun replay(vararg events: PruefungsblockEvent): PruefungsblockBewertungen =
         events
             .foldIndexed(null as PruefungsblockBewertungen?) { i, state, event ->
-                evolve(state, event, EventNr(i + 1))
+                evolve(state, event, EventNummer(i + 1))
             }!!
 }

@@ -5,7 +5,7 @@ package sigma.domain
  * the state that the Benutzer has seen (ADR 7).
  */
 data class BewertungenHochladen(
-    val version: EventNr,
+    val version: EventNummer,
     /** In the order of the file. A list, so that a duplicate Matrikelnummer is not lost. */
     val eintraege: List<HochgeladeneBewertung>,
     /**
@@ -18,7 +18,7 @@ data class BewertungenHochladen(
      * [version] and the [eintraege] determine which ones they are.
      */
     val wegfallBestaetigt: Boolean,
-) : Command {
+) : PruefungsblockCommand {
     /** Without the data, because logs must not contain Bewertungen, names or Matrikelnummern. */
     override fun toString() = "BewertungenHochladen"
 }

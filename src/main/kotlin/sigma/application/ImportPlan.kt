@@ -152,7 +152,7 @@ private class Plan(
                 } else {
                     // The state under the lock is the seen one. What stands in for the version
                     // of a form is the comparison with the preview (ADR 7).
-                    PruefungsblockAendern(state.version, stammdaten)
+                    PruefungsblockAendern(state.letzteEventNummer, stammdaten)
                 }
             when (val outcome = decide(state, command)) {
                 is ActionOutcome.Accepted -> events = outcome.value

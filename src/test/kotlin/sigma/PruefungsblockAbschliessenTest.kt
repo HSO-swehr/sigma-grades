@@ -15,6 +15,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.EventLog
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
@@ -27,7 +28,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import java.net.http.HttpResponse
 import java.time.Clock
 import java.time.LocalDate
@@ -60,7 +60,7 @@ private const val HINT_BEFORE = "<p>Studierende sehen die Bewertungen erst nach 
 private const val HINT_AFTER = "<p>Korrekturen macht nur noch das Prüfungsamt.</p>"
 private const val HEADERS = "Nachname|Vorname|Matrikelnummer|Bewertung"
 private const val LISTE = "/pruefungsbloecke"
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val KLAUSUR_ID = pruefungsblockId(1)
 private val PROJEKT_ID = pruefungsblockId(2)
 private const val KLAUSUR_URL = "/pruefungsblock/00000000-0000-0000-0000-000000000001"
@@ -90,7 +90,7 @@ class PruefungsblockAbschliessenTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -196,21 +196,23 @@ class PruefungsblockAbschliessenTest {
 
         assertThat(response.statusCode()).isEqualTo(303)
         assertThat(response.location).isEqualTo(KLAUSUR_URL)
-        // One complete event with a Vorgang of its own.
+        // One complete event with a Aenderungsvorgang of its own.
         assertThat(events(KLAUSUR_ID).drop(3)).containsExactly(PruefungsblockAbgeschlossen(2))
         assertThat(
             rows(
-                "SELECT nr, typ, version, zeitpunkt = '2026-12-23T08:00Z', kennung, rolle, " +
-                    "begruendung FROM events " +
-                    "WHERE vorgang_id = (SELECT vorgang_id FROM events " +
+                "SELECT nummer, typ, daten_version, zeitpunkt = '2026-12-23T08:00Z', kennung, " +
+                    "rolle, " +
+                    "begruendung FROM pruefungsblock_events " +
+                    "WHERE vorgang_id = (SELECT vorgang_id FROM pruefungsblock_events " +
                     "WHERE typ = 'PruefungsblockAbgeschlossen')",
             ),
         ).containsExactly(
             "4|PruefungsblockAbgeschlossen|1|t|$kennung|$rolle|Prüfungsblock abgeschlossen",
         )
         // The derived tables. The other Pruefungsblock stays open.
-        assertThat(rows("SELECT id, abgeschlossen, version FROM pruefungsblock ORDER BY id"))
-            .containsExactly("$KLAUSUR_ID|t|4", "$PROJEKT_ID|f|1")
+        assertThat(
+            rows("SELECT id, abgeschlossen, letzte_event_nummer FROM pruefungsblock ORDER BY id"),
+        ).containsExactly("$KLAUSUR_ID|t|4", "$PROJEKT_ID|f|1")
         val closed = data()
         database.recalculateDerivedTables()
         assertThat(data()).isEqualTo(closed)
@@ -640,7 +642,7 @@ class PruefungsblockAbschliessenTest {
         reason: String,
     ) {
         val before = data()
-        val current = "version" to "${repository.find(KLAUSUR_ID)!!.version}"
+        val current = "version" to "${repository.find(KLAUSUR_ID)!!.letzteEventNummer}"
         val answers =
             listOf(benutzer.get(url()), benutzer.post(url(), benutzer.csrf("/"), current))
         assertThat(answers).allSatisfy {
@@ -668,7 +670,7 @@ class PruefungsblockAbschliessenTest {
             "$KLAUSUR_URL/aendern",
             by.csrf("/"),
             "aktion" to "speichern",
-            "version" to "${repository.find(KLAUSUR_ID)!!.version}",
+            "version" to "${repository.find(KLAUSUR_ID)!!.letzteEventNummer}",
             "datum" to "${stammdaten.datum}",
             "beginn" to "${stammdaten.beginn}",
             "namen" to stammdaten.namen.joinToString("\r\n"),
@@ -732,7 +734,7 @@ class PruefungsblockAbschliessenTest {
     /** Everything that an Abschluss could change. */
     private fun data(): List<List<String>> =
         listOf(
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",

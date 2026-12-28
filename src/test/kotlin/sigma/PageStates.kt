@@ -207,7 +207,13 @@ private fun liste() =
 private fun Visit.filter(search: String) {
     go("/pruefungsbloecke?semester=2026-WS")
     select("Semester", "Alle Semester")
-    select("Studiengang", "Angewandte Informatik (AI-B)")
+    fill("Studiengang suchen: Name oder ID", "AI-B")
+    page.waitForResponse({ "studiengangSuche" in it.request().postData().orEmpty() }) {
+        click("Studiengänge suchen")
+    }
+    page.waitForResponse({ "studiengang=AI-B" in it.request().postData().orEmpty() }) {
+        tick("Angewandte Informatik (AI-B)")
+    }
     fill("Suche in den Namen", search)
     // Every choice changes the list, so the request of the last one contains all of them.
     page.waitForResponse({ "ohnePruefer" in it.request().postData().orEmpty() }) {
@@ -550,7 +556,7 @@ private fun import(): List<PageState> {
             go(import)
             check("no Excel".toByteArray())
         },
-        PageState(import, "every table", PRUEFUNGSAMT, "Abgelehnte Zeilen: 1 Zeile") {
+        PageState(import, "every table", PRUEFUNGSAMT, "Änderung abgelehnt weil") {
             val changed = listOf(create().toString(), "16.02.2027") + new.drop(2)
             go(import)
             check(importList(wrong, changed, new))

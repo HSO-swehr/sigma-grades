@@ -9,12 +9,13 @@ import sigma.adapter.persistence.JooqPruefungsblockQueries
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerDirectory
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeloescht
 import sigma.domain.CommandRejection
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PersonName
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAbschlussAufgehoben
@@ -24,7 +25,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdatenGeaendert
 import sigma.domain.Semester
-import sigma.domain.Vorgang
 import sigma.domain.ZustandPruefungsblock
 import sigma.execute
 import sigma.kennung
@@ -47,17 +47,17 @@ private val STUDENT =
         "Müller",
         BenutzerRolle.Student(matrikelnummer("100001"), null),
     )
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val ID = pruefungsblockId(1)
 private val KLAUSUR = STAMMDATEN.copy(pruefer = setOf(kennung("tfischer")))
 private val WITHOUT_PRUEFER = KLAUSUR.copy(pruefer = emptySet())
 private val ANOTHER = BewertungEingetragen(matrikelnummer("100003"), Bewertung.FEHLT)
 
 /** With two Bewertungen, see [AbschlussTest.restore]. */
-private val VERSION = EventNr(3)
+private val VERSION = EventNummer(3)
 
 /** After the Abschluss of these two, see [AbschlussTest.closeByHand]. */
-private val CLOSED_VERSION = EventNr(4)
+private val CLOSED_VERSION = EventNummer(4)
 private const val WHY = "Falsche Datei"
 
 /**
@@ -74,7 +74,7 @@ class AbschlussTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung",
         )
         store(
@@ -116,7 +116,7 @@ class AbschlussTest {
     fun `a student and another Pruefer find nothing and close nothing`() {
         listOf(STUDENT, OTHER_PRUEFER).forEach {
             assertThat(abschluss.find(it, ID)).isNull()
-            listOf(VERSION, EventNr(2), null).forEach { version ->
+            listOf(VERSION, EventNummer(2), null).forEach { version ->
                 assertThat(abschluss.close(it, ID, version)).isEqualTo(AbschlussResult.NotFound)
             }
         }
@@ -132,14 +132,14 @@ class AbschlussTest {
 
         listOf(removed, pruefungsblockId(99)).forEach {
             assertThat(abschluss.find(PRUEFUNGSAMT, it)).isNull()
-            assertThat(abschluss.close(PRUEFUNGSAMT, it, EventNr(2)))
+            assertThat(abschluss.close(PRUEFUNGSAMT, it, EventNummer(2)))
                 .isEqualTo(AbschlussResult.NotFound)
         }
     }
 
     @Test
     fun `a missing and another version are outdated`() {
-        listOf(null, EventNr(2), EventNr(4)).forEach {
+        listOf(null, EventNummer(2), EventNummer(4)).forEach {
             assertThat(abschluss.close(PRUEFER, ID, it)).isEqualTo(AbschlussResult.Outdated)
         }
         assertOpen()
@@ -150,13 +150,15 @@ class AbschlussTest {
         val empty = pruefungsblockId(2)
         store(empty, PruefungsblockAngelegt(KLAUSUR))
         assertThat(abschluss.find(PRUEFER, empty)!!.bewertungen).isEmpty()
-        assertThat(abschluss.close(PRUEFER, empty, EventNr(1)))
+        assertThat(abschluss.close(PRUEFER, empty, EventNummer(1)))
             .isEqualTo(AbschlussResult.NotClosable)
-        assertThat(repository.find(empty)!!.version).isEqualTo(EventNr(1))
+        assertThat(repository.find(empty)!!.letzteEventNummer).isEqualTo(EventNummer(1))
 
         store(ID, PruefungsblockAbgeschlossen(2))
-        assertThat(abschluss.close(PRUEFER, ID, EventNr(4))).isEqualTo(AbschlussResult.NotClosable)
-        assertThat(repository.find(ID)!!.version).isEqualTo(EventNr(4))
+        assertThat(
+            abschluss.close(PRUEFER, ID, EventNummer(4)),
+        ).isEqualTo(AbschlussResult.NotClosable)
+        assertThat(repository.find(ID)!!.letzteEventNummer).isEqualTo(EventNummer(4))
     }
 
     /** Otherwise somebody could close the version of Bewertungen that he has not seen. */
@@ -211,8 +213,8 @@ class AbschlussTest {
 
         // Somebody else has closed it. There is no second event.
         interfering.before = { store(ID, PruefungsblockAbgeschlossen(3)) }
-        assertThat(abschluss.close(PRUEFER, ID, EventNr(4))).isEqualTo(AbschlussResult.Outdated)
-        assertThat(repository.find(ID)!!.version).isEqualTo(EventNr(5))
+        assertThat(abschluss.close(PRUEFER, ID, EventNummer(4))).isEqualTo(AbschlussResult.Outdated)
+        assertThat(repository.find(ID)!!.letzteEventNummer).isEqualTo(EventNummer(5))
     }
 
     // ---------- Revoking ----------
@@ -240,7 +242,7 @@ class AbschlussTest {
             .isEqualTo(RevocationResult.Revoked)
 
         val after = abschluss.findToRevoke(PRUEFUNGSAMT, ID)!!
-        assertThat(after.version).isEqualTo(EventNr(5))
+        assertThat(after.version).isEqualTo(EventNummer(5))
         assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN)
         assertThat(after.anzahl).isEqualTo(2)
     }
@@ -252,7 +254,7 @@ class AbschlussTest {
 
         listOf(removed, pruefungsblockId(99)).forEach {
             assertThat(abschluss.findToRevoke(PRUEFUNGSAMT, it)).isNull()
-            assertThat(abschluss.revoke(PRUEFUNGSAMT, it, EventNr(2), WHY))
+            assertThat(abschluss.revoke(PRUEFUNGSAMT, it, EventNummer(2), WHY))
                 .isEqualTo(RevocationResult.NotFound)
         }
     }
@@ -264,14 +266,14 @@ class AbschlussTest {
             assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, VERSION, it))
                 .isEqualTo(RevocationResult.NotRevocable)
         }
-        assertThat(repository.find(ID)!!.version).isEqualTo(VERSION)
+        assertThat(repository.find(ID)!!.letzteEventNummer).isEqualTo(VERSION)
     }
 
     @Test
     fun `an outdated state comes before a wrong Begruendung`() {
         closeByHand()
 
-        listOf(null, VERSION, EventNr(5)).forEach { version ->
+        listOf(null, VERSION, EventNummer(5)).forEach { version ->
             listOf(WHY, "").forEach {
                 assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, version, it))
                     .isEqualTo(RevocationResult.Outdated)
@@ -288,7 +290,7 @@ class AbschlussTest {
             assertThat(result.checked.version).isEqualTo(CLOSED_VERSION)
         }
         assertThat(interfering.outcomes).isEmpty()
-        assertThat(repository.find(ID)!!.version).isEqualTo(CLOSED_VERSION)
+        assertThat(repository.find(ID)!!.letzteEventNummer).isEqualTo(CLOSED_VERSION)
     }
 
     @Test
@@ -311,7 +313,11 @@ class AbschlussTest {
                 .isEqualTo(RevocationResult.Outdated)
 
             // There is no second event.
-            assertThat(repository.find(ID)!!.version).isEqualTo(EventNr(4 + events.size))
+            assertThat(repository.find(ID)!!.letzteEventNummer).isEqualTo(
+                EventNummer(
+                    4 + events.size,
+                ),
+            )
         }
     }
 
@@ -331,7 +337,7 @@ class AbschlussTest {
             ActionOutcome.Rejected(CommandRejection.NOT_ABGESCHLOSSEN),
             ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING),
         )
-        assertThat(repository.find(ID)!!.version).isEqualTo(CLOSED_VERSION)
+        assertThat(repository.find(ID)!!.letzteEventNummer).isEqualTo(CLOSED_VERSION)
     }
 
     /** The two Bewertungen of [restore] are abgeschlossen then. */

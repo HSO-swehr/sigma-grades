@@ -2,7 +2,7 @@ package sigma.application
 
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.Matrikelnummer
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockFilter
@@ -56,7 +56,7 @@ class Pruefungsbloecke(
         return PruefungsblockListe(
             semesters = semesters,
             currentSemester = currentSemester,
-            studiengaenge = if (mayFilter) studiengaenge.all() else emptyList(),
+            studiengaenge = if (mayFilter) studiengangAuswahl(applied) else null,
             selection = applied,
             isFiltered =
                 applied.studiengang != null || applied.onlyWithoutPruefer || words.isNotEmpty(),
@@ -84,11 +84,23 @@ class Pruefungsbloecke(
                 studiengang = selection.studiengang?.takeIf { studiengaenge.find(it) != null },
                 onlyWithoutPruefer = selection.onlyWithoutPruefer,
                 search = selection.search,
+                studiengangSearch = selection.studiengangSearch,
             )
         } else {
             PruefungsblockSelection(offered)
         }
     }
+
+    /** The Studiengang of the list and the hits of the search for others. */
+    private fun studiengangAuswahl(selection: PruefungsblockSelection) =
+        StudiengangAuswahl(
+            selected = selection.studiengang?.let(studiengaenge::find),
+            searched = selection.studiengangSearch,
+            hits =
+                search(selection.studiengangSearch) { words, limit ->
+                    studiengaenge.search(words, without = emptySet(), limit)
+                },
+        )
 
     /**
      * A single Pruefungsblock with its Bewertungen. Returns `null` if it does not exist or the
@@ -107,10 +119,10 @@ class Pruefungsbloecke(
                 Rechte.darf(benutzer, Aktion.EINZELNE_BEWERTUNG_AENDERN, stammdaten.pruefer)
         return PruefungsblockDetails(
             ansicht(id, stammdaten, pruefungsblock.zustand, directory::find),
-            pruefungsblock.version,
+            pruefungsblock.letzteEventNummer,
             if (seesBewertungen) bewertungen(pruefungsblock) else emptyList(),
             if (corrects) {
-                pruefungsblock.bewertungen.mapValues { it.value.lastEvent }
+                pruefungsblock.bewertungen.mapValues { it.value.letzteEventNummer }
             } else {
                 emptyMap()
             },
@@ -166,14 +178,14 @@ class PruefungsblockAnsicht(
  */
 class PruefungsblockDetails(
     val pruefungsblock: PruefungsblockAnsicht,
-    val version: EventNr,
+    val version: EventNummer,
     /** The valid ones by name. Empty if the Benutzer must not see them. */
     val bewertungen: List<BewertungAnsicht>,
     /**
      * The valid ones that the Benutzer can correct now, each with the number of its last event.
      * They are none before the Abschluss (user story U15).
      */
-    val korrigierbar: Map<Matrikelnummer, EventNr>,
+    val korrigierbar: Map<Matrikelnummer, EventNummer>,
 )
 
 /** What somebody has selected for the list, also with values that the list does not offer. */
@@ -186,18 +198,30 @@ class PruefungsblockSelection(
     val onlyWithoutPruefer: Boolean = false,
     /** Every word of it occurs in one of the names. */
     val search: String = "",
+    /** Every word of it occurs in the name or the ID of a Studiengang that the list offers. */
+    val studiengangSearch: String = "",
 ) {
     /** Logs must not contain what somebody searches for (architecture, section 8.11). */
     override fun toString() = "PruefungsblockSelection"
 }
+
+/** The Studiengang that the list is restricted to, and the hits of the search for others. */
+class StudiengangAuswahl(
+    /** `null` if the list is not restricted to one. */
+    val selected: Studiengang?,
+    /** The text of the search, which is empty if there is none. */
+    val searched: String,
+    /** `null` without a search. */
+    val hits: SearchResult<Studiengang>?,
+)
 
 /** The selected Pruefungsbloecke, by Datum, Beginn and names. */
 class PruefungsblockListe(
     /** Those that can be selected. */
     val semesters: List<Semester>,
     val currentSemester: Semester,
-    /** Those that can be selected, in their order. Empty without [mayFilter]. */
-    val studiengaenge: List<Studiengang>,
+    /** The Studiengang that is selected, and the hits of its search. `null` without [mayFilter]. */
+    val studiengaenge: StudiengangAuswahl?,
     /** As it was applied. Its Semester is only `null` if the list contains all of them. */
     val selection: PruefungsblockSelection,
     /** Whether a Studiengang, the missing Pruefer or a word restricts the list. */

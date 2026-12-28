@@ -185,7 +185,7 @@ Braucht: U3
 - Events enthalten die Angaben aus Arch. 5.2.2.
 - Tests belegen ADR 7: Zwei gleichzeitige Änderungen desselben Prüfungsblocks laufen nacheinander,
   und die Datenbank weist ein zweites Event mit gleichem Prüfungsblock und gleicher Nummer zurück.
-- Der Test aus ADR 13 zu den Rechten auf `events` besteht.
+- Der Test aus ADR 13 zu den Rechten auf `pruefungsblock_events` besteht.
 - Schlägt das Aktualisieren der abgeleiteten Tabellen fehl, wird auch kein Event gespeichert.
 - Ein Test belegt den Umgang mit unbekannten und ungültigen Events (Arch. 8.3).
 - Das Repository listet alle Eventtypen und ihre Versionen. Kommt etwas hinzu, verlangt ein Test den
@@ -208,8 +208,8 @@ hochladen können. Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.5, 8.7 · ADR 5, AD
   erlaubt sind höchstens 20. Ein Name hat höchstens 200 Zeichen und keine unsichtbaren.
 - Prüfer werden über eine Suche nach Name oder Kennung gewählt. Unbekannte Personen und solche ohne
   Rolle Prüfer werden abgelehnt, auch bei verändertem Formular.
-- Die Studiengänge aus der festen Liste stehen alle mit Name und ID zum Ankreuzen da. Andere werden
-  abgelehnt, auch bei verändertem Formular.
+- Die Studiengänge aus der festen Liste werden wie die Prüfer über eine Suche nach Name oder ID
+  gewählt. Andere werden abgelehnt, auch bei verändertem Formular.
 - Die Liste ist eine CSV-Datei im Repository mit den Spalten `id` und `name`, in UTF-8 mit
   Semikolon. Eine ID endet nie mit einer Ziffer, damit das Fachsemester erkennbar ist (U3). Eine
   ungültige Liste verhindert den Start.
@@ -421,16 +421,20 @@ Liste mit ihrer ID nennt.
 **Bestätigung und Import**
 
 - Nach dem Hochladen ist nichts gespeichert. Eine Seite nennt die Zahlen: "X Prüfungsblöcke werden
-  erstellt und X werden geändert, X Zeilen werden abgelehnt." Sie sagt auch, wie viele
-  Prüfungsblöcke unverändert bleiben.
-- Darunter stehen die abgelehnten Zeilen, jede mit der Nummer der Zeile, Datum, Beginn, Namen und
-  allen Gründen. Von dem Text einer Zelle zeigt die Seite höchstens 200 Zeichen.
-- Darunter stehen auch die Prüfungsblöcke, die geändert werden, jeder mit der Nummer der Zeile,
-  seinem bisherigen Datum, Beginn und Namen und allem, was sich ändert: die neuen Werte für Datum,
-  Beginn, Namen und Art der Bewertung und die Prüfer und Studiengänge, die hinzukommen und die
-  wegfallen. Jeder Prüfer steht mit Vorname, Nachname und Kennung da. Jeder Name steht für sich
-  in einer eigenen Zeile, bisher wie neu: Ein Name darf jedes Zeichen enthalten, das Namen
-  trennen könnte, auch ein Komma oder einen senkrechten Strich.
+  erstellt und X werden geändert, X Zeilen werden abgelehnt."
+- Darunter steht: "N existierende Prüfungsblöcke bleiben unverändert." N zählt alle bestehenden
+  Prüfungsblöcke ohne die geänderten, auch die, die die Liste nicht nennt.
+- Darunter steht eine Tabelle mit allen Zeilen der Liste, in der Reihenfolge der Datei. Jede Zeile
+  hat ihre Nummer, die Angaben der Datei und eine Spalte Status. Der Status ist Text, nicht nur
+  Farbe: "Prüfungsblock wird neu angelegt", "Existierender Prüfungsblock wird geändert",
+  "Existierender Prüfungsblock bleibt unverändert" oder "Änderung abgelehnt weil" mit allen Gründen.
+  Von dem Text einer Zelle zeigt die Seite höchstens 200 Zeichen.
+- In der Statusspalte einer geänderten Zeile stehen das bisherige Datum, der Beginn und die Namen
+  des Prüfungsblocks und alles, was sich ändert: die neuen Werte für Datum, Beginn, Namen und Art
+  der Bewertung und die Prüfer und Studiengänge, die hinzukommen und die wegfallen. Jeder Prüfer
+  steht mit Vorname, Nachname und Kennung da. Jeder Name steht für sich in einer eigenen Zeile,
+  bisher wie neu: Ein Name darf jedes Zeichen enthalten, das Namen trennen könnte, auch ein Komma
+  oder einen senkrechten Strich.
 - Lässt sich die Datei nicht lesen, erscheint stattdessen ein Fehler. Das gilt für eine Datei, die
   keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Formel ohne
   berechneten Wert, für eine Datei ohne Zeilen, für eine mit mehr als 2000 und für eine mit zu viel
@@ -615,7 +619,7 @@ ADR 12 · Braucht: U8
   schon früher bestätigt wurde (ADR 12).
 - Vor der Bestätigung wird nichts gespeichert.
 - Welche Events entstehen, regeln ADR 6 und ADR 12. Für gleiche Zeilen entsteht keines. Wird nur ein
-  abweichender Name bestätigt, bleibt `lastEvent` der Bewertung unverändert.
+  abweichender Name bestätigt, bleibt `letzte_event_nummer` der Bewertung unverändert.
 - Alle Events eines Uploads sind ein Vorgang mit der Begründung "Bewertungen hochgeladen" (Req. 3).
 - Gibt es nichts zu speichern, sagt die Seite das und hat keine Schaltfläche. Ein Upload, der nichts
   ändert, hinterlässt keine Spur, und kein Event nennt die hochgeladene Datei.
@@ -845,6 +849,8 @@ Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, dami
 
 - Auswahl, Filter und Suche entsprechen Req. 4.6. Dazu kommt ein Filter nach fehlendem Prüfer. Alle
   lassen sich kombinieren.
+- Der Filter nach Studiengang ist eine Suche nach Name oder ID, wie die Suche nach Prüfern. Die
+  Treffer stehen zur Auswahl, dazu "Alle Studiengänge".
 - Ein Test belegt Filter und Suche ohne JavaScript (ADR 3).
 - Der Filter nach fehlendem Prüfer zeigt Prüfungsblöcke, denen niemand zugeordnet ist.
 - **Suche:** Jedes Wort muss in einem der Namen vorkommen (Req. 4.1). Teile von Wörtern genügen,

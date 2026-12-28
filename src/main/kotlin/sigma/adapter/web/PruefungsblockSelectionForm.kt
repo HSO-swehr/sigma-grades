@@ -32,6 +32,7 @@ class PruefungsblockSelectionForm(
                 studiengang = StudiengangId.of(value("studiengang")),
                 onlyWithoutPruefer = value("ohnePruefer").isNotEmpty(),
                 search = value("suche").take(MAX_SEARCH_LENGTH),
+                studiengangSearch = value("studiengangSuche").take(MAX_SEARCH_LENGTH),
             )
         }
 

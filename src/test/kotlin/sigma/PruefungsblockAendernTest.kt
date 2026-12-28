@@ -15,12 +15,13 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.EventLog
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeloescht
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEntfernt
@@ -28,7 +29,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import java.net.http.HttpResponse
 import java.time.Clock
 import java.time.LocalDate
@@ -59,7 +59,7 @@ private const val EXISTS =
         "und denselben Namen."
 private val SAVE = "aktion" to "speichern"
 private val SEARCH = "aktion" to "suchen"
-private val VORGANG = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val VORGANG = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val EINGETRAGEN = BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_3)
 private val GELOESCHT = BewertungGeloescht(matrikelnummer("100001"), Bewertung.NOTE_1_3)
 
@@ -94,7 +94,7 @@ class PruefungsblockAendernTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -159,28 +159,31 @@ class PruefungsblockAendernTest {
         assertThat(response.location).isEqualTo("$PAGE$id")
         assertThat(
             rows(
-                "SELECT pruefungsblock_id, nr, typ, version, zeitpunkt = '2026-12-23T08:00Z', " +
+                "SELECT pruefungsblock_id, nummer, typ, daten_version, zeitpunkt = " +
+                    "'2026-12-23T08:00Z', " +
                     "kennung, rolle, begruendung, daten #>> '{alt,datum}', " +
-                    "daten #>> '{neu,datum}' FROM events WHERE nr > 1",
+                    "daten #>> '{neu,datum}' FROM pruefungsblock_events WHERE nummer > 1",
             ),
         ).containsExactly(
             "$id|2|PruefungsblockStammdatenGeaendert|1|t|uhoffmann|pruefungsamt|" +
                 "Prüfungsblock geändert|2027-02-01|2027-07-08",
         )
-        // The change is a Vorgang of its own.
-        assertThat(rows("SELECT count(DISTINCT vorgang_id) FROM events")).containsExactly("2")
+        // The change is a Aenderungsvorgang of its own.
+        assertThat(
+            rows("SELECT count(DISTINCT vorgang_id) FROM pruefungsblock_events"),
+        ).containsExactly("2")
         assertThat(events(id))
             .containsExactly(
                 PruefungsblockAngelegt(STORED),
                 PruefungsblockStammdatenGeaendert(STORED, CHANGED),
             )
         val pruefungsblock = repository.find(id)!!
-        assertThat(pruefungsblock.version).isEqualTo(EventNr(2))
+        assertThat(pruefungsblock.letzteEventNummer).isEqualTo(EventNummer(2))
         assertThat(pruefungsblock.stammdaten).isEqualTo(CHANGED)
         assertThat(
             rows(
                 "SELECT id, datum, beginn, array_to_string(namen, ' + '), art, " +
-                    "abgeschlossen, version FROM pruefungsblock",
+                    "abgeschlossen, letzte_event_nummer FROM pruefungsblock",
             ),
         ).containsExactly("$id|2027-07-08|13:30:00|Projektarbeit + Kolloquium|unbenotet|f|2")
         assertThat(rows("SELECT kennung FROM pruefungsblock_pruefer ORDER BY 1"))
@@ -252,8 +255,9 @@ class PruefungsblockAendernTest {
         assertThat(events(id).drop(1)).isEqualTo(
             (listOf(STORED) + steps).zipWithNext(::PruefungsblockStammdatenGeaendert),
         )
-        assertThat(rows("SELECT array_to_string(namen, ' + '), version FROM pruefungsblock"))
-            .containsExactly("Informatik 1|8")
+        assertThat(
+            rows("SELECT array_to_string(namen, ' + '), letzte_event_nummer FROM pruefungsblock"),
+        ).containsExactly("Informatik 1|8")
     }
 
     @Test
@@ -541,7 +545,7 @@ class PruefungsblockAendernTest {
         }
 
         assertThat(repository.find(first)?.stammdaten).isEqualTo(STORED)
-        assertThat(repository.find(first)?.version).isEqualTo(EventNr(1))
+        assertThat(repository.find(first)?.letzteEventNummer).isEqualTo(EventNummer(1))
         // Back to the values of the first one is a change that is asked again.
         assertThat(save(second, fields(STORED)).body()).contains(EXISTS, "href=\"$PAGE$first\"")
     }
@@ -598,7 +602,7 @@ class PruefungsblockAendernTest {
 
         assertThat(again.statusCode()).isEqualTo(303)
         assertThat(events(id).last()).isEqualTo(PruefungsblockStammdatenGeaendert(first, input))
-        assertThat(rows("SELECT nr, kennung FROM events ORDER BY nr"))
+        assertThat(rows("SELECT nummer, kennung FROM pruefungsblock_events ORDER BY nummer"))
             .containsExactly("1|irichter", "2|uhoffmann", "3|irichter")
     }
 
@@ -620,10 +624,13 @@ class PruefungsblockAendernTest {
         assertThat(responses.filter { it.statusCode() == 200 })
             .hasSize(7)
             .allSatisfy { assertThat(it.body()).contains(OUTDATED, "Aktueller Stand") }
-        assertThat(rows("SELECT nr FROM events ORDER BY nr")).containsExactly("1", "2")
+        assertThat(
+            rows("SELECT nummer FROM pruefungsblock_events ORDER BY nummer"),
+        ).containsExactly("1", "2")
         assertThat(repository.find(id)?.stammdaten?.namen).containsExactly("Name ${saved[0]}")
-        assertThat(rows("SELECT array_to_string(namen, ' + '), version FROM pruefungsblock"))
-            .containsExactly("Name ${saved[0]}|2")
+        assertThat(
+            rows("SELECT array_to_string(namen, ' + '), letzte_event_nummer FROM pruefungsblock"),
+        ).containsExactly("Name ${saved[0]}|2")
     }
 
     /**
@@ -837,16 +844,19 @@ class PruefungsblockAendernTest {
         assertThat(response.location).isEqualTo("$LISTE?semester=2026-WS")
         assertThat(
             rows(
-                "SELECT pruefungsblock_id, nr, typ, version, zeitpunkt = '2026-12-23T08:00Z', " +
+                "SELECT pruefungsblock_id, nummer, typ, daten_version, zeitpunkt = " +
+                    "'2026-12-23T08:00Z', " +
                     "kennung, rolle, begruendung, daten #>> '{stammdaten,datum}' " +
-                    "FROM events WHERE nr > 1",
+                    "FROM pruefungsblock_events WHERE nummer > 1",
             ),
         ).containsExactly(
             "$id|2|PruefungsblockEntfernt|1|t|uhoffmann|pruefungsamt|Prüfungsblock entfernt|" +
                 "2027-02-01",
         )
-        // The removal is a Vorgang of its own, next to the two that have created.
-        assertThat(rows("SELECT count(DISTINCT vorgang_id) FROM events")).containsExactly("3")
+        // The removal is a Aenderungsvorgang of its own, next to the two that have created.
+        assertThat(
+            rows("SELECT count(DISTINCT vorgang_id) FROM pruefungsblock_events"),
+        ).containsExactly("3")
         assertThat(events(id))
             .containsExactly(PruefungsblockAngelegt(STORED), PruefungsblockEntfernt(STORED))
         assertThat(repository.find(id)).isNull()
@@ -936,7 +946,7 @@ class PruefungsblockAendernTest {
         }
         assertThat(data()).isEqualTo(before)
         assertThat(repository.find(new)?.stammdaten).isEqualTo(STORED)
-        assertThat(rows("SELECT pruefungsblock_id, nr FROM events ORDER BY id"))
+        assertThat(rows("SELECT pruefungsblock_id, nummer FROM pruefungsblock_events ORDER BY id"))
             .containsExactly("$id|1", "$id|2", "$new|1")
     }
 
@@ -1372,7 +1382,7 @@ class PruefungsblockAendernTest {
             assertThat(addresses(it.body())).allSatisfy { address ->
                 assertThat(address).matches(
                     "$FRAME_ADDRESS|#[a-z]+|" +
-                        "/pruefungsblock/[0-9a-f-]{36}(/aendern(#pruefer)?|/entfernen)?",
+                        "/pruefungsblock/[0-9a-f-]{36}(/aendern(#pruefer|#studiengaenge)?|/entfernen)?",
                 )
             }
         }
@@ -1467,7 +1477,7 @@ class PruefungsblockAendernTest {
 
     /** The version that the Pruefungsblock has now. */
     private fun current(id: PruefungsblockId): String =
-        "${checkNotNull(repository.find(id)).version.value}"
+        "${checkNotNull(repository.find(id)).letzteEventNummer.value}"
 
     /** The version that the form of the page sends. */
     private fun version(html: String): String {
@@ -1503,7 +1513,7 @@ class PruefungsblockAendernTest {
     /** Everything that changing or removing a Pruefungsblock could change. */
     private fun data(): List<List<String>> =
         listOf(
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",

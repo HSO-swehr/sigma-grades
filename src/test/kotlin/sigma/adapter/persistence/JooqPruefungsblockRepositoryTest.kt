@@ -18,6 +18,7 @@ import sigma.domain.AbweichenderNameBestaetigt
 import sigma.domain.ActionOutcome
 import sigma.domain.ActionOutcome.Accepted
 import sigma.domain.ActionOutcome.Rejected
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung.KRANK
 import sigma.domain.Bewertung.NOTE_1_3
@@ -26,7 +27,7 @@ import sigma.domain.BewertungArt
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.GueltigeBewertung
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAbschlussAufgehoben
@@ -37,7 +38,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdatenGeaendert
 import sigma.domain.RejectionReason
-import sigma.domain.Vorgang
 import sigma.execute
 import sigma.kennung
 import sigma.matrikelnummer
@@ -53,7 +53,7 @@ import java.util.concurrent.TimeUnit
 
 private val NOW = Instant.parse("2027-02-03T10:15:30.123456Z")
 private val VORGANG =
-    Vorgang(kennung("amt"), BenutzerRolle.Pruefungsamt, "Prüfungsblock angelegt")
+    Aenderungsvorgang(kennung("amt"), BenutzerRolle.Pruefungsamt, "Prüfungsblock angelegt")
 private val A = matrikelnummer("1111")
 private val B = matrikelnummer("2222")
 private val ANGELEGT = PruefungsblockAngelegt(STAMMDATEN)
@@ -65,7 +65,7 @@ private val REASSIGNED = STAMMDATEN.copy(pruefer = setOf(kennung("pmeier"), kenn
 private val NAMEN = STAMMDATEN.namen.toSet()
 private val DERIVED_TABLES =
     listOf("pruefungsblock", "pruefungsblock_pruefer", "pruefungsblock_studiengang", "bewertung")
-private val TABLES = listOf("events") + DERIVED_TABLES
+private val TABLES = listOf("pruefungsblock_events") + DERIVED_TABLES
 
 /** The beginning of every row that belongs to [PRUEFUNGSBLOCK_ID]. */
 private const val ID = "00000000-0000-0000-0000-000000000001"
@@ -98,19 +98,20 @@ class JooqPruefungsblockRepositoryTest {
             )
         assertThat((first + second).map { it::class }.toSet())
             .isEqualTo(PruefungsblockEvent::class.sealedSubclasses.toSet())
-        val upload = Vorgang(kennung("pmeier"), BenutzerRolle.Pruefer, "Datei hochgeladen")
+        val upload =
+            Aenderungsvorgang(kennung("pmeier"), BenutzerRolle.Pruefer, "Datei hochgeladen")
 
         change(*first.toTypedArray())
-        change(*second.toTypedArray(), id = OTHER_ID, vorgang = upload)
+        change(*second.toTypedArray(), id = OTHER_ID, aenderungsvorgang = upload)
 
         val stored = events()
         assertThat(stored.map { it.event }).isEqualTo(first)
-        assertThat(stored.map { it.nr.value }).isEqualTo(listOf(1, 2))
-        assertThat(stored.map { it.vorgang }).isEqualTo(List(2) { VORGANG })
+        assertThat(stored.map { it.nummer.value }).isEqualTo(listOf(1, 2))
+        assertThat(stored.map { it.aenderungsvorgang }).isEqualTo(List(2) { VORGANG })
         val storedOther = events(OTHER_ID)
         assertThat(storedOther.map { it.event }).isEqualTo(second)
-        assertThat(storedOther.map { it.nr.value }).isEqualTo((1..8).toList())
-        assertThat(storedOther.map { it.vorgang }).isEqualTo(List(8) { upload })
+        assertThat(storedOther.map { it.nummer.value }).isEqualTo((1..8).toList())
+        assertThat(storedOther.map { it.aenderungsvorgang }).isEqualTo(List(8) { upload })
         assertThat((stored + storedOther).map { it.id }).doesNotHaveDuplicates().isSorted()
         assertThat(stored).allSatisfy { assertThat(it.pruefungsblock).isEqualTo(PRUEFUNGSBLOCK_ID) }
         assertThat(storedOther).allSatisfy { assertThat(it.pruefungsblock).isEqualTo(OTHER_ID) }
@@ -130,11 +131,11 @@ class JooqPruefungsblockRepositoryTest {
         val expected =
             PruefungsblockBewertungen(
                 STAMMDATEN,
-                version = EventNr(3),
+                letzteEventNummer = EventNummer(3),
                 bewertungen =
                     mapOf(
-                        A to GueltigeBewertung(NOTE_1_3, EventNr(2)),
-                        B to GueltigeBewertung(KRANK, EventNr(3)),
+                        A to GueltigeBewertung(NOTE_1_3, EventNummer(2)),
+                        B to GueltigeBewertung(KRANK, EventNummer(3)),
                     ),
                 hatteBewertungen = true,
             )
@@ -152,14 +153,14 @@ class JooqPruefungsblockRepositoryTest {
         execute(database.asApplication(), "UPDATE bewertung SET bewertung = '5,0'")
         execute(
             database.asApplication(),
-            "UPDATE pruefungsblock SET namen = '{Falsch}', version = 7",
+            "UPDATE pruefungsblock SET namen = '{Falsch}', letzte_event_nummer = 7",
         )
 
         val pruefungsblock = repository.find(PRUEFUNGSBLOCK_ID)!!
 
         assertThat(pruefungsblock.stammdaten).isEqualTo(STAMMDATEN)
         assertThat(pruefungsblock.bewertungen[A]?.bewertung).isEqualTo(NOTE_1_3)
-        assertThat(pruefungsblock.version).isEqualTo(EventNr(2))
+        assertThat(pruefungsblock.letzteEventNummer).isEqualTo(EventNummer(2))
     }
 
     /** Nothing in the database prevents two equal ones (ADR 5). */
@@ -171,8 +172,8 @@ class JooqPruefungsblockRepositoryTest {
         change(BewertungEingetragen(A, NOTE_1_3), id = OTHER_ID)
 
         assertThat(repository.find(PRUEFUNGSBLOCK_ID))
-            .isEqualTo(PruefungsblockBewertungen(STAMMDATEN, EventNr(1)))
-        assertThat(repository.find(OTHER_ID)?.version).isEqualTo(EventNr(2))
+            .isEqualTo(PruefungsblockBewertungen(STAMMDATEN, EventNummer(1)))
+        assertThat(repository.find(OTHER_ID)?.letzteEventNummer).isEqualTo(EventNummer(2))
         assertThat(rows("pruefungsblock")).hasSize(2)
         assertThat(rows("pruefungsblock_pruefer")).hasSize(4)
         assertThat(rows("bewertung")).hasSize(1)
@@ -216,7 +217,11 @@ class JooqPruefungsblockRepositoryTest {
         change(ANGELEGT, PruefungsblockEntfernt(STAMMDATEN))
         val before = snapshot()
         val removed =
-            PruefungsblockBewertungen(STAMMDATEN, version = EventNr(2), entfernt = true)
+            PruefungsblockBewertungen(
+                STAMMDATEN,
+                letzteEventNummer = EventNummer(2),
+                entfernt = true,
+            )
 
         assertThat(repository.find(PRUEFUNGSBLOCK_ID)).isNull()
         val unchanged =
@@ -232,7 +237,7 @@ class JooqPruefungsblockRepositoryTest {
         }
 
         assertThat(snapshot()).isEqualTo(before)
-        assertThat(before.getValue("events")).hasSize(2)
+        assertThat(before.getValue("pruefungsblock_events")).hasSize(2)
         DERIVED_TABLES.forEach { assertThat(before.getValue(it)).describedAs(it).isEmpty() }
     }
 
@@ -259,7 +264,7 @@ class JooqPruefungsblockRepositoryTest {
         change(PruefungsblockAbschlussAufgehoben)
         assertThat(rows("pruefungsblock").single()).endsWith("benotet,f,9)")
 
-        // Several events for the same Bewertung in one Vorgang.
+        // Several events for the same Bewertung in one Aenderungsvorgang.
         change(BewertungGeloescht(B, KRANK), BewertungEingetragen(B, NOTE_2_0))
         assertBewertungen("1111,\"1,3\",f,8", "2222,\"2,0\",f,11")
     }
@@ -305,7 +310,7 @@ class JooqPruefungsblockRepositoryTest {
     @ParameterizedTest
     @ValueSource(
         strings = [
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",
@@ -353,8 +358,9 @@ class JooqPruefungsblockRepositoryTest {
             .withMessageContaining("already exists")
         assertThatIllegalStateException()
             .isThrownBy {
-                val student = Vorgang(kennung("vb"), BenutzerRolle.Student(A, null), "Test")
-                change(BewertungEingetragen(A, NOTE_1_3), vorgang = student)
+                val student =
+                    Aenderungsvorgang(kennung("vb"), BenutzerRolle.Student(A, null), "Test")
+                change(BewertungEingetragen(A, NOTE_1_3), aenderungsvorgang = student)
             }.withMessage("Students cannot change a Pruefungsblock")
         assertThatIllegalStateException()
             .isThrownBy { repository.change(PRUEFUNGSBLOCK_ID, VORGANG) { error("broken") } }
@@ -405,10 +411,10 @@ class JooqPruefungsblockRepositoryTest {
 
         assertThat(secondSaw?.bewertungen).isEqualTo(
             mapOf(
-                A to GueltigeBewertung(NOTE_1_3, EventNr(2)),
+                A to GueltigeBewertung(NOTE_1_3, EventNummer(2)),
             ),
         )
-        assertThat(events().map { it.nr.value }).containsExactly(1, 2, 3)
+        assertThat(events().map { it.nummer.value }).containsExactly(1, 2, 3)
     }
 
     @Test
@@ -419,17 +425,33 @@ class JooqPruefungsblockRepositoryTest {
         execute(database.asApplication(), copyOfEvent(nr = "2"))
     }
 
+    /** An unknown typ never reaches the application, because the table rejects it. */
+    @Test
+    fun `the database rejects an event with an unknown typ`() {
+        change(ANGELEGT)
+
+        assertSqlState(
+            "23514", // check_violation
+            """
+            INSERT INTO pruefungsblock_events (nummer, typ, daten_version, zeitpunkt, kennung,
+                rolle, begruendung, vorgang_id, daten, pruefungsblock_id)
+            SELECT 2, 'Neu', daten_version, zeitpunkt, kennung, rolle, begruendung, vorgang_id,
+                daten, pruefungsblock_id FROM pruefungsblock_events
+            """,
+        )
+    }
+
     @Test
     fun `the application can read and add events but not change or delete them`() {
         change(ANGELEGT)
         val before = snapshot()
 
         listOf(
-            "UPDATE events SET begruendung = 'x'",
-            "DELETE FROM events",
-            "TRUNCATE events",
-            "ALTER TABLE events DROP CONSTRAINT events_pruefungsblock_nr_key",
-            "DROP TABLE events",
+            "UPDATE pruefungsblock_events SET begruendung = 'x'",
+            "DELETE FROM pruefungsblock_events",
+            "TRUNCATE pruefungsblock_events",
+            "ALTER TABLE pruefungsblock_events DROP CONSTRAINT pruefungsblock_events_nummer_key",
+            "DROP TABLE pruefungsblock_events",
         ).forEach { assertSqlState("42501", it) } // insufficient_privilege
 
         assertThat(snapshot()).isEqualTo(before)
@@ -472,7 +494,7 @@ class JooqPruefungsblockRepositoryTest {
             val id = pruefungsblockId(number)
             change(ANGELEGT, BewertungEingetragen(matrikelnummer("987654"), NOTE_1_3), id = id)
             // Only possible with the user for migrations.
-            execute(database.asMigration(), "$sql WHERE pruefungsblock_id = '$id' AND nr = 2")
+            execute(database.asMigration(), "$sql WHERE pruefungsblock_id = '$id' AND nummer = 2")
             val before = snapshot()
             listOf<() -> Unit>(
                 { repository.find(id) },
@@ -489,26 +511,29 @@ class JooqPruefungsblockRepositoryTest {
             assertThat(snapshot()).isEqualTo(before)
         }
 
-        assertFailure(11, "Unknown event Neu version 1", "UPDATE events SET typ = 'Neu'")
         assertFailure(
             12,
             "Unknown event BewertungEingetragen version 2",
-            "UPDATE events SET version = 2",
+            "UPDATE pruefungsblock_events SET daten_version = 2",
         )
         assertFailure(
             13,
             "Invalid data in event BewertungEingetragen version 1",
-            """UPDATE events SET daten = daten || '{"bewertung": "1,5"}'""",
+            """UPDATE pruefungsblock_events SET daten = daten || '{"bewertung": "1,5"}'""",
         )
         assertFailure(
             14,
             "Event 2 (BewertungEingetragen) does not fit",
-            """UPDATE events SET daten = daten || '{"bewertung": "bestanden"}'""",
+            """UPDATE pruefungsblock_events SET daten = daten || '{"bewertung": "bestanden"}'""",
         )
-        assertFailure(15, "Different notation", "UPDATE events SET kennung = 'AMT'")
-        assertFailure(16, "Different notation", "UPDATE events SET kennung = ' amt '")
-        assertFailure(17, "Invalid value", "UPDATE events SET kennung = 'a b'")
-        assertFailure(18, "The Begründung", "UPDATE events SET begruendung = ' '")
+        assertFailure(15, "Different notation", "UPDATE pruefungsblock_events SET kennung = 'AMT'")
+        assertFailure(
+            16,
+            "Different notation",
+            "UPDATE pruefungsblock_events SET kennung = ' amt '",
+        )
+        assertFailure(17, "Invalid value", "UPDATE pruefungsblock_events SET kennung = 'a b'")
+        assertFailure(18, "The Begründung", "UPDATE pruefungsblock_events SET begruendung = ' '")
     }
 
     @Test
@@ -516,20 +541,21 @@ class JooqPruefungsblockRepositoryTest {
         change(ANGELEGT)
         execute(
             database.asMigration(),
-            """UPDATE events SET daten = jsonb_set(daten, '{stammdaten,namen}', '[]')""",
+            """UPDATE pruefungsblock_events SET daten = jsonb_set(daten, '{stammdaten,namen}', '[]')""",
         )
 
         assertThatIllegalStateException()
             .isThrownBy { repository.find(PRUEFUNGSBLOCK_ID) }
             .withMessage(
-                "Pruefungsblock $ID, event 1: Invalid data in event PruefungsblockAngelegt version 1",
+                "Pruefungsblock $ID, event 1: Invalid data in event PruefungsblockAngelegt " +
+                    "version 1",
             ).satisfies({ assertThat(it.stackTraceToString()).doesNotContain("Informatik") })
     }
 
     @Test
     fun `fails if an event is missing`() {
         change(ANGELEGT, BewertungEingetragen(A, NOTE_1_3), BewertungEingetragen(B, NOTE_1_3))
-        execute(database.asMigration(), "DELETE FROM events WHERE nr = 2")
+        execute(database.asMigration(), "DELETE FROM pruefungsblock_events WHERE nummer = 2")
 
         assertThatIllegalStateException()
             .isThrownBy { repository.find(PRUEFUNGSBLOCK_ID) }
@@ -632,10 +658,10 @@ class JooqPruefungsblockRepositoryTest {
     private fun change(
         vararg events: PruefungsblockEvent,
         id: PruefungsblockId = PRUEFUNGSBLOCK_ID,
-        vorgang: Vorgang = VORGANG,
+        aenderungsvorgang: Aenderungsvorgang = VORGANG,
     ): PruefungsblockBewertungen {
         val outcome: ActionOutcome<PruefungsblockBewertungen> =
-            repository.change(id, vorgang) { Accepted(events.toList()) }
+            repository.change(id, aenderungsvorgang) { Accepted(events.toList()) }
         return (outcome as Accepted).value
     }
 
@@ -666,11 +692,12 @@ class JooqPruefungsblockRepositoryTest {
             }
         }
 
-    private fun copyOfEvent(nr: String = "nr"): String {
+    private fun copyOfEvent(nr: String = "nummer"): String {
         val columns =
-            "typ, version, zeitpunkt, kennung, rolle, begruendung, vorgang_id, daten, " +
+            "typ, daten_version, zeitpunkt, kennung, rolle, begruendung, vorgang_id, daten, " +
                 "pruefungsblock_id"
-        return "INSERT INTO events (nr, $columns) SELECT $nr, $columns FROM events"
+        return "INSERT INTO pruefungsblock_events (nummer, $columns) SELECT $nr, $columns FROM " +
+            "pruefungsblock_events"
     }
 
     private fun assertSqlState(

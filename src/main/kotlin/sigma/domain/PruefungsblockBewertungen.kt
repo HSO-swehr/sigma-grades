@@ -7,7 +7,7 @@ package sigma.domain
 data class PruefungsblockBewertungen(
     val stammdaten: PruefungsblockStammdaten,
     /** The number of its last event. */
-    val version: EventNr,
+    val letzteEventNummer: EventNummer,
     /** Only the valid ones, without those that have been deleted. */
     val bewertungen: Map<Matrikelnummer, GueltigeBewertung> = emptyMap(),
     /** Stays true after the last Bewertung has been deleted. */
@@ -45,7 +45,7 @@ data class PruefungsblockBewertungen(
             )
 
     /** Without the data, because logs must not contain Bewertungen, names or Matrikelnummern. */
-    override fun toString() = "PruefungsblockBewertungen(version $version)"
+    override fun toString() = "PruefungsblockBewertungen(letzteEventNummer $letzteEventNummer)"
 }
 
 /** See requirements, section 4.2. */
@@ -72,38 +72,40 @@ enum class ZustandPruefungsblock {
 data class GueltigeBewertung(
     val bewertung: Bewertung,
     /** The number of the event that has set this value. */
-    val lastEvent: EventNr,
+    val letzteEventNummer: EventNummer,
 ) {
-    override fun toString() = "GueltigeBewertung(event $lastEvent)"
+    override fun toString() = "GueltigeBewertung(event $letzteEventNummer)"
 }
 
 /**
- * Computes the state after the [event] with the number [nr]. The state is `null` as long as the
+ * Computes the state after the [event] with the number [nummer]. The state is `null` as long as the
  * Pruefungsblock has no events. Fails if the event does not fit the state: then the events are
  * damaged, or a rule for creating them is wrong.
  */
 fun evolve(
     state: PruefungsblockBewertungen?,
     event: PruefungsblockEvent,
-    nr: EventNr,
+    nummer: EventNummer,
 ): PruefungsblockBewertungen {
     if (state == null) {
         check(event is PruefungsblockAngelegt) {
-            message(event, nr, "the Pruefungsblock does not exist")
+            message(event, nummer, "the Pruefungsblock does not exist")
         }
-        check(nr == EventNr.FIRST) { message(event, nr, "it is not the first event") }
-        return PruefungsblockBewertungen(event.stammdaten, version = nr)
+        check(nummer == EventNummer.FIRST) { message(event, nummer, "it is not the first event") }
+        return PruefungsblockBewertungen(event.stammdaten, letzteEventNummer = nummer)
     }
-    check(nr == state.version.next) { message(event, nr, "it does not follow ${state.version}") }
-    check(!state.entfernt) { message(event, nr, "the Pruefungsblock has been removed") }
-    return EventOnPruefungsblock(state, event, nr).apply().copy(version = nr)
+    check(nummer == state.letzteEventNummer.next) {
+        message(event, nummer, "it does not follow ${state.letzteEventNummer}")
+    }
+    check(!state.entfernt) { message(event, nummer, "the Pruefungsblock has been removed") }
+    return EventOnPruefungsblock(state, event, nummer).apply().copy(letzteEventNummer = nummer)
 }
 
 /** An event for a Pruefungsblock that exists and has not been removed. */
 private class EventOnPruefungsblock(
     private val state: PruefungsblockBewertungen,
     private val event: PruefungsblockEvent,
-    private val nr: EventNr,
+    private val nummer: EventNummer,
 ) {
     fun apply(): PruefungsblockBewertungen =
         when (event) {
@@ -157,7 +159,8 @@ private class EventOnPruefungsblock(
         val allowed = state.stammdaten.art in bewertung.arten
         checkFits(allowed) { "the Art der Bewertung does not allow the value" }
         return state.copy(
-            bewertungen = state.bewertungen + (matrikelnummer to GueltigeBewertung(bewertung, nr)),
+            bewertungen =
+                state.bewertungen + (matrikelnummer to GueltigeBewertung(bewertung, nummer)),
             hatteBewertungen = true,
         )
     }
@@ -172,14 +175,14 @@ private class EventOnPruefungsblock(
     private fun checkFits(
         condition: Boolean,
         problem: () -> String,
-    ) = check(condition) { message(event, nr, problem()) }
+    ) = check(condition) { message(event, nummer, problem()) }
 
-    private fun fail(problem: String): Nothing = error(message(event, nr, problem))
+    private fun fail(problem: String): Nothing = error(message(event, nummer, problem))
 }
 
 /** Must not contain personal data, because it is written to the log. */
 private fun message(
     event: PruefungsblockEvent,
-    nr: EventNr,
+    nummer: EventNummer,
     problem: String,
-) = "Event $nr ($event) does not fit: $problem"
+) = "Event $nummer ($event) does not fit: $problem"

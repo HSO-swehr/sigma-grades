@@ -51,3 +51,22 @@ fun tableRows(html: String): List<String> =
                     }
                 }
         }.toList()
+
+/** The numbers of the rows of the preview, in the order of the page. */
+fun rowNumbers(html: String): List<Int> =
+    Regex("<th scope=\"row\">(\\d+)</th>").findAll(html).map { it.groupValues[1].toInt() }.toList()
+
+/** The status cell of each row of the preview as text, the reasons and changes after the status. */
+fun statusCells(html: String): List<String> =
+    Regex("<td class=\"status-zelle\">(.*?)</td>", RegexOption.DOT_MATCHES_ALL)
+        .findAll(html)
+        .map { cell ->
+            unescapeHtml(
+                cell.groupValues[1]
+                    .replace(
+                        Regex("<[^>]+>"),
+                        " ",
+                    ).replace(Regex("\\s+"), " ")
+                    .trim(),
+            )
+        }.toList()

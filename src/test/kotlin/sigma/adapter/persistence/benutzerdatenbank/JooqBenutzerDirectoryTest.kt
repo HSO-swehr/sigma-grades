@@ -14,7 +14,7 @@ import sigma.application.Zugang
 import sigma.domain.Authentication
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
-import sigma.domain.Studium
+import sigma.domain.Kohorte
 import sigma.execute
 import sigma.kennung
 import sigma.matrikelnummer
@@ -27,8 +27,8 @@ class JooqBenutzerDirectoryTest {
 
     private val people =
         listOf(
-            BenutzerRolle.Student(matrikelnummer("123"), Studium(studiengangId("AI"), 3)),
-            BenutzerRolle.Student(matrikelnummer("125"), Studium(studiengangId("WIN"))),
+            BenutzerRolle.Student(matrikelnummer("123"), Kohorte(studiengangId("AI"), 3)),
+            BenutzerRolle.Student(matrikelnummer("125"), Kohorte(studiengangId("WIN"))),
             BenutzerRolle.Student(matrikelnummer("124"), null),
             BenutzerRolle.Pruefer,
             BenutzerRolle.Pruefungsamt,

@@ -10,11 +10,11 @@ import sigma.adapter.persistence.jooq.tables.references.BENUTZER
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
+import sigma.domain.Kohorte
 import sigma.domain.Matrikelnummer
 import sigma.domain.NameWord
 import sigma.domain.PersonName
 import sigma.domain.StudiengangId
-import sigma.domain.Studium
 import sigma.ports.BenutzerDirectory
 import javax.sql.DataSource
 
@@ -125,7 +125,7 @@ private fun rolle(
                 checkNotNull(nummer) { "Invalid Matrikelnummer" },
                 record.studiengang?.let {
                     val id = checkNotNull(StudiengangId.of(it)) { "Invalid Studiengang" }
-                    Studium(id, record.fachsemester)
+                    Kohorte(id, record.fachsemester)
                 },
             )
         }

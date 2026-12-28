@@ -12,6 +12,7 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
@@ -22,7 +23,6 @@ import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAbschlussAufgehoben
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEvent
-import sigma.domain.Vorgang
 import java.net.http.HttpResponse
 import java.time.Clock
 import java.time.LocalDate
@@ -34,7 +34,7 @@ private const val EMPTY =
     "<p>Für Sie gibt es hier noch keine Noten. Eine Note erscheint, sobald die Bewertungen der " +
         "Prüfung abgeschlossen sind.</p>"
 private const val HEADERS = "Prüfung|Bewertung"
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 
 /** The Pruefer is tfischer. */
 private val KLAUSUR = STAMMDATEN.copy(pruefer = setOf(kennung("tfischer")))
@@ -49,7 +49,7 @@ class NotenTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -308,7 +308,8 @@ class NotenTest {
         val anna = loggedIn("amueller")
         assertThat(noten(anna)).hasSize(2)
         sql(
-            "UPDATE benutzer SET studiengang = NULL, fachsemester = NULL WHERE kennung = 'amueller'",
+            "UPDATE benutzer SET studiengang = NULL, fachsemester = NULL WHERE kennung = " +
+                "'amueller'",
         )
         sql("UPDATE benutzer SET $change WHERE kennung = 'amueller'")
 
@@ -429,7 +430,7 @@ class NotenTest {
 
     private fun data(): List<List<String>> =
         listOf(
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",

@@ -3,7 +3,6 @@
 @import sigma.adapter.web.MessageKind
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.backToList
-@import sigma.adapter.web.pruefungsbloeckeText
 @import sigma.adapter.web.zeilenText
 
 @param page: Page
@@ -26,84 +25,68 @@
     <p>Bisher ist nichts gespeichert.</p>
     <p id="zahlen">${preview.numbers}</p>
     <%-- With many rows the button is far down. --%>
-    <ul>
-        @if(preview.rejected.isNotEmpty())
-            <li><a href="#abgelehnt">Zu den abgelehnten Zeilen</a></li>
-        @endif
-        @if(preview.changed.isNotEmpty())
-            <li><a href="#geaendert">Zu den Prüfungsblöcken, die geändert werden</a></li>
-        @endif
-        @if(preview.importable)
-            <li><a href="#bestaetigung">Zur Bestätigung</a></li>
-        @endif
-    </ul>
-    <%-- No links in the tables: they would lead away from a page that only answers a form. --%>
-    @if(preview.rejected.isNotEmpty())
-        <section class="kasten">
-            @template.tabelle(id = "abgelehnt", isTarget = true, caption = "Abgelehnte Zeilen: ${zeilenText(preview.rejected.size)}", content = @`
-                <thead>
+    @if(preview.importable)
+        <p><a href="#bestaetigung">Zur Bestätigung</a></p>
+    @endif
+    <%-- No links in the table: they would lead away from a page that only answers a form. --%>
+    <section class="kasten">
+        @template.tabelle(id = "zeilen", isTarget = true, caption = "Zeilen der Liste: ${zeilenText(preview.rows.size)}", content = @`
+            <thead>
+                <tr>
+                    <th scope="col">Zeile</th>
+                    <th scope="col">ID</th>
+                    <th scope="col">Datum</th>
+                    <th scope="col">Beginn</th>
+                    <th scope="col">Namen</th>
+                    <th scope="col">Prüfer*innen</th>
+                    <th scope="col">Art</th>
+                    <th scope="col">Studiengänge</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for(row in preview.rows)
                     <tr>
-                        <th scope="col">Zeile</th>
-                        <th scope="col">Datum</th>
-                        <th scope="col">Beginn</th>
-                        <th scope="col">Namen</th>
-                        <th scope="col">Gründe</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for(row in preview.rejected)
-                        <tr>
-                            <th scope="row">${row.number}</th>
-                            <td>${row.datum}</td>
-                            <td>${row.beginn}</td>
-                            <td>${row.namen}</td>
-                            <td>
+                        <th scope="row">${row.number}</th>
+                        <td>${row.id}</td>
+                        <td>${row.datum}</td>
+                        <td>${row.beginn}</td>
+                        <td>${row.namen}</td>
+                        <td>${row.pruefer}</td>
+                        <td>${row.art}</td>
+                        <td>${row.studiengaenge}</td>
+                        <td class="status-zelle">
+                            <strong>${row.status}</strong>
+                            @if(row.reasons.isNotEmpty())
                                 <ul>
                                     @for(reason in row.reasons)
                                         <li>${reason}</li>
                                     @endfor
                                 </ul>
-                            </td>
-                        </tr>
-                    @endfor
-                </tbody>
-            `)
-        </section>
-    @endif
-    @if(preview.changed.isNotEmpty())
-        <section class="kasten">
-            @template.tabelle(id = "geaendert", isTarget = true, caption = "Prüfungsblöcke, die geändert werden: ${pruefungsbloeckeText(preview.changed.size)}", content = @`
-                <thead>
-                    <tr>
-                        <th scope="col">Zeile</th>
-                        <th scope="col">Bisher</th>
-                        <th scope="col">Änderungen</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for(row in preview.changed)
-                        <tr>
-                            <th scope="row">${row.number}</th>
-                            <td>
+                            @endif
+                            @if(row.before.isNotEmpty())
+                                <p>Bisher:</p>
                                 <ul>
                                     @for(entry in row.before)
                                         <li>${entry}</li>
                                     @endfor
                                 </ul>
-                            </td>
-                            <td>
+                            @endif
+                            @if(row.changes.isNotEmpty())
+                                <p>Änderungen:</p>
                                 <ul>
                                     @for(change in row.changes)
                                         <li>${change}</li>
                                     @endfor
                                 </ul>
-                            </td>
-                        </tr>
-                    @endfor
-                </tbody>
-            `)
-        </section>
-    @endif
+                            @endif
+                        </td>
+                    </tr>
+                @endfor
+            </tbody>
+        `)
+    </section>
+    <p id="unveraendert">${preview.unchanged}</p>
     @if(preview.importable)
         <%-- Sent like the upload, so that the same limits hold for both forms (ADR 11). --%>
         <form id="bestaetigung" method="post" action="${IMPORT}" enctype="multipart/form-data">

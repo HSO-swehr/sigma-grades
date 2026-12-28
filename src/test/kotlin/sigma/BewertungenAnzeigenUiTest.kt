@@ -11,11 +11,11 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.PruefungsblockAngelegt
-import sigma.domain.Vorgang
 import java.time.Clock
 
 /** The Bewertungen on the page of a Pruefungsblock (user story U9) in a browser. */
@@ -71,7 +71,8 @@ class BewertungenAnzeigenUiTest {
 
     private fun store() {
         val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
         val events =
             listOf(
                 PruefungsblockAngelegt(STAMMDATEN.copy(pruefer = setOf(kennung("tfischer")))),
@@ -79,7 +80,10 @@ class BewertungenAnzeigenUiTest {
                 BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_3),
             )
         val outcome =
-            repository.change(PRUEFUNGSBLOCK_ID, vorgang) { ActionOutcome.Accepted(events) }
+            repository.change(
+                PRUEFUNGSBLOCK_ID,
+                aenderungsvorgang,
+            ) { ActionOutcome.Accepted(events) }
         check(outcome is ActionOutcome.Accepted)
     }
 }

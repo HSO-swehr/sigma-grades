@@ -9,12 +9,13 @@ import sigma.adapter.persistence.JooqPruefungsblockQueries
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerDirectory
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.Matrikelnummer
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAngelegt
@@ -22,7 +23,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockFilter
 import sigma.domain.PruefungsblockId
 import sigma.domain.Semester
-import sigma.domain.Vorgang
 import sigma.kennung
 import sigma.main.studiengaenge
 import sigma.matrikelnummer
@@ -37,7 +37,7 @@ private val PRUEFUNGSAMT =
     AngemeldeterBenutzer(kennung("uhoffmann"), "Ute", "Hoffmann", BenutzerRolle.Pruefungsamt)
 private val WS_2026 = Semester.of("2026-WS")!!
 private val CURRENT = LocalDate.of(2027, 2, 1)
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 
 private val PRUEFER =
     AngemeldeterBenutzer(kennung("tfischer"), "Thomas", "Fischer", BenutzerRolle.Pruefer)
@@ -109,15 +109,15 @@ class PruefungsbloeckeTest {
         // Each with the number of its last event. A deleted one is not there any more.
         assertThat(korrigierbar(PRUEFUNGSAMT)).isEqualTo(
             mapOf(
-                first to EventNr(2),
-                second to EventNr(3),
+                first to EventNummer(2),
+                second to EventNummer(3),
             ),
         )
         store(
             BewertungGeaendert(first, Bewertung.NOTE_1_0, Bewertung.NOTE_1_3),
             BewertungGeloescht(second, Bewertung.KRANK),
         )
-        assertThat(korrigierbar(PRUEFUNGSAMT)).isEqualTo(mapOf(first to EventNr(5)))
+        assertThat(korrigierbar(PRUEFUNGSAMT)).isEqualTo(mapOf(first to EventNummer(5)))
         assertThat(korrigierbar(PRUEFER)).isEmpty()
         assertThat(pruefungsbloecke.find(STUDENT, PRUEFUNGSBLOCK_ID)).isNull()
     }
@@ -133,7 +133,7 @@ class PruefungsbloeckeTest {
         assertThat(current.selection.semester).isEqualTo(WS_2026)
         assertThat(current.isFiltered).isFalse()
         assertThat(current.mayFilter).isTrue()
-        assertThat(current.studiengaenge).isEqualTo(studiengaenge().all())
+        assertThat(current.studiengaenge?.hits).isNull()
 
         val everything = list(PRUEFUNGSAMT, PruefungsblockSelection(allSemesters = true))
         assertThat(names(everything))
@@ -218,7 +218,7 @@ class PruefungsbloeckeTest {
             assertThat(it.selection.search).isEmpty()
             assertThat(it.isFiltered).isFalse()
             assertThat(it.mayFilter).isFalse()
-            assertThat(it.studiengaenge).isEmpty()
+            assertThat(it.studiengaenge).isNull()
         }
     }
 

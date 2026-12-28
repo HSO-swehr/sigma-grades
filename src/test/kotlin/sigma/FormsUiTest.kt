@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
@@ -19,7 +20,6 @@ import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
-import sigma.domain.Vorgang
 import java.time.Clock
 
 /** What several forms share (user story U33): "Abbrechen" and the help about the Excel file. */
@@ -118,19 +118,24 @@ class FormsUiTest {
         id: PruefungsblockId = PRUEFUNGSBLOCK_ID,
         vararg events: PruefungsblockEvent,
     ) {
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
         JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-            .change(id, vorgang) {
+            .change(id, aenderungsvorgang) {
                 ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(STAMMDATEN)) + events)
             }
     }
 
     private fun events(): Int =
         database.asMigration().connection.use { connection ->
-            connection.createStatement().executeQuery("SELECT count(*) FROM events").use {
-                it.next()
-                it.getInt(1)
-            }
+            connection
+                .createStatement()
+                .executeQuery(
+                    "SELECT count(*) FROM pruefungsblock_events",
+                ).use {
+                    it.next()
+                    it.getInt(1)
+                }
         }
 
     private fun login(javaScript: Boolean = true) {

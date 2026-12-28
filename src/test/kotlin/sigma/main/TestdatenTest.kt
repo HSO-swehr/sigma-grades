@@ -17,7 +17,7 @@ class TestdatenTest {
     @Test
     fun `contain students of three Studiengaenge and people of every Rolle`() {
         val studiengaenge =
-            benutzer.mapNotNull { (it.rolle as? BenutzerRolle.Student)?.studium?.studiengang }
+            benutzer.mapNotNull { (it.rolle as? BenutzerRolle.Student)?.kohorte?.studiengang }
         assertThat(studiengaenge).hasSize(10)
         assertThat(studiengaenge.map { it.value }.toSet())
             .containsExactlyInAnyOrder("AI-B", "AKI-B", "WIN-B")

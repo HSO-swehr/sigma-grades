@@ -1,11 +1,11 @@
 package sigma.ports
 
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockScope
-import sigma.domain.Vorgang
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -27,7 +27,7 @@ interface PruefungsblockRepository {
      */
     fun change(
         id: PruefungsblockId,
-        vorgang: Vorgang,
+        aenderungsvorgang: Aenderungsvorgang,
         decide: (PruefungsblockBewertungen?) -> ActionOutcome<List<PruefungsblockEvent>>,
     ): ActionOutcome<PruefungsblockBewertungen>
 
@@ -50,7 +50,7 @@ interface PruefungsblockRepository {
     fun reader(scope: PruefungsblockScope.All): KatalogReader
 
     /**
-     * One Vorgang over many Pruefungsbloecke, everything or nothing (user story U20). Waits for
+     * One Aenderungsvorgang over many Pruefungsbloecke, everything or nothing (user story U20). Waits for
      * other calls of this function and then locks the [ids] in ascending order, so nobody else
      * changes these Pruefungsbloecke meanwhile (ADR 5, ADR 7). [decide] reads the Katalog under
      * these locks and returns the new events of each Pruefungsblock, only for [ids]. All events
@@ -59,7 +59,7 @@ interface PruefungsblockRepository {
      * Events that do not fit the state are an error, and so is a failure of [decide].
      */
     fun changeMany(
-        vorgang: Vorgang,
+        aenderungsvorgang: Aenderungsvorgang,
         scope: PruefungsblockScope.All,
         ids: Set<PruefungsblockId>,
         decide: (KatalogReader) -> Map<PruefungsblockId, List<PruefungsblockEvent>>,

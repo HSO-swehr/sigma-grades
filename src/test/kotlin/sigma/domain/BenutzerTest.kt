@@ -80,15 +80,15 @@ class BenutzerTest {
     @Test
     fun `a Fachsemester is positive but may be missing`() {
         val studiengang = studiengangId("AI")
-        assertThat(Studium(studiengang).fachsemester).isNull()
-        assertThat(Studium(studiengang, 3).fachsemester).isEqualTo(3)
-        assertThatIllegalArgumentException().isThrownBy { Studium(studiengang, 0) }
+        assertThat(Kohorte(studiengang).fachsemester).isNull()
+        assertThat(Kohorte(studiengang, 3).fachsemester).isEqualTo(3)
+        assertThatIllegalArgumentException().isThrownBy { Kohorte(studiengang, 0) }
     }
 
     @Test
     fun `the texts for logs contain no personal data except the Kennung`() {
         val nummer = Matrikelnummer.of("123456")!!
-        val student = BenutzerRolle.Student(nummer, Studium(studiengangId("AI"), 3))
+        val student = BenutzerRolle.Student(nummer, Kohorte(studiengangId("AI"), 3))
 
         assertThat(student.toString()).isEqualTo("Student")
         assertThat(benutzer(student).toString()).isEqualTo("Benutzer(kennung)")

@@ -4,8 +4,7 @@ package sigma.domain
  * Who carries out an action with which Rolle, and why. It is stored with every event of the action,
  * because the Eventlog must show this for each change (requirements, section 3).
  */
-// Q: should be named Aenderungsprotokoll
-data class Vorgang(
+data class Aenderungsvorgang(
     val kennung: Benutzerkennung,
     val rolle: BenutzerRolle,
     val begruendung: String,
@@ -15,5 +14,5 @@ data class Vorgang(
     }
 
     /** Only the Kennung, because the Begründung can contain names or Bewertungen. */
-    override fun toString() = "Vorgang(${kennung.value})"
+    override fun toString() = "Aenderungsvorgang(${kennung.value})"
 }

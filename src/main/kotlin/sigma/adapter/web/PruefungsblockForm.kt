@@ -5,7 +5,7 @@ import org.springframework.util.MultiValueMap
 import sigma.application.InputError
 import sigma.application.PruefungsblockInput
 import sigma.domain.BewertungArt
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import java.time.DateTimeException
@@ -34,8 +34,8 @@ const val LOCKED_FIELD = "gesperrt"
  * has shown (ADR 7). Returns `null` if it is missing or no such number. In a form that counts like
  * an outdated one.
  */
-fun parseEventNr(text: String?): EventNr? =
-    text?.takeIf(EVENT_NR_FORMAT::matches)?.let { EventNr(it.toInt()) }
+fun parseEventNummer(text: String?): EventNummer? =
+    text?.takeIf(EVENT_NR_FORMAT::matches)?.let { EventNummer(it.toInt()) }
 
 /** The submitted form exactly as entered, so that it can be shown again. */
 class PruefungsblockForm(
@@ -49,7 +49,7 @@ class PruefungsblockForm(
     private val search = value("aktion") == "suchen"
 
     /** Only the form that changes a Pruefungsblock sends it. */
-    val version: EventNr? = parseEventNr(parameters.getFirst("version"))
+    val version: EventNummer? = parseEventNummer(parameters.getFirst("version"))
 
     val datum = value("datum")
     val beginn = value("beginn")
@@ -59,8 +59,13 @@ class PruefungsblockForm(
     val art = value("art")
     val prueferSearch = value("prueferSuche")
     val studiengaenge = values("studiengang")
+    val studiengangSearch = value("studiengangSuche")
 
-    val searchesNothing = search && prueferSearch.isBlank()
+    /**
+     * Both searches share one button action. Without any search word, the form says so for both,
+     * so that a search for one of them does not bother with the other.
+     */
+    val searchesNothing = search && prueferSearch.isBlank() && studiengangSearch.isBlank()
 
     val input =
         PruefungsblockInput(

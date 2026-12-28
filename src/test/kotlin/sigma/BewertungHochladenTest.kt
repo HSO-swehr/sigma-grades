@@ -14,6 +14,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.web.context.WebApplicationContext
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
@@ -25,7 +26,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import java.io.File
 import java.net.http.HttpResponse
 import java.time.Clock
@@ -64,7 +64,7 @@ private const val DATE_HINT =
 private const val TEMPLATE_LINK = "Die <a href=\"$VORLAGE\" download>Vorlage</a>"
 private const val SHEET = "xl/worksheets/sheet1.xml"
 private const val MEGABYTE = 1024 * 1024
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val KLAUSUR_ID = pruefungsblockId(1)
 private val PROJEKT_ID = pruefungsblockId(2)
 
@@ -103,7 +103,7 @@ class BewertungHochladenTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -901,7 +901,7 @@ class BewertungHochladenTest {
     /** Everything that saving Bewertungen could change. */
     private fun data(): List<List<String>> =
         listOf(
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",

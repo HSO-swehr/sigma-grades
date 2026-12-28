@@ -1,5 +1,6 @@
 package sigma.application
 
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.BewertungArt
@@ -13,7 +14,6 @@ import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.Studiengang
 import sigma.domain.StudiengangId
-import sigma.domain.Vorgang
 import sigma.ports.BenutzerDirectory
 import sigma.ports.ImportFileReader
 import sigma.ports.PruefungsblockRepository
@@ -54,8 +54,9 @@ class KatalogImport(
             is ImportFile.Rows -> {
                 val rows = read.rows.map(::ParsedRow)
                 val people = people(rows)
-                val planned = planner.plan(rows, people, repository.reader(scope))
-                ImportCheck.Checked(preview(planned, people))
+                val reader = repository.reader(scope)
+                val planned = planner.plan(rows, people, reader)
+                ImportCheck.Checked(preview(planned, people, reader.count()))
             }
         }
     }
@@ -83,21 +84,24 @@ class KatalogImport(
                 .filter { it.id == null && !it.idInvalid }
                 .associate { it.row.number to PruefungsblockId.create() }
         val ids = rows.mapNotNull { it.id }.toSet() + newIds.values
-        val vorgang = Vorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblöcke importiert")
+        val aenderungsvorgang =
+            Aenderungsvorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblöcke importiert")
         var planned = emptyList<PlannedRow>()
+        var existing = 0
         var same = false
         var imported = false
-        repository.changeMany(vorgang, scope, ids) { reader ->
+        repository.changeMany(aenderungsvorgang, scope, ids) { reader ->
             planned = planner.plan(rows, people, reader)
+            existing = reader.count()
             same = planned.map { it.outcome.shown } == shown.map { it.shown }
             val writing = if (same) planned.filter { it.events.isNotEmpty() } else emptyList()
             imported = writing.isNotEmpty()
             writing.associate { (it.id ?: newIds.getValue(it.row.number)) to it.events }
         }
         return if (imported) {
-            ImportConfirmation.Imported(ImportNumbers.of(planned.map { it.outcome }))
+            ImportConfirmation.Imported(ImportNumbers.of(planned.map { it.outcome }, existing))
         } else {
-            ImportConfirmation.NotImported(preview(planned, people), differs = !same)
+            ImportConfirmation.NotImported(preview(planned, people, existing), differs = !same)
         }
     }
 
@@ -115,6 +119,7 @@ class KatalogImport(
     private fun preview(
         planned: List<PlannedRow>,
         people: Map<Benutzerkennung, Benutzer>,
+        existing: Int,
     ): ImportPreview {
         val changes = planned.mapNotNull { it.outcome as? RowOutcome.Changed }
         val pruefer = changes.flatMap { it.addedPruefer + it.removedPruefer }.toSet()
@@ -129,6 +134,7 @@ class KatalogImport(
                     .toSet()
                     .mapNotNull(studiengaenge::find)
                     .associateBy { it.id },
+            existing = existing,
         )
     }
 
@@ -191,8 +197,10 @@ class ImportPreview(
     val pruefer: Map<Benutzerkennung, Benutzer>,
     /** The Studiengaenge that come and go, without those that are not in the list any more. */
     val studiengaenge: Map<StudiengangId, Studiengang>,
+    /** The number of Pruefungsbloecke before the import. */
+    val existing: Int,
 ) {
-    val numbers = ImportNumbers.of(rows.map { it.outcome })
+    val numbers = ImportNumbers.of(rows.map { it.outcome }, existing)
 }
 
 class PreviewRow(
@@ -200,21 +208,27 @@ class PreviewRow(
     val outcome: RowOutcome,
 )
 
-/** How many rows have which outcome. */
+/** How many rows have which outcome, and how many Pruefungsbloecke stay as they are. */
 data class ImportNumbers(
     val created: Int,
     val changed: Int,
     val rejected: Int,
-    val unchanged: Int,
+    /** The Pruefungsbloecke before the import, of which the import changes [changed]. */
+    val existing: Int,
 ) {
+    /** All existing Pruefungsbloecke that the import does not change, also if a row refuses them. */
+    val unchanged: Int get() = existing - changed
+
     companion object {
-        fun of(outcomes: List<RowOutcome>) =
-            ImportNumbers(
-                created = outcomes.count { it is RowOutcome.Created },
-                changed = outcomes.count { it is RowOutcome.Changed },
-                rejected = outcomes.count { it is RowOutcome.Rejected },
-                unchanged = outcomes.count { it is RowOutcome.Unchanged },
-            )
+        fun of(
+            outcomes: List<RowOutcome>,
+            existing: Int,
+        ) = ImportNumbers(
+            created = outcomes.count { it is RowOutcome.Created },
+            changed = outcomes.count { it is RowOutcome.Changed },
+            rejected = outcomes.count { it is RowOutcome.Rejected },
+            existing = existing,
+        )
     }
 }
 

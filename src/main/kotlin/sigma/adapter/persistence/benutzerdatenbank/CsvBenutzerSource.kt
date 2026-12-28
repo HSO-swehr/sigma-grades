@@ -7,9 +7,9 @@ import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Valid
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
+import sigma.domain.Kohorte
 import sigma.domain.Matrikelnummer
 import sigma.domain.StudiengangId
-import sigma.domain.Studium
 import sigma.ports.StudiengangDirectory
 import java.io.InputStream
 import java.io.UncheckedIOException
@@ -191,14 +191,14 @@ private class CsvContent(
         val match = STUDIENGANG_FORMAT.matchEntire(studiengangText)
         val studiengang =
             match?.let { StudiengangId.of(it.groupValues[1]) }?.let(studiengaenge::find)?.id
-        val studium = studiengang?.let { Studium(it, match.groupValues[2].toIntOrNull()) }
-        if (studium == null && studiengangText.isNotEmpty()) {
+        val kohorte = studiengang?.let { Kohorte(it, match.groupValues[2].toIntOrNull()) }
+        if (kohorte == null && studiengangText.isNotEmpty()) {
             error(STUDIENGANG, "must be a known ID, optionally with a Fachsemester")
         }
 
         fun student(): BenutzerRolle? {
             if (nummer.isEmpty()) error(MATRIKELNUMMER, "is missing for a student")
-            return matrikelnummer?.let { BenutzerRolle.Student(it, studium) }
+            return matrikelnummer?.let { BenutzerRolle.Student(it, kohorte) }
         }
 
         fun notStudent(rolle: BenutzerRolle?): BenutzerRolle? {

@@ -8,9 +8,15 @@
     const list = new URL(form.action);
     let isReset = false;
     let hadFocus = false;
+    let focusedChoice = "";
 
     const result = () => document.getElementById("ergebnis");
     const hasFocus = () => result().contains(document.activeElement);
+    // The Studiengaenge are replaced out of band, where htmx does not give the focus back.
+    const choiceFocus = () => {
+        const active = document.activeElement;
+        return document.getElementById("studiengang-auswahl")?.contains(active) ? active.id : "";
+    };
 
     // The result is replaced as a whole, so a screen reader would not read it.
     function read() {
@@ -20,7 +26,9 @@
     // Somebody can already be in the list when it changes. htmx gives the focus back to the element
     // with the same ID. If there is none any more, the focus must not get lost either.
     function keepFocus() {
-        if (hadFocus && !hasFocus()) result().focus();
+        const choice = focusedChoice ? document.getElementById(focusedChoice) : null;
+        if (choice) choice.focus();
+        else if (hadFocus && !hasFocus()) result().focus();
     }
 
     form.addEventListener("htmx:beforeRequest", (event) => {
@@ -32,6 +40,7 @@
         const isList = new URL(xhr.responseURL).pathname === list.pathname;
         if (isList && xhr.status === 200) {
             hadFocus = hasFocus();
+            focusedChoice = choiceFocus();
             return;
         }
         event.preventDefault();
@@ -50,12 +59,14 @@
     // Otherwise an old list would stay below the new fields.
     document.body.addEventListener("htmx:sendError", () => {
         const text = document.createElement("p");
-        // The first button sends the form.
-        const button = form.querySelector("button").textContent;
+        // The button Anzeigen sends the form, the search for Studiengaenge sends the same fields.
+        const sender = document.getElementById("anzeigen") ?? form.querySelector("button");
+        const button = sender.textContent;
         text.textContent =
             `Die Liste konnte nicht geladen werden. Bitte versuchen Sie es mit „${button}“ noch ` +
             "einmal.";
         hadFocus = hasFocus();
+        focusedChoice = choiceFocus();
         result().replaceChildren(text);
         keepFocus();
         read();

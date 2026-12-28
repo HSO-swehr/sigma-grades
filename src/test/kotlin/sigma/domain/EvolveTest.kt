@@ -22,7 +22,7 @@ class EvolveTest {
         assertThat(replay(ANGELEGT)).isEqualTo(
             PruefungsblockBewertungen(
                 stammdaten = STAMMDATEN,
-                version = EventNr(1),
+                letzteEventNummer = EventNummer(1),
                 bewertungen = emptyMap(),
                 hatteBewertungen = false,
                 abgeschlossen = false,
@@ -38,7 +38,7 @@ class EvolveTest {
 
         assertThat(
             state,
-        ).isEqualTo(PruefungsblockBewertungen(OTHER_STAMMDATEN, version = EventNr(2)))
+        ).isEqualTo(PruefungsblockBewertungen(OTHER_STAMMDATEN, letzteEventNummer = EventNummer(2)))
     }
 
     @Test
@@ -53,12 +53,12 @@ class EvolveTest {
 
         assertThat(state.bewertungen).isEqualTo(
             mapOf(
-                A to GueltigeBewertung(NOTE_2_0, EventNr(4)),
-                B to GueltigeBewertung(KRANK, EventNr(3)),
+                A to GueltigeBewertung(NOTE_2_0, EventNummer(4)),
+                B to GueltigeBewertung(KRANK, EventNummer(3)),
             ),
         )
         assertThat(state.hatteBewertungen).isTrue()
-        assertThat(state.version).isEqualTo(EventNr(4))
+        assertThat(state.letzteEventNummer).isEqualTo(EventNummer(4))
     }
 
     @Test
@@ -70,8 +70,12 @@ class EvolveTest {
                 AbweichenderNameBestaetigt(A, "Vera", "Beispiel"),
             )
 
-        assertThat(state.bewertungen).isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, EventNr(2))))
-        assertThat(state.version).isEqualTo(EventNr(3))
+        assertThat(state.bewertungen).isEqualTo(
+            mapOf(
+                A to GueltigeBewertung(NOTE_1_3, EventNummer(2)),
+            ),
+        )
+        assertThat(state.letzteEventNummer).isEqualTo(EventNummer(3))
     }
 
     @Test
@@ -82,7 +86,7 @@ class EvolveTest {
         assertThat(replay(*deleted).bewertungen).isEmpty()
         assertThat(replay(*deleted).hatteBewertungen).isTrue()
         assertThat(replay(*deleted, BewertungEingetragen(A, NOTE_1_3)).bewertungen)
-            .isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, EventNr(4))))
+            .isEqualTo(mapOf(A to GueltigeBewertung(NOTE_1_3, EventNummer(4))))
     }
 
     @Test
@@ -98,7 +102,7 @@ class EvolveTest {
 
         assertThat(
             state.bewertungen,
-        ).isEqualTo(mapOf(A to GueltigeBewertung(BESTANDEN, EventNr(5))))
+        ).isEqualTo(mapOf(A to GueltigeBewertung(BESTANDEN, EventNummer(5))))
     }
 
     /** The same rule as for the command (requirements, section 4.1). */
@@ -171,7 +175,11 @@ class EvolveTest {
         val removed = arrayOf(ANGELEGT, PruefungsblockEntfernt(STAMMDATEN))
 
         assertThat(replay(*removed)).isEqualTo(
-            PruefungsblockBewertungen(STAMMDATEN, version = EventNr(2), entfernt = true),
+            PruefungsblockBewertungen(
+                STAMMDATEN,
+                letzteEventNummer = EventNummer(2),
+                entfernt = true,
+            ),
         )
         listOf(
             ANGELEGT,
@@ -204,7 +212,7 @@ class EvolveTest {
     @Test
     fun `the first event has the number 1`() {
         assertThatIllegalStateException()
-            .isThrownBy { evolve(null, ANGELEGT, EventNr(2)) }
+            .isThrownBy { evolve(null, ANGELEGT, EventNummer(2)) }
             .withMessageContaining("not the first event")
     }
 
@@ -272,18 +280,21 @@ class EvolveTest {
 
     @Test
     fun `fails if a number is missing or repeated`() {
-        val state = evolve(null, ANGELEGT, EventNr(1))
+        val state = evolve(null, ANGELEGT, EventNummer(1))
 
         listOf(1, 3).forEach { nr ->
             assertThatIllegalStateException()
-                .isThrownBy { evolve(state, BewertungEingetragen(A, NOTE_1_3), EventNr(nr)) }
+                .isThrownBy { evolve(state, BewertungEingetragen(A, NOTE_1_3), EventNummer(nr)) }
                 .withMessageContaining("does not follow 1")
         }
     }
 
     @Test
     fun `the numbers of the events begin with 1`() {
-        listOf(0, -1).forEach { assertThatIllegalArgumentException().isThrownBy { EventNr(it) } }
+        listOf(
+            0,
+            -1,
+        ).forEach { assertThatIllegalArgumentException().isThrownBy { EventNummer(it) } }
     }
 
     @Test
@@ -301,7 +312,7 @@ class EvolveTest {
     fun `texts for logs contain no personal data`() {
         val state = replay(ANGELEGT, BewertungEingetragen(A, NOTE_1_3))
 
-        assertThat("$state").isEqualTo("PruefungsblockBewertungen(version 2)")
+        assertThat("$state").isEqualTo("PruefungsblockBewertungen(letzteEventNummer 2)")
         assertThat("${state.bewertungen.values}").isEqualTo("[GueltigeBewertung(event 2)]")
         assertThat("${BewertungEingetragen(A, NOTE_1_3)}").isEqualTo("BewertungEingetragen")
         assertThat("${AbweichenderNameBestaetigt(A, "Vera", "Beispiel")}")
@@ -316,7 +327,7 @@ class EvolveTest {
 
     private fun replayOrNull(events: List<PruefungsblockEvent>): PruefungsblockBewertungen? =
         events.foldIndexed(null as PruefungsblockBewertungen?) { i, state, event ->
-            evolve(state, event, EventNr(i + 1))
+            evolve(state, event, EventNummer(i + 1))
         }
 
     /** The last event does not fit, all others do. */
@@ -327,7 +338,7 @@ class EvolveTest {
         val state = replayOrNull(events.dropLast(1))
         assertThatIllegalStateException()
             .describedAs("${events.toList()}")
-            .isThrownBy { evolve(state, events.last(), EventNr(events.size)) }
+            .isThrownBy { evolve(state, events.last(), EventNummer(events.size)) }
             .withMessageContaining(problem)
             .withMessageNotContainingAny(
                 "1111",

@@ -19,7 +19,7 @@ class MigrationTest {
         migrateTo("8")
         listOf(
             """
-            INSERT INTO events (pruefungsblock_id, nr, typ, version, zeitpunkt, kennung, rolle,
+            INSERT INTO pruefungsblock_events (pruefungsblock_id, nummer, typ, daten_version, zeitpunkt, kennung, rolle,
                     begruendung, vorgang_id, daten)
                 VALUES ($ID, 1, 'PruefungsblockAngelegt', 1, now(), 'amt', 'pruefungsamt',
                     'Prüfungsblock angelegt', $ID, '{"stammdaten": {"semester": "2026-WS"}}')
@@ -37,7 +37,7 @@ class MigrationTest {
         database.migrated()
 
         listOf(
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",
@@ -50,7 +50,15 @@ class MigrationTest {
                 "SELECT column_name FROM information_schema.columns " +
                     "WHERE table_name = 'pruefungsblock' ORDER BY ordinal_position",
             ),
-        ).containsExactly("id", "datum", "beginn", "namen", "art", "abgeschlossen", "version")
+        ).containsExactly(
+            "id",
+            "datum",
+            "beginn",
+            "namen",
+            "art",
+            "abgeschlossen",
+            "letzte_event_nummer",
+        )
         // The Benutzerdatenbank is not affected.
         assertThat(database.benutzer()).containsExactly("pmeier|Petra|Meier|pruefer|null|null")
     }

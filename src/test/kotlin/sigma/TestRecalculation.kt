@@ -21,11 +21,11 @@ fun TestDatabase.recalculateDerivedTables() {
     val db = DSL.using(asApplication(), SQLDialect.POSTGRES)
     val ids =
         db
-            .fetch("SELECT DISTINCT pruefungsblock_id FROM events")
+            .fetch("SELECT DISTINCT pruefungsblock_id FROM pruefungsblock_events")
             .map { PruefungsblockId(it.get(0, UUID::class.java)) }
             .toSet()
     EventLog(db).loadMany(ids).forEach { (id, stored) ->
-        val events = stored.map { it.nr to it.event }
+        val events = stored.map { it.nummer to it.event }
         val state =
             events.fold(null as PruefungsblockBewertungen?) { before, (nr, event) ->
                 evolve(before, event, nr)

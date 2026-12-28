@@ -4,7 +4,7 @@ import sigma.domain.AbschlussAufheben
 import sigma.domain.ActionOutcome
 import sigma.domain.Benutzerkennung
 import sigma.domain.CommandRejection
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockAbschliessen
 import sigma.domain.PruefungsblockId
 import sigma.domain.ZustandPruefungsblock
@@ -39,11 +39,11 @@ class Abschluss(
     fun close(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
-        version: EventNr?,
+        version: EventNummer?,
     ): AbschlussResult {
         val current = repository.find(id) ?: return AbschlussResult.NotFound
         if (!allowed(benutzer, current.stammdaten.pruefer)) return AbschlussResult.NotFound
-        if (version == null || version != current.version) return AbschlussResult.Outdated
+        if (version == null || version != current.letzteEventNummer) return AbschlussResult.Outdated
         val outcome =
             repository.changeAllowed(
                 benutzer,
@@ -88,7 +88,7 @@ class Abschluss(
     fun revoke(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
-        version: EventNr?,
+        version: EventNummer?,
         begruendung: String,
     ): RevocationResult {
         val current = findToRevoke(benutzer, id) ?: return RevocationResult.NotFound

@@ -17,13 +17,14 @@ import sigma.application.KorrekturError.BEWERTUNG_UNCHANGED
 import sigma.application.KorrekturError.MATRIKELNUMMER_INVALID
 import sigma.application.KorrekturError.MATRIKELNUMMER_UNKNOWN
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
 import sigma.domain.CommandRejection
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.GueltigeBewertung
 import sigma.domain.Matrikelnummer
 import sigma.domain.PersonName
@@ -35,7 +36,6 @@ import sigma.domain.PruefungsblockEntfernt
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import sigma.execute
 import sigma.kennung
 import sigma.matrikelnummer
@@ -55,7 +55,7 @@ private val STUDENT =
         "Müller",
         BenutzerRolle.Student(matrikelnummer("100001"), null),
     )
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val ID = pruefungsblockId(1)
 private val KLAUSUR = STAMMDATEN.copy(pruefer = setOf(kennung("tfischer")))
 private val OTHER_PRUEFER_SET = KLAUSUR.copy(pruefer = setOf(kennung("sfischer")))
@@ -68,9 +68,9 @@ private val WEBER = matrikelnummer("100004")
 private val UNKNOWN = matrikelnummer("888888")
 
 /** The events that have set the two Bewertungen, see [KorrekturenTest.restore]. */
-private val MUELLER_NR = EventNr(2)
-private val LEFEVRE_NR = EventNr(3)
-private val VERSION = EventNr(4)
+private val MUELLER_NR = EventNummer(2)
+private val LEFEVRE_NR = EventNummer(3)
+private val VERSION = EventNummer(4)
 private const val WHY = "Punkte falsch addiert"
 
 /** Single Bewertungen after the Abschluss (user story U15), without the server. */
@@ -86,7 +86,7 @@ class KorrekturenTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -113,7 +113,7 @@ class KorrekturenTest {
         assertThat(bewertung.matrikelnummer).isEqualTo(LEFEVRE)
         assertThat(bewertung.name).isEqualTo(PersonName("René", "Lefèvre"))
         assertThat(bewertung.bewertung).isEqualTo(Bewertung.KRANK)
-        assertThat(bewertung.lastEvent).isEqualTo(LEFEVRE_NR)
+        assertThat(bewertung.letzteEventNummer).isEqualTo(LEFEVRE_NR)
         assertThat(bewertung.isLast).isFalse()
 
         store(ID, BewertungGeloescht(MUELLER, Bewertung.NOTE_1_3))
@@ -130,11 +130,11 @@ class KorrekturenTest {
 
         // Creation, both old values, Abschluss, deletion, and an event that does not exist.
         listOf(1, 2, 3, 4, 6, 99).forEach {
-            val ansicht = korrekturen.find(PRUEFUNGSAMT, ID, EventNr(it))!!
+            val ansicht = korrekturen.find(PRUEFUNGSAMT, ID, EventNummer(it))!!
             assertThat(ansicht.bewertung).describedAs("$it").isNull()
             assertThat(ansicht.target.abgeschlossen).isTrue()
         }
-        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, EventNr(5))!!.bewertung!!.matrikelnummer)
+        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, EventNummer(5))!!.bewertung!!.matrikelnummer)
             .isEqualTo(MUELLER)
     }
 
@@ -176,7 +176,7 @@ class KorrekturenTest {
 
         val after = repository.find(ID)!!
         assertThat(after.bewertungen[WEBER])
-            .isEqualTo(GueltigeBewertung(Bewertung.NOTE_2_0, EventNr(5)))
+            .isEqualTo(GueltigeBewertung(Bewertung.NOTE_2_0, EventNummer(5)))
         assertThat(after.abgeschlossen).isTrue()
         assertThat(begruendungen()).containsExactly("Klausur lag in Raum 2")
     }
@@ -237,7 +237,7 @@ class KorrekturenTest {
 
     @Test
     fun `adding needs the current version`() {
-        listOf(null, EventNr(3), EventNr(5)).forEach {
+        listOf(null, EventNummer(3), EventNummer(5)).forEach {
             val result = add(version = it) as AdditionResult.NotAdded
             assertThat(result.outdated).isTrue()
             assertThat(result.check).isInstanceOf(AdditionCheck.Accepted::class.java)
@@ -257,7 +257,7 @@ class KorrekturenTest {
             .isEqualTo(KorrekturResult.Saved(abschlussAufgehoben = false))
         assertThat(delete(LEFEVRE, LEFEVRE_NR, begruendung = lines))
             .isEqualTo(KorrekturResult.Saved(abschlussAufgehoben = false))
-        assertThat(delete(MUELLER, EventNr(5), endsAbschluss = true, begruendung = lines))
+        assertThat(delete(MUELLER, EventNummer(5), endsAbschluss = true, begruendung = lines))
             .isEqualTo(KorrekturResult.Saved(abschlussAufgehoben = true))
 
         val after = repository.find(ID)!!
@@ -319,10 +319,10 @@ class KorrekturenTest {
 
     @Test
     fun `a request for another event or another student corrects nothing`() {
-        listOf(EventNr(1), LEFEVRE_NR, VERSION, EventNr(99)).forEach {
-            val changed = assertRefused(change(lastEvent = it), KorrekturRefusal.OUTDATED)
-            assertThat(changed.current.bewertung!!.lastEvent).isEqualTo(MUELLER_NR)
-            assertRefused(delete(lastEvent = it), KorrekturRefusal.OUTDATED)
+        listOf(EventNummer(1), LEFEVRE_NR, VERSION, EventNummer(99)).forEach {
+            val changed = assertRefused(change(letzteEventNummer = it), KorrekturRefusal.OUTDATED)
+            assertThat(changed.current.bewertung!!.letzteEventNummer).isEqualTo(MUELLER_NR)
+            assertRefused(delete(letzteEventNummer = it), KorrekturRefusal.OUTDATED)
         }
         // Nobody knows whose Bewertung to show then.
         listOf(null, WEBER, UNKNOWN).forEach {
@@ -359,7 +359,7 @@ class KorrekturenTest {
         val input = AdditionInput("", null, "")
         assertThat(korrekturen.checkAddition(PRUEFUNGSAMT, ID, input))
             .isInstanceOf(AdditionCheck.NotPossible::class.java)
-        val added = add(version = EventNr(5)) as AdditionResult.NotAdded
+        val added = add(version = EventNummer(5)) as AdditionResult.NotAdded
         assertThat(added.check).isInstanceOf(AdditionCheck.NotPossible::class.java)
         assertRefused(change(), KorrekturRefusal.NOT_POSSIBLE)
         assertRefused(change(neu = null, begruendung = ""), KorrekturRefusal.NOT_POSSIBLE)
@@ -381,7 +381,7 @@ class KorrekturenTest {
             .isEqualTo(PersonName("Anna", "Müller"))
         assertThat(add()).isEqualTo(AdditionResult.Added)
         assertThat(change()).isInstanceOf(KorrekturResult.Saved::class.java)
-        assertThat(delete(WEBER, EventNr(5))).isInstanceOf(KorrekturResult.Saved::class.java)
+        assertThat(delete(WEBER, EventNummer(5))).isInstanceOf(KorrekturResult.Saved::class.java)
     }
 
     @Test
@@ -423,15 +423,15 @@ class KorrekturenTest {
         val changed = add() as AdditionResult.NotAdded
         assertThat(changed.outdated).isTrue()
         assertThat(changed.check).isInstanceOf(AdditionCheck.Accepted::class.java)
-        assertThat(changed.check.target.version).isEqualTo(EventNr(5))
+        assertThat(changed.check.target.version).isEqualTo(EventNummer(5))
 
         // Somebody else adds the same one.
         interfering.before = { store(ID, BewertungEingetragen(WEBER, Bewertung.NOTE_2_0)) }
-        val added = add(version = EventNr(5)) as AdditionResult.NotAdded
+        val added = add(version = EventNummer(5)) as AdditionResult.NotAdded
         assertThat(added.outdated).isTrue()
         val check = added.check as AdditionCheck.Rejected
         assertThat(check.errors).containsExactly(BEWERTUNG_EXISTS)
-        assertThat(check.existing).isEqualTo(GueltigeBewertung(Bewertung.NOTE_2_0, EventNr(6)))
+        assertThat(check.existing).isEqualTo(GueltigeBewertung(Bewertung.NOTE_2_0, EventNummer(6)))
 
         assertThat(begruendungen()).isEmpty()
     }
@@ -445,7 +445,8 @@ class KorrekturenTest {
         assertThat(changed.current.bewertung!!.bewertung).isEqualTo(Bewertung.NOTE_1_7)
 
         interfering.before = { store(ID, BewertungGeloescht(MUELLER, Bewertung.NOTE_1_7)) }
-        val deleted = assertRefused(delete(lastEvent = EventNr(5)), KorrekturRefusal.OUTDATED)
+        val deleted =
+            assertRefused(delete(letzteEventNummer = EventNummer(5)), KorrekturRefusal.OUTDATED)
         assertThat(deleted.current.bewertung).isNull()
 
         assertThat(begruendungen()).isEmpty()
@@ -474,7 +475,7 @@ class KorrekturenTest {
         interfering.before = {
             store(ID, PruefungsblockStammdatenGeaendert(KLAUSUR, OTHER_PRUEFER_SET))
         }
-        assertThat(delete(LEFEVRE, EventNr(5))).isInstanceOf(KorrekturResult.Saved::class.java)
+        assertThat(delete(LEFEVRE, EventNummer(5))).isInstanceOf(KorrekturResult.Saved::class.java)
     }
 
     @Test
@@ -495,7 +496,7 @@ class KorrekturenTest {
     // ---------- Helpers ----------
 
     private fun add(
-        version: EventNr? = VERSION,
+        version: EventNummer? = VERSION,
         benutzer: AngemeldeterBenutzer = PRUEFUNGSAMT,
         id: PruefungsblockId = ID,
     ): AdditionResult =
@@ -505,21 +506,28 @@ class KorrekturenTest {
         neu: Bewertung? = Bewertung.NOTE_1_0,
         begruendung: String = WHY,
         matrikelnummer: Matrikelnummer? = MUELLER,
-        lastEvent: EventNr = MUELLER_NR,
+        letzteEventNummer: EventNummer = MUELLER_NR,
         benutzer: AngemeldeterBenutzer = PRUEFUNGSAMT,
         id: PruefungsblockId = ID,
     ): KorrekturResult =
-        korrekturen.change(benutzer, id, matrikelnummer, lastEvent, neu, begruendung)
+        korrekturen.change(benutzer, id, matrikelnummer, letzteEventNummer, neu, begruendung)
 
     private fun delete(
         matrikelnummer: Matrikelnummer? = MUELLER,
-        lastEvent: EventNr = MUELLER_NR,
+        letzteEventNummer: EventNummer = MUELLER_NR,
         endsAbschluss: Boolean = false,
         begruendung: String = WHY,
         benutzer: AngemeldeterBenutzer = PRUEFUNGSAMT,
         id: PruefungsblockId = ID,
     ): KorrekturResult =
-        korrekturen.delete(benutzer, id, matrikelnummer, lastEvent, endsAbschluss, begruendung)
+        korrekturen.delete(
+            benutzer,
+            id,
+            matrikelnummer,
+            letzteEventNummer,
+            endsAbschluss,
+            begruendung,
+        )
 
     private fun assertNotFound(
         benutzer: AngemeldeterBenutzer,
@@ -558,7 +566,9 @@ class KorrekturenTest {
     /** Those of the Korrekturen in this test, without the prepared events. */
     private fun begruendungen(): List<String> =
         database.asApplication().connection.use { connection ->
-            val query = "SELECT begruendung FROM events WHERE kennung <> 'irichter' ORDER BY id"
+            val query =
+                "SELECT begruendung FROM pruefungsblock_events WHERE kennung <> " +
+                    "'irichter' ORDER BY id"
             connection.createStatement().executeQuery(query).use {
                 generateSequence { if (it.next()) it.getString(1) else null }.toList()
             }

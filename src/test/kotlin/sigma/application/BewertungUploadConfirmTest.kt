@@ -8,6 +8,7 @@ import sigma.TestDatabase
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerDirectory
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.Bewertung.FEHLT
@@ -19,7 +20,7 @@ import sigma.domain.Bewertung.NOTE_5_0
 import sigma.domain.BewertungChange
 import sigma.domain.BewertungEingetragen
 import sigma.domain.CommandRejection
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.Matrikelnummer
 import sigma.domain.PersonName
 import sigma.domain.PruefungsblockAbgeschlossen
@@ -32,7 +33,6 @@ import sigma.domain.PruefungsblockStammdatenGeaendert
 import sigma.domain.UploadCell
 import sigma.domain.UploadFile
 import sigma.domain.UploadRow
-import sigma.domain.Vorgang
 import sigma.execute
 import sigma.kennung
 import sigma.matrikelnummer
@@ -54,7 +54,7 @@ private val STUDENT =
         "Müller",
         BenutzerRolle.Student(matrikelnummer("100001"), null),
     )
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val ID = pruefungsblockId(1)
 private val OTHER_ID = pruefungsblockId(2)
 private val KLAUSUR = STAMMDATEN.copy(pruefer = setOf(kennung("tfischer")))
@@ -107,7 +107,7 @@ class BewertungUploadConfirmTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -154,7 +154,7 @@ class BewertungUploadConfirmTest {
             ),
         )
         assertThat(preview.savable).isTrue()
-        assertThat(preview.target.version).isEqualTo(EventNr(5))
+        assertThat(preview.target.version).isEqualTo(EventNummer(5))
         assertThat(preview.target.anzahlBewertungen).isEqualTo(4)
         // One question for the file and the stored Bewertungen together.
         assertThat(directory.requests)
@@ -191,7 +191,7 @@ class BewertungUploadConfirmTest {
         }
         assertThat(state().bewertungen.mapValues { it.value.bewertung })
             .isEqualTo(mapOf(MUELLER to NOTE_2_0, LEFEVRE to NOTE_2_0))
-        assertThat(state().version).isEqualTo(EventNr(4))
+        assertThat(state().letzteEventNummer).isEqualTo(EventNummer(4))
         assertThat(repository.find(OTHER_ID)!!.bewertungen).isEmpty()
     }
 
@@ -363,10 +363,10 @@ class BewertungUploadConfirmTest {
 
         val result = assertNotSaved(shown(preview), NotSavedReason.Differs)
 
-        assertThat(result.preview.target.version).isEqualTo(EventNr(2))
+        assertThat(result.preview.target.version).isEqualTo(EventNummer(2))
         assertThat(snapshot()).isEqualTo(before)
         // A version of the future is no other case.
-        val future = shown(preview, version = EventNr(3))
+        val future = shown(preview, version = EventNummer(3))
         assertNotSaved(future, NotSavedReason.Differs)
         assertThat(upload.confirm(PRUEFER, ID, shown(result.preview)))
             .isInstanceOf(UploadConfirmation.Saved::class.java)
@@ -410,7 +410,7 @@ class BewertungUploadConfirmTest {
 
         listOf(PRUEFER, PRUEFUNGSAMT).forEach {
             // Also with the version of now.
-            listOf(shown(preview), shown(preview, version = EventNr(3))).forEach { form ->
+            listOf(shown(preview), shown(preview, version = EventNummer(3))).forEach { form ->
                 assertThat(upload.confirm(it, ID, form))
                     .isInstanceOf(UploadConfirmation.Abgeschlossen::class.java)
             }
@@ -429,7 +429,7 @@ class BewertungUploadConfirmTest {
         assertThat(upload.confirm(PRUEFER, ID, form)).isEqualTo(UploadConfirmation.NotFound)
 
         assertThat(interfering.outcomes).hasSize(1)
-        assertThat(state().version).isEqualTo(EventNr(2))
+        assertThat(state().letzteEventNummer).isEqualTo(EventNummer(2))
         assertThat(state().bewertungen).isEmpty()
     }
 
@@ -453,7 +453,7 @@ class BewertungUploadConfirmTest {
 
         val result = assertNotSaved(form, NotSavedReason.Differs)
 
-        assertThat(result.preview.target.version).isEqualTo(EventNr(2))
+        assertThat(result.preview.target.version).isEqualTo(EventNummer(2))
         assertThat(interfering.outcomes).hasSize(1)
 
         // The Abschluss.
@@ -503,7 +503,7 @@ class BewertungUploadConfirmTest {
     private fun shown(
         preview: UploadPreview,
         id: PruefungsblockId = preview.target.id,
-        version: EventNr = preview.target.version,
+        version: EventNummer = preview.target.version,
         rows: List<UploadRow> = this.rows,
         names: List<Pair<Matrikelnummer, PersonName>> = preview.names.toList(),
         namesConfirmed: Boolean = false,
@@ -539,7 +539,12 @@ class BewertungUploadConfirmTest {
     }
 
     private fun snapshot(): List<String> =
-        listOf("events", "pruefungsblock", "pruefungsblock_pruefer", "bewertung").flatMap { table ->
+        listOf(
+            "pruefungsblock_events",
+            "pruefungsblock",
+            "pruefungsblock_pruefer",
+            "bewertung",
+        ).flatMap { table ->
             database.asApplication().connection.use { connection ->
                 connection
                     .createStatement()

@@ -1,6 +1,6 @@
 # ADR 13: Zwei Datenbankbenutzer, Migrationen nur per Wartungsbefehl
 
-Status: angenommen (22.12.2026), geändert (24.12.2026)
+Status: angenommen (22.12.2026), geändert (24.12.2026, 28.12.2026)
 
 ## Kontext
 
@@ -20,7 +20,7 @@ Rolle hat, und damit, wer Events schreiben darf.
 
 - Die laufende Anwendung startet Flyway nicht und kennt die Zugangsdaten des zweiten Benutzers
   nicht.
-- Ein Test prüft, dass `UPDATE`, `DELETE` und `TRUNCATE` auf `events` scheitern.
+- Ein Test prüft, dass `UPDATE`, `DELETE` und `TRUNCATE` auf `pruefungsblock_events` scheitern.
 - Ein Test prüft, dass die Anwendung `benutzer` lesen, aber nicht ändern kann.
 - Deployment und Update brauchen einen eigenen Schritt für Migrationen.
 - Gegen jemanden mit den Zugangsdaten für Migrationen schützt das nicht.

@@ -16,17 +16,17 @@ import org.springframework.web.context.WebApplicationContext
 import sigma.adapter.persistence.EventLog
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.BewertungEingetragen
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import java.io.File
 import java.net.http.HttpResponse
 import java.time.Clock
@@ -59,7 +59,7 @@ private const val LOCKED =
 private const val MEGABYTE = 1024 * 1024
 private val CHECK = "aktion" to "pruefen"
 private val CONFIRM = "aktion" to "importieren"
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val A = pruefungsblockId(1)
 private val B = pruefungsblockId(2)
 private val C = pruefungsblockId(3)
@@ -99,7 +99,7 @@ class PruefungsblockImportTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -149,12 +149,12 @@ class PruefungsblockImportTest {
             .contains("<p>Bisher ist nichts gespeichert.</p>")
             .contains(
                 "<p id=\"zahlen\">4 Prüfungsblöcke werden erstellt und 0 werden geändert, " +
-                    "0 Zeilen werden abgelehnt. 0 Prüfungsblöcke bleiben unverändert.</p>",
+                    "0 Zeilen werden abgelehnt.</p>",
+                "<p id=\"unveraendert\">0 existierende Prüfungsblöcke bleiben unverändert.</p>",
             ).contains(BUTTON)
             .contains("<a href=\"#bestaetigung\">Zur Bestätigung</a>")
             .contains("<a href=\"$IMPORT\">Andere Datei wählen, ohne zu speichern</a>")
             .doesNotContain(
-                "<table",
                 "<div role=\"alert\">",
                 NOTHING_TO_DO,
                 "#abgelehnt",
@@ -179,19 +179,21 @@ class PruefungsblockImportTest {
 
         assertThat(upload(file).body()).contains(
             "<p id=\"zahlen\">1 Prüfungsblock wird erstellt und 1 wird geändert, " +
-                "1 Zeile wird abgelehnt. 1 Prüfungsblock bleibt unverändert.</p>",
+                "1 Zeile wird abgelehnt.</p>",
+            "<p id=\"unveraendert\">1 existierender Prüfungsblock bleibt unverändert.</p>",
         )
         val list = follow(import(file))
         assertThat(list.body()).contains(
             "<p role=\"status\">Der Import ist gespeichert: 1 Prüfungsblock wurde erstellt und " +
-                "1 wurde geändert. 1 Zeile wurde abgelehnt, 1 Prüfungsblock blieb unverändert.</p>",
+                "1 wurde geändert. 1 Zeile wurde abgelehnt. 1 existierender Prüfungsblock bleibt " +
+                "unverändert.</p>",
         )
     }
 
     // ---------- Import ----------
 
     @Test
-    fun `the import writes complete events as one Vorgang`() {
+    fun `the import writes complete events as one Aenderungsvorgang`() {
         val geometrie =
             ANALYSIS.copy(
                 namen = listOf("Geometrie"),
@@ -221,7 +223,7 @@ class PruefungsblockImportTest {
         val withId = pruefungsblockId(0xabc)
         val statistik = ANALYSIS.copy(namen = listOf("Statistik"), pruefer = emptySet())
         val logik = ANALYSIS.copy(beginn = LocalTime.of(16, 0), namen = listOf("Logik"))
-        val before = rows("SELECT id FROM events")
+        val before = rows("SELECT id FROM pruefungsblock_events")
 
         val response =
             import(
@@ -259,24 +261,29 @@ class PruefungsblockImportTest {
         val new = created.single()
         assertThat(
             rows(
-                "SELECT pruefungsblock_id, nr, typ, version, zeitpunkt = '2026-12-23T08:00Z', " +
-                    "kennung, rolle, begruendung FROM events " +
+                "SELECT pruefungsblock_id, nummer, typ, daten_version, zeitpunkt = " +
+                    "'2026-12-23T08:00Z', " +
+                    "kennung, rolle, begruendung FROM pruefungsblock_events " +
                     "WHERE NOT id = ANY('{${before.joinToString(",")}}') ORDER BY 1",
             ),
         ).containsExactlyInAnyOrder(
-            "$A|2|PruefungsblockStammdatenGeaendert|1|t|uhoffmann|pruefungsamt|Prüfungsblöcke importiert",
-            "$B|3|PruefungsblockStammdatenGeaendert|1|t|uhoffmann|pruefungsamt|Prüfungsblöcke importiert",
+            "$A|2|PruefungsblockStammdatenGeaendert|1|t|uhoffmann|pruefungsamt|Prüfungsblöcke " +
+                "importiert",
+            "$B|3|PruefungsblockStammdatenGeaendert|1|t|uhoffmann|pruefungsamt|Prüfungsblöcke " +
+                "importiert",
             "$withId|1|PruefungsblockAngelegt|1|t|uhoffmann|pruefungsamt|Prüfungsblöcke importiert",
             "$new|1|PruefungsblockAngelegt|1|t|uhoffmann|pruefungsamt|Prüfungsblöcke importiert",
         )
-        // One Vorgang for all of them, another one than those before.
+        // One Aenderungsvorgang for all of them, another one than those before.
         assertThat(
             rows(
                 "SELECT count(DISTINCT vorgang_id), count(DISTINCT zeitpunkt), count(*) " +
-                    "FROM events WHERE begruendung = 'Prüfungsblöcke importiert'",
+                    "FROM pruefungsblock_events WHERE begruendung = 'Prüfungsblöcke importiert'",
             ),
         ).containsExactly("1|1|4")
-        assertThat(rows("SELECT count(DISTINCT vorgang_id) FROM events")).containsExactly("4")
+        assertThat(
+            rows("SELECT count(DISTINCT vorgang_id) FROM pruefungsblock_events"),
+        ).containsExactly("4")
         // Old and new values.
         assertThat(events(A)).containsExactly(
             PruefungsblockAngelegt(ANALYSIS),
@@ -289,10 +296,11 @@ class PruefungsblockImportTest {
         assertThat(events(C)).containsExactly(PruefungsblockAngelegt(geometrie))
         assertThat(events(pruefungsblockId(9))).isEmpty()
         // The derived tables follow.
-        assertThat(repository.find(A)?.version).isEqualTo(EventNr(2))
+        assertThat(repository.find(A)?.letzteEventNummer).isEqualTo(EventNummer(2))
         assertThat(
             rows(
-                "SELECT id, datum, beginn, array_to_string(namen, ' + '), art, version " +
+                "SELECT id, datum, beginn, array_to_string(namen, ' + '), art, " +
+                    "letzte_event_nummer " +
                     "FROM pruefungsblock ORDER BY beginn, id",
             ),
         ).containsExactly(
@@ -331,8 +339,8 @@ class PruefungsblockImportTest {
         assertThat(response.location).isEqualTo(LISTE)
         val notice =
             "<p role=\"status\">Der Import ist gespeichert: 2 Prüfungsblöcke wurden erstellt " +
-                "und 0 wurden geändert. 1 Zeile wurde abgelehnt, 0 Prüfungsblöcke blieben " +
-                "unverändert.</p>"
+                "und 0 wurden geändert. 1 Zeile wurde abgelehnt. 0 existierende Prüfungsblöcke " +
+                "bleiben unverändert.</p>"
         assertThat(client.get(IMPORT).body()).doesNotContain("Der Import ist gespeichert")
         assertThat(client.get(LISTE).body()).contains(notice).contains("Analysis, Mathematik 1")
         assertThat(client.get(LISTE).body()).doesNotContain("Der Import ist gespeichert")
@@ -383,40 +391,49 @@ class PruefungsblockImportTest {
         assertThat(html)
             .contains(
                 "<p id=\"zahlen\">0 Prüfungsblöcke werden erstellt und 1 wird geändert, " +
-                    "5 Zeilen werden abgelehnt. 0 Prüfungsblöcke bleiben unverändert.</p>",
-            ).contains("<a href=\"#abgelehnt\">Zu den abgelehnten Zeilen</a>")
-            .contains("<a href=\"#geaendert\">Zu den Prüfungsblöcken, die geändert werden</a>")
-            .contains("<caption id=\"abgelehnt-titel\">Abgelehnte Zeilen: 5 Zeilen</caption>")
-            .contains(
-                "<caption id=\"geaendert-titel\">Prüfungsblöcke, die geändert werden: " +
-                    "1 Prüfungsblock</caption>",
+                    "5 Zeilen werden abgelehnt.</p>",
+                "<p id=\"unveraendert\">1 existierender Prüfungsblock bleibt unverändert.</p>",
             ).contains(BUTTON)
-        assertThat(tableRows(html)).containsExactly(
-            "Zeile|Datum|Beginn|Namen|Gründe",
-            "3|32.01.2027|25:00||ID: „abc“ ist keine gültige ID.;" +
-                "Datum: „32.01.2027“ ist kein gültiges Datum.;" +
-                "Beginn: „25:00“ ist keine gültige Uhrzeit mit Stunde und Minute.;" +
-                "Namen: Die Zelle braucht mindestens einen und höchstens 20 Namen, getrennt " +
-                "durch senkrechte Striche. Ein Name hat höchstens 200 Zeichen und keine " +
-                "unsichtbaren Zeichen.;" +
-                "Art: „mündlich“ ist weder benotet noch unbenotet.;" +
-                "Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.;" +
-                "Prüfer*innen: „amueller“ hat nicht die Rolle Prüfer*in.;" +
-                "Studiengänge: „XY-B“ steht nicht in der Liste der Studiengänge.",
-            "4|||Analysis|Mathematik 1|ID: Sie steht schon in Zeile 2.;Datum fehlt.;Beginn fehlt.;Art fehlt.",
-            "5|01.02.2027|13:30|Algebra 2|$LOCKED",
-            "6|01.02.2027|13:30|Algebra|$EXISTS.",
-            "7|16.2.2027|14:00|Lineare Algebra|Mathematik 2|$EXISTS, siehe Zeile 2.",
-            "Zeile|Bisher|Änderungen",
-            "2|01.02.2027, 08:00 Uhr;Analysis;Mathematik 1|Datum: 16.02.2027;" +
-                "Beginn: 14:00 Uhr;Name: Mathematik 2;Name: Lineare Algebra;" +
-                "Art der Bewertung: unbenotet;" +
-                "Prüfer*in kommt hinzu: Günter Wagner (gwagner);" +
+        // Every row of the list is shown, in one table.
+        assertThat(rowNumbers(html)).containsExactly(2, 3, 4, 5, 6, 7)
+        assertThat(statusCells(html)).hasSize(6)
+        val statuses = statusCells(html)
+        assertThat(statuses[0])
+            .startsWith("Existierender Prüfungsblock wird geändert")
+            .contains(
+                "Datum: 16.02.2027",
+                "Beginn: 14:00 Uhr",
+                "Name: Mathematik 2",
+                "Name: Lineare Algebra",
+                "Art der Bewertung: unbenotet",
+                "Prüfer*in kommt hinzu: Günter Wagner (gwagner)",
                 // Somebody who is missing in the Benutzerverzeichnis has only the Kennung.
-                "Prüfer*in fällt weg: bkoenig;" +
-                "Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B);" +
+                "Prüfer*in fällt weg: bkoenig",
+                "Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
                 "Studiengang fällt weg: Wirtschaftsinformatik (WIN-B)",
-        )
+            )
+        assertThat(statuses[1])
+            .startsWith("Änderung abgelehnt weil")
+            .contains(
+                "ID: „abc“ ist keine gültige ID.",
+                "Datum: „32.01.2027“ ist kein gültiges Datum.",
+                "Beginn: „25:00“ ist keine gültige Uhrzeit mit Stunde und Minute.",
+                "Art: „mündlich“ ist weder benotet noch unbenotet.",
+                "Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.",
+                "Prüfer*innen: „amueller“ hat nicht die Rolle Prüfer*in.",
+                "Studiengänge: „XY-B“ steht nicht in der Liste der Studiengänge.",
+            )
+        assertThat(statuses[2])
+            .startsWith("Änderung abgelehnt weil")
+            .contains(
+                "ID: Sie steht schon in Zeile 2.",
+                "Datum fehlt.",
+                "Beginn fehlt.",
+                "Art fehlt.",
+            )
+        assertThat(statuses[3]).isEqualTo("Änderung abgelehnt weil $LOCKED")
+        assertThat(statuses[4]).isEqualTo("Änderung abgelehnt weil $EXISTS.")
+        assertThat(statuses[5]).isEqualTo("Änderung abgelehnt weil $EXISTS, siehe Zeile 2.")
         // No link leads away from a page that only answers a form.
         assertThat(
             Regex(
@@ -444,10 +461,11 @@ class PruefungsblockImportTest {
             "<li>Name: Analysis</li>",
             "<li>Name: Mathematik 1</li>",
         )
-        assertThat(tableRows(html)).containsExactly(
-            "Zeile|Bisher|Änderungen",
-            "2|01.02.2027, 08:00 Uhr;$name|Name: Analysis;Name: Mathematik 1",
-        )
+        assertThat(statusCells(html))
+            .singleElement()
+            .asString()
+            .startsWith("Existierender Prüfungsblock wird geändert")
+            .contains("Name: Analysis", "Name: Mathematik 1")
     }
 
     @Test
@@ -463,18 +481,20 @@ class PruefungsblockImportTest {
 
         val preview = upload(file)
 
-        assertThat(tableRows(preview.body())).containsExactly(
-            "Zeile|Datum|Beginn|Namen|Gründe",
-            "2|$shown|08:00|$shown|Datum: „$shown“ ist kein gültiges Datum.;" +
-                "Namen: Die Zelle braucht mindestens einen und höchstens 20 Namen, getrennt " +
-                "durch senkrechte Striche. Ein Name hat höchstens 200 Zeichen und keine " +
-                "unsichtbaren Zeichen.;" +
+        assertThat(rowNumbers(preview.body())).containsExactly(2, 3)
+        assertThat(preview.body()).contains("<td>$shown</td>")
+        assertThat(statusCells(preview.body()).first())
+            .startsWith("Änderung abgelehnt weil")
+            .contains(
+                "Datum: „$shown“ ist kein gültiges Datum.",
                 "Prüfer*innen: Die Kennung „$shown“ ist nicht bekannt.",
-        )
+            )
         // The confirmation compares the whole cell.
         assertThat(zeilen(preview)).contains("$long|Analysis")
         assertThat(confirm(preview).statusCode()).isEqualTo(303)
-        assertThat(rows("SELECT typ FROM events")).containsExactly("PruefungsblockAngelegt")
+        assertThat(
+            rows("SELECT typ FROM pruefungsblock_events"),
+        ).containsExactly("PruefungsblockAngelegt")
     }
 
     @Test
@@ -489,12 +509,15 @@ class PruefungsblockImportTest {
         assertThat(html)
             .contains(
                 "<p id=\"zahlen\">0 Prüfungsblöcke werden erstellt und 0 werden geändert, " +
-                    "1 Zeile wird abgelehnt. 2 Prüfungsblöcke bleiben unverändert.</p>",
+                    "1 Zeile wird abgelehnt.</p>",
+                "<p id=\"unveraendert\">3 existierende Prüfungsblöcke bleiben unverändert.</p>",
             ).contains(NOTHING_TO_DO)
             .doesNotContain(BUTTON, "name=\"zeilen\"", "#bestaetigung", "<div role=\"alert\">")
-        assertThat(tableRows(html)).containsExactly(
-            "Zeile|Datum|Beginn|Namen|Gründe",
-            "2|01.02.2027|08:00|Analysis|Mathematik 1|$EXISTS.",
+        assertThat(rowNumbers(html)).containsExactly(2, 3, 4)
+        assertThat(statusCells(html)).containsExactly(
+            "Änderung abgelehnt weil $EXISTS.",
+            "Existierender Prüfungsblock bleibt unverändert",
+            "Existierender Prüfungsblock bleibt unverändert",
         )
         assertThat(data()).isEqualTo(before)
     }
@@ -512,16 +535,21 @@ class PruefungsblockImportTest {
 
         val preview = upload(file)
 
-        assertThat(tableRows(preview.body())).containsExactly(
-            "Zeile|Bisher|Änderungen",
-            "2|01.03.2027, 08:00 Uhr;Analysis;Mathematik 1|Datum: 01.02.2027;" +
-                "Prüfer*in kommt hinzu: Björn König (bkoenig);" +
-                "Prüfer*in kommt hinzu: Thomas Fischer (tfischer);" +
+        val statuses = statusCells(preview.body())
+        assertThat(statuses).hasSize(2)
+        assertThat(statuses[0])
+            .startsWith("Existierender Prüfungsblock wird geändert")
+            .contains(
+                "01.03.2027, 08:00 Uhr",
+                "Datum: 01.02.2027",
+                "Prüfer*in kommt hinzu: Björn König (bkoenig)",
+                "Prüfer*in kommt hinzu: Thomas Fischer (tfischer)",
                 "Prüfer*in fällt weg: Günter Wagner (gwagner)",
-        )
+            )
+        assertThat(statuses[1]).isEqualTo("Existierender Prüfungsblock bleibt unverändert")
         assertThat(confirm(preview).statusCode()).isEqualTo(303)
         assertThat(repository.find(A)?.stammdaten).isEqualTo(ANALYSIS)
-        assertThat(repository.find(A)?.version).isEqualTo(EventNr(3))
+        assertThat(repository.find(A)?.letzteEventNummer).isEqualTo(EventNummer(3))
     }
 
     @Test
@@ -672,7 +700,9 @@ class PruefungsblockImportTest {
         assertThat(second.body())
             .contains(PREVIEW_TITLE, DIFFERS, NOTHING_TO_DO)
             .contains(
-                "0 Prüfungsblöcke werden erstellt und 0 werden geändert, 2 Zeilen werden abgelehnt. 1 Prüfungsblock bleibt unverändert.",
+                "0 Prüfungsblöcke werden erstellt und 0 werden geändert, 2 Zeilen werden " +
+                    "abgelehnt.",
+                "3 existierende Prüfungsblöcke bleiben unverändert.",
             ).doesNotContain(BUTTON)
         assertThat(data()).isEqualTo(saved)
         assertThat(rows("SELECT count(*) FROM pruefungsblock")).containsExactly("3")
@@ -722,7 +752,8 @@ class PruefungsblockImportTest {
         }
         assertThat(
             rows(
-                "SELECT count(*), count(DISTINCT pruefungsblock_id), count(DISTINCT vorgang_id) FROM events",
+                "SELECT count(*), count(DISTINCT pruefungsblock_id), count(DISTINCT " +
+                    "vorgang_id) FROM pruefungsblock_events",
             ),
         ).containsExactly("40|40|1")
         assertThat(rows("SELECT array_to_string(namen, '') FROM pruefungsblock"))
@@ -786,7 +817,10 @@ class PruefungsblockImportTest {
             follow(changed).body(),
         ).contains("0 Prüfungsblöcke wurden erstellt und 2000 wurden geändert.")
         assertThat(
-            rows("SELECT count(*), count(DISTINCT vorgang_id), max(nr) FROM events"),
+            rows(
+                "SELECT count(*), count(DISTINCT vorgang_id), max(nummer) FROM " +
+                    "pruefungsblock_events",
+            ),
         ).containsExactly("4000|2|2")
         assertThat(
             rows("SELECT DISTINCT kennung FROM pruefungsblock_pruefer"),
@@ -1189,7 +1223,7 @@ class PruefungsblockImportTest {
     /** Everything that an import could change. */
     private fun data(): List<List<String>> =
         listOf(
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",

@@ -15,13 +15,13 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
-import sigma.domain.Vorgang
 import java.nio.file.Files
 import java.time.Clock
 
@@ -380,11 +380,11 @@ class BewertungHochladenUiTest {
     /** Writes the events for the Pruefungsblock, without the browser. */
     private fun store(vararg events: PruefungsblockEvent) {
         val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-        val vorgang = Vorgang(kennung("sfink2"), BenutzerRolle.Pruefer, "Test")
+        val aenderungsvorgang = Aenderungsvorgang(kennung("sfink2"), BenutzerRolle.Pruefer, "Test")
         val outcome =
             repository.change(
                 pruefungsblock(),
-                vorgang,
+                aenderungsvorgang,
             ) { ActionOutcome.Accepted(events.toList()) }
         check(outcome is ActionOutcome.Accepted)
     }

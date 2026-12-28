@@ -13,6 +13,7 @@ import sigma.application.Aktion
 import sigma.application.AngemeldeterBenutzer
 import sigma.application.Rechte
 import sigma.domain.ActionOutcome.Accepted
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.Bewertung.KRANK
@@ -36,7 +37,6 @@ import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
 import sigma.domain.Semester
 import sigma.domain.StudentBewertung
-import sigma.domain.Vorgang
 import sigma.domain.ZustandPruefungsblock
 import sigma.domain.ZustandPruefungsblock.ABGESCHLOSSEN
 import sigma.domain.ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
@@ -52,7 +52,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 
-private val VORGANG = Vorgang(kennung("amt"), BenutzerRolle.Pruefungsamt, "Test")
+private val VORGANG = Aenderungsvorgang(kennung("amt"), BenutzerRolle.Pruefungsamt, "Test")
 private val A = matrikelnummer("1111")
 private val B = matrikelnummer("2222")
 private val WS_2026 = Semester.of("2026-WS")!!

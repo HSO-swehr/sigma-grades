@@ -1,13 +1,14 @@
 package sigma.application
 
+import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
+import sigma.domain.Kohorte
 import sigma.domain.Matrikelnummer
 import sigma.domain.PersonName
 import sigma.domain.PruefungsblockScope
 import sigma.domain.StudentBewertung
 import sigma.domain.Studiengang
-import sigma.domain.Studium
 import sigma.domain.ZustandPruefungsblock
 import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungsblockQueries
@@ -28,7 +29,7 @@ class Studenten(
         text: String,
     ): StudentenSuche? {
         scope(benutzer) ?: return null
-        return StudentenSuche(text, searchPeople(text, directory::searchStudenten))
+        return StudentenSuche(text, search(text, directory::searchStudenten))
     }
 
     /** Also returns `null` if the [kennung] is unknown or does not belong to a student. */
@@ -43,8 +44,8 @@ class Studenten(
         return StudentUebersicht(
             name = found.name,
             matrikelnummer = student.matrikelnummer,
-            studium = student.studium,
-            studiengang = student.studium?.let { studiengaenge.find(it.studiengang) },
+            kohorte = student.kohorte,
+            studiengang = student.kohorte?.let { studiengaenge.find(it.studiengang) },
             semesters = bySemester(bewertungen) { it.datum },
         )
     }
@@ -58,7 +59,7 @@ class Studenten(
 class StudentenSuche(
     val text: String,
     /** `null` if the text contains no word, so nothing was searched. */
-    val result: SearchResult?,
+    val result: SearchResult<Benutzer>?,
 )
 
 /** Everything that the Pruefungsamt sees of one student. */
@@ -66,8 +67,8 @@ class StudentUebersicht(
     val name: PersonName,
     val matrikelnummer: Matrikelnummer,
     /** `null` if the Benutzerverzeichnis does not supply it. */
-    val studium: Studium?,
-    /** The entry for the ID in [studium], `null` if it is not in the list any more. */
+    val kohorte: Kohorte?,
+    /** The entry for the ID in [kohorte], `null` if it is not in the list any more. */
     val studiengang: Studiengang?,
     /** The valid Bewertungen, by Semester and then by Datum, Beginn and names. */
     val semesters: List<SemesterBewertungen<StudentBewertung>>,

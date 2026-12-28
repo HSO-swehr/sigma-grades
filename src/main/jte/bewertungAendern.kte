@@ -40,11 +40,11 @@
         @template.korrekturBewertung(bewertung = view.ansicht.bewertung)
     @endif
     @if(bewertung != null)
-        @template.aktionen(links = listOf(ActionLink("Bewertung löschen", target.id.deleteBewertungUrl(bewertung.lastEvent), ActionKind.DELETING)))
+        @template.aktionen(links = listOf(ActionLink("Bewertung löschen", target.id.deleteBewertungUrl(bewertung.letzteEventNummer), ActionKind.DELETING)))
         @if(bewertung.name != null)
             <section class="kasten">
                 <%-- Without the validation of the browser, which only shows one error at a time. --%>
-                <form method="post" action="${target.id.changeBewertungUrl(bewertung.lastEvent)}" novalidate>
+                <form method="post" action="${target.id.changeBewertungUrl(bewertung.letzteEventNummer)}" novalidate>
                     @template.csrf(page = page)
                     <%-- Says whose Bewertung to show if it has changed since. Its number is another one then. --%>
                     <input type="hidden" name="matrikelnummer" value="${bewertung.matrikelnummer.value}">

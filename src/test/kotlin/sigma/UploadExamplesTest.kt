@@ -168,7 +168,7 @@ class UploadExamplesTest {
                 .contains("2 neu, 2 geändert, 6 unverändert, 0 gelöscht.", "Bewertungen: 10")
             assertThat(
                 own.texts(
-                    "SELECT typ || ' ' || count(*) FROM events " +
+                    "SELECT typ || ' ' || count(*) FROM pruefungsblock_events " +
                         "WHERE begruendung = 'Bewertungen hochgeladen' GROUP BY typ ORDER BY typ",
                 ),
             ).containsExactly(
@@ -257,7 +257,12 @@ class UploadExamplesTest {
 
     /** Everything that saving Bewertungen could change. */
     private fun data(): List<String> =
-        listOf("events", "pruefungsblock", "pruefungsblock_pruefer", "bewertung").flatMap {
+        listOf(
+            "pruefungsblock_events",
+            "pruefungsblock",
+            "pruefungsblock_pruefer",
+            "bewertung",
+        ).flatMap {
             database.texts("SELECT '$it ' || t::text FROM $it t ORDER BY 1")
         }
 

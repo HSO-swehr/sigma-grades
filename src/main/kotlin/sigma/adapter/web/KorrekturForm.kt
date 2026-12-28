@@ -13,7 +13,7 @@ import sigma.application.KorrekturTarget
 import sigma.application.KorrigierbareBewertung
 import sigma.application.MAX_MATRIKELNUMMER_DIGITS
 import sigma.domain.Bewertung
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.GueltigeBewertung
 import sigma.domain.Matrikelnummer
 import sigma.domain.PruefungsblockId
@@ -22,10 +22,10 @@ import sigma.domain.PruefungsblockId
 val PruefungsblockId.addBewertungUrl: String get() = "$url/bewertung-hinzufuegen"
 
 /** The address of the page that changes the Bewertung whose last event has the number [nr]. */
-fun PruefungsblockId.changeBewertungUrl(nr: EventNr): String = "$url/bewertung/$nr/aendern"
+fun PruefungsblockId.changeBewertungUrl(nr: EventNummer): String = "$url/bewertung/$nr/aendern"
 
 /** The address of the page that deletes the Bewertung whose last event has the number [nr]. */
-fun PruefungsblockId.deleteBewertungUrl(nr: EventNr): String = "$url/bewertung/$nr/loeschen"
+fun PruefungsblockId.deleteBewertungUrl(nr: EventNummer): String = "$url/bewertung/$nr/loeschen"
 
 /** The field of the form for deleting that says what its page has announced. */
 const val ENDS_ABSCHLUSS = "beendetAbschluss"
@@ -169,7 +169,10 @@ class KorrekturFieldError(
 
     override val link: ErrorLink? =
         if (error == KorrekturError.BEWERTUNG_EXISTS && id != null && existing != null) {
-            ErrorLink("Vorhandene Bewertung ändern", id.changeBewertungUrl(existing.lastEvent))
+            ErrorLink(
+                "Vorhandene Bewertung ändern",
+                id.changeBewertungUrl(existing.letzteEventNummer),
+            )
         } else {
             null
         }

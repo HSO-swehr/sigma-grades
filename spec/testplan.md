@@ -75,11 +75,12 @@ entsteht eine Datei von Hand, denn dort geht es um Excel selbst.
 3. "Nur ohne Prüfer*innen" ankreuzen.
    **Erwartet:** nur "IT-Sicherheit". Danach "Auswahl zurücksetzen".
 4. `test-data/pruefungsbloecke/2-geaenderte-liste.xlsx` prüfen, aber noch nicht bestätigen.
-   **Erwartet:** 1 wird erstellt, 2 werden geändert, 2 Zeilen abgelehnt, 1 bleibt unverändert.
+   **Erwartet:** 1 wird erstellt, 2 werden geändert, 2 Zeilen abgelehnt. Darunter steht die Zahl
+   der bestehenden Prüfungsblöcke ohne die 2 geänderten.
    - Zeile 4 ist abgelehnt: `xmuster` ist nicht bekannt, `aahorn` ist kein Prüfer.
    - Zeile 6 ist abgelehnt: Den Prüfungsblock gibt es schon.
-   - Bei "Mathematik 2" stehen der neue Beginn, die neuen Namen und die Prüfer, die hinzukommen und
-     wegfallen.
+   - In der Statusspalte von "Mathematik 2" stehen der neue Beginn, die neuen Namen und die Prüfer,
+     die hinzukommen und wegfallen.
 5. Den Import bestätigen und "mathe" in die Suche tippen.
    **Erwartet:** zwei Zeilen: "Mathematik 1, Analysis" und "Mathematik 2, Lineare Algebra". Danach
    "Auswahl zurücksetzen", die Liste hat 16 Zeilen.
@@ -188,9 +189,9 @@ Als `bbutterblume` "Algorithmen und Datenstrukturen" öffnen.
 
    ```
    psql -h 127.0.0.1 -p "$(cat /tmp/sigma-local/postgres/port)" -U sigma_migration sigma \
-       -c "SELECT nr, typ, kennung, rolle, begruendung FROM events
+       -c "SELECT nummer, typ, kennung, rolle, begruendung FROM pruefungsblock_events
            WHERE pruefungsblock_id = (SELECT id FROM pruefungsblock
-               WHERE 'Algorithmen und Datenstrukturen' = ANY (namen)) ORDER BY nr"
+               WHERE 'Algorithmen und Datenstrukturen' = ANY (namen)) ORDER BY nummer"
    ```
 
    Auf dem Testsystem dieselbe Abfrage mit

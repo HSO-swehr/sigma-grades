@@ -1,7 +1,7 @@
 package sigma.application
 
 import sigma.domain.BewertungChange
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.HochgeladeneBewertung
 import sigma.domain.Matrikelnummer
 import sigma.domain.PersonName
@@ -63,7 +63,7 @@ data class UploadNumbers(
 class ShownUpload(
     val pruefungsblock: PruefungsblockId,
     /** The state of the Pruefungsblock that the preview has shown (ADR 7). */
-    val version: EventNr,
+    val version: EventNummer,
     val rows: List<UploadRow>,
     /** See [UploadPreview.names]. A list, so that a duplicate Matrikelnummer is not lost. */
     val names: List<Pair<Matrikelnummer, PersonName>>,

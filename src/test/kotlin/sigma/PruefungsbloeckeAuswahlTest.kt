@@ -12,10 +12,10 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockId
-import sigma.domain.Vorgang
 import sigma.main.studiengaenge
 import java.net.http.HttpResponse
 import java.time.Clock
@@ -24,7 +24,7 @@ import java.time.LocalDate
 private const val LISTE = "/pruefungsbloecke"
 private const val PAGE = "/pruefungsblock/"
 private const val CURRENT = "Wintersemester 2026/27"
-private val BY_HAND = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
 private val ALGEBRA = arrayOf("semester" to "alle", "suche" to "algebra")
 
 /**
@@ -39,7 +39,7 @@ class PruefungsbloeckeAuswahlTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -58,20 +58,21 @@ class PruefungsbloeckeAuswahlTest {
             "<option value=\"2027-SS\">Sommersemester 2027</option>",
             "<option value=\"alle\">Alle Semester</option>",
         )
-        assertThat(options(html, "studiengang"))
-            .hasSize(1 + studiengaenge().all().size)
-            .startsWith("<option value=\"\">Alle Studiengänge</option>")
-            .contains("<option value=\"AI-B\">Angewandte Informatik (AI-B)</option>")
+        // Studiengaenge are searched, no list of all of them is shown.
+        assertThat(html)
+            .contains("<input id=\"studiengang-alle\" type=\"radio\"")
+            .doesNotContain("<select id=\"studiengang\"", "Angewandte Informatik (AI-B)")
         assertThat(fields(html)).isEqualTo("2026-WS|||")
         assertThat(html).contains(
             "<form id=\"auswahl\" method=\"post\" action=\"$LISTE\" autocomplete=\"off\"",
             "<label for=\"suche\">Suche in den Namen</label>",
             "<label for=\"ohnePruefer\">Nur ohne Prüfer*innen</label>",
         )
-        // The Enter key uses the first button, which only sends the fields.
+        // The Enter key uses the first button, which only sends the fields, as Anzeigen does.
         val buttons = Regex("<button.*?</button>").findAll(html.substringAfter("<main"))
         assertThat(buttons.map { it.value }.toList()).containsExactly(
-            "<button>Anzeigen</button>",
+            "<button>Studiengänge suchen</button>",
+            "<button id=\"anzeigen\">Anzeigen</button>",
             "<button form=\"auswahl-zuruecksetzen\" name=\"aktion\" " +
                 "value=\"zuruecksetzen\">Auswahl zurücksetzen</button>",
         )
@@ -416,16 +417,19 @@ class PruefungsbloeckeAuswahlTest {
 
     /** The values that the form shows and would send again, separated by "|". */
     private fun fields(html: String): String {
-        val selected =
-            listOf("semester", "studiengang").map { name ->
-                val option = options(html, name).singleOrNull { " selected>" in it }
-                option?.substringAfter("value=\"")?.substringBefore("\"").orEmpty()
-            }
+        val semester = options(html, "semester").singleOrNull { " selected>" in it }
+        val studiengang =
+            Regex("<input[^>]* name=\"studiengang\"[^>]* checked[^>]*>").find(html)?.value
         val suche = Regex("<input id=\"suche\"[^>]* value=\"([^\"]*)\">").find(html)!!
         val checkbox = Regex("<input id=\"ohnePruefer\"[^>]*>").find(html)!!.value
         assertThat(checkbox).contains(" value=\"ja\"")
         val ohnePruefer = if (" checked>" in checkbox) "ja" else ""
-        return (selected + suche.groupValues[1] + ohnePruefer).joinToString("|")
+        return listOf(
+            semester?.substringAfter("value=\"")?.substringBefore("\"").orEmpty(),
+            studiengang?.let { Regex("value=\"([^\"]*)\"").find(it)!!.groupValues[1] }.orEmpty(),
+            suche.groupValues[1],
+            ohnePruefer,
+        ).joinToString("|")
     }
 
     private fun options(
@@ -452,10 +456,14 @@ class PruefungsbloeckeAuswahlTest {
 
     private fun events(): Int =
         database.asApplication().connection.use { connection ->
-            connection.createStatement().executeQuery("SELECT count(*) FROM events").use {
-                it.next()
-                it.getInt(1)
-            }
+            connection
+                .createStatement()
+                .executeQuery(
+                    "SELECT count(*) FROM pruefungsblock_events",
+                ).use {
+                    it.next()
+                    it.getInt(1)
+                }
         }
 
     /** Changes what the application itself must not change. */

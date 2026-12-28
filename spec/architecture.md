@@ -239,9 +239,9 @@ Events einer Aktion haben dieselbe Vorgangs-ID.
 #### 5.2.3 `domain`: Befehle und Regeln
 
 ```kotlin
-fun decide(state: PruefungsblockBewertungen?, command: Command):
+fun decide(state: PruefungsblockBewertungen?, command: PruefungsblockCommand):
     ActionOutcome<List<PruefungsblockEvent>>
-fun evolve(state: PruefungsblockBewertungen?, event: PruefungsblockEvent, nr: EventNr):
+fun evolve(state: PruefungsblockBewertungen?, event: PruefungsblockEvent, nummer: EventNummer):
     PruefungsblockBewertungen
 ```
 
@@ -261,8 +261,8 @@ fun evolve(state: PruefungsblockBewertungen?, event: PruefungsblockEvent, nr: Ev
 
 #### 5.2.4 `adapter.persistence`: Tabellen
 
-- **`events`** enthält alle Events, ihre fachlichen Daten als `jsonb`. Die ID des Prüfungsblocks
-  und die Nummer des Events sind zusammen eindeutig.
+- **`pruefungsblock_events`** enthält alle Events, ihre fachlichen Daten als `jsonb`. Die ID des
+  Prüfungsblocks und die Nummer des Events (`nummer`) sind zusammen eindeutig.
 - **Abgeleitet** sind `pruefungsblock`, `pruefungsblock_pruefer`, `pruefungsblock_studiengang` und
   `bewertung`. Die Namen eines Prüfungsblocks stehen als Liste in `pruefungsblock`. Gelöschte
   Bewertungen bleiben mit einer Markierung stehen.
@@ -606,7 +606,8 @@ Bewusst zurückgestellt sind:
 - **Aggregate:** Prüfungsblock mit allen seinen Bewertungen. Wird als Ganzes geprüft und
   gespeichert. Im Code `PruefungsblockBewertungen`
 - **Art der Bewertung:** benotet oder unbenotet. Im Code `BewertungArt`
-- **Befehl:** beschreibt, was jemand tun möchte. Kann abgelehnt werden. Im Code `Command`
+- **Befehl:** beschreibt, was jemand tun möchte. Kann abgelehnt werden. Im Code
+  `PruefungsblockCommand`
 - **Beginn:** Uhrzeit, zu der ein Prüfungsblock anfängt, auf die Minute genau
 - **Benutzer:** Person aus dem Benutzerverzeichnis, mit Kennung, Name und höchstens einer Rolle
 - **Benutzerdatenbank:** eigene Tabelle mit Personendaten, eine mögliche Umsetzung des
@@ -625,7 +626,7 @@ Bewusst zurückgestellt sind:
 - **Hauptsystem:** das ausgefallene System der Hochschule für Prüfungen und Noten, in das die Daten
   später zurückkehren ([requirements.md, Abschnitt 1](requirements.md#1-ziel))
 - **Historie eines Prüfungsblocks:** alle seine Events, fortlaufend nummeriert. Die Nummer heißt im
-  Code `EventNr`. Die Historie einer Bewertung ist der Teil davon, der sie betrifft
+  Code `EventNummer`. Die Historie einer Bewertung ist der Teil davon, der sie betrifft
 - **Inaktiv:** Person in der Benutzerdatenbank, die in deren Quelle fehlt. Im Benutzerverzeichnis
   kommen davon nur Studenten vor
 - **Katalog:** alle Prüfungsblöcke mit ihren Stammdaten
@@ -668,7 +669,7 @@ Bewusst zurückgestellt sind:
 - **Studiengang:** Eintrag einer festen Liste mit ID und Name
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Die ID heißt im Code
   `StudiengangId`
-- **Studium:** Studiengang eines Studenten und, falls bekannt, sein Fachsemester
+- **Studium:** Studiengang eines Studenten und, falls bekannt, sein Fachsemester. Im Code `Kohorte`
 - **Übersicht pro Person:** alle gültigen Bewertungen eines Studenten mit dem Zustand ihrer
   Prüfungsblöcke, nur für das Prüfungsamt
   ([requirements.md, Abschnitt 4.6](requirements.md#46-prüfungsamt)). Im Code `StudentUebersicht`
@@ -677,7 +678,7 @@ Bewusst zurückgestellt sind:
   ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen)). Im Code
   `UploadFile`
 - **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
-  Im Code enthält `Vorgang` die Angaben dazu: Kennung, Rolle und Begründung
+  Im Code enthält `Aenderungsvorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Vorlage:** leere Excel-Datei mit den Spalten eines Uploads
 - **Vorschau:** zeigt vor dem Speichern eines Uploads oder Imports, was sich ändert
   ([ADR 11](ADR/0011-vorschau-im-formular.md)). Im Code `UploadPreview` und `ImportPreview`

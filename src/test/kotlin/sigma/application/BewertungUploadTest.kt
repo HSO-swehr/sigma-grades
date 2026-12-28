@@ -24,6 +24,7 @@ import sigma.application.UploadErrorKind.MISSING
 import sigma.application.UploadErrorKind.NAME_INVISIBLE
 import sigma.application.UploadErrorKind.NAME_TOO_LONG
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
@@ -49,7 +50,6 @@ import sigma.domain.UploadColumn.VORNAME
 import sigma.domain.UploadFile
 import sigma.domain.UploadFileError
 import sigma.domain.UploadRow
-import sigma.domain.Vorgang
 import sigma.execute
 import sigma.kennung
 import sigma.matrikelnummer
@@ -77,7 +77,7 @@ private val STUDENT =
         "Müller",
         BenutzerRolle.Student(matrikelnummer("100001"), null),
     )
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val KLAUSUR_ID = pruefungsblockId(1)
 private val PROJEKT_ID = pruefungsblockId(2)
 private val KLAUSUR =
@@ -136,7 +136,7 @@ class BewertungUploadTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung",
         )
         execute(database.asMigration(), "UPDATE benutzer SET aktiv = true")
@@ -892,7 +892,12 @@ class BewertungUploadTest {
     }
 
     private fun snapshot(): List<String> =
-        listOf("events", "pruefungsblock", "pruefungsblock_pruefer", "bewertung").flatMap { table ->
+        listOf(
+            "pruefungsblock_events",
+            "pruefungsblock",
+            "pruefungsblock_pruefer",
+            "bewertung",
+        ).flatMap { table ->
             database.asApplication().connection.use { connection ->
                 connection
                     .createStatement()

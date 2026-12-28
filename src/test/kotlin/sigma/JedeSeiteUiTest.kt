@@ -21,10 +21,10 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
-import sigma.domain.Vorgang
 import java.time.Clock
 
 /**
@@ -307,8 +307,13 @@ class JedeSeiteUiTest {
             id: PruefungsblockId,
             events: List<PruefungsblockEvent>,
         ) {
-            val vorgang = Vorgang(kennung("mklein"), BenutzerRolle.Pruefungsamt, "Test")
-            val outcome = repository.change(id, vorgang) { ActionOutcome.Accepted(events) }
+            val aenderungsvorgang =
+                Aenderungsvorgang(kennung("mklein"), BenutzerRolle.Pruefungsamt, "Test")
+            val outcome =
+                repository.change(
+                    id,
+                    aenderungsvorgang,
+                ) { ActionOutcome.Accepted(events) }
             check(outcome is ActionOutcome.Accepted)
         }
     }

@@ -14,10 +14,10 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockStammdaten
-import sigma.domain.Vorgang
 import java.time.Clock
 
 /** Creating a Pruefungsblock, only operated with the keyboard. */
@@ -56,8 +56,10 @@ class PruefungsblockAnlegenUiTest {
         assertThat(page.url()).doesNotContain("fischer")
         assertAccessible(javaScript)
 
+        searchStudiengang("Angewandte Inf")
         tabTo(field("Angewandte Informatik (AI-B)"))
         page.keyboard().press("Space")
+        searchStudiengang("Wirtschaftsinformatik")
         tabTo(field("Wirtschaftsinformatik (WIN-B)"))
         page.keyboard().press("Space")
         tabTo(button("Prüfungsblock anlegen"))
@@ -176,8 +178,9 @@ class PruefungsblockAnlegenUiTest {
 
     private fun create(stammdaten: PruefungsblockStammdaten) {
         val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
-        repository.change(PRUEFUNGSBLOCK_ID, vorgang) {
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
+        repository.change(PRUEFUNGSBLOCK_ID, aenderungsvorgang) {
             ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(stammdaten)))
         }
     }
@@ -188,6 +191,13 @@ class PruefungsblockAnlegenUiTest {
         field("Datum").fill("2027-02-01")
         tabTo(field("Beginn"))
         field("Beginn").fill("08:00")
+    }
+
+    /** The search for Studiengaenge in the form, the hits are offered as checkboxes. */
+    private fun searchStudiengang(search: String) {
+        tabTo(field("Name oder ID"))
+        page.keyboard().type(search)
+        page.keyboard().press("Enter")
     }
 
     private fun selectThomasFischer() {

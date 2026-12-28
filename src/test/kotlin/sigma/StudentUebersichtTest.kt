@@ -159,7 +159,7 @@ class StudentUebersichtTest {
                 .klausur()
                 .bewertungen
                 .getValue(MUELLER.matrikelnummer)
-                .lastEvent
+                .letzteEventNummer
         assertSaved("$bewertung/$changed/loeschen", "begruendung" to WHY)
         assertThat(row()).isNull()
 

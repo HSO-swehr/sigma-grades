@@ -2,14 +2,14 @@ package sigma.adapter.persistence
 
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
-import sigma.adapter.persistence.jooq.tables.records.EventsRecord
-import sigma.adapter.persistence.jooq.tables.references.EVENTS
+import sigma.adapter.persistence.jooq.tables.records.PruefungsblockEventsRecord
+import sigma.adapter.persistence.jooq.tables.references.PRUEFUNGSBLOCK_EVENTS
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
-import sigma.domain.Vorgang
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
@@ -21,15 +21,15 @@ private const val IMPORT_LOCK = 1
 internal const val ROWS_PER_STATEMENT = 1000
 
 /**
- * An event with all details of architecture, section 5.2.2. The [nr] counts within the events of
+ * An event with all details of architecture, section 5.2.2. The [nummer] counts within the events of
  * the [pruefungsblock].
  */
 internal data class StoredEvent(
     val id: Long,
     val pruefungsblock: PruefungsblockId,
-    val nr: EventNr,
+    val nummer: EventNummer,
     val zeitpunkt: Instant,
-    val vorgang: Vorgang,
+    val aenderungsvorgang: Aenderungsvorgang,
     val vorgangId: UUID,
     val event: PruefungsblockEvent,
 )
@@ -51,9 +51,9 @@ internal class EventLog(
      */
     fun load(pruefungsblock: PruefungsblockId): List<StoredEvent> =
         db
-            .selectFrom(EVENTS)
-            .where(EVENTS.PRUEFUNGSBLOCK_ID.eq(pruefungsblock.value))
-            .orderBy(EVENTS.NR)
+            .selectFrom(PRUEFUNGSBLOCK_EVENTS)
+            .where(PRUEFUNGSBLOCK_EVENTS.PRUEFUNGSBLOCK_ID.eq(pruefungsblock.value))
+            .orderBy(PRUEFUNGSBLOCK_EVENTS.NUMMER)
             .fetch { storedEvent(pruefungsblock, it) }
 
     /**
@@ -67,45 +67,48 @@ internal class EventLog(
     /** The events of many Pruefungsbloecke with one statement, each list in its order. */
     fun loadMany(ids: Set<PruefungsblockId>): Map<PruefungsblockId, List<StoredEvent>> =
         db
-            .selectFrom(EVENTS)
-            .where(EVENTS.PRUEFUNGSBLOCK_ID.eq(DSL.any(*ids.map { it.value }.toTypedArray())))
-            .orderBy(EVENTS.PRUEFUNGSBLOCK_ID, EVENTS.NR)
+            .selectFrom(PRUEFUNGSBLOCK_EVENTS)
+            .where(
+                PRUEFUNGSBLOCK_EVENTS.PRUEFUNGSBLOCK_ID.eq(
+                    DSL.any(*ids.map { it.value }.toTypedArray()),
+                ),
+            ).orderBy(PRUEFUNGSBLOCK_EVENTS.PRUEFUNGSBLOCK_ID, PRUEFUNGSBLOCK_EVENTS.NUMMER)
             .fetch { record ->
                 storedEvent(PruefungsblockId(checkNotNull(record.pruefungsblockId)), record)
             }.groupBy { it.pruefungsblock }
 
     /**
-     * Adds the [events] with their numbers. All events of a Vorgang have the same [zeitpunkt] and
+     * Adds the [events] with their numbers. All events of a Aenderungsvorgang have the same [zeitpunkt] and
      * the same [vorgangId], also if they belong to several Pruefungsbloecke.
      */
     fun append(
         pruefungsblock: PruefungsblockId,
         zeitpunkt: Instant,
-        vorgang: Vorgang,
+        aenderungsvorgang: Aenderungsvorgang,
         vorgangId: UUID,
-        events: List<Pair<EventNr, PruefungsblockEvent>>,
+        events: List<Pair<EventNummer, PruefungsblockEvent>>,
     ) {
         val records =
-            events.map { (nr, event) ->
+            events.map { (nummer, event) ->
                 val json = toJson(event)
-                EventsRecord().apply {
+                PruefungsblockEventsRecord().apply {
                     pruefungsblockId = pruefungsblock.value
-                    this.nr = nr.value
+                    this.nummer = nummer.value
                     typ = json.typ
-                    version = json.version
+                    datenVersion = json.version
                     this.zeitpunkt = zeitpunkt.atOffset(ZoneOffset.UTC)
-                    kennung = vorgang.kennung.value
-                    rolle = name(vorgang.rolle)
-                    begruendung = vorgang.begruendung
+                    kennung = aenderungsvorgang.kennung.value
+                    rolle = name(aenderungsvorgang.rolle)
+                    begruendung = aenderungsvorgang.begruendung
                     this.vorgangId = vorgangId
                     daten = json.daten
                 }
             }
         // Everything except the ID, which the database assigns.
-        val fields = EVENTS.fields().filter { it != EVENTS.ID }
+        val fields = PRUEFUNGSBLOCK_EVENTS.fields().filter { it != PRUEFUNGSBLOCK_EVENTS.ID }
         records.chunked(ROWS_PER_STATEMENT).forEach { chunk ->
             db
-                .insertInto(EVENTS, fields)
+                .insertInto(PRUEFUNGSBLOCK_EVENTS, fields)
                 .valuesOfRecords(
                     chunk.map {
                         it.into(*fields.toTypedArray())
@@ -116,22 +119,22 @@ internal class EventLog(
 
     private fun storedEvent(
         pruefungsblock: PruefungsblockId,
-        record: EventsRecord,
+        record: PruefungsblockEventsRecord,
     ): StoredEvent {
-        val nr = EventNr(checkNotNull(record.nr))
-        return withContext(pruefungsblock, nr) {
+        val nummer = EventNummer(checkNotNull(record.nummer))
+        return withContext(pruefungsblock, nummer) {
             StoredEvent(
                 id = checkNotNull(record.id),
                 pruefungsblock = pruefungsblock,
-                nr = nr,
+                nummer = nummer,
                 zeitpunkt = checkNotNull(record.zeitpunkt).toInstant(),
-                vorgang = vorgang(record),
+                aenderungsvorgang = aenderungsvorgang(record),
                 vorgangId = checkNotNull(record.vorgangId),
                 event =
                     fromJson(
                         EventJson(
                             checkNotNull(record.typ),
-                            checkNotNull(record.version),
+                            checkNotNull(record.datenVersion),
                             checkNotNull(record.daten),
                         ),
                     ),
@@ -139,8 +142,8 @@ internal class EventLog(
         }
     }
 
-    private fun vorgang(record: EventsRecord) =
-        Vorgang(
+    private fun aenderungsvorgang(record: PruefungsblockEventsRecord) =
+        Aenderungsvorgang(
             kennung =
                 exact(
                     checkNotNull(record.kennung),

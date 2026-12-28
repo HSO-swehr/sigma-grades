@@ -19,7 +19,7 @@ import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.BewertungenHochladen
 import sigma.domain.CommandRejection
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.HochgeladeneBewertung
 import sigma.domain.MAX_NAME_LENGTH
 import sigma.domain.MAX_UPLOAD_ROWS
@@ -388,7 +388,7 @@ class UploadTarget(
     val id: PruefungsblockId,
     val pruefungsblock: PruefungsblockBewertungen,
 ) {
-    val version: EventNr get() = pruefungsblock.version
+    val version: EventNummer get() = pruefungsblock.letzteEventNummer
     val stammdaten: PruefungsblockStammdaten get() = pruefungsblock.stammdaten
 
     /** After the Abschluss nobody can upload (requirements, section 4.4). */

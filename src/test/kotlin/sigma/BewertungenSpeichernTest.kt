@@ -17,6 +17,7 @@ import sigma.adapter.persistence.EventLog
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.AbweichenderNameBestaetigt
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
@@ -30,7 +31,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import java.net.http.HttpResponse
 import java.time.Clock
 import java.time.Duration
@@ -65,8 +65,8 @@ private const val ERRORS_NOW =
 private const val ALL_HEADERS = "Zeile|Nachname|Vorname|Matrikelnummer|Bewertung|Änderung"
 private const val PAGE_HEADERS = "Nachname|Vorname|Matrikelnummer|Bewertung"
 private const val EVENT_COLUMNS =
-    "nr, typ, version, zeitpunkt = '2026-12-23T08:00Z', kennung, rolle, begruendung"
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+    "nummer, typ, daten_version, zeitpunkt = '2026-12-23T08:00Z', kennung, rolle, begruendung"
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val KLAUSUR_ID = pruefungsblockId(1)
 private val PROJEKT_ID = pruefungsblockId(2)
 
@@ -100,7 +100,7 @@ class BewertungenSpeichernTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -189,8 +189,8 @@ class BewertungenSpeichernTest {
         val who = "t|$kennung|$rolle|Bewertungen hochgeladen"
         assertThat(
             rows(
-                "SELECT $EVENT_COLUMNS FROM events " +
-                    "WHERE pruefungsblock_id = '$KLAUSUR_ID' AND nr > 4 ORDER BY id",
+                "SELECT $EVENT_COLUMNS FROM pruefungsblock_events " +
+                    "WHERE pruefungsblock_id = '$KLAUSUR_ID' AND nummer > 4 ORDER BY id",
             ),
         ).containsExactly(
             "5|BewertungGeaendert|1|$who",
@@ -198,11 +198,11 @@ class BewertungenSpeichernTest {
             "7|AbweichenderNameBestaetigt|1|$who",
             "8|BewertungGeloescht|1|$who",
         )
-        // One Vorgang, and nothing else has got an event.
-        val saving = "FROM events WHERE begruendung = 'Bewertungen hochgeladen'"
+        // One Aenderungsvorgang, and nothing else has got an event.
+        val saving = "FROM pruefungsblock_events WHERE begruendung = 'Bewertungen hochgeladen'"
         assertThat(rows("SELECT count(DISTINCT vorgang_id), count(*) $saving"))
             .containsExactly("1|4")
-        assertThat(rows("SELECT count(*) FROM events")).containsExactly("9")
+        assertThat(rows("SELECT count(*) FROM pruefungsblock_events")).containsExactly("9")
         // The derived tables. The equal Bewertung keeps its event.
         assertThat(bewertungen(KLAUSUR_ID)).containsExactly(
             "100001|1,3|f|3",
@@ -210,7 +210,7 @@ class BewertungenSpeichernTest {
             "100005|krank|t|8",
             "100008|3,0|f|6",
         )
-        assertThat(rows("SELECT version FROM pruefungsblock WHERE id = '$KLAUSUR_ID'"))
+        assertThat(rows("SELECT letzte_event_nummer FROM pruefungsblock WHERE id = '$KLAUSUR_ID'"))
             .containsExactly("8")
         // The page shows all of them, and once the numbers.
         val page = benutzer.get(saved.location!!).body()
@@ -474,7 +474,8 @@ class BewertungenSpeichernTest {
             .contains("0 neu, 2000 geändert, 0 unverändert, 0 gelöscht.")
         assertThat(
             rows(
-                "SELECT typ, count(*), count(DISTINCT vorgang_id), max(nr) FROM events " +
+                "SELECT typ, count(*), count(DISTINCT vorgang_id), max(nummer) FROM " +
+                    "pruefungsblock_events " +
                     "WHERE begruendung = 'Bewertungen hochgeladen' GROUP BY typ ORDER BY typ",
             ),
         ).containsExactly("BewertungEingetragen|2000|1|2001", "BewertungGeaendert|2000|1|4001")
@@ -1031,7 +1032,7 @@ class BewertungenSpeichernTest {
     /** The derived table: Matrikelnummer, Bewertung, whether it is deleted, and its last event. */
     private fun bewertungen(id: PruefungsblockId): List<String> =
         rows(
-            "SELECT matrikelnummer, bewertung, geloescht, last_event FROM bewertung " +
+            "SELECT matrikelnummer, bewertung, geloescht, letzte_event_nummer FROM bewertung " +
                 "WHERE pruefungsblock_id = '$id' ORDER BY matrikelnummer",
         )
 
@@ -1048,7 +1049,7 @@ class BewertungenSpeichernTest {
     /** Everything that saving Bewertungen could change. */
     private fun data(): List<List<String>> =
         listOf(
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",

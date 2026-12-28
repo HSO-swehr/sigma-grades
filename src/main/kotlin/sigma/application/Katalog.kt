@@ -1,10 +1,11 @@
 package sigma.application
 
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.CommandRejection
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockAendern
 import sigma.domain.PruefungsblockAnlegen
 import sigma.domain.PruefungsblockEntfernen
@@ -12,7 +13,6 @@ import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.Studiengang
 import sigma.domain.StudiengangId
-import sigma.domain.Vorgang
 import sigma.domain.decide
 import sigma.ports.BenutzerDirectory
 import sigma.ports.PruefungsblockRepository
@@ -29,21 +29,31 @@ class Katalog(
     private val studiengaenge: StudiengangDirectory,
     private val rules: StammdatenRules,
 ) {
-    /** What the form for the [input] offers. Returns `null` if the Benutzer must not use it. */
+    /**
+     * What the form for the [input] offers. Returns `null` if the Benutzer must not use it. The
+     * Studiengaenge that the input contains and that are unknown are not offered, because saving
+     * removes them.
+     */
     fun choices(
         benutzer: AngemeldeterBenutzer,
         input: PruefungsblockInput,
         prueferSearch: String,
+        studiengangSearch: String,
     ): KatalogChoices? {
         if (!Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)) return null
         val kennungen = input.pruefer.mapNotNull(Benutzerkennung::of).toSet()
+        val ids = input.studiengaenge.mapNotNull(StudiengangId::of).toSet()
         return KatalogChoices(
             selectedPruefer = input.pruefer.map { SelectedPruefer(it, rules.findPruefer(it)) },
             pruefer =
-                searchPeople(prueferSearch) { words, limit ->
+                search(prueferSearch) { words, limit ->
                     directory.searchPruefer(words, without = kennungen, limit)
                 },
-            studiengaenge = studiengaenge.all(),
+            selectedStudiengaenge = ids.mapNotNull(studiengaenge::find),
+            studiengaenge =
+                search(studiengangSearch) { words, limit ->
+                    studiengaenge.search(words, without = ids, limit)
+                },
         )
     }
 
@@ -61,9 +71,13 @@ class Katalog(
             return CreateResult.Rejected(checked.errors + exists, existing)
         }
         val id = PruefungsblockId.create()
-        val vorgang = Vorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblock angelegt")
+        val aenderungsvorgang =
+            Aenderungsvorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblock angelegt")
         val outcome =
-            repository.change(id, vorgang) { decide(it, PruefungsblockAnlegen(stammdaten)) }
+            repository.change(
+                id,
+                aenderungsvorgang,
+            ) { decide(it, PruefungsblockAnlegen(stammdaten)) }
         return when (outcome) {
             is ActionOutcome.Accepted -> CreateResult.Created(id)
             // The new ID is random, so this never happens. A second attempt gets another one.
@@ -84,7 +98,7 @@ class Katalog(
         val stammdaten = pruefungsblock.stammdaten
         return EditablePruefungsblock(
             id = id,
-            version = pruefungsblock.version,
+            version = pruefungsblock.letzteEventNummer,
             stammdaten = stammdaten,
             pruefer = stammdaten.pruefer.associateWith(directory::find),
             studiengaenge = stammdaten.studiengaenge.associateWith(studiengaenge::find),
@@ -100,17 +114,17 @@ class Katalog(
     fun change(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
-        version: EventNr?,
+        version: EventNummer?,
         input: PruefungsblockInput,
     ): ChangeResult {
         if (!Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)) return ChangeResult.NotFound
         val current = repository.find(id) ?: return ChangeResult.NotFound
-        if (version == null || version != current.version) return ChangeResult.Outdated
+        if (version == null || version != current.letzteEventNummer) return ChangeResult.Outdated
         val checked = rules.check(input)
         val existing = findSame(checked, unlessSameAs = current.stammdaten)
         // Somebody may have saved since the state was loaded, even the same change. Then the
         // found one can be this Pruefungsblock itself. The answer is the newer state (ADR 7).
-        if (existing != null && repository.find(id)?.version != version) {
+        if (existing != null && repository.find(id)?.letzteEventNummer != version) {
             return ChangeResult.Outdated
         }
         val stammdaten = checked.stammdaten
@@ -118,12 +132,19 @@ class Katalog(
             val exists = setOfNotNull(InputError.EXISTS.takeIf { existing != null })
             return ChangeResult.Rejected(checked.errors + exists, existing)
         }
-        val vorgang = Vorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblock geändert")
+        val aenderungsvorgang =
+            Aenderungsvorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblock geändert")
         val command = PruefungsblockAendern(version, stammdaten)
-        return when (val outcome = repository.change(id, vorgang) { decide(it, command) }) {
+        return when (
+            val outcome =
+                repository.change(
+                    id,
+                    aenderungsvorgang,
+                ) { decide(it, command) }
+        ) {
             // Without an event the version stays the same.
             is ActionOutcome.Accepted -> {
-                val unchanged = outcome.value.version == version
+                val unchanged = outcome.value.letzteEventNummer == version
                 if (unchanged) ChangeResult.Unchanged else ChangeResult.Changed
             }
             is ActionOutcome.Rejected ->
@@ -144,14 +165,21 @@ class Katalog(
     fun remove(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
-        version: EventNr?,
+        version: EventNummer?,
     ): RemoveResult {
         if (!Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)) return RemoveResult.NotFound
         val current = repository.find(id) ?: return RemoveResult.NotFound
-        if (version == null || version != current.version) return RemoveResult.Outdated
-        val vorgang = Vorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblock entfernt")
+        if (version == null || version != current.letzteEventNummer) return RemoveResult.Outdated
+        val aenderungsvorgang =
+            Aenderungsvorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblock entfernt")
         val command = PruefungsblockEntfernen(version)
-        return when (val outcome = repository.change(id, vorgang) { decide(it, command) }) {
+        return when (
+            val outcome =
+                repository.change(
+                    id,
+                    aenderungsvorgang,
+                ) { decide(it, command) }
+        ) {
             is ActionOutcome.Accepted -> RemoveResult.Removed(outcome.value.stammdaten.datum)
             is ActionOutcome.Rejected ->
                 when (outcome.reason) {
@@ -191,9 +219,10 @@ class Katalog(
 class KatalogChoices(
     val selectedPruefer: List<SelectedPruefer>,
     /** `null` without a search. */
-    val pruefer: SearchResult?,
-    /** All of them, because there are only a few. */
-    val studiengaenge: List<Studiengang>,
+    val pruefer: SearchResult<Benutzer>?,
+    val selectedStudiengaenge: List<Studiengang>,
+    /** `null` without a search. */
+    val studiengaenge: SearchResult<Studiengang>?,
 )
 
 /** The [benutzer] is `null` if the Kennung cannot be assigned, or not any more. */
@@ -209,7 +238,7 @@ class SelectedPruefer(
  */
 class EditablePruefungsblock(
     val id: PruefungsblockId,
-    val version: EventNr,
+    val version: EventNummer,
     val stammdaten: PruefungsblockStammdaten,
     /** With `null` for those who are missing in the Benutzerverzeichnis. */
     val pruefer: Map<Benutzerkennung, Benutzer?>,

@@ -3,7 +3,7 @@ package sigma.application
 import sigma.domain.ActionOutcome
 import sigma.domain.AlleBewertungenLoeschen
 import sigma.domain.CommandRejection
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
@@ -33,13 +33,13 @@ class Bewertungen(
     }
 
     /**
-     * Deletes all Bewertungen with one Vorgang. The [version] is the state that the Benutzer has
+     * Deletes all Bewertungen with one Aenderungsvorgang. The [version] is the state that the Benutzer has
      * seen, `null` if the request names none (ADR 7).
      */
     fun deleteAll(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
-        version: EventNr?,
+        version: EventNummer?,
     ): DeletionResult {
         val seen = find(benutzer, id) ?: return DeletionResult.NotFound
         if (version == null || version != seen.version) return DeletionResult.Outdated
@@ -76,7 +76,7 @@ class BewertungenSummary(
     val id: PruefungsblockId,
     pruefungsblock: PruefungsblockBewertungen,
 ) {
-    val version: EventNr = pruefungsblock.version
+    val version: EventNummer = pruefungsblock.letzteEventNummer
     val stammdaten: PruefungsblockStammdaten = pruefungsblock.stammdaten
 
     val zustand: ZustandPruefungsblock = pruefungsblock.zustand

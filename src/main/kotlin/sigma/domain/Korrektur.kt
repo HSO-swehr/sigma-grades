@@ -5,37 +5,37 @@ package sigma.domain
  * that the Benutzer has seen (ADR 7).
  */
 data class BewertungHinzufuegen(
-    val version: EventNr,
+    val version: EventNummer,
     val matrikelnummer: Matrikelnummer,
     val bewertung: Bewertung,
-) : Command {
+) : PruefungsblockCommand {
     /** Without the data, because logs must not contain Bewertungen or Matrikelnummern. */
     override fun toString() = "BewertungHinzufuegen"
 }
 
 /**
- * Changes a single Bewertung after the Abschluss (requirements, section 4.6). [lastEvent] is the
+ * Changes a single Bewertung after the Abschluss (requirements, section 4.6). [letzteEventNummer] is the
  * event of this Bewertung that the Benutzer has seen (ADR 7).
  */
 data class BewertungAendern(
     val matrikelnummer: Matrikelnummer,
-    val lastEvent: EventNr,
+    val letzteEventNummer: EventNummer,
     val bewertung: Bewertung,
-) : Command {
+) : PruefungsblockCommand {
     /** Without the data, because logs must not contain Bewertungen or Matrikelnummern. */
     override fun toString() = "BewertungAendern"
 }
 
 /**
- * Deletes a single Bewertung after the Abschluss (requirements, section 4.6). [lastEvent] is the
+ * Deletes a single Bewertung after the Abschluss (requirements, section 4.6). [letzteEventNummer] is the
  * event of this Bewertung that the Benutzer has seen (ADR 7). [endsAbschluss] says whether he
  * expects that the Abschluss is revoked, because it is the last Bewertung.
  */
 data class BewertungLoeschen(
     val matrikelnummer: Matrikelnummer,
-    val lastEvent: EventNr,
+    val letzteEventNummer: EventNummer,
     val endsAbschluss: Boolean,
-) : Command {
+) : PruefungsblockCommand {
     /** Without the data, because logs must not contain Matrikelnummern. */
     override fun toString() = "BewertungLoeschen"
 }

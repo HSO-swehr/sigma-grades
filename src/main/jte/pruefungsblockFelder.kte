@@ -125,9 +125,6 @@
             <input id="prueferSuche" name="prueferSuche" value="${form.prueferSearch}">
             <span class="umriss"><button name="aktion" value="suchen" formaction="${action}#pruefer">Prüfer*innen suchen</button></span>
         </p>
-        @if(form.searchesNothing)
-            <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. ${notSaved}</p>
-        @endif
         @if(choices.pruefer != null)
             @template.suchergebnis(count = choices.pruefer.found.size, hasMore = choices.pruefer.hasMore)
             <ul>
@@ -150,13 +147,35 @@
         @if(dropped != null)
             @template.meldung(kind = MessageKind.WARNING, content = @`<p id="studiengaenge-hinweis"><strong>${dropped}</strong></p>`)
         @endif
-        <ul class="spalten">
-            @for(studiengang in choices.studiengaenge)
-                <li><label>
-                    <input type="checkbox" name="studiengang" value="${studiengang.id.value}" checked="${studiengang.id.value in form.studiengaenge}">
-                    ${studiengang.text}
-                </label></li>
-            @endfor
-        </ul>
+        @if(choices.selectedStudiengaenge.isNotEmpty())
+            <p>Ausgewählt:</p>
+            <ul>
+                @for(selected in choices.selectedStudiengaenge)
+                    <li><label>
+                        <input type="checkbox" name="studiengang" value="${selected.id.value}" checked>
+                        ${selected.text}
+                    </label></li>
+                @endfor
+            </ul>
+        @endif
+        <p class="zeile">
+            <label for="studiengangSuche">Name oder ID</label>
+            <input id="studiengangSuche" name="studiengangSuche" value="${form.studiengangSearch}">
+            <span class="umriss"><button name="aktion" value="suchen" formaction="${action}#studiengaenge">Studiengänge suchen</button></span>
+        </p>
+        @if(form.searchesNothing)
+            <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. ${notSaved}</p>
+        @endif
+        @if(choices.studiengaenge != null)
+            @template.suchergebnis(count = choices.studiengaenge.found.size, hasMore = choices.studiengaenge.hasMore)
+            <ul>
+                @for(found in choices.studiengaenge.found)
+                    <li><label>
+                        <input type="checkbox" name="studiengang" value="${found.id.value}">
+                        ${found.text}
+                    </label></li>
+                @endfor
+            </ul>
+        @endif
     </fieldset>
 </section>

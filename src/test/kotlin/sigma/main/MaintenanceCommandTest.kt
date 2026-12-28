@@ -24,8 +24,8 @@ private const val PRUEFUNGSBLOECKE =
 
 private const val EVENTS =
     """
-    SELECT concat_ws('|', typ, version, kennung, rolle, begruendung, count(*))
-    FROM events GROUP BY typ, version, kennung, rolle, begruendung
+    SELECT concat_ws('|', typ, daten_version, kennung, rolle, begruendung, count(*))
+    FROM pruefungsblock_events GROUP BY typ, daten_version, kennung, rolle, begruendung
     """
 
 /** Runs the commands like the container `wartung`, with the jar that Gradle has just built. */

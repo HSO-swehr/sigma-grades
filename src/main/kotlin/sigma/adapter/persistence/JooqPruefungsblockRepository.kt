@@ -5,13 +5,13 @@ import org.jooq.SQLDialect
 import org.jooq.impl.DSL
 import sigma.adapter.persistence.jooq.tables.references.PRUEFUNGSBLOCK
 import sigma.domain.ActionOutcome
-import sigma.domain.EventNr
+import sigma.domain.Aenderungsvorgang
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockKey
 import sigma.domain.PruefungsblockScope
-import sigma.domain.Vorgang
 import sigma.domain.evolve
 import sigma.ports.KatalogReader
 import sigma.ports.PruefungsblockRepository
@@ -33,7 +33,7 @@ class JooqPruefungsblockRepository(
 
     override fun change(
         id: PruefungsblockId,
-        vorgang: Vorgang,
+        aenderungsvorgang: Aenderungsvorgang,
         decide: (PruefungsblockBewertungen?) -> ActionOutcome<List<PruefungsblockEvent>>,
     ): ActionOutcome<PruefungsblockBewertungen> =
         db.transactionResult { transaction ->
@@ -45,7 +45,11 @@ class JooqPruefungsblockRepository(
             when (val outcome = decide(before)) {
                 is ActionOutcome.Rejected -> outcome
                 is ActionOutcome.Accepted -> {
-                    val after = VorgangWriter(db, vorgang).write(id, before, outcome.value)
+                    val after =
+                        VorgangWriter(
+                            db,
+                            aenderungsvorgang,
+                        ).write(id, before, outcome.value)
                     ActionOutcome.Accepted(
                         checkNotNull(after) { "Pruefungsblock $id: there is no event" },
                     )
@@ -58,10 +62,12 @@ class JooqPruefungsblockRepository(
             override fun load(ids: Set<PruefungsblockId>) = states(EventLog(db).loadMany(ids))
 
             override fun withDatum(daten: Set<LocalDate>) = keys(db, daten)
+
+            override fun count() = db.fetchCount(PRUEFUNGSBLOCK)
         }
 
     override fun changeMany(
-        vorgang: Vorgang,
+        aenderungsvorgang: Aenderungsvorgang,
         scope: PruefungsblockScope.All,
         ids: Set<PruefungsblockId>,
         decide: (KatalogReader) -> Map<PruefungsblockId, List<PruefungsblockEvent>>,
@@ -76,7 +82,7 @@ class JooqPruefungsblockRepository(
             ids.sortedBy { "$it" }.forEach(eventLog::lock)
             val before = states(eventLog.loadMany(ids))
             val events = decide(LockedKatalog(db, ids, before))
-            val writer = VorgangWriter(db, vorgang)
+            val writer = VorgangWriter(db, aenderungsvorgang)
             events.forEach { (id, new) ->
                 check(id in ids) { "Pruefungsblock $id is not locked" }
                 if (new.isNotEmpty()) writer.write(id, before[id], new)
@@ -116,12 +122,14 @@ class JooqPruefungsblockRepository(
         }
 
         override fun withDatum(daten: Set<LocalDate>) = keys(db, daten)
+
+        override fun count() = db.fetchCount(PRUEFUNGSBLOCK)
     }
 
-    /** Writes the events of one Vorgang, which all get one time and one Vorgangs-ID. */
+    /** Writes the events of one Aenderungsvorgang, which all get one time and one Vorgangs-ID. */
     private inner class VorgangWriter(
         db: DSLContext,
-        private val vorgang: Vorgang,
+        private val aenderungsvorgang: Aenderungsvorgang,
     ) {
         private val eventLog = EventLog(db)
         private val derivedTables = DerivedTables(db)
@@ -139,11 +147,17 @@ class JooqPruefungsblockRepository(
             before: PruefungsblockBewertungen?,
             events: List<PruefungsblockEvent>,
         ): PruefungsblockBewertungen? {
-            val firstNr = (before?.version?.value ?: 0) + 1
-            val numbered = events.mapIndexed { index, event -> EventNr(firstNr + index) to event }
-            val after = numbered.fold(before) { state, (nr, e) -> next(id, state, nr, e) }
+            val firstNr = (before?.letzteEventNummer?.value ?: 0) + 1
+            val numbered =
+                events.mapIndexed {
+                    index,
+                    event,
+                    ->
+                    EventNummer(firstNr + index) to event
+                }
+            val after = numbered.fold(before) { state, (nummer, e) -> next(id, state, nummer, e) }
             if (after != null && numbered.isNotEmpty()) {
-                eventLog.append(id, now, vorgang, vorgangId, numbered)
+                eventLog.append(id, now, aenderungsvorgang, vorgangId, numbered)
                 derivedTables.update(id, after, numbered)
             }
             return after
@@ -186,28 +200,31 @@ class JooqPruefungsblockRepository(
         events: List<StoredEvent>,
     ): PruefungsblockBewertungen? =
         events.foldIndexed(null as PruefungsblockBewertungen?) { index, state, stored ->
-            check(stored.nr == EventNr(index + 1)) {
+            check(stored.nummer == EventNummer(index + 1)) {
                 "Pruefungsblock $id: event ${index + 1} is missing"
             }
-            next(id, state, stored.nr, stored.event)
+            next(id, state, stored.nummer, stored.event)
         }
 
     private fun next(
         id: PruefungsblockId,
         state: PruefungsblockBewertungen?,
-        nr: EventNr,
+        nummer: EventNummer,
         event: PruefungsblockEvent,
-    ): PruefungsblockBewertungen = withContext(id, nr) { evolve(state, event, nr) }
+    ): PruefungsblockBewertungen = withContext(id, nummer) { evolve(state, event, nummer) }
 }
 
 /** Adds to errors which event is affected. */
 internal fun <T> withContext(
     pruefungsblock: PruefungsblockId,
-    nr: EventNr,
+    nummer: EventNummer,
     action: () -> T,
 ): T =
     try {
         action()
     } catch (e: RuntimeException) {
-        throw IllegalStateException("Pruefungsblock $pruefungsblock, event $nr: ${e.message}", e)
+        throw IllegalStateException(
+            "Pruefungsblock $pruefungsblock, event $nummer: ${e.message}",
+            e,
+        )
     }

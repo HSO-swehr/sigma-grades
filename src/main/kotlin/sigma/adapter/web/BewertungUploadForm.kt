@@ -2,7 +2,7 @@ package sigma.adapter.web
 
 import sigma.application.ShownUpload
 import sigma.application.UploadPreview
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.Matrikelnummer
 import sigma.domain.PersonName
 import sigma.domain.PruefungsblockId
@@ -74,7 +74,7 @@ object BewertungUploadForm {
         FormJson.read(json, FormUpload::class.java) { form ->
             ShownUpload(
                 pruefungsblock = checkNotNull(PruefungsblockId.of(form.pruefungsblock)),
-                version = EventNr(form.version),
+                version = EventNummer(form.version),
                 rows = form.zeilen.map(::uploadRow),
                 names =
                     form.namen.map {

@@ -12,8 +12,8 @@ import sigma.benutzer
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
+import sigma.domain.Kohorte
 import sigma.domain.Matrikelnummer
-import sigma.domain.Studium
 import sigma.execute
 import sigma.studiengangId
 
@@ -196,6 +196,6 @@ class JooqBenutzerRepositoryTest {
         kennung(kennung),
         "Vera",
         "Beispiel",
-        BenutzerRolle.Student(Matrikelnummer.of(nummer)!!, Studium(studiengangId("AI"), 3)),
+        BenutzerRolle.Student(Matrikelnummer.of(nummer)!!, Kohorte(studiengangId("AI"), 3)),
     )
 }

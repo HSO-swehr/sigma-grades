@@ -6,6 +6,7 @@ import org.jooq.impl.DSL
 import sigma.adapter.persistence.EventLog
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
@@ -16,7 +17,6 @@ import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
-import sigma.domain.Vorgang
 import sigma.ports.PruefungsblockRepository
 import java.net.http.HttpResponse
 import java.time.Clock
@@ -25,7 +25,7 @@ import java.time.LocalTime
 import java.util.concurrent.atomic.AtomicReference
 
 /** What prepares the data. Nothing that a test checks has this Kennung. */
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 
 /**
  * The complete server for the tests of what the Pruefungsamt does after the Abschluss: single
@@ -49,7 +49,7 @@ class KorrekturServer : AutoCloseable {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -103,7 +103,7 @@ class KorrekturServer : AutoCloseable {
     /** The derived table: Matrikelnummer, Bewertung, whether it is deleted, and its last event. */
     fun bewertungen(id: PruefungsblockId = KLAUSUR_ID): List<String> =
         rows(
-            "SELECT matrikelnummer, bewertung, geloescht, last_event FROM bewertung " +
+            "SELECT matrikelnummer, bewertung, geloescht, letzte_event_nummer FROM bewertung " +
                 "WHERE pruefungsblock_id = '$id' ORDER BY matrikelnummer",
         )
 
@@ -113,21 +113,23 @@ class KorrekturServer : AutoCloseable {
      */
     fun korrekturen(): List<String> =
         rows(
-            "SELECT nr, typ, version, zeitpunkt = '2026-12-23T08:00Z', kennung, rolle, " +
-                "begruendung FROM events WHERE kennung <> 'irichter' ORDER BY id",
+            "SELECT nummer, typ, daten_version, zeitpunkt = '2026-12-23T08:00Z', kennung, rolle, " +
+                "begruendung FROM pruefungsblock_events WHERE kennung <> 'irichter' ORDER BY id",
         )
 
     /** The number of Vorgaenge of the Korrekturen, and how many events these Vorgaenge have. */
     fun vorgaenge(): String {
-        val own = "SELECT vorgang_id FROM events WHERE kennung <> 'irichter'"
-        val query = "SELECT count(DISTINCT vorgang_id), count(*) FROM events WHERE vorgang_id IN"
+        val own = "SELECT vorgang_id FROM pruefungsblock_events WHERE kennung <> 'irichter'"
+        val query =
+            "SELECT count(DISTINCT vorgang_id), count(*) FROM pruefungsblock_events " +
+                "WHERE vorgang_id IN"
         return rows("$query ($own)").single()
     }
 
     /** Everything that a Korrektur could change. */
     fun data(): List<List<String>> =
         listOf(
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",

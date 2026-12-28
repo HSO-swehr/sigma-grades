@@ -45,7 +45,7 @@ class BewertungenLoeschenController(
     ): ResponseEntity<String> {
         val benutzer = checkNotNull(request.benutzer)
         val pruefungsblockId = PruefungsblockId.of(id) ?: throw notFound()
-        val result = bewertungen.deleteAll(benutzer, pruefungsblockId, parseEventNr(version))
+        val result = bewertungen.deleteAll(benutzer, pruefungsblockId, parseEventNummer(version))
         return when (result) {
             is DeletionResult.Deleted -> {
                 val url = pruefungsblockId.url

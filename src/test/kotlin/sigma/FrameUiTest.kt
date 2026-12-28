@@ -15,12 +15,12 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
-import sigma.domain.Vorgang
 import java.time.Duration
 
 /** The bar, the logo, the link to the content and the hint about the Sitzung (user story U33). */
@@ -208,13 +208,21 @@ class FrameUiTest {
         showHint()
         link("Abbrechen").focus()
 
-        // Backwards, so that the browser scrolls up.
+        // Backwards, so that the browser scrolls up. The hint is part of the header, so the steps
+        // that reach the header are not counted.
         val spaces =
             List(40) {
                 page.keyboard().press("Shift+Tab")
-                spaceBelowHint()
-            }
+                if (page.evaluate("() => document.activeElement.closest('main') !== null") ==
+                    true
+                ) {
+                    spaceBelowHint()
+                } else {
+                    null
+                }
+            }.filterNotNull()
 
+        assertThat(spaces).hasSizeGreaterThan(20)
         assertThat(spaces).allSatisfy { assertThat(it).isGreaterThanOrEqualTo(OUTLINE) }
     }
 
@@ -255,10 +263,11 @@ class FrameUiTest {
         id: PruefungsblockId,
         events: List<PruefungsblockEvent>,
     ) {
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
         val outcome =
             JooqPruefungsblockRepository(database.asApplication(), clock)
-                .change(id, vorgang) { ActionOutcome.Accepted(events) }
+                .change(id, aenderungsvorgang) { ActionOutcome.Accepted(events) }
         check(outcome is ActionOutcome.Accepted)
     }
 

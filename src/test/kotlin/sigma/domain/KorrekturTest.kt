@@ -15,8 +15,8 @@ private val ANGELEGT = PruefungsblockAngelegt(STAMMDATEN)
 /** The events 2 and 3. */
 private val A_EINGETRAGEN = BewertungEingetragen(A, Bewertung.NOTE_1_3)
 private val B_EINGETRAGEN = BewertungEingetragen(B, Bewertung.KRANK)
-private val A_NR = EventNr(2)
-private val B_NR = EventNr(3)
+private val A_NR = EventNummer(2)
+private val B_NR = EventNummer(3)
 
 /** The rules for single Bewertungen after the Abschluss (requirements, section 4.6). */
 class KorrekturTest {
@@ -41,15 +41,15 @@ class KorrekturTest {
 
     @Test
     fun `adding gives one event, and the Pruefungsblock stays abgeschlossen`() {
-        val command = BewertungHinzufuegen(one.version, B, Bewertung.NOTE_5_0)
+        val command = BewertungHinzufuegen(one.letzteEventNummer, B, Bewertung.NOTE_5_0)
 
         val after = accept(one, command, BewertungEingetragen(B, Bewertung.NOTE_5_0))
 
         assertThat(after).isEqualTo(
             one.copy(
-                version = EventNr(4),
+                letzteEventNummer = EventNummer(4),
                 bewertungen =
-                    one.bewertungen + (B to GueltigeBewertung(Bewertung.NOTE_5_0, EventNr(4))),
+                    one.bewertungen + (B to GueltigeBewertung(Bewertung.NOTE_5_0, EventNummer(4))),
             ),
         )
         assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.ABGESCHLOSSEN)
@@ -59,10 +59,10 @@ class KorrekturTest {
     fun `a deleted Bewertung can be added again, also with the same value`() {
         val state = replay(two, BewertungGeloescht(A, Bewertung.NOTE_1_3))
 
-        val command = BewertungHinzufuegen(state.version, A, Bewertung.NOTE_1_3)
+        val command = BewertungHinzufuegen(state.letzteEventNummer, A, Bewertung.NOTE_1_3)
         val after = accept(state, command, A_EINGETRAGEN)
 
-        assertThat(after.bewertungen.getValue(A).lastEvent).isEqualTo(EventNr(6))
+        assertThat(after.bewertungen.getValue(A).letzteEventNummer).isEqualTo(EventNummer(6))
     }
 
     @Test
@@ -70,7 +70,7 @@ class KorrekturTest {
         listOf(Bewertung.NOTE_1_3, Bewertung.NOTE_2_0, Bewertung.BESTANDEN).forEach {
             assertRejected(
                 one,
-                BewertungHinzufuegen(one.version, A, it),
+                BewertungHinzufuegen(one.letzteEventNummer, A, it),
                 CommandRejection.BEWERTUNG_EXISTS,
             )
         }
@@ -83,7 +83,7 @@ class KorrekturTest {
             listOf(A, B).forEach {
                 assertRejected(
                     state,
-                    BewertungHinzufuegen(state.version, it, Bewertung.NOTE_1_0),
+                    BewertungHinzufuegen(state.letzteEventNummer, it, Bewertung.NOTE_1_0),
                     CommandRejection.NOT_ABGESCHLOSSEN,
                     what,
                 )
@@ -97,7 +97,7 @@ class KorrekturTest {
             val state = replay(two, event)
             assertRejected(
                 state,
-                BewertungHinzufuegen(two.version, C, Bewertung.NOTE_1_0),
+                BewertungHinzufuegen(two.letzteEventNummer, C, Bewertung.NOTE_1_0),
                 CommandRejection.VERSION_OUTDATED,
                 what,
             )
@@ -115,9 +115,15 @@ class KorrekturTest {
 
         assertThat(after).isEqualTo(
             two.copy(
-                version = EventNr(5),
+                letzteEventNummer = EventNummer(5),
                 bewertungen =
-                    two.bewertungen + (A to GueltigeBewertung(Bewertung.TAEUSCHUNG, EventNr(5))),
+                    two.bewertungen + (
+                        A to
+                            GueltigeBewertung(
+                                Bewertung.TAEUSCHUNG,
+                                EventNummer(5),
+                            )
+                    ),
             ),
         )
         assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.ABGESCHLOSSEN)
@@ -141,7 +147,13 @@ class KorrekturTest {
         val after = accept(two, command, BewertungGeloescht(B, Bewertung.KRANK))
 
         assertThat(after)
-            .isEqualTo(two.copy(version = EventNr(5), bewertungen = two.bewertungen - B))
+            .isEqualTo(
+                two.copy(
+                    letzteEventNummer = EventNummer(5),
+                    bewertungen =
+                        two.bewertungen - B,
+                ),
+            )
         assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.ABGESCHLOSSEN)
         assertThat(after.locked).isTrue()
     }
@@ -159,7 +171,7 @@ class KorrekturTest {
                 PruefungsblockAbschlussAufgehoben,
             )
 
-        assertThat(after.version).isEqualTo(EventNr(7))
+        assertThat(after.letzteEventNummer).isEqualTo(EventNummer(7))
         assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.OHNE_BEWERTUNGEN)
         assertThat(after.locked).isFalse()
         assertThat(after.removable).isFalse()
@@ -220,9 +232,11 @@ class KorrekturTest {
             empty,
         ).forEach { assertOutdated(it, A_NR) }
         // The version of the Pruefungsblock and the event of another Bewertung are no replacement.
-        listOf(two.version, B_NR, EventNr(1), EventNr(99)).forEach { assertOutdated(two, it) }
+        listOf(two.letzteEventNummer, B_NR, EventNummer(1), EventNummer(99)).forEach {
+            assertOutdated(two, it)
+        }
 
-        val nr = again.bewertungen.getValue(A).lastEvent
+        val nr = again.bewertungen.getValue(A).letzteEventNummer
         accept(
             again,
             BewertungAendern(A, nr, Bewertung.NOTE_2_0),
@@ -258,7 +272,7 @@ class KorrekturTest {
                 )
 
             (Bewertung.entries - start).forEach {
-                val add = BewertungHinzufuegen(state.version, B, it)
+                val add = BewertungHinzufuegen(state.letzteEventNummer, B, it)
                 val change = BewertungAendern(A, A_NR, it)
                 if (art in it.arten) {
                     accept(state, add, BewertungEingetragen(B, it))
@@ -274,11 +288,11 @@ class KorrekturTest {
 
     @Test
     fun `the texts of the commands contain no data`() {
-        assertThat("${BewertungHinzufuegen(EventNr(1), A, Bewertung.KRANK)}")
+        assertThat("${BewertungHinzufuegen(EventNummer(1), A, Bewertung.KRANK)}")
             .isEqualTo("BewertungHinzufuegen")
-        assertThat("${BewertungAendern(A, EventNr(1), Bewertung.KRANK)}")
+        assertThat("${BewertungAendern(A, EventNummer(1), Bewertung.KRANK)}")
             .isEqualTo("BewertungAendern")
-        assertThat("${BewertungLoeschen(A, EventNr(1), endsAbschluss = true)}")
+        assertThat("${BewertungLoeschen(A, EventNummer(1), endsAbschluss = true)}")
             .isEqualTo("BewertungLoeschen")
     }
 
@@ -298,20 +312,20 @@ class KorrekturTest {
     /** Nobody can change or delete the Bewertung [A] with this event. */
     private fun assertOutdated(
         state: PruefungsblockBewertungen,
-        lastEvent: EventNr,
+        letzteEventNummer: EventNummer,
     ) {
         val outdated = CommandRejection.BEWERTUNG_OUTDATED
         listOf(Bewertung.NOTE_3_0, Bewertung.NOTE_1_3, Bewertung.BESTANDEN).forEach {
-            assertRejected(state, BewertungAendern(A, lastEvent, it), outdated)
+            assertRejected(state, BewertungAendern(A, letzteEventNummer, it), outdated)
         }
         listOf(true, false).forEach {
-            assertRejected(state, BewertungLoeschen(A, lastEvent, it), outdated)
+            assertRejected(state, BewertungLoeschen(A, letzteEventNummer, it), outdated)
         }
     }
 
     private fun assertRejected(
         state: PruefungsblockBewertungen,
-        command: Command,
+        command: PruefungsblockCommand,
         rejection: CommandRejection,
         what: String = "",
     ) {
@@ -323,7 +337,7 @@ class KorrekturTest {
     /** The command gives exactly these events. Returns the state after them. */
     private fun accept(
         state: PruefungsblockBewertungen,
-        command: Command,
+        command: PruefungsblockCommand,
         vararg events: PruefungsblockEvent,
     ): PruefungsblockBewertungen {
         assertThat(decide(state, command)).isEqualTo(ActionOutcome.Accepted(events.toList()))
@@ -331,11 +345,11 @@ class KorrekturTest {
     }
 
     private fun replay(vararg events: PruefungsblockEvent): PruefungsblockBewertungen =
-        replay(evolve(null, events.first(), EventNr.FIRST), *events.drop(1).toTypedArray())
+        replay(evolve(null, events.first(), EventNummer.FIRST), *events.drop(1).toTypedArray())
 
     private fun replay(
         state: PruefungsblockBewertungen,
         vararg events: PruefungsblockEvent,
     ): PruefungsblockBewertungen =
-        events.fold(state) { before, event -> evolve(before, event, before.version.next) }
+        events.fold(state) { before, event -> evolve(before, event, before.letzteEventNummer.next) }
 }

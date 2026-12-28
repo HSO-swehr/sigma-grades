@@ -13,10 +13,11 @@ import sigma.application.Aktion
 import sigma.application.AngemeldeterBenutzer
 import sigma.application.Rechte
 import sigma.domain.ActionOutcome.Accepted
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung.BESTANDEN
 import sigma.domain.BewertungEingetragen
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockEntfernt
@@ -25,7 +26,6 @@ import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockKey
 import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import sigma.domain.key
 import sigma.kennung
 import sigma.matrikelnummer
@@ -41,18 +41,24 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 private val START = Instant.parse("2027-02-03T10:15:30Z")
-private val BY_HAND = Vorgang(kennung("amt"), BenutzerRolle.Pruefungsamt, "Prüfungsblock angelegt")
+private val BY_HAND =
+    Aenderungsvorgang(kennung("amt"), BenutzerRolle.Pruefungsamt, "Prüfungsblock angelegt")
 private val IMPORT =
-    Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Prüfungsblöcke importiert")
+    Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Prüfungsblöcke importiert")
 private val A = pruefungsblockId(1)
 private val B = pruefungsblockId(2)
 private val C = pruefungsblockId(3)
 private val RENAMED = STAMMDATEN.copy(namen = listOf("Neu"))
 private val TABLES =
-    listOf("events", "pruefungsblock", "pruefungsblock_pruefer", "pruefungsblock_studiengang") +
+    listOf(
+        "pruefungsblock_events",
+        "pruefungsblock",
+        "pruefungsblock_pruefer",
+        "pruefungsblock_studiengang",
+    ) +
         "bewertung"
 
-/** One Vorgang over many Pruefungsbloecke, as the import of a list needs it (user story U20). */
+/** One Aenderungsvorgang over many Pruefungsbloecke, as the import of a list needs it (user story U20). */
 class JooqPruefungsblockRepositoryImportTest {
     private val database = TestDatabase().migrated()
 
@@ -82,7 +88,7 @@ class JooqPruefungsblockRepositoryImportTest {
     // ---------- Writing ----------
 
     @Test
-    fun `writes the events of new and existing Pruefungsbloecke as one Vorgang`() {
+    fun `writes the events of new and existing Pruefungsbloecke as one Aenderungsvorgang`() {
         change(A, PruefungsblockAngelegt(STAMMDATEN))
         change(
             B,
@@ -100,25 +106,25 @@ class JooqPruefungsblockRepositoryImportTest {
         }
 
         // The numbers continue for every Pruefungsblock.
-        assertThat(events(A).map { it.nr.value to it.event }).containsExactly(
+        assertThat(events(A).map { it.nummer.value to it.event }).containsExactly(
             1 to PruefungsblockAngelegt(STAMMDATEN),
             2 to PruefungsblockStammdatenGeaendert(STAMMDATEN, RENAMED),
         )
-        assertThat(events(B).map { it.nr.value }).containsExactly(1, 2, 3)
+        assertThat(events(B).map { it.nummer.value }).containsExactly(1, 2, 3)
         assertThat(events(B).last().event)
             .isEqualTo(PruefungsblockStammdatenGeaendert(OTHER_STAMMDATEN, reassigned))
-        assertThat(events(C).map { it.nr.value to it.event })
+        assertThat(events(C).map { it.nummer.value to it.event })
             .containsExactly(1 to PruefungsblockAngelegt(STAMMDATEN))
-        // One time, one Vorgangs-ID and one Vorgang for all of them, other ones than before.
+        // One time, one Vorgangs-ID and one Aenderungsvorgang for all of them, other ones than before.
         val imported = listOf(events(A).last(), events(B).last(), events(C).last())
-        assertThat(imported.map { it.vorgang }.toSet()).containsExactly(IMPORT)
+        assertThat(imported.map { it.aenderungsvorgang }.toSet()).containsExactly(IMPORT)
         assertThat(imported.map { it.zeitpunkt }.toSet()).hasSize(1)
         assertThat(imported.map { it.vorgangId }.toSet()).hasSize(1)
         val byHand = events(A).take(1) + events(B).take(2)
         assertThat(byHand.map { it.zeitpunkt }).doesNotContain(imported.first().zeitpunkt)
         assertThat(byHand.map { it.vorgangId }).doesNotContain(imported.first().vorgangId)
         assertThat((byHand.map { it.vorgangId } + imported.first().vorgangId).toSet()).hasSize(3)
-        assertThat(byHand.map { it.vorgang }.toSet()).containsExactly(BY_HAND)
+        assertThat(byHand.map { it.aenderungsvorgang }.toSet()).containsExactly(BY_HAND)
     }
 
     @Test
@@ -132,12 +138,12 @@ class JooqPruefungsblockRepositoryImportTest {
             )
         }
 
-        assertThat(repository.find(A)).isEqualTo(PruefungsblockBewertungen(RENAMED, EventNr(2)))
+        assertThat(repository.find(A)).isEqualTo(PruefungsblockBewertungen(RENAMED, EventNummer(2)))
         assertThat(repository.find(C))
-            .isEqualTo(PruefungsblockBewertungen(OTHER_STAMMDATEN, EventNr(1)))
+            .isEqualTo(PruefungsblockBewertungen(OTHER_STAMMDATEN, EventNummer(1)))
         assertThat(
             query(
-                "SELECT id || ' ' || array_to_string(namen, '+') || ' ' || version " +
+                "SELECT id || ' ' || array_to_string(namen, '+') || ' ' || letzte_event_nummer " +
                     "FROM pruefungsblock ORDER BY 1",
             ),
         ).containsExactly("$A Neu 2", "$C Projektarbeit 1")
@@ -161,7 +167,7 @@ class JooqPruefungsblockRepositoryImportTest {
             )
         }
 
-        assertThat(events(A).map { it.nr.value }).containsExactly(1, 2)
+        assertThat(events(A).map { it.nummer.value }).containsExactly(1, 2)
         assertThat(repository.find(A)?.stammdaten).isEqualTo(RENAMED)
     }
 
@@ -175,8 +181,11 @@ class JooqPruefungsblockRepositoryImportTest {
             }
         }
 
-        assertThat(query("SELECT count(*) || ' ' || count(DISTINCT vorgang_id) FROM events"))
-            .containsExactly("2000 1")
+        assertThat(
+            query(
+                "SELECT count(*) || ' ' || count(DISTINCT vorgang_id) FROM pruefungsblock_events",
+            ),
+        ).containsExactly("2000 1")
         assertThat(query("SELECT count(*) FROM pruefungsblock")).containsExactly("2000")
         assertThat(repository.reader(all).load(ids.toSet())).hasSize(2000)
     }
@@ -261,8 +270,8 @@ class JooqPruefungsblockRepositoryImportTest {
         change(pruefungsblockId(4), PruefungsblockAngelegt(STAMMDATEN))
         val expected =
             mapOf(
-                A to PruefungsblockBewertungen(STAMMDATEN, EventNr(1)),
-                B to PruefungsblockBewertungen(OTHER_STAMMDATEN, EventNr(2), entfernt = true),
+                A to PruefungsblockBewertungen(STAMMDATEN, EventNummer(1)),
+                B to PruefungsblockBewertungen(OTHER_STAMMDATEN, EventNummer(2), entfernt = true),
             )
 
         assertThat(repository.reader(all).load(setOf(A, B, C))).isEqualTo(expected)
@@ -350,7 +359,7 @@ class JooqPruefungsblockRepositoryImportTest {
             waits = true,
         )
 
-        assertThat(changeSaw).isEqualTo(PruefungsblockBewertungen(STAMMDATEN, EventNr(1)))
+        assertThat(changeSaw).isEqualTo(PruefungsblockBewertungen(STAMMDATEN, EventNummer(1)))
     }
 
     @Test
@@ -400,7 +409,7 @@ class JooqPruefungsblockRepositoryImportTest {
             changeMayContinue.countDown()
         }
 
-        assertThat(importSaw).isEqualTo(PruefungsblockBewertungen(RENAMED, EventNr(2)))
+        assertThat(importSaw).isEqualTo(PruefungsblockBewertungen(RENAMED, EventNummer(2)))
     }
 
     /**

@@ -22,4 +22,7 @@ interface KatalogReader {
      * [PruefungsblockKey].
      */
     fun withDatum(daten: Set<LocalDate>): Map<PruefungsblockId, PruefungsblockKey>
+
+    /** The number of all Pruefungsbloecke, without removed ones. */
+    fun count(): Int
 }

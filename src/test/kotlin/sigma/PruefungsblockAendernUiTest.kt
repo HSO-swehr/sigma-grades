@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
@@ -22,7 +23,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import java.time.Clock
 import java.time.LocalTime
 
@@ -73,7 +73,7 @@ class PruefungsblockAendernUiTest {
         assertThat(field("benotet")).isChecked()
         assertThat(field("Thomas Fischer (tfischer)")).isChecked()
         assertThat(field("Angewandte Informatik (AI-B)")).isChecked()
-        assertThat(field("Wirtschaftsinformatik (WIN-B)")).not().isChecked()
+        assertThat(field("Wirtschaftsinformatik (WIN-B)")).hasCount(0)
         assertAccessible(javaScript)
 
         // The order of the parts of a time depends on the language of the browser.
@@ -154,6 +154,7 @@ class PruefungsblockAendernUiTest {
         open("/pruefungsblock/$id/aendern")
         val newer = STORED.copy(beginn = LocalTime.of(9, 0))
         write(id, PruefungsblockStammdatenGeaendert(STORED, newer))
+        searchStudiengang("Wirtschaftsinformatik")
         tabTo(field("Wirtschaftsinformatik (WIN-B)"))
         page.keyboard().press("Space")
         tabTo(button("Änderungen speichern"))
@@ -208,6 +209,7 @@ class PruefungsblockAendernUiTest {
 
         tabTo(field("Thomas Fischer (tfischer)"))
         page.keyboard().press("Space")
+        searchStudiengang("Wirtschaftsinformatik")
         tabTo(field("Wirtschaftsinformatik (WIN-B)"))
         page.keyboard().press("Space")
         tabTo(button("Änderungen speichern"))
@@ -363,8 +365,13 @@ class PruefungsblockAendernUiTest {
         id: PruefungsblockId,
         vararg events: PruefungsblockEvent,
     ) {
-        val vorgang = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
-        val outcome = repository.change(id, vorgang) { ActionOutcome.Accepted(events.toList()) }
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+        val outcome =
+            repository.change(
+                id,
+                aenderungsvorgang,
+            ) { ActionOutcome.Accepted(events.toList()) }
         check(outcome is ActionOutcome.Accepted)
     }
 
@@ -392,6 +399,13 @@ class PruefungsblockAendernUiTest {
         tabTo(link(namen))
         page.keyboard().press("Enter")
         assertThat(heading()).hasText(namen)
+    }
+
+    /** The search for Studiengaenge in the form, the hits are offered as checkboxes. */
+    private fun searchStudiengang(search: String) {
+        tabTo(field("Name oder ID"))
+        page.keyboard().type(search)
+        page.keyboard().press("Enter")
     }
 
     /** The list of the Studiengaenge is long. */

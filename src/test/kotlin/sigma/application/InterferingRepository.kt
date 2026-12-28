@@ -1,10 +1,10 @@
 package sigma.application
 
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
-import sigma.domain.Vorgang
 import sigma.ports.PruefungsblockRepository
 
 /**
@@ -22,11 +22,11 @@ class InterferingRepository(
 
     override fun change(
         id: PruefungsblockId,
-        vorgang: Vorgang,
+        aenderungsvorgang: Aenderungsvorgang,
         decide: (PruefungsblockBewertungen?) -> ActionOutcome<List<PruefungsblockEvent>>,
     ): ActionOutcome<PruefungsblockBewertungen> {
         before().also { before = {} }
-        return repository.change(id, vorgang) { state ->
+        return repository.change(id, aenderungsvorgang) { state ->
             val shown = state?.let(underLock).also { underLock = { it } }
             decide(shown).also { outcomes += it }
         }

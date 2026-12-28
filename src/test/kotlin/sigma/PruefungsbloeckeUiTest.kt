@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
@@ -22,7 +23,6 @@ import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
-import sigma.domain.Vorgang
 import java.time.Clock
 import java.time.LocalDate
 
@@ -230,8 +230,9 @@ class PruefungsbloeckeUiTest {
         event: PruefungsblockEvent,
     ) {
         val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
-        repository.change(id, vorgang) { ActionOutcome.Accepted(listOf(event)) }
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
+        repository.change(id, aenderungsvorgang) { ActionOutcome.Accepted(listOf(event)) }
     }
 
     private fun press(target: Locator) {

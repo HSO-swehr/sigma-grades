@@ -30,13 +30,14 @@ import sigma.application.RowReasonKind.REMOVED
 import sigma.application.RowReasonKind.STUDIENGANG_UNKNOWN
 import sigma.collidingTexts
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.BewertungEingetragen
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.ImportFile
 import sigma.domain.ImportFileError
 import sigma.domain.ImportRow
@@ -48,7 +49,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import sigma.execute
 import sigma.kennung
 import sigma.main.studiengaenge
@@ -74,7 +74,7 @@ private val STUDENT =
         "Müller",
         BenutzerRolle.Student(matrikelnummer("100001"), null),
     )
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val A = pruefungsblockId(1)
 private val B = pruefungsblockId(2)
 private val C = pruefungsblockId(3)
@@ -130,7 +130,7 @@ class KatalogImportTest {
     fun empty() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung",
         )
     }
@@ -230,7 +230,7 @@ class KatalogImportTest {
         // Without anything to create or change, there is nothing to import.
         val confirmed = confirm(row to Unchanged)
         assertThat((confirmed as NotImported).differs).isFalse()
-        assertThat(confirmed.preview.numbers).isEqualTo(ImportNumbers(0, 0, 0, unchanged = 1))
+        assertThat(confirmed.preview.numbers).isEqualTo(ImportNumbers(0, 0, 0, existing = 1))
 
         assertThat(repository.find(A)).isEqualTo(state(ANALYSIS, version = 1))
     }
@@ -527,7 +527,8 @@ class KatalogImportTest {
             Changed(other, geometrie),
             rejected(RowReason(EXISTS, row = 9)),
         )
-        assertThat(import(*rows)).isEqualTo(imported(created = 1, changed = 1, rejected = 4))
+        assertThat(import(*rows))
+            .isEqualTo(imported(created = 1, changed = 1, rejected = 4, existing = 2))
         assertThat(stored()).isEqualTo(
             mapOf(A to ALGEBRA, B to geometrie) + stored().filterValues { it == ANALYSIS },
         )
@@ -612,7 +613,7 @@ class KatalogImportTest {
 
         // Like entering the rows one after the other: every import gets one row further.
         assertThat(check(*rows)).containsExactly(exists, exists, Changed(ANALYSIS, moved))
-        assertThat(import(*rows)).isEqualTo(imported(changed = 1, rejected = 2))
+        assertThat(import(*rows)).isEqualTo(imported(changed = 1, rejected = 2, existing = 2))
         assertThat(check(*rows)).containsExactly(exists, Changed(ALGEBRA, ANALYSIS), Unchanged)
         assertThat(import(*rows)).isEqualTo(imported(changed = 1, rejected = 1, unchanged = 1))
         assertThat(check(*rows)).containsExactly(Created, Unchanged, Unchanged)
@@ -682,7 +683,7 @@ class KatalogImportTest {
 
         val saved = repository.find(A)!!
         assertThat(saved.stammdaten).isEqualTo(after)
-        assertThat(saved.version).isEqualTo(EventNr(3))
+        assertThat(saved.letzteEventNummer).isEqualTo(EventNummer(3))
         assertThat(saved.bewertungen.keys).containsExactly(bewertung.matrikelnummer)
     }
 
@@ -716,7 +717,7 @@ class KatalogImportTest {
                 row(3, beginn = "10:00"),
             )
 
-        assertThat(import(*rows)).isEqualTo(imported(created = 1, rejected = 1))
+        assertThat(import(*rows)).isEqualTo(imported(created = 1, rejected = 1, existing = 2))
 
         assertThat(repository.find(A)).isEqualTo(state(ANALYSIS, version = 1))
         assertThat(repository.find(B)).isEqualTo(state(ALGEBRA, version = 1))
@@ -932,12 +933,13 @@ class KatalogImportTest {
         changed: Int = 0,
         rejected: Int = 0,
         unchanged: Int = 0,
-    ) = Imported(ImportNumbers(created, changed, rejected, unchanged))
+        existing: Int = changed + unchanged,
+    ) = Imported(ImportNumbers(created, changed, rejected, existing))
 
     private fun state(
         stammdaten: PruefungsblockStammdaten,
         version: Int,
-    ) = PruefungsblockBewertungen(stammdaten, EventNr(version))
+    ) = PruefungsblockBewertungen(stammdaten, EventNummer(version))
 
     private fun store(
         id: PruefungsblockId,
@@ -972,8 +974,12 @@ class KatalogImportTest {
         ids("SELECT id FROM pruefungsblock").associateWith { repository.find(it)!!.stammdaten }
 
     private fun snapshot(): List<String> =
-        listOf("events", "pruefungsblock", "pruefungsblock_pruefer", "pruefungsblock_studiengang")
-            .flatMap { query("SELECT '$it ' || t::text FROM $it t ORDER BY 1") }
+        listOf(
+            "pruefungsblock_events",
+            "pruefungsblock",
+            "pruefungsblock_pruefer",
+            "pruefungsblock_studiengang",
+        ).flatMap { query("SELECT '$it ' || t::text FROM $it t ORDER BY 1") }
 
     private fun ids(sql: String) = query(sql).map { PruefungsblockId.of(it)!! }
 

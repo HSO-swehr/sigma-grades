@@ -16,7 +16,7 @@ import sigma.application.EditablePruefungsblock
 import sigma.application.Katalog
 import sigma.application.Pruefungsbloecke
 import sigma.application.RemoveResult
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockId
 
 /**
@@ -83,7 +83,7 @@ class PruefungsblockAendernController(
     ): ResponseEntity<String> {
         val pruefungsblockId = PruefungsblockId.of(id) ?: throw notFound()
         val benutzer = checkNotNull(request.benutzer)
-        val result = katalog.remove(benutzer, pruefungsblockId, parseEventNr(version))
+        val result = katalog.remove(benutzer, pruefungsblockId, parseEventNummer(version))
         return when (result) {
             is RemoveResult.Removed -> {
                 val semester = pruefungsbloecke.semesterOf(result.datum)
@@ -115,7 +115,7 @@ class PruefungsblockAendernController(
         request: HttpServletRequest,
         pruefungsblock: EditablePruefungsblock,
         submitted: PruefungsblockForm,
-        version: EventNr?,
+        version: EventNummer?,
         rejected: ChangeResult.Rejected? = null,
         outdated: Boolean = false,
     ): ResponseEntity<String> {
@@ -126,6 +126,7 @@ class PruefungsblockAendernController(
                 checkNotNull(request.benutzer),
                 form.input,
                 form.prueferSearch,
+                form.studiengangSearch,
             ) ?: throw notFound()
         val errors =
             rejected

@@ -11,8 +11,8 @@ import sigma.adapter.persistence.benutzerdatenbank.BenutzerSourceResult.Valid
 import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
+import sigma.domain.Kohorte
 import sigma.domain.Matrikelnummer
-import sigma.domain.Studium
 import sigma.studiengangId
 
 private const val HEADER = "kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
@@ -271,6 +271,6 @@ class CsvBenutzerSourceTest {
         fachsemester: Int? = null,
     ) = BenutzerRolle.Student(
         Matrikelnummer.of(matrikelnummer)!!,
-        studiengang?.let { Studium(studiengangId(it), fachsemester) },
+        studiengang?.let { Kohorte(studiengangId(it), fachsemester) },
     )
 }

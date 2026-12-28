@@ -12,12 +12,12 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEntfernt
 import sigma.domain.PruefungsblockId
-import sigma.domain.Vorgang
 import sigma.main.studiengaenge
 import java.net.http.HttpResponse
 import java.time.Clock
@@ -47,7 +47,7 @@ class PruefungsblockAnlegenTest {
     fun restoreBenutzer() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -67,20 +67,22 @@ class PruefungsblockAnlegenTest {
         val id = id(response)
         assertThat(
             rows(
-                "SELECT pruefungsblock_id, nr, typ, version, zeitpunkt = '2026-12-23T08:00Z', " +
-                    "kennung, rolle, begruendung, vorgang_id IS NOT NULL FROM events",
+                "SELECT pruefungsblock_id, nummer, typ, daten_version, zeitpunkt = " +
+                    "'2026-12-23T08:00Z', " +
+                    "kennung, rolle, begruendung, vorgang_id IS NOT NULL FROM " +
+                    "pruefungsblock_events",
             ),
         ).containsExactly(
             "$id|1|PruefungsblockAngelegt|1|t|uhoffmann|pruefungsamt|Prüfungsblock angelegt|t",
         )
         val pruefungsblock = repository.find(id)!!
-        assertThat(pruefungsblock.version).isEqualTo(EventNr(1))
+        assertThat(pruefungsblock.letzteEventNummer).isEqualTo(EventNummer(1))
         assertThat(pruefungsblock.stammdaten)
             .isEqualTo(STAMMDATEN.copy(pruefer = setOf(kennung("tfischer"), kennung("cdupont"))))
         assertThat(
             rows(
                 "SELECT id, datum, beginn, array_to_string(namen, ' + '), art, " +
-                    "abgeschlossen, version FROM pruefungsblock",
+                    "abgeschlossen, letzte_event_nummer FROM pruefungsblock",
             ),
         ).containsExactly(
             "$id|2027-02-01|08:00:00|Einführung in die Informatik + Informatik 1|" +
@@ -170,7 +172,7 @@ class PruefungsblockAnlegenTest {
 
         assertThat(first.statusCode()).isEqualTo(303)
         assertThat(id(first)).isNotEqualTo(id(second))
-        assertThat(rows("SELECT pruefungsblock_id FROM events"))
+        assertThat(rows("SELECT pruefungsblock_id FROM pruefungsblock_events"))
             .containsExactlyInAnyOrder("${id(first)}", "${id(second)}")
     }
 
@@ -256,7 +258,7 @@ class PruefungsblockAnlegenTest {
         assertThat(second.statusCode()).isEqualTo(200)
         assertThat(second.body()).contains("href=\"$PAGE${id(first)}\"")
         assertThat(data()).isEqualTo(before)
-        assertThat(rows("SELECT nr FROM events")).containsExactly("1")
+        assertThat(rows("SELECT nummer FROM pruefungsblock_events")).containsExactly("1")
     }
 
     /** Different names, because the same ones would be the same Pruefungsblock. */
@@ -274,14 +276,15 @@ class PruefungsblockAnlegenTest {
 
         assertThat(responses.map { it.statusCode() }).containsOnly(303)
         assertThat(responses.map { it.location }).doesNotHaveDuplicates()
-        assertThat(rows("SELECT nr FROM events")).isEqualTo(List(8) { "1" })
+        assertThat(rows("SELECT nummer FROM pruefungsblock_events")).isEqualTo(List(8) { "1" })
     }
 
     @Test
     fun `a removed Pruefungsblock stays removed, the same values create a new one`() {
         val removed = create(valid)
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Entfernt")
-        repository.change(id(removed), vorgang) {
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Entfernt")
+        repository.change(id(removed), aenderungsvorgang) {
             ActionOutcome.Accepted(listOf(PruefungsblockEntfernt(it!!.stammdaten)))
         }
         assertThat(client.get(removed.location!!).statusCode()).isEqualTo(404)
@@ -292,7 +295,7 @@ class PruefungsblockAnlegenTest {
         assertThat(id(new)).isNotEqualTo(id(removed))
         assertThat(client.get(new.location!!).statusCode()).isEqualTo(200)
         assertThat(client.get(removed.location!!).statusCode()).isEqualTo(404)
-        assertThat(rows("SELECT pruefungsblock_id, nr FROM events ORDER BY id"))
+        assertThat(rows("SELECT pruefungsblock_id, nummer FROM pruefungsblock_events ORDER BY id"))
             .containsExactly("${id(removed)}|1", "${id(removed)}|2", "${id(new)}|1")
     }
 
@@ -367,7 +370,7 @@ class PruefungsblockAnlegenTest {
 
         assertThat(errorLinks(html))
             .containsExactly("datum", "beginn", "namen", "art", "pruefer", "studiengaenge")
-        assertThat(rows("SELECT nr FROM events")).hasSize(1)
+        assertThat(rows("SELECT nummer FROM pruefungsblock_events")).hasSize(1)
     }
 
     @Test
@@ -379,7 +382,7 @@ class PruefungsblockAnlegenTest {
         assertThat(errorLinks(html)).containsExactly("datum", "art", "pruefer")
         assertThat(html)
             .contains("Diesen Prüfungsblock gibt es schon.", "Prüfer*innen: Mindestens")
-        assertThat(rows("SELECT nr FROM events")).hasSize(1)
+        assertThat(rows("SELECT nummer FROM pruefungsblock_events")).hasSize(1)
     }
 
     @Test
@@ -429,16 +432,25 @@ class PruefungsblockAnlegenTest {
     }
 
     @Test
-    fun `offers all Studiengaenge of the list`() {
-        assertThat(client.get(FORM).body()).contains(
-            studiengaenge().all().map { "${it.name} (${it.id.value})" },
-        )
+    fun `Studiengaenge are chosen by a search, the form lists none in advance`() {
+        val html = client.get(FORM).body()
+
+        assertThat(html).contains("name=\"studiengangSuche\"")
+        assertThat(html).doesNotContain("Angewandte Informatik (AI-B)")
+    }
+
+    @Test
+    fun `a search for Studiengaenge offers the ones whose name or ID matches`() {
+        val html = post(valid + ("studiengangSuche" to "informatik") + SEARCH).body()
+
+        assertThat(html).contains("Angewandte Informatik (AI-B)")
     }
 
     @Test
     fun `a Studiengang that is not in the list any more is shown with its ID`() {
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
-        repository.change(PRUEFUNGSBLOCK_ID, vorgang) {
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Angelegt")
+        repository.change(PRUEFUNGSBLOCK_ID, aenderungsvorgang) {
             val stammdaten = STAMMDATEN.copy(studiengaenge = studiengangIds("AI-B", "ALT"))
             ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(stammdaten)))
         }
@@ -645,8 +657,12 @@ class PruefungsblockAnlegenTest {
 
     /** Everything that creating a Pruefungsblock can change. */
     private fun data(): List<List<String>> =
-        listOf("events", "pruefungsblock", "pruefungsblock_pruefer", "pruefungsblock_studiengang")
-            .map { rows("SELECT * FROM $it ORDER BY 1, 2") }
+        listOf(
+            "pruefungsblock_events",
+            "pruefungsblock",
+            "pruefungsblock_pruefer",
+            "pruefungsblock_studiengang",
+        ).map { rows("SELECT * FROM $it ORDER BY 1, 2") }
 
     /** The values are separated by "|". */
     private fun rows(query: String): List<String> =

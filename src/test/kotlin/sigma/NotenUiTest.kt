@@ -16,6 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
@@ -23,7 +24,6 @@ import sigma.domain.BewertungEingetragen
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockStammdaten
-import sigma.domain.Vorgang
 import java.time.Clock
 import java.time.LocalDate
 
@@ -154,6 +154,9 @@ class NotenUiTest {
         page.keyboard().press("Enter")
         tabTo(field("Thomas Fischer (tfischer)"))
         page.keyboard().press("Space")
+        tabTo(field("Name oder ID"))
+        page.keyboard().type("Angewandte Inf")
+        page.keyboard().press("Enter")
         tabTo(field("Angewandte Informatik (AI-B)"))
         page.keyboard().press("Space")
         press(button(CREATE))
@@ -199,9 +202,13 @@ class NotenUiTest {
                 PruefungsblockAbgeschlossen(1),
             )
         val repository = JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-        val vorgang = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
         val outcome =
-            repository.change(pruefungsblockId(number), vorgang) { ActionOutcome.Accepted(events) }
+            repository.change(
+                pruefungsblockId(number),
+                aenderungsvorgang,
+            ) { ActionOutcome.Accepted(events) }
         check(outcome is ActionOutcome.Accepted)
     }
 

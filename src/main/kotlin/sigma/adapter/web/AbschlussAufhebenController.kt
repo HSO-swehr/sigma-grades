@@ -47,7 +47,7 @@ class AbschlussAufhebenController(
         val benutzer = checkNotNull(request.benutzer)
         val pruefungsblockId = PruefungsblockId.of(id) ?: throw notFound()
         val result =
-            abschluss.revoke(benutzer, pruefungsblockId, parseEventNr(version), begruendung)
+            abschluss.revoke(benutzer, pruefungsblockId, parseEventNummer(version), begruendung)
         return when (result) {
             RevocationResult.Revoked -> {
                 val url = pruefungsblockId.url

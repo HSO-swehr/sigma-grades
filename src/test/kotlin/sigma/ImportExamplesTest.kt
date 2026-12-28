@@ -39,9 +39,10 @@ class ImportExamplesTest {
         assertThat(first.body())
             .contains(
                 "5 Prüfungsblöcke werden erstellt und 0 werden geändert, 0 Zeilen werden " +
-                    "abgelehnt. 0 Prüfungsblöcke bleiben unverändert.",
+                    "abgelehnt.",
+                // All existing Pruefungsbloecke of the test data stay, in every Semester.
+                "14 existierende Prüfungsblöcke bleiben unverändert.",
             ).contains(">Import bestätigen</button>")
-            .doesNotContain("<table")
         assertThat(follow(confirm(first)).body())
             .contains("Der Import ist gespeichert: 5 Prüfungsblöcke wurden erstellt")
             // With the ten Pruefungsbloecke of the test data in this Semester.
@@ -51,41 +52,44 @@ class ImportExamplesTest {
         assertThat(upload(ImportExamples.FIRST).body())
             .contains(
                 "0 Prüfungsblöcke werden erstellt und 0 werden geändert, 1 Zeile wird " +
-                    "abgelehnt. 4 Prüfungsblöcke bleiben unverändert.",
+                    "abgelehnt.",
+                "19 existierende Prüfungsblöcke bleiben unverändert.",
             ).contains("Es gibt nichts zu importieren.")
 
         val changed = upload(ImportExamples.CHANGED)
 
         assertThat(changed.body()).contains(
-            "1 Prüfungsblock wird erstellt und 2 werden geändert, 2 Zeilen werden abgelehnt. " +
-                "1 Prüfungsblock bleibt unverändert.",
+            "1 Prüfungsblock wird erstellt und 2 werden geändert, 2 Zeilen werden abgelehnt.",
+            "17 existierende Prüfungsblöcke bleiben unverändert.",
         )
-        assertThat(tableRows(changed.body())).containsExactly(
-            "Zeile|Datum|Beginn|Namen|Gründe",
-            "4|16.02.2027|08:00|Webtechnologien|" +
-                "Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.;" +
-                "Prüfer*innen: „aahorn“ hat nicht die Rolle Prüfer*in.",
-            "6|18.02.2027|08:00|Projektmanagement|Es gibt schon einen Prüfungsblock mit " +
-                "demselben Datum, demselben Beginn und denselben Namen.",
-            "Zeile|Bisher|Änderungen",
-            "3|15.02.2027, 13:00 Uhr;Mathematik 2|Beginn: 14:00 Uhr;" +
-                "Name: Mathematik 2;Name: Lineare Algebra;" +
-                "Prüfer*in kommt hinzu: Walter Zeisig (wzeisig);" +
-                "Prüfer*in fällt weg: Gerd Adler (gadler);" +
-                "Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
-            "5|17.02.2027, 10:30 Uhr;IT-Sicherheit|Art der Bewertung: unbenotet;" +
-                "Prüfer*in kommt hinzu: Claudia Kranich (ckranich)",
+        // Every row of the list has its own line, with its outcome in the status cell.
+        val html = changed.body()
+        assertThat(count(html, "Prüfungsblock wird neu angelegt")).isEqualTo(1)
+        assertThat(count(html, "Existierender Prüfungsblock wird geändert")).isEqualTo(2)
+        assertThat(count(html, "Existierender Prüfungsblock bleibt unverändert")).isEqualTo(1)
+        assertThat(count(html, "Änderung abgelehnt weil")).isEqualTo(2)
+        assertThat(html).contains(
+            "Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
+            "Prüfer*in kommt hinzu: Claudia Kranich (ckranich)",
+            "Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.",
+            "demselben Datum, demselben Beginn und denselben Namen.",
         )
         val list = follow(confirm(changed)).body()
         assertThat(list)
             .contains(
                 "Der Import ist gespeichert: 1 Prüfungsblock wurde erstellt und 2 wurden " +
-                    "geändert. 2 Zeilen wurden abgelehnt, 1 Prüfungsblock blieb unverändert.",
+                    "geändert. 2 Zeilen wurden abgelehnt. 17 existierende Prüfungsblöcke " +
+                    "bleiben unverändert.",
             ).contains("Wintersemester 2026/27: 16 Prüfungsblöcke")
             .contains("Compilerbau", "Mathematik 2, Lineare Algebra")
         // The rejected row has changed nothing.
         assertThat(list).contains("Sabine Fink (sfink)").doesNotContain("xmuster")
     }
+
+    private fun count(
+        html: String,
+        text: String,
+    ): Int = Regex(Regex.escape(text)).findAll(html).count()
 
     private fun upload(name: String): HttpResponse<String> =
         client.uploadList(ImportExamples.file(name))

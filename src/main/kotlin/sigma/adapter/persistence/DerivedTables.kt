@@ -15,7 +15,7 @@ import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeaendert
 import sigma.domain.BewertungGeloescht
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.Matrikelnummer
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAbschlussAufgehoben
@@ -34,7 +34,7 @@ internal class DerivedTables(
     fun update(
         id: PruefungsblockId,
         after: PruefungsblockBewertungen,
-        events: List<Pair<EventNr, PruefungsblockEvent>>,
+        events: List<Pair<EventNummer, PruefungsblockEvent>>,
     ) {
         // A Pruefungsblock with a Bewertung cannot be removed, so the last table is not affected.
         deletePrueferAndStudiengaenge(id)
@@ -72,7 +72,7 @@ internal class DerivedTables(
                     namen = stammdaten.namen.toTypedArray(),
                     art = name(stammdaten.art),
                     abgeschlossen = pruefungsblock.abgeschlossen,
-                    version = pruefungsblock.version.value,
+                    letzteEventNummer = pruefungsblock.letzteEventNummer.value,
                 ),
             ).onConflict(PRUEFUNGSBLOCK.ID)
             .doUpdate()
@@ -94,12 +94,12 @@ internal class DerivedTables(
 
     private fun writeBewertungen(
         id: PruefungsblockId,
-        events: List<Pair<EventNr, PruefungsblockEvent>>,
+        events: List<Pair<EventNummer, PruefungsblockEvent>>,
     ) {
         // Only the last event of a Matrikelnummer counts, the later entry replaces the earlier one.
         val records =
             events
-                .mapNotNull { (nr, event) -> bewertungRecord(id, nr, event) }
+                .mapNotNull { (nummer, event) -> bewertungRecord(id, nummer, event) }
                 .associateBy { it.matrikelnummer }
                 .values
         records.chunked(ROWS_PER_STATEMENT).forEach { chunk ->
@@ -110,14 +110,14 @@ internal class DerivedTables(
                 .doUpdate()
                 .set(BEWERTUNG.BEWERTUNG_, excluded(BEWERTUNG.BEWERTUNG_))
                 .set(BEWERTUNG.GELOESCHT, excluded(BEWERTUNG.GELOESCHT))
-                .set(BEWERTUNG.LAST_EVENT, excluded(BEWERTUNG.LAST_EVENT))
+                .set(BEWERTUNG.LETZTE_EVENT_NUMMER, excluded(BEWERTUNG.LETZTE_EVENT_NUMMER))
                 .execute()
         }
     }
 
     private fun bewertungRecord(
         id: PruefungsblockId,
-        nr: EventNr,
+        nummer: EventNummer,
         event: PruefungsblockEvent,
     ): BewertungRecord? {
         fun record(
@@ -129,7 +129,7 @@ internal class DerivedTables(
             matrikelnummer = matrikelnummer.value,
             bewertung = name(bewertung),
             geloescht = geloescht,
-            lastEvent = nr.value,
+            letzteEventNummer = nummer.value,
         )
         return when (event) {
             is BewertungEingetragen ->

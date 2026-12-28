@@ -50,7 +50,7 @@ fun kennungInPath(part: String): Benutzerkennung? {
 }
 
 /** The caption of the table with the hits, which are at least one. */
-val SearchResult.caption: String
+val SearchResult<*>.caption: String
     get() =
         if (hasMore) {
             "Die ersten ${found.size} Treffer, es gibt noch mehr. " +
@@ -61,7 +61,7 @@ val SearchResult.caption: String
 
 /** With the name, or only the ID if the Studiengang is not in the list any more. */
 val StudentUebersicht.studiengangText: String
-    get() = studiengang?.text ?: studium?.studiengang?.value ?: UNKNOWN
+    get() = studiengang?.text ?: kohorte?.studiengang?.value ?: UNKNOWN
 
 val StudentUebersicht.fachsemesterText: String
-    get() = studium?.fachsemester?.toString() ?: UNKNOWN
+    get() = kohorte?.fachsemester?.toString() ?: UNKNOWN

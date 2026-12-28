@@ -5,13 +5,13 @@ import sigma.domain.Bewertung
 import sigma.domain.BewertungAendern
 import sigma.domain.BewertungHinzufuegen
 import sigma.domain.BewertungLoeschen
-import sigma.domain.Command
 import sigma.domain.CommandRejection
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.GueltigeBewertung
 import sigma.domain.Matrikelnummer
 import sigma.domain.PersonName
 import sigma.domain.PruefungsblockBewertungen
+import sigma.domain.PruefungsblockCommand
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.ports.BenutzerDirectory
@@ -38,17 +38,17 @@ class Korrekturen(
     ): KorrekturTarget? = load(benutzer, id)?.let { KorrekturTarget(id, it) }
 
     /**
-     * The Bewertung whose last event has the number [nr], for the pages that change and delete it.
+     * The Bewertung whose last event has the number [nummer], for the pages that change and delete it.
      * Returns `null` in the same cases as the function above, but not if there is no such
      * Bewertung.
      */
     fun find(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
-        nr: EventNr,
+        nummer: EventNummer,
     ): KorrekturAnsicht? {
         val pruefungsblock = load(benutzer, id) ?: return null
-        val found = pruefungsblock.bewertungen.entries.find { it.value.lastEvent == nr }
+        val found = pruefungsblock.bewertungen.entries.find { it.value.letzteEventNummer == nummer }
         return ansicht(id, pruefungsblock, found?.key)
     }
 
@@ -100,7 +100,7 @@ class Korrekturen(
     fun add(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
-        version: EventNr?,
+        version: EventNummer?,
         input: AdditionInput,
     ): AdditionResult {
         val check = checkAddition(benutzer, id, input) ?: return AdditionResult.NotFound
@@ -136,7 +136,7 @@ class Korrekturen(
     // ---------- Changing and deleting ----------
 
     /**
-     * Gives the Bewertung of the [matrikelnummer] the value [neu]. The [lastEvent] is the one of
+     * Gives the Bewertung of the [matrikelnummer] the value [neu]. The [letzteEventNummer] is the one of
      * the Bewertung that the Benutzer has seen (ADR 7). The Matrikelnummer says which Bewertung to
      * show if it has another one by now. It is `null` if the request names none.
      */
@@ -144,11 +144,11 @@ class Korrekturen(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
         matrikelnummer: Matrikelnummer?,
-        lastEvent: EventNr,
+        letzteEventNummer: EventNummer,
         neu: Bewertung?,
         begruendung: String,
     ): KorrekturResult =
-        onSeen(benutzer, id, matrikelnummer, lastEvent) { current, seen ->
+        onSeen(benutzer, id, matrikelnummer, letzteEventNummer) { current, seen ->
             val entered = EnteredBegruendung(begruendung)
             val errors =
                 setOfNotNull(
@@ -163,7 +163,7 @@ class Korrekturen(
                 neu == null || errors.isNotEmpty() ->
                     KorrekturResult.NotSaved(current, KorrekturRefusal.INPUT, errors)
                 else -> {
-                    val command = BewertungAendern(seen.matrikelnummer, lastEvent, neu)
+                    val command = BewertungAendern(seen.matrikelnummer, letzteEventNummer, neu)
                     save(benutzer, id, seen.matrikelnummer, entered.text, command)
                 }
             }
@@ -178,11 +178,11 @@ class Korrekturen(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
         matrikelnummer: Matrikelnummer?,
-        lastEvent: EventNr,
+        letzteEventNummer: EventNummer,
         endsAbschluss: Boolean,
         begruendung: String,
     ): KorrekturResult =
-        onSeen(benutzer, id, matrikelnummer, lastEvent) { current, seen ->
+        onSeen(benutzer, id, matrikelnummer, letzteEventNummer) { current, seen ->
             val entered = EnteredBegruendung(begruendung)
             val error = entered.error?.korrekturError
             when {
@@ -191,7 +191,8 @@ class Korrekturen(
                 error != null ->
                     KorrekturResult.NotSaved(current, KorrekturRefusal.INPUT, setOf(error))
                 else -> {
-                    val command = BewertungLoeschen(seen.matrikelnummer, lastEvent, endsAbschluss)
+                    val command =
+                        BewertungLoeschen(seen.matrikelnummer, letzteEventNummer, endsAbschluss)
                     save(benutzer, id, seen.matrikelnummer, entered.text, command)
                 }
             }
@@ -206,11 +207,11 @@ class Korrekturen(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
         matrikelnummer: Matrikelnummer?,
-        lastEvent: EventNr,
+        letzteEventNummer: EventNummer,
         action: (KorrekturAnsicht, KorrigierbareBewertung) -> KorrekturResult,
     ): KorrekturResult {
         val current = ansicht(benutzer, id, matrikelnummer) ?: return KorrekturResult.NotFound
-        val seen = current.bewertung?.takeIf { it.lastEvent == lastEvent }
+        val seen = current.bewertung?.takeIf { it.letzteEventNummer == letzteEventNummer }
         return when {
             seen == null -> KorrekturResult.NotSaved(current, KorrekturRefusal.OUTDATED)
             !current.target.abgeschlossen ->
@@ -224,7 +225,7 @@ class Korrekturen(
         id: PruefungsblockId,
         matrikelnummer: Matrikelnummer,
         begruendung: String,
-        command: Command,
+        command: PruefungsblockCommand,
     ): KorrekturResult =
         when (val outcome = change(benutzer, id, begruendung, command)) {
             is ActionOutcome.Accepted ->
@@ -255,7 +256,7 @@ class Korrekturen(
         benutzer: AngemeldeterBenutzer,
         id: PruefungsblockId,
         begruendung: String,
-        command: Command,
+        command: PruefungsblockCommand,
     ): ActionOutcome<PruefungsblockBewertungen> =
         repository.changeAllowed(
             benutzer,
@@ -291,7 +292,7 @@ class Korrekturen(
                     matrikelnummer,
                     findName(matrikelnummer),
                     it.bewertung,
-                    it.lastEvent,
+                    it.letzteEventNummer,
                     isLast = bewertungen.size == 1,
                 )
             }
@@ -318,7 +319,7 @@ class KorrekturTarget(
     val id: PruefungsblockId,
     pruefungsblock: PruefungsblockBewertungen,
 ) {
-    val version: EventNr = pruefungsblock.version
+    val version: EventNummer = pruefungsblock.letzteEventNummer
     val stammdaten: PruefungsblockStammdaten = pruefungsblock.stammdaten
 
     /** Only then single Bewertungen can be corrected. */
@@ -339,7 +340,7 @@ class KorrigierbareBewertung(
     val name: PersonName?,
     val bewertung: Bewertung,
     /** The number of the event that has set its value. */
-    val lastEvent: EventNr,
+    val letzteEventNummer: EventNummer,
     /** Whether it is the only valid one, so that its deletion revokes the Abschluss. */
     val isLast: Boolean,
 )
@@ -423,7 +424,7 @@ sealed interface AdditionResult {
     /** Nothing was added. The [check] is the one of the current state. */
     class NotAdded(
         val check: AdditionCheck,
-        seen: EventNr?,
+        seen: EventNummer?,
     ) : AdditionResult {
         /** The Pruefungsblock has changed since the Benutzer has seen it. */
         val outdated: Boolean = seen != check.target.version

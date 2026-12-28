@@ -15,6 +15,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.EventLog
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
@@ -28,7 +29,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import java.net.http.HttpResponse
 import java.time.Clock
 import java.time.LocalDate
@@ -47,7 +47,7 @@ private const val ABGESCHLOSSEN =
         "auf einmal löschen.</strong>"
 private const val DIFFERS = "weil sich seit der Vorschau etwas geändert hat"
 private const val PAGE_HEADERS = "Nachname|Vorname|Matrikelnummer|Bewertung"
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val KLAUSUR_ID = pruefungsblockId(1)
 private val PROJEKT_ID = pruefungsblockId(2)
 private const val KLAUSUR_URL = "/pruefungsblock/00000000-0000-0000-0000-000000000001"
@@ -86,7 +86,7 @@ class BewertungenLoeschenTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -171,27 +171,31 @@ class BewertungenLoeschenTest {
         val who = "1|t|$kennung|$rolle|Alle Bewertungen gelöscht"
         assertThat(
             rows(
-                "SELECT nr, typ, version, zeitpunkt = '2026-12-23T08:00Z', kennung, rolle, " +
-                    "begruendung FROM events " +
-                    "WHERE pruefungsblock_id = '$KLAUSUR_ID' AND nr > 6 ORDER BY id",
+                "SELECT nummer, typ, daten_version, zeitpunkt = '2026-12-23T08:00Z', kennung, " +
+                    "rolle, " +
+                    "begruendung FROM pruefungsblock_events " +
+                    "WHERE pruefungsblock_id = '$KLAUSUR_ID' AND nummer > 6 ORDER BY id",
             ),
         ).containsExactly(
             "7|BewertungGeloescht|$who",
             "8|BewertungGeloescht|$who",
             "9|BewertungGeloescht|$who",
         )
-        // One Vorgang of its own.
-        val deleting = "FROM events WHERE begruendung = 'Alle Bewertungen gelöscht'"
+        // One Aenderungsvorgang of its own.
+        val deleting = "FROM pruefungsblock_events WHERE begruendung = 'Alle Bewertungen gelöscht'"
         assertThat(rows("SELECT count(DISTINCT vorgang_id), count(*) $deleting"))
             .containsExactly("1|3")
-        val vorgang = "(SELECT DISTINCT vorgang_id $deleting)"
-        assertThat(rows("SELECT count(*) FROM events WHERE vorgang_id = $vorgang"))
-            .containsExactly("3")
+        val aenderungsvorgang = "(SELECT DISTINCT vorgang_id $deleting)"
+        assertThat(
+            rows(
+                "SELECT count(*) FROM pruefungsblock_events WHERE vorgang_id = $aenderungsvorgang",
+            ),
+        ).containsExactly("3")
         // The derived tables. The other Pruefungsblock keeps its Bewertung.
         assertThat(bewertungen(KLAUSUR_ID))
             .containsExactly("100001|1,3|t|8", "100002|2,0|t|9", "100005|krank|t|7")
         assertThat(bewertungen(PROJEKT_ID)).containsExactly("100001|5,0|f|2")
-        assertThat(rows("SELECT id, version FROM pruefungsblock ORDER BY id"))
+        assertThat(rows("SELECT id, letzte_event_nummer FROM pruefungsblock ORDER BY id"))
             .containsExactly("$KLAUSUR_ID|9", "$PROJEKT_ID|2")
         // The page says it once and shows no Bewertung any more. The list has the same Zustand.
         val page = benutzer.get(KLAUSUR_URL).body()
@@ -515,7 +519,7 @@ class BewertungenLoeschenTest {
         assertThat(pruefungsamt.get("$KLAUSUR_URL/entfernen").body())
             .contains("weil für ihn schon Bewertungen eingetragen wurden.")
             .doesNotContain("Endgültig entfernen")
-        val current = "version" to "${repository.find(KLAUSUR_ID)!!.version}"
+        val current = "version" to "${repository.find(KLAUSUR_ID)!!.letzteEventNummer}"
         pruefungsamt.post("$KLAUSUR_URL/entfernen", pruefungsamt.csrf("/"), current)
         assertThat(data()).isEqualTo(before)
 
@@ -591,7 +595,7 @@ class BewertungenLoeschenTest {
         reason: String,
     ) {
         val before = data()
-        val current = "version" to "${repository.find(KLAUSUR_ID)!!.version}"
+        val current = "version" to "${repository.find(KLAUSUR_ID)!!.letzteEventNummer}"
         val answers =
             listOf(benutzer.get(url()), benutzer.post(url(), benutzer.csrf("/"), current))
         assertThat(answers).allSatisfy {
@@ -626,7 +630,7 @@ class BewertungenLoeschenTest {
             "$KLAUSUR_URL/aendern",
             by.csrf("/"),
             "aktion" to "speichern",
-            "version" to "${repository.find(KLAUSUR_ID)!!.version}",
+            "version" to "${repository.find(KLAUSUR_ID)!!.letzteEventNummer}",
             "datum" to "${stammdaten.datum}",
             "beginn" to "${stammdaten.beginn}",
             "namen" to stammdaten.namen.joinToString("\r\n"),
@@ -671,7 +675,7 @@ class BewertungenLoeschenTest {
     /** The derived table: Matrikelnummer, Bewertung, whether it is deleted, and its last event. */
     private fun bewertungen(id: PruefungsblockId): List<String> =
         rows(
-            "SELECT matrikelnummer, bewertung, geloescht, last_event FROM bewertung " +
+            "SELECT matrikelnummer, bewertung, geloescht, letzte_event_nummer FROM bewertung " +
                 "WHERE pruefungsblock_id = '$id' ORDER BY matrikelnummer",
         )
 
@@ -692,7 +696,7 @@ class BewertungenLoeschenTest {
     /** Everything that deleting Bewertungen could change. */
     private fun data(): List<List<String>> =
         listOf(
-            "events",
+            "pruefungsblock_events",
             "pruefungsblock",
             "pruefungsblock_pruefer",
             "pruefungsblock_studiengang",

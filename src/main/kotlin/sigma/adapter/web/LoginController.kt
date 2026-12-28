@@ -86,9 +86,8 @@ class LoginController(
 
     private fun message(reason: DenialReason): String =
         when (reason) {
-            DenialReason.UNKNOWN ->
-                "Kein Zugang: Ihre Kennung ist in sigma noch nicht bekannt. Die Personendaten " +
-                    "werden regelmäßig aktualisiert."
+            // The same text as for a wrong password, so that nobody learns which Benutzer exist.
+            DenialReason.UNKNOWN -> "Kennung oder Passwort falsch."
             DenialReason.NO_ROLLE ->
                 "Kein Zugang: Ihrer Kennung ist in sigma keine Rolle zugeordnet."
             DenialReason.DIFFERENT_MATRIKELNUMMER ->

@@ -1,29 +1,28 @@
 package sigma.domain
 
 /** What somebody wants to do with a Pruefungsblock. The rules can reject it. */
-// Q: should be named PruefungsblockCommand
-sealed interface Command
+sealed interface PruefungsblockCommand
 
 data class PruefungsblockAnlegen(
     val stammdaten: PruefungsblockStammdaten,
-) : Command {
+) : PruefungsblockCommand {
     /** Without the data, because logs must not contain names. */
     override fun toString() = "PruefungsblockAnlegen"
 }
 
 /** Replaces the Stammdaten. [version] is the state that the Benutzer has seen (ADR 7). */
 data class PruefungsblockAendern(
-    val version: EventNr,
+    val version: EventNummer,
     val stammdaten: PruefungsblockStammdaten,
-) : Command {
+) : PruefungsblockCommand {
     /** Without the data, because logs must not contain names. */
     override fun toString() = "PruefungsblockAendern"
 }
 
 /** Removes the Pruefungsblock. [version] is the state that the Benutzer has seen (ADR 7). */
 data class PruefungsblockEntfernen(
-    val version: EventNr,
-) : Command {
+    val version: EventNummer,
+) : PruefungsblockCommand {
     override fun toString() = "PruefungsblockEntfernen"
 }
 
@@ -32,8 +31,8 @@ data class PruefungsblockEntfernen(
  * Benutzer has seen (ADR 7).
  */
 data class AlleBewertungenLoeschen(
-    val version: EventNr,
-) : Command {
+    val version: EventNummer,
+) : PruefungsblockCommand {
     override fun toString() = "AlleBewertungenLoeschen"
 }
 
@@ -42,8 +41,8 @@ data class AlleBewertungenLoeschen(
  * Benutzer has seen (ADR 7).
  */
 data class PruefungsblockAbschliessen(
-    val version: EventNr,
-) : Command {
+    val version: EventNummer,
+) : PruefungsblockCommand {
     override fun toString() = "PruefungsblockAbschliessen"
 }
 
@@ -52,8 +51,8 @@ data class PruefungsblockAbschliessen(
  * seen (ADR 7).
  */
 data class AbschlussAufheben(
-    val version: EventNr,
-) : Command {
+    val version: EventNummer,
+) : PruefungsblockCommand {
     override fun toString() = "AbschlussAufheben"
 }
 
@@ -129,7 +128,7 @@ enum class CommandRejection : RejectionReason {
  */
 fun decide(
     state: PruefungsblockBewertungen?,
-    command: Command,
+    command: PruefungsblockCommand,
 ): ActionOutcome<List<PruefungsblockEvent>> =
     when (command) {
         is PruefungsblockAnlegen ->
@@ -147,11 +146,19 @@ fun decide(
         is AbschlussAufheben -> onSeen(state, command.version, ::revoke)
         is BewertungHinzufuegen -> onSeen(state, command.version) { addBewertung(it, command) }
         is BewertungAendern ->
-            onSeenBewertung(state, command.matrikelnummer, command.lastEvent) { current, alt ->
+            onSeenBewertung(
+                state,
+                command.matrikelnummer,
+                command.letzteEventNummer,
+            ) { current, alt ->
                 changeBewertung(current, command, alt)
             }
         is BewertungLoeschen ->
-            onSeenBewertung(state, command.matrikelnummer, command.lastEvent) { current, alt ->
+            onSeenBewertung(
+                state,
+                command.matrikelnummer,
+                command.letzteEventNummer,
+            ) { current, alt ->
                 deleteBewertung(current, command, alt)
             }
     }
@@ -162,13 +169,16 @@ fun decide(
  */
 private fun onSeen(
     state: PruefungsblockBewertungen?,
-    version: EventNr,
+    version: EventNummer,
     decide: (PruefungsblockBewertungen) -> ActionOutcome<List<PruefungsblockEvent>>,
 ): ActionOutcome<List<PruefungsblockEvent>> =
     when {
         state == null || state.entfernt ->
             ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING)
-        state.version != version -> ActionOutcome.Rejected(CommandRejection.VERSION_OUTDATED)
+        state.letzteEventNummer != version ->
+            ActionOutcome.Rejected(
+                CommandRejection.VERSION_OUTDATED,
+            )
         else -> decide(state)
     }
 
@@ -180,13 +190,16 @@ private fun onSeen(
 private fun onSeenBewertung(
     state: PruefungsblockBewertungen?,
     matrikelnummer: Matrikelnummer,
-    lastEvent: EventNr,
+    letzteEventNummer: EventNummer,
     decide: (PruefungsblockBewertungen, Bewertung) -> ActionOutcome<List<PruefungsblockEvent>>,
 ): ActionOutcome<List<PruefungsblockEvent>> {
     if (state == null || state.entfernt) {
         return ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING)
     }
-    val seen = state.bewertungen[matrikelnummer]?.takeIf { it.lastEvent == lastEvent }
+    val seen =
+        state.bewertungen[matrikelnummer]?.takeIf {
+            it.letzteEventNummer == letzteEventNummer
+        }
     return when {
         seen == null -> ActionOutcome.Rejected(CommandRejection.BEWERTUNG_OUTDATED)
         !state.abgeschlossen -> ActionOutcome.Rejected(CommandRejection.NOT_ABGESCHLOSSEN)

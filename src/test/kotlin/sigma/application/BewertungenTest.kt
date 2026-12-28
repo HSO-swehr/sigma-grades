@@ -7,18 +7,18 @@ import sigma.STAMMDATEN
 import sigma.TestDatabase
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.CommandRejection
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEntfernt
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import sigma.domain.ZustandPruefungsblock
 import sigma.execute
 import sigma.kennung
@@ -39,13 +39,13 @@ private val STUDENT =
         "Müller",
         BenutzerRolle.Student(matrikelnummer("100001"), null),
     )
-private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val BY_HAND = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val ID = pruefungsblockId(1)
 private val KLAUSUR = STAMMDATEN.copy(pruefer = setOf(kennung("tfischer")))
 private val WITHOUT_PRUEFER = KLAUSUR.copy(pruefer = emptySet())
 
 /** With two Bewertungen, see [BewertungenTest.restore]. */
-private val VERSION = EventNr(3)
+private val VERSION = EventNummer(3)
 
 /** Deleting all Bewertungen of a Pruefungsblock (user story U32), without the server. */
 class BewertungenTest {
@@ -58,7 +58,7 @@ class BewertungenTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung",
         )
         store(
@@ -91,7 +91,7 @@ class BewertungenTest {
     fun `a student and another Pruefer find nothing and delete nothing`() {
         listOf(STUDENT, OTHER_PRUEFER).forEach {
             assertThat(bewertungen.find(it, ID)).isNull()
-            listOf(VERSION, EventNr(2), null).forEach { version ->
+            listOf(VERSION, EventNummer(2), null).forEach { version ->
                 assertThat(bewertungen.deleteAll(it, ID, version))
                     .isEqualTo(DeletionResult.NotFound)
             }
@@ -108,7 +108,7 @@ class BewertungenTest {
 
         listOf(removed, pruefungsblockId(99)).forEach {
             assertThat(bewertungen.find(PRUEFUNGSAMT, it)).isNull()
-            assertThat(bewertungen.deleteAll(PRUEFUNGSAMT, it, EventNr(2)))
+            assertThat(bewertungen.deleteAll(PRUEFUNGSAMT, it, EventNummer(2)))
                 .isEqualTo(DeletionResult.NotFound)
         }
     }
@@ -118,7 +118,7 @@ class BewertungenTest {
         store(ID, PruefungsblockAbgeschlossen(2))
         assertThat(bewertungen.find(PRUEFER, ID)!!.zustand)
             .isEqualTo(ZustandPruefungsblock.ABGESCHLOSSEN)
-        assertThat(bewertungen.deleteAll(PRUEFER, ID, EventNr(4)))
+        assertThat(bewertungen.deleteAll(PRUEFER, ID, EventNummer(4)))
             .isEqualTo(DeletionResult.NotDeletable)
         assertUnchanged()
 
@@ -126,9 +126,9 @@ class BewertungenTest {
         store(empty, PruefungsblockAngelegt(KLAUSUR))
         assertThat(bewertungen.find(PRUEFER, empty)!!.zustand)
             .isEqualTo(ZustandPruefungsblock.OHNE_BEWERTUNGEN)
-        assertThat(bewertungen.deleteAll(PRUEFER, empty, EventNr(1)))
+        assertThat(bewertungen.deleteAll(PRUEFER, empty, EventNummer(1)))
             .isEqualTo(DeletionResult.NotDeletable)
-        assertThat(repository.find(empty)!!.version).isEqualTo(EventNr(1))
+        assertThat(repository.find(empty)!!.letzteEventNummer).isEqualTo(EventNummer(1))
     }
 
     // ---------- Somebody else is faster than the lock ----------
@@ -163,7 +163,7 @@ class BewertungenTest {
         assertThat(bewertungen.deleteAll(PRUEFER, ID, VERSION)).isEqualTo(DeletionResult.Outdated)
 
         interfering.before = { store(ID, PruefungsblockAbgeschlossen(3)) }
-        assertThat(bewertungen.deleteAll(PRUEFER, ID, EventNr(4)))
+        assertThat(bewertungen.deleteAll(PRUEFER, ID, EventNummer(4)))
             .isEqualTo(DeletionResult.Outdated)
 
         assertThat(repository.find(ID)!!.bewertungen).hasSize(3)

@@ -12,6 +12,7 @@ import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
@@ -22,7 +23,6 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import java.net.URLEncoder
 import java.net.http.HttpResponse
 import java.time.Clock
@@ -31,7 +31,7 @@ import java.time.LocalTime
 
 private const val LISTE = "/pruefungsbloecke"
 private const val PAGE = "/pruefungsblock/"
-private val VORGANG = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
+private val VORGANG = Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
 private val EINGETRAGEN = BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_3)
 
 /**
@@ -47,7 +47,7 @@ class PruefungsbloeckeTest {
     fun restore() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung, benutzer",
         )
         database.withBenutzer()
@@ -72,7 +72,7 @@ class PruefungsbloeckeTest {
         create(stammdaten("Fremd", pruefer = arrayOf("sfischer")))
         create(stammdaten("Ohne", pruefer = emptyArray()))
         create(stammdaten("Hydrologie", "2026-07-13"))
-        val events = rows("SELECT count(*) FROM events")
+        val events = rows("SELECT count(*) FROM pruefungsblock_events")
 
         val html = pruefer.get(LISTE).body()
 
@@ -93,7 +93,7 @@ class PruefungsbloeckeTest {
         )
         assertThat(html).doesNotContain("Fremd", "Ohne", "Hydrologie", "Sabine")
         // Showing a list changes nothing.
-        assertThat(rows("SELECT count(*) FROM events")).isEqualTo(events)
+        assertThat(rows("SELECT count(*) FROM pruefungsblock_events")).isEqualTo(events)
     }
 
     @Test

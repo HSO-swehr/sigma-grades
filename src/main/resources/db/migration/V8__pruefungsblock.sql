@@ -4,14 +4,24 @@
 DROP TABLE bewertung, pruefung_studiengang, pruefung_pruefer, pruefung, events;
 
 -- The Eventlog. Every event belongs to exactly one Pruefungsblock.
-CREATE TABLE events (
+CREATE TABLE pruefungsblock_events (
     id                bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     pruefungsblock_id uuid NOT NULL,
     -- The number within the events of the Pruefungsblock.
-    nr                integer NOT NULL CHECK (nr > 0),
-    typ               text NOT NULL CHECK (typ <> ''),
+    nummer            integer NOT NULL CHECK (nummer > 0),
+    typ               text NOT NULL CHECK (typ IN (
+        'PruefungsblockAngelegt',
+        'PruefungsblockStammdatenGeaendert',
+        'PruefungsblockEntfernt',
+        'BewertungEingetragen',
+        'BewertungGeaendert',
+        'BewertungGeloescht',
+        'AbweichenderNameBestaetigt',
+        'PruefungsblockAbgeschlossen',
+        'PruefungsblockAbschlussAufgehoben'
+    )),
     -- The version of the format of "daten".
-    version           integer NOT NULL CHECK (version > 0),
+    daten_version     integer NOT NULL CHECK (daten_version > 0),
     zeitpunkt         timestamptz NOT NULL,
     kennung           text NOT NULL CHECK (kennung <> ''),
     -- Students cannot change anything.
@@ -19,25 +29,25 @@ CREATE TABLE events (
     begruendung       text NOT NULL CHECK (begruendung <> ''),
     vorgang_id        uuid NOT NULL,
     daten             jsonb NOT NULL CHECK (jsonb_typeof(daten) = 'object'),
-    CONSTRAINT events_pruefungsblock_nr_key UNIQUE (pruefungsblock_id, nr)
+    CONSTRAINT pruefungsblock_events_nummer_key UNIQUE (pruefungsblock_id, nummer)
 );
 
 -- Events can never be changed or deleted by the application (ADR 13).
-GRANT SELECT, INSERT ON events TO sigma_app;
+GRANT SELECT, INSERT ON pruefungsblock_events TO sigma_app;
 
 -- The derived tables with the current state. There are no references to "benutzer", because the
 -- Benutzerdatenbank is only a copy of data from elsewhere. A removed Pruefungsblock has no rows.
 CREATE TABLE pruefungsblock (
-    id            uuid PRIMARY KEY,
-    semester      text NOT NULL,
-    datum         date NOT NULL,
-    beginn        time NOT NULL,
+    id                  uuid PRIMARY KEY,
+    semester            text NOT NULL,
+    datum               date NOT NULL,
+    beginn              time NOT NULL,
     -- In the order of the input, at least one.
-    namen         text[] NOT NULL,
-    art           text NOT NULL CHECK (art IN ('benotet', 'unbenotet')),
-    abgeschlossen boolean NOT NULL,
+    namen               text[] NOT NULL,
+    art                 text NOT NULL CHECK (art IN ('benotet', 'unbenotet')),
+    abgeschlossen       boolean NOT NULL,
     -- The number of the last event.
-    version       integer NOT NULL
+    letzte_event_nummer integer NOT NULL
 );
 
 CREATE TABLE pruefungsblock_pruefer (
@@ -59,7 +69,7 @@ CREATE TABLE bewertung (
     bewertung         text NOT NULL,
     geloescht         boolean NOT NULL,
     -- The number of the last event that has set or deleted the Bewertung.
-    last_event        integer NOT NULL,
+    letzte_event_nummer integer NOT NULL,
     PRIMARY KEY (pruefungsblock_id, matrikelnummer)
 );
 

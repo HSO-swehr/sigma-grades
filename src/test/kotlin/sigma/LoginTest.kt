@@ -52,7 +52,6 @@ class LoginTest {
         "amueller,    wrong,             Kennung oder Passwort falsch.",
         "unknown,     wrong,             Kennung oder Passwort falsch.",
         "amueller,    '',                Kennung oder Passwort falsch.",
-        "unknown,     $TEST_PASSWORD,    Ihre Kennung ist in sigma noch nicht bekannt",
         "orollenlos,  $TEST_PASSWORD,    Ihrer Kennung ist in sigma keine Rolle zugeordnet",
     )
     fun `the message says why somebody gets no access`(
@@ -65,6 +64,17 @@ class LoginTest {
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.body()).contains(message, "value=\"$kennung\"")
         assertThat(client.get("/").location).isEqualTo("/login")
+    }
+
+    /** Nobody learns which Benutzer exist from the message (testprotokoll, Testfall 1). */
+    @Test
+    fun `an unknown Kennung gets the message of a wrong password`() {
+        val unknown = client.login("unknown", TEST_PASSWORD).body()
+        val wrong = client.login("amueller", "wrong").body()
+
+        assertThat(unknown).contains("Kennung oder Passwort falsch.")
+        assertThat(unknown).doesNotContain("noch nicht bekannt")
+        assertThat(unknown.replace("unknown", "amueller")).isEqualTo(wrong)
     }
 
     /** Red, yellow and green, see `sigma.css`. */

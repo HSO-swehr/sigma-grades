@@ -17,7 +17,7 @@ import sigma.application.KorrekturAnsicht
 import sigma.application.KorrekturResult
 import sigma.application.KorrekturTarget
 import sigma.application.Korrekturen
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockId
 
 private const val HINZUFUEGEN = "/pruefungsblock/{id}/bewertung-hinzufuegen"
@@ -64,7 +64,7 @@ class KorrekturController(
                 showCheck(request, check ?: throw notFound(), form)
             }
             "hinzufuegen" -> {
-                val version = parseEventNr(form.version)
+                val version = parseEventNummer(form.version)
                 when (
                     val result =
                         korrekturen.add(benutzer, pruefungsblockId, version, form.addition)
@@ -100,7 +100,7 @@ class KorrekturController(
                 checkNotNull(request.benutzer),
                 pruefungsblockId,
                 form.storedMatrikelnummer,
-                eventNr(nr),
+                eventNummer(nr),
                 form.chosenBewertung,
                 form.begruendung,
             )
@@ -134,7 +134,7 @@ class KorrekturController(
                 checkNotNull(request.benutzer),
                 pruefungsblockId,
                 form.storedMatrikelnummer,
-                eventNr(nr),
+                eventNummer(nr),
                 form.endsAbschluss,
                 form.begruendung,
             )
@@ -166,13 +166,13 @@ class KorrekturController(
         request: HttpServletRequest,
     ): KorrekturAnsicht {
         val benutzer = checkNotNull(request.benutzer)
-        return korrekturen.find(benutzer, pruefungsblockId(id), eventNr(nr)) ?: throw notFound()
+        return korrekturen.find(benutzer, pruefungsblockId(id), eventNummer(nr)) ?: throw notFound()
     }
 
     private fun pruefungsblockId(text: String): PruefungsblockId =
         PruefungsblockId.of(text) ?: throw notFound()
 
-    private fun eventNr(text: String): EventNr = parseEventNr(text) ?: throw notFound()
+    private fun eventNummer(text: String): EventNummer = parseEventNummer(text) ?: throw notFound()
 
     /** The second step if the input is valid, and otherwise the first one with the errors. */
     private fun showCheck(

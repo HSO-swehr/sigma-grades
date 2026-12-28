@@ -5,7 +5,7 @@ sealed interface BenutzerRolle {
     data class Student(
         val matrikelnummer: Matrikelnummer,
         /** `null` if the Benutzerverzeichnis does not supply it. */
-        val studium: Studium?,
+        val kohorte: Kohorte?,
     ) : BenutzerRolle {
         /** Without the data, because logs must not contain Matrikelnummern. */
         override fun toString() = "Student"

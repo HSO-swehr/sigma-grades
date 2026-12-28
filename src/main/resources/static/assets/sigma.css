@@ -847,3 +847,8 @@ p > :is(input, select, textarea):last-child {
         appearance: auto;
     }
 }
+
+/* The status of a row in the preview of an import: its colour is only a hint, the text says it. */
+td.status-zelle {
+    background-color: var(--accent-surface);
+}

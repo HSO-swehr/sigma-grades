@@ -45,7 +45,7 @@
         <section class="kasten">
             <p>Die Person sieht diese Bewertung nach dem Löschen nicht mehr. Die gelöschte Bewertung bleibt protokolliert.</p>
             <%-- Without the validation of the browser, like the other forms. --%>
-            <form method="post" action="${target.id.deleteBewertungUrl(bewertung.lastEvent)}" novalidate>
+            <form method="post" action="${target.id.deleteBewertungUrl(bewertung.letzteEventNummer)}" novalidate>
                 @template.csrf(page = page)
                 <%-- Says whose Bewertung to show if it has changed since. Its number is another one then. --%>
                 <input type="hidden" name="matrikelnummer" value="${bewertung.matrikelnummer.value}">

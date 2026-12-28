@@ -8,12 +8,12 @@ import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Bewertung
 import sigma.domain.EigeneBewertungenScope
+import sigma.domain.Kohorte
 import sigma.domain.Matrikelnummer
 import sigma.domain.PersonName
 import sigma.domain.PruefungsblockFilter
 import sigma.domain.PruefungsblockScope
 import sigma.domain.StudentBewertung
-import sigma.domain.Studium
 import sigma.domain.ZustandPruefungsblock.ABGESCHLOSSEN
 import sigma.domain.ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
 import sigma.kennung
@@ -30,7 +30,7 @@ private val PRUEFUNGSAMT =
 private val PRUEFER =
     AngemeldeterBenutzer(kennung("tfischer"), "Thomas", "Fischer", BenutzerRolle.Pruefer)
 private val MUELLER_ROLLE =
-    BenutzerRolle.Student(matrikelnummer("100001"), Studium(studiengangId("AI-B"), 3))
+    BenutzerRolle.Student(matrikelnummer("100001"), Kohorte(studiengangId("AI-B"), 3))
 private val STUDENT =
     AngemeldeterBenutzer(kennung("amueller"), "Anna", "Müller", MUELLER_ROLLE)
 private val MUELLER = Benutzer(kennung("amueller"), "Anna", "Müller", MUELLER_ROLLE)
@@ -94,7 +94,7 @@ class StudentenTest {
         assertThat(queries.requests).containsExactly(matrikelnummer("100001"))
         assertThat(uebersicht.name).isEqualTo(PersonName("Anna", "Müller"))
         assertThat(uebersicht.matrikelnummer).isEqualTo(matrikelnummer("100001"))
-        assertThat(uebersicht.studium).isEqualTo(Studium(studiengangId("AI-B"), 3))
+        assertThat(uebersicht.kohorte).isEqualTo(Kohorte(studiengangId("AI-B"), 3))
         assertThat(uebersicht.studiengang!!.name).isEqualTo("Angewandte Informatik")
         assertThat(uebersicht.semesters.map { "${it.semester}" to it.bewertungen })
             .containsExactly(
@@ -121,23 +121,23 @@ class StudentenTest {
 
     @Test
     fun `a missing Studiengang or Fachsemester stays missing`() {
-        fun find(studium: Studium?): StudentUebersicht {
-            val rolle = BenutzerRolle.Student(matrikelnummer("100001"), studium)
+        fun find(kohorte: Kohorte?): StudentUebersicht {
+            val rolle = BenutzerRolle.Student(matrikelnummer("100001"), kohorte)
             val directory = RecordingDirectory(MUELLER.copy(rolle = rolle))
             return Studenten(queries, directory, studiengaenge())
                 .find(PRUEFUNGSAMT, MUELLER.kennung)!!
         }
 
-        val unknown = find(Studium(studiengangId("XYZ"), 2))
-        assertThat(unknown.studium!!.studiengang).isEqualTo(studiengangId("XYZ"))
+        val unknown = find(Kohorte(studiengangId("XYZ"), 2))
+        assertThat(unknown.kohorte!!.studiengang).isEqualTo(studiengangId("XYZ"))
         assertThat(unknown.studiengang).isNull()
 
         val without = find(null)
-        assertThat(without.studium).isNull()
+        assertThat(without.kohorte).isNull()
         assertThat(without.studiengang).isNull()
 
-        val withoutFachsemester = find(Studium(studiengangId("AI-B")))
-        assertThat(withoutFachsemester.studium!!.fachsemester).isNull()
+        val withoutFachsemester = find(Kohorte(studiengangId("AI-B")))
+        assertThat(withoutFachsemester.kohorte!!.fachsemester).isNull()
         assertThat(withoutFachsemester.studiengang).isNotNull()
     }
 

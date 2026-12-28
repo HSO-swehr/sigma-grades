@@ -16,7 +16,6 @@ import org.junit.jupiter.params.provider.ValueSource
 
 private const val UPLOAD_TITLE = "Liste von Prüfungsblöcken importieren"
 private const val PREVIEW_TITLE = "Import prüfen"
-private const val REJECTED = "Abgelehnte Zeilen: 2 Zeilen"
 private const val CHANGED = "Prüfungsblöcke, die geändert werden: 2 Prüfungsblöcke"
 private const val XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -53,10 +52,10 @@ class PruefungsblockImportUiTest {
 
         assertThat(heading()).hasText(PREVIEW_TITLE)
         assertThat(page.locator("#zahlen")).hasText(
-            "5 Prüfungsblöcke werden erstellt und 0 werden geändert, 0 Zeilen werden abgelehnt. " +
-                "0 Prüfungsblöcke bleiben unverändert.",
+            "5 Prüfungsblöcke werden erstellt und 0 werden geändert, 0 Zeilen werden abgelehnt.",
         )
-        assertThat(page.getByRole(AriaRole.TABLE)).hasCount(0)
+        assertThat(page.locator("#unveraendert")).containsText("bleiben unverändert.")
+        assertThat(page.getByRole(AriaRole.TABLE)).hasCount(1)
         assertAccessible(javaScript)
         tabTo(button("Import bestätigen"))
         page.keyboard().press("Enter")
@@ -64,9 +63,9 @@ class PruefungsblockImportUiTest {
         // The list confirms, and its address says nothing about the file.
         assertThat(heading()).hasText("Prüfungsblöcke")
         assertThat(path()).isEqualTo("/pruefungsbloecke")
-        assertThat(page.getByRole(AriaRole.STATUS)).hasText(
+        assertThat(page.getByRole(AriaRole.STATUS)).containsText(
             "Der Import ist gespeichert: 5 Prüfungsblöcke wurden erstellt und 0 wurden " +
-                "geändert. 0 Zeilen wurden abgelehnt, 0 Prüfungsblöcke blieben unverändert.",
+                "geändert. 0 Zeilen wurden abgelehnt.",
         )
         assertThat(
             table("Wintersemester 2026/27: 15 Prüfungsblöcke"),
@@ -75,7 +74,7 @@ class PruefungsblockImportUiTest {
     }
 
     @Test
-    fun `both tables of the preview and the confirmation are reached with the keyboard`() {
+    fun `the table of the preview and the confirmation are reached with the keyboard`() {
         importByForm(example(ImportExamples.FIRST))
         login()
         page.navigate(server.url() + IMPORT)
@@ -85,24 +84,22 @@ class PruefungsblockImportUiTest {
 
         assertThat(heading()).hasText(PREVIEW_TITLE)
         assertThat(page.locator("#zahlen")).hasText(
-            "1 Prüfungsblock wird erstellt und 2 werden geändert, 2 Zeilen werden abgelehnt. " +
-                "1 Prüfungsblock bleibt unverändert.",
+            "1 Prüfungsblock wird erstellt und 2 werden geändert, 2 Zeilen werden abgelehnt.",
         )
-        // The links at the top lead to the tables and to the button.
-        tabTo(link("Zu den abgelehnten Zeilen"))
-        page.keyboard().press("Enter")
-        assertThat(path()).isEqualTo("$IMPORT#abgelehnt")
-        tabTo(region(REJECTED))
-        assertThat(
-            table(REJECTED),
-        ).containsText("Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.")
-        assertThat(
-            table(REJECTED),
-        ).containsText("Prüfer*innen: „aahorn“ hat nicht die Rolle Prüfer*in.")
-        tabTo(region(CHANGED))
-        assertThat(table(CHANGED)).containsText("Prüfer*in kommt hinzu: Walter Zeisig (wzeisig)")
-        assertThat(table(CHANGED)).containsText("Prüfer*in fällt weg: Gerd Adler (gadler)")
-        assertThat(table(CHANGED).getByRole(AriaRole.LINK)).hasCount(0)
+        // All existing Pruefungsbloecke without the two that change: 19 - 2.
+        assertThat(page.locator("#unveraendert")).hasText(
+            "17 existierende Prüfungsblöcke bleiben unverändert.",
+        )
+        // The one table shows every row, the rejected and the changed ones with their reasons.
+        tabTo(page.locator("#zeilen"))
+        assertThat(page.locator("#zeilen"))
+            .containsText("Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.")
+        assertThat(page.locator("#zeilen"))
+            .containsText("Prüfer*innen: „aahorn“ hat nicht die Rolle Prüfer*in.")
+        assertThat(page.locator("#zeilen"))
+            .containsText("Prüfer*in kommt hinzu: Walter Zeisig (wzeisig)")
+        assertThat(page.locator("#zeilen")).containsText("Prüfer*in fällt weg: Gerd Adler (gadler)")
+        assertThat(page.locator("#zeilen").getByRole(AriaRole.LINK)).hasCount(0)
         assertAccessible()
         tabTo(button("Import bestätigen"))
         page.keyboard().press("Enter")
@@ -162,9 +159,9 @@ class PruefungsblockImportUiTest {
             "Es wurde nichts gespeichert, weil sich seit der Vorschau etwas geändert hat.",
         )
         assertThat(page.locator("#zahlen")).hasText(
-            "0 Prüfungsblöcke werden erstellt und 0 werden geändert, 2 Zeilen werden abgelehnt. " +
-                "4 Prüfungsblöcke bleiben unverändert.",
+            "0 Prüfungsblöcke werden erstellt und 0 werden geändert, 2 Zeilen werden abgelehnt.",
         )
+        assertThat(page.locator("#unveraendert")).containsText("bleiben unverändert.")
         assertThat(button("Import bestätigen")).hasCount(0)
         assertAccessible()
     }
@@ -234,13 +231,12 @@ class PruefungsblockImportUiTest {
             page.locator("#zahlen"),
         ).containsText("1 wird geändert, 2 Zeilen werden abgelehnt")
         assertFitsScreen()
-        // The tables are wider than the screen and scroll in their regions, with the keyboard.
-        val rejected = region(REJECTED)
-        assertThat(rejected.evaluate("e => e.scrollWidth > e.clientWidth")).isEqualTo(true)
-        tabTo(rejected)
+        // The table is wider than the screen and scrolls in its region, with the keyboard.
+        val rows = page.locator("#zeilen")
+        assertThat(rows.evaluate("e => e.scrollWidth > e.clientWidth")).isEqualTo(true)
+        tabTo(rows)
         page.keyboard().press("ArrowRight")
-        assertThat(scrollsRight(rejected)).isTrue()
-        tabTo(region("Prüfungsblöcke, die geändert werden: 1 Prüfungsblock"))
+        assertThat(scrollsRight(rows)).isTrue()
         assertFitsScreen()
         assertAccessible()
 
@@ -343,9 +339,6 @@ class PruefungsblockImportUiTest {
     /** The caption is the name of the table and of the region in which it scrolls. */
     private fun table(caption: String) =
         page.getByRole(AriaRole.TABLE, Page.GetByRoleOptions().setName(caption).setExact(true))
-
-    private fun region(caption: String) =
-        page.getByRole(AriaRole.REGION, Page.GetByRoleOptions().setName(caption).setExact(true))
 
     /** The message of the page. The layout has another alert for the end of the Sitzung. */
     private fun alert() = page.locator("main [role=alert]")

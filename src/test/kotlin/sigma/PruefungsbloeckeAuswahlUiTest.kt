@@ -16,9 +16,9 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
 import sigma.domain.PruefungsblockAngelegt
-import sigma.domain.Vorgang
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -69,8 +69,10 @@ class PruefungsbloeckeAuswahlUiTest {
         // The last option, and the one that begins with this text.
         tabTo(field("Semester"))
         page.keyboard().press("End")
-        tabTo(field("Studiengang"))
+        tabTo(field("Studiengang suchen: Name oder ID"))
         page.keyboard().type("Angewandte Inf")
+        press(button("Studiengänge suchen"))
+        chooseStudiengang("Angewandte Informatik (AI-B)")
         tabTo(field("Suche in den Namen"))
         page.keyboard().type("daten")
         tabTo(field("Nur ohne Prüfer*innen"))
@@ -173,15 +175,16 @@ class PruefungsbloeckeAuswahlUiTest {
         tabTo(ohnePruefer)
         page.keyboard().press("Space")
         assertChanged(ohnePruefer, "Alle Semester, gefiltert: 2 Prüfungsblöcke")
-        val studiengang = field("Studiengang")
-        studiengang.focus()
+        val search = field("Studiengang suchen: Name oder ID")
+        search.focus()
         page.keyboard().type("Wirtschaftsinformatik")
+        press(button("Studiengänge suchen"))
+        val winB = field("Wirtschaftsinformatik (WIN-B)")
+        // "Algebra alt" is the only one of WIN-B, and it has a Pruefer: nothing matches now.
+        chooseStudiengang("Wirtschaftsinformatik (WIN-B)")
+        assertThat(winB).isFocused()
         assertThat(spoken()).hasText(NO_MATCH)
-        assertThat(page.getByText(NO_MATCH)).hasCount(2)
         assertThat(page.getByRole(AriaRole.TABLE)).hasCount(0)
-        assertThat(studiengang).isFocused()
-        page.keyboard().press("Home")
-        assertChanged(studiengang, "Alle Semester, gefiltert: 2 Prüfungsblöcke")
 
         assertThat(page.evaluate("window.notReloaded")).isEqualTo(true)
         // Before axe, which itself tries to use styles.
@@ -190,6 +193,11 @@ class PruefungsbloeckeAuswahlUiTest {
         // Also after an update, only the table scrolls on a narrow screen.
         page.setViewportSize(320, 720)
         assertThat(page.evaluate("document.documentElement.scrollWidth")).isEqualTo(320)
+        // Back to all Studiengaenge: the checked radio button, then the one above it.
+        winB.focus()
+        page.keyboard().press("ArrowUp")
+        assertChanged(field("Alle Studiengänge"), "Alle Semester, gefiltert: 2 Prüfungsblöcke")
+
         // The browser stores nothing of it.
         val stored = page.evaluate("JSON.stringify([localStorage, sessionStorage])") as String
         assertThat(stored.lowercase()).doesNotContain("algebr")
@@ -357,7 +365,9 @@ class PruefungsbloeckeAuswahlUiTest {
         page.keyboard().type(text)
         page.waitForCondition { waiting.isNotEmpty() }
         meanwhile()
-        answer(waiting.single())
+        // Somebody moving on can send the same fields again. The last request is the late answer.
+        waiting.dropLast(1).forEach { it.resume() }
+        answer(waiting.last())
         page.unroute("**$LISTE")
     }
 
@@ -374,10 +384,11 @@ class PruefungsbloeckeAuswahlUiTest {
                 pruefer = pruefer.map(::kennung).toSet(),
                 studiengaenge = studiengangIds(studiengang),
             )
-        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
+        val aenderungsvorgang =
+            Aenderungsvorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
         val outcome =
             JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-                .change(pruefungsblockId(++created), vorgang) {
+                .change(pruefungsblockId(++created), aenderungsvorgang) {
                     ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(stammdaten)))
                 }
         check(outcome is ActionOutcome.Accepted)
@@ -390,7 +401,13 @@ class PruefungsbloeckeAuswahlUiTest {
         ohnePruefer: Boolean,
     ) {
         assertThat(field("Semester")).hasValue(semester)
-        assertThat(field("Studiengang")).hasValue(studiengang)
+        val radio =
+            if (studiengang.isEmpty()) {
+                field("Alle Studiengänge")
+            } else {
+                page.locator("input[name=studiengang][value=\"$studiengang\"]")
+            }
+        assertThat(radio).isChecked()
         assertThat(field("Suche in den Namen")).hasValue(suche)
         assertThat(field("Nur ohne Prüfer*innen").isChecked).isEqualTo(ohnePruefer)
     }
@@ -415,6 +432,20 @@ class PruefungsbloeckeAuswahlUiTest {
     private fun press(target: Locator) {
         tabTo(target)
         page.keyboard().press("Enter")
+    }
+
+    /** The radio buttons of a group are one stop for Tab, the arrow keys choose the others. */
+    private fun chooseStudiengang(label: String) {
+        tabTo(field("Alle Studiengänge"))
+        val target = field(label)
+        repeat(10) {
+            if (target.evaluate("e => e === document.activeElement") == true) {
+                page.keyboard().press("Space")
+                return
+            }
+            page.keyboard().press("ArrowDown")
+        }
+        assertThat(target).isFocused()
     }
 
     /** The form for changing has a checkbox for every Studiengang. */

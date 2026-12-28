@@ -84,14 +84,14 @@ class JooqBenutzerRepository(
             nachname = benutzer.nachname,
             rolle = benutzer.rolle?.let(::name),
             matrikelnummer = benutzer.student?.matrikelnummer?.value,
-            studiengang = benutzer.studium?.studiengang?.value,
-            fachsemester = benutzer.studium?.fachsemester,
+            studiengang = benutzer.kohorte?.studiengang?.value,
+            fachsemester = benutzer.kohorte?.fachsemester,
             aktiv = true,
         )
 
     private val Benutzer.student get() = rolle as? BenutzerRolle.Student
 
-    private val Benutzer.studium get() = student?.studium
+    private val Benutzer.kohorte get() = student?.kohorte
 
     private fun name(rolle: BenutzerRolle): String =
         when (rolle) {

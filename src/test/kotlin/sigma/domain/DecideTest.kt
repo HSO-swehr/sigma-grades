@@ -51,13 +51,13 @@ class DecideTest {
 
         val event = PruefungsblockAngelegt(STAMMDATEN)
         assertThat(outcome).isEqualTo(ActionOutcome.Accepted(listOf(event)))
-        assertThat(evolve(null, event, EventNr(1)).zustand)
+        assertThat(evolve(null, event, EventNummer(1)).zustand)
             .isEqualTo(ZustandPruefungsblock.OHNE_BEWERTUNGEN)
     }
 
     @Test
     fun `an existing Pruefungsblock cannot be created again`() {
-        val existing = PruefungsblockBewertungen(STAMMDATEN, version = EventNr(1))
+        val existing = PruefungsblockBewertungen(STAMMDATEN, letzteEventNummer = EventNummer(1))
 
         assertThat(decide(existing, command))
             .isEqualTo(ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_EXISTS))
@@ -65,7 +65,12 @@ class DecideTest {
 
     @Test
     fun `a removed Pruefungsblock cannot be created again`() {
-        val removed = PruefungsblockBewertungen(STAMMDATEN, version = EventNr(2), entfernt = true)
+        val removed =
+            PruefungsblockBewertungen(
+                STAMMDATEN,
+                letzteEventNummer = EventNummer(2),
+                entfernt = true,
+            )
 
         assertThat(decide(removed, command))
             .isEqualTo(ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_EXISTS))
@@ -75,12 +80,12 @@ class DecideTest {
     fun `the Zustand follows from Bewertungen and Abschluss`() {
         val bewertungen =
             mapOf(
-                matrikelnummer("1") to GueltigeBewertung(Bewertung.KRANK, EventNr(2)),
+                matrikelnummer("1") to GueltigeBewertung(Bewertung.KRANK, EventNummer(2)),
             )
         val pruefungsblock =
             PruefungsblockBewertungen(
                 STAMMDATEN,
-                EventNr(2),
+                EventNummer(2),
                 bewertungen,
                 hatteBewertungen = true,
             )
@@ -118,7 +123,7 @@ class DecideTest {
 
         listOf(new, withBewertung, abgeschlossen, afterDeletion).forEach { state ->
             listOf(STAMMDATEN, reordered).forEach {
-                assertThat(decide(state, PruefungsblockAendern(state.version, it)))
+                assertThat(decide(state, PruefungsblockAendern(state.letzteEventNummer, it)))
                     .isEqualTo(ActionOutcome.Accepted(emptyList<PruefungsblockEvent>()))
             }
         }
@@ -129,7 +134,7 @@ class DecideTest {
         listOf(withBewertung, abgeschlossen).forEach { state ->
             assertThat(state.locked).isTrue()
             LOCKED_CHANGES.forEach { (what, neu) ->
-                assertThat(decide(state, PruefungsblockAendern(state.version, neu)))
+                assertThat(decide(state, PruefungsblockAendern(state.letzteEventNummer, neu)))
                     .describedAs(what)
                     .isEqualTo(ActionOutcome.Rejected(CommandRejection.STAMMDATEN_LOCKED))
             }
@@ -141,8 +146,9 @@ class DecideTest {
         val neu =
             STAMMDATEN.copy(datum = STAMMDATEN.datum.plusDays(1), pruefer = emptySet())
 
-        assertThat(decide(withBewertung, PruefungsblockAendern(withBewertung.version, neu)))
-            .isEqualTo(ActionOutcome.Rejected(CommandRejection.STAMMDATEN_LOCKED))
+        assertThat(
+            decide(withBewertung, PruefungsblockAendern(withBewertung.letzteEventNummer, neu)),
+        ).isEqualTo(ActionOutcome.Rejected(CommandRejection.STAMMDATEN_LOCKED))
     }
 
     @Test
@@ -164,12 +170,12 @@ class DecideTest {
 
     @Test
     fun `removing gives one event with the Stammdaten`() {
-        val outcome = decide(new, PruefungsblockEntfernen(new.version))
+        val outcome = decide(new, PruefungsblockEntfernen(new.letzteEventNummer))
 
         val event = PruefungsblockEntfernt(STAMMDATEN)
         assertThat(new.removable).isTrue()
         assertThat(outcome).isEqualTo(ActionOutcome.Accepted(listOf(event)))
-        assertThat(evolve(new, event, new.version.next).entfernt).isTrue()
+        assertThat(evolve(new, event, new.letzteEventNummer.next).entfernt).isTrue()
     }
 
     @Test
@@ -177,7 +183,7 @@ class DecideTest {
         // Also after the last Bewertung has been deleted.
         listOf(withBewertung, abgeschlossen, afterDeletion).forEach { state ->
             assertThat(state.removable).isFalse()
-            assertThat(decide(state, PruefungsblockEntfernen(state.version)))
+            assertThat(decide(state, PruefungsblockEntfernen(state.letzteEventNummer)))
                 .isEqualTo(ActionOutcome.Rejected(CommandRejection.HAD_BEWERTUNGEN))
         }
     }
@@ -197,13 +203,20 @@ class DecideTest {
                 BewertungGeloescht(C, Bewertung.NOTE_2_0),
             )
 
-        val outcome = decide(state, AlleBewertungenLoeschen(state.version))
+        val outcome = decide(state, AlleBewertungenLoeschen(state.letzteEventNummer))
 
         val events = listOf(GELOESCHT, BewertungGeloescht(B, Bewertung.NOTE_5_0))
         assertThat(outcome).isEqualTo(ActionOutcome.Accepted(events))
-        val after = events.fold(state) { before, e -> evolve(before, e, before.version.next) }
+        val after =
+            events.fold(
+                state,
+            ) { before, e -> evolve(before, e, before.letzteEventNummer.next) }
         assertThat(after).isEqualTo(
-            state.copy(version = EventNr(8), bewertungen = emptyMap(), hatteBewertungen = true),
+            state.copy(
+                letzteEventNummer = EventNummer(8),
+                bewertungen = emptyMap(),
+                hatteBewertungen = true,
+            ),
         )
         assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.OHNE_BEWERTUNGEN)
         assertThat(after.locked).isFalse()
@@ -212,19 +225,23 @@ class DecideTest {
 
     @Test
     fun `after the Abschluss nobody can delete all Bewertungen, until it is revoked`() {
-        assertThat(decide(abgeschlossen, AlleBewertungenLoeschen(abgeschlossen.version)))
+        assertThat(decide(abgeschlossen, AlleBewertungenLoeschen(abgeschlossen.letzteEventNummer)))
             .isEqualTo(ActionOutcome.Rejected(CommandRejection.ABGESCHLOSSEN))
 
         val revoked =
-            evolve(abgeschlossen, PruefungsblockAbschlussAufgehoben, abgeschlossen.version.next)
-        assertThat(decide(revoked, AlleBewertungenLoeschen(revoked.version)))
+            evolve(
+                abgeschlossen,
+                PruefungsblockAbschlussAufgehoben,
+                abgeschlossen.letzteEventNummer.next,
+            )
+        assertThat(decide(revoked, AlleBewertungenLoeschen(revoked.letzteEventNummer)))
             .isEqualTo(ActionOutcome.Accepted(listOf(GELOESCHT)))
     }
 
     @Test
     fun `without a valid Bewertung there is nothing to delete`() {
         listOf(new, afterDeletion).forEach { state ->
-            assertThat(decide(state, AlleBewertungenLoeschen(state.version)))
+            assertThat(decide(state, AlleBewertungenLoeschen(state.letzteEventNummer)))
                 .isEqualTo(ActionOutcome.Rejected(CommandRejection.NO_BEWERTUNGEN))
         }
     }
@@ -246,11 +263,16 @@ class DecideTest {
 
         listOf(withBewertung to 1, several to 2).forEach { (state, anzahl) ->
             val event = PruefungsblockAbgeschlossen(anzahl)
-            assertThat(decide(state, PruefungsblockAbschliessen(state.version)))
+            assertThat(decide(state, PruefungsblockAbschliessen(state.letzteEventNummer)))
                 .isEqualTo(ActionOutcome.Accepted(listOf(event)))
-            val after = evolve(state, event, state.version.next)
+            val after = evolve(state, event, state.letzteEventNummer.next)
             assertThat(after)
-                .isEqualTo(state.copy(version = state.version.next, abgeschlossen = true))
+                .isEqualTo(
+                    state.copy(
+                        letzteEventNummer = state.letzteEventNummer.next,
+                        abgeschlossen = true,
+                    ),
+                )
             assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.ABGESCHLOSSEN)
         }
     }
@@ -258,15 +280,16 @@ class DecideTest {
     @Test
     fun `without a valid Bewertung there is no Abschluss`() {
         listOf(new, afterDeletion).forEach { state ->
-            assertThat(decide(state, PruefungsblockAbschliessen(state.version)))
+            assertThat(decide(state, PruefungsblockAbschliessen(state.letzteEventNummer)))
                 .isEqualTo(ActionOutcome.Rejected(CommandRejection.NO_BEWERTUNGEN))
         }
     }
 
     @Test
     fun `there is no second Abschluss, until the first one is revoked`() {
-        assertThat(decide(abgeschlossen, PruefungsblockAbschliessen(abgeschlossen.version)))
-            .isEqualTo(ActionOutcome.Rejected(CommandRejection.ABGESCHLOSSEN))
+        assertThat(
+            decide(abgeschlossen, PruefungsblockAbschliessen(abgeschlossen.letzteEventNummer)),
+        ).isEqualTo(ActionOutcome.Rejected(CommandRejection.ABGESCHLOSSEN))
 
         val corrected =
             replay(
@@ -276,7 +299,7 @@ class DecideTest {
                 PruefungsblockAbschlussAufgehoben,
                 BewertungEingetragen(B, Bewertung.KRANK),
             )
-        assertThat(decide(corrected, PruefungsblockAbschliessen(corrected.version)))
+        assertThat(decide(corrected, PruefungsblockAbschliessen(corrected.letzteEventNummer)))
             .isEqualTo(ActionOutcome.Accepted(listOf(PruefungsblockAbgeschlossen(2))))
     }
 
@@ -284,11 +307,11 @@ class DecideTest {
     fun `a change of the Stammdaten alone makes the seen state of an Abschluss outdated`() {
         val neu = FREE_CHANGES.getValue("other Pruefer")
         val changed = PruefungsblockStammdatenGeaendert(STAMMDATEN, neu)
-        val state = evolve(withBewertung, changed, withBewertung.version.next)
+        val state = evolve(withBewertung, changed, withBewertung.letzteEventNummer.next)
 
-        assertThat(decide(state, PruefungsblockAbschliessen(withBewertung.version)))
+        assertThat(decide(state, PruefungsblockAbschliessen(withBewertung.letzteEventNummer)))
             .isEqualTo(ActionOutcome.Rejected(CommandRejection.VERSION_OUTDATED))
-        assertThat(decide(state, PruefungsblockAbschliessen(state.version)))
+        assertThat(decide(state, PruefungsblockAbschliessen(state.letzteEventNummer)))
             .isEqualTo(ActionOutcome.Accepted(listOf(PruefungsblockAbgeschlossen(1))))
     }
 
@@ -304,16 +327,18 @@ class DecideTest {
                 BewertungGeaendert(B, Bewertung.KRANK, Bewertung.NOTE_5_0),
             )
 
-        val outcome = decide(state, AbschlussAufheben(state.version))
+        val outcome = decide(state, AbschlussAufheben(state.letzteEventNummer))
 
         assertThat(outcome)
             .isEqualTo(ActionOutcome.Accepted(listOf(PruefungsblockAbschlussAufgehoben)))
-        val after = evolve(state, PruefungsblockAbschlussAufgehoben, state.version.next)
+        val after = evolve(state, PruefungsblockAbschlussAufgehoben, state.letzteEventNummer.next)
         assertThat(after)
-            .isEqualTo(state.copy(version = state.version.next, abgeschlossen = false))
+            .isEqualTo(
+                state.copy(letzteEventNummer = state.letzteEventNummer.next, abgeschlossen = false),
+            )
         assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN)
         // The same Bewertungen can be closed again without an upload.
-        assertThat(decide(after, PruefungsblockAbschliessen(after.version)))
+        assertThat(decide(after, PruefungsblockAbschliessen(after.letzteEventNummer)))
             .isEqualTo(ActionOutcome.Accepted(listOf(PruefungsblockAbgeschlossen(2))))
     }
 
@@ -324,7 +349,7 @@ class DecideTest {
             replay(abgeschlossen, GELOESCHT, PruefungsblockAbschlussAufgehoben)
 
         listOf(new, withBewertung, afterDeletion, revoked, afterLastDeletion).forEach { state ->
-            assertThat(decide(state, AbschlussAufheben(state.version)))
+            assertThat(decide(state, AbschlussAufheben(state.letzteEventNummer)))
                 .isEqualTo(ActionOutcome.Rejected(CommandRejection.NOT_ABGESCHLOSSEN))
         }
     }
@@ -339,8 +364,8 @@ class DecideTest {
 
         listOf(new, withBewertung, abgeschlossen, afterDeletion).forEach { state ->
             // There is no older version than the first one.
-            val older = (state.version.value - 1).takeIf { it > 0 }?.let(::EventNr)
-            listOfNotNull(older, state.version.next).forEach { version ->
+            val older = (state.letzteEventNummer.value - 1).takeIf { it > 0 }?.let(::EventNummer)
+            listOfNotNull(older, state.letzteEventNummer.next).forEach { version ->
                 listOf(STAMMDATEN, locked, free).forEach {
                     assertThat(decide(state, PruefungsblockAendern(version, it)))
                         .isEqualTo(outdated)
@@ -363,7 +388,7 @@ class DecideTest {
         val removed = replay(ANGELEGT, PruefungsblockEntfernt(STAMMDATEN))
 
         listOf(null, removed).forEach { state ->
-            listOf(EventNr(1), EventNr(2), EventNr(3)).forEach { version ->
+            listOf(EventNummer(1), EventNummer(2), EventNummer(3)).forEach { version ->
                 val neu = FREE_CHANGES.getValue("no Pruefer")
                 assertThat(decide(state, PruefungsblockAendern(version, neu))).isEqualTo(missing)
                 assertThat(decide(state, PruefungsblockAendern(version, STAMMDATEN)))
@@ -384,13 +409,17 @@ class DecideTest {
 
     @Test
     fun `the texts of the commands with a version contain no data`() {
-        assertThat("${PruefungsblockAendern(EventNr(1), STAMMDATEN)}")
+        assertThat("${PruefungsblockAendern(EventNummer(1), STAMMDATEN)}")
             .isEqualTo("PruefungsblockAendern")
-        assertThat("${PruefungsblockEntfernen(EventNr(1))}").isEqualTo("PruefungsblockEntfernen")
-        assertThat("${AlleBewertungenLoeschen(EventNr(1))}").isEqualTo("AlleBewertungenLoeschen")
-        assertThat("${PruefungsblockAbschliessen(EventNr(1))}")
+        assertThat(
+            "${PruefungsblockEntfernen(EventNummer(1))}",
+        ).isEqualTo("PruefungsblockEntfernen")
+        assertThat(
+            "${AlleBewertungenLoeschen(EventNummer(1))}",
+        ).isEqualTo("AlleBewertungenLoeschen")
+        assertThat("${PruefungsblockAbschliessen(EventNummer(1))}")
             .isEqualTo("PruefungsblockAbschliessen")
-        assertThat("${AbschlussAufheben(EventNr(1))}").isEqualTo("AbschlussAufheben")
+        assertThat("${AbschlussAufheben(EventNummer(1))}").isEqualTo("AbschlussAufheben")
     }
 
     /** The command is accepted, and its event leads to the new Stammdaten. */
@@ -400,12 +429,12 @@ class DecideTest {
         neu: PruefungsblockStammdaten,
     ) {
         val event = PruefungsblockStammdatenGeaendert(state.stammdaten, neu)
-        assertThat(decide(state, PruefungsblockAendern(state.version, neu)))
+        assertThat(decide(state, PruefungsblockAendern(state.letzteEventNummer, neu)))
             .describedAs(what)
             .isEqualTo(ActionOutcome.Accepted(listOf(event)))
-        val after = evolve(state, event, state.version.next)
+        val after = evolve(state, event, state.letzteEventNummer.next)
         assertThat(after).describedAs(what).isEqualTo(
-            state.copy(stammdaten = neu, version = state.version.next),
+            state.copy(stammdaten = neu, letzteEventNummer = state.letzteEventNummer.next),
         )
     }
 
@@ -413,11 +442,11 @@ class DecideTest {
         state: PruefungsblockBewertungen,
         vararg events: PruefungsblockEvent,
     ): PruefungsblockBewertungen =
-        events.fold(state) { before, event -> evolve(before, event, before.version.next) }
+        events.fold(state) { before, event -> evolve(before, event, before.letzteEventNummer.next) }
 
     private fun replay(vararg events: PruefungsblockEvent): PruefungsblockBewertungen =
         events
             .foldIndexed(null as PruefungsblockBewertungen?) { i, state, event ->
-                evolve(state, event, EventNr(i + 1))
+                evolve(state, event, EventNummer(i + 1))
             }!!
 }

@@ -58,6 +58,7 @@ class PruefungsblockAnlegenController(
                 checkNotNull(request.benutzer),
                 form.input,
                 form.prueferSearch,
+                form.studiengangSearch,
             ) ?: throw notFound()
         val errors =
             rejected

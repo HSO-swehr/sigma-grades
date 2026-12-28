@@ -11,15 +11,15 @@ import sigma.TestBenutzerDirectory
 import sigma.TestDatabase
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
+import sigma.domain.Aenderungsvorgang
 import sigma.domain.BenutzerRolle
-import sigma.domain.EventNr
+import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
-import sigma.domain.Vorgang
 import sigma.execute
 import sigma.kennung
 import sigma.main.studiengaenge
@@ -38,7 +38,8 @@ private val STORED =
     )
 private val PRUEFUNGSAMT =
     AngemeldeterBenutzer(kennung("uhoffmann"), "Ute", "Hoffmann", BenutzerRolle.Pruefungsamt)
-private val SOMEBODY_ELSE = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
+private val SOMEBODY_ELSE =
+    Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val OTHER_ID = pruefungsblockId(2)
 
 /**
@@ -56,7 +57,7 @@ class KatalogTest {
     fun empty() {
         execute(
             database.asMigration(),
-            "TRUNCATE events, pruefungsblock, pruefungsblock_pruefer, " +
+            "TRUNCATE pruefungsblock_events, pruefungsblock, pruefungsblock_pruefer, " +
                 "pruefungsblock_studiengang, bewertung",
         )
     }
@@ -85,11 +86,11 @@ class KatalogTest {
         repository.afterFind = { write(PruefungsblockStammdatenGeaendert(STORED, saved)) }
         val entered = if (otherOrder) saved.copy(namen = saved.namen.reversed()) else saved
 
-        val result = katalog.change(PRUEFUNGSAMT, PRUEFUNGSBLOCK_ID, EventNr(1), input(entered))
+        val result = katalog.change(PRUEFUNGSAMT, PRUEFUNGSBLOCK_ID, EventNummer(1), input(entered))
 
         assertThat(result).isEqualTo(ChangeResult.Outdated)
         val pruefungsblock = repository.find(PRUEFUNGSBLOCK_ID)
-        assertThat(pruefungsblock?.version).isEqualTo(EventNr(2))
+        assertThat(pruefungsblock?.letzteEventNummer).isEqualTo(EventNummer(2))
         assertThat(pruefungsblock?.stammdaten).isEqualTo(saved)
     }
 
@@ -105,11 +106,11 @@ class KatalogTest {
         val newer = STORED.copy(beginn = LocalTime.of(9, 0))
         repository.afterFind = { write(PruefungsblockStammdatenGeaendert(STORED, newer)) }
 
-        val result = katalog.change(PRUEFUNGSAMT, PRUEFUNGSBLOCK_ID, EventNr(1), input(other))
+        val result = katalog.change(PRUEFUNGSAMT, PRUEFUNGSBLOCK_ID, EventNummer(1), input(other))
 
         assertThat(result).isEqualTo(ChangeResult.Outdated)
         assertThat(repository.find(PRUEFUNGSBLOCK_ID)?.stammdaten).isEqualTo(newer)
-        assertThat(repository.find(OTHER_ID)?.version).isEqualTo(EventNr(1))
+        assertThat(repository.find(OTHER_ID)?.letzteEventNummer).isEqualTo(EventNummer(1))
     }
 
     /** Nobody saves meanwhile: the error names the other Pruefungsblock, and nothing changes. */
@@ -119,11 +120,11 @@ class KatalogTest {
         val other = STORED.copy(datum = LocalDate.of(2027, 2, 2))
         write(PruefungsblockAngelegt(other), id = OTHER_ID)
 
-        val result = katalog.change(PRUEFUNGSAMT, PRUEFUNGSBLOCK_ID, EventNr(1), input(other))
+        val result = katalog.change(PRUEFUNGSAMT, PRUEFUNGSBLOCK_ID, EventNummer(1), input(other))
 
         assertThat(result).isEqualTo(ChangeResult.Rejected(setOf(InputError.EXISTS), OTHER_ID))
         assertThat(repository.find(PRUEFUNGSBLOCK_ID))
-            .isEqualTo(PruefungsblockBewertungen(STORED, EventNr(1)))
+            .isEqualTo(PruefungsblockBewertungen(STORED, EventNummer(1)))
     }
 
     private fun write(

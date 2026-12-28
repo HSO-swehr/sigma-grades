@@ -186,8 +186,11 @@ class AbschlussAufhebenTest {
         )
         assertThat(server.vorgaenge()).isEqualTo("1|1")
         // The derived tables. The other Pruefungsblock stays abgeschlossen.
-        assertThat(server.rows("SELECT id, abgeschlossen, version FROM pruefungsblock ORDER BY id"))
-            .containsExactly("$KLAUSUR_ID|f|6", "$PROJEKT_ID|t|3")
+        assertThat(
+            server.rows(
+                "SELECT id, abgeschlossen, letzte_event_nummer FROM pruefungsblock ORDER BY id",
+            ),
+        ).containsExactly("$KLAUSUR_ID|f|6", "$PROJEKT_ID|t|3")
         assertThat(server.bewertungen()).isEqualTo(bewertungen)
         assertThat(server.bewertungen(PROJEKT_ID)).isEqualTo(projekt)
         val saved = server.data()
@@ -486,7 +489,7 @@ class AbschlussAufhebenTest {
         fun assertUnknown() =
             server.withoutChange {
                 assertUnknownAddress(other.get(URL), other)
-                val current = "${server.klausur().version}"
+                val current = "${server.klausur().letzteEventNummer}"
                 assertUnknownAddress(post(other, URL, current), other)
                 assertUnknownAddress(post(other, URL, version = "1", begruendung = ""), other)
                 assertUnknownAddress(other.post(URL, other.csrf("/")), other)
@@ -634,7 +637,7 @@ class AbschlussAufhebenTest {
 
     /** The page says why, and a request with the current version revokes nothing. */
     private fun assertNotRevocable() {
-        val current = "${server.klausur().version}"
+        val current = "${server.klausur().letzteEventNummer}"
         val answers =
             listOf(
                 refused { pruefungsamt.get(URL) },
@@ -688,7 +691,7 @@ class AbschlussAufhebenTest {
             "$KLAUSUR_URL/aendern",
             pruefungsamt.csrf("/"),
             "aktion" to "speichern",
-            "version" to "${server.klausur().version}",
+            "version" to "${server.klausur().letzteEventNummer}",
             "datum" to "2027-02-08",
             "beginn" to "08:00",
             "namen" to KLAUSUR.namen.joinToString("\r\n"),

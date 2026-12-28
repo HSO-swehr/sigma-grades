@@ -167,8 +167,11 @@ class BewertungHinzufuegenTest {
             "100005|krank|f|4",
         )
         assertThat(server.bewertungen(PROJEKT_ID)).isEqualTo(projekt)
-        assertThat(server.rows("SELECT abgeschlossen, version FROM pruefungsblock ORDER BY id"))
-            .containsExactly("t|6", "t|3")
+        assertThat(
+            server.rows(
+                "SELECT abgeschlossen, letzte_event_nummer FROM pruefungsblock ORDER BY id",
+            ),
+        ).containsExactly("t|6", "t|3")
         assertThat(server.note("mlweber")).isEqualTo("2,3")
         assertThat(server.note("amueller")).isEqualTo("1,3")
         // The recalculation from the events gives the same state.

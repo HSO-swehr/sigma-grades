@@ -206,8 +206,11 @@ class BewertungAendernTest {
         assertThat(server.bewertungen())
             .containsExactly("100001|1,7|f|6", "100002|2,0|f|3", "100005|krank|f|4")
         assertThat(server.bewertungen(PROJEKT_ID)).isEqualTo(projekt)
-        assertThat(server.rows("SELECT abgeschlossen, version FROM pruefungsblock ORDER BY id"))
-            .containsExactly("t|6", "t|3")
+        assertThat(
+            server.rows(
+                "SELECT abgeschlossen, letzte_event_nummer FROM pruefungsblock ORDER BY id",
+            ),
+        ).containsExactly("t|6", "t|3")
         assertThat(server.note("amueller")).isEqualTo("1,7")
         assertThat(server.note("rlefevre")).isEqualTo("2,0")
         // The next Korrektur starts at the new number.
@@ -291,7 +294,7 @@ class BewertungAendernTest {
     }
 
     @Test
-    fun `the last deletion also revokes the Abschluss, in the same Vorgang`() {
+    fun `the last deletion also revokes the Abschluss, in the same Aenderungsvorgang`() {
         leaveOne()
         val projekt = server.bewertungen(PROJEKT_ID)
         val page = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
@@ -313,8 +316,11 @@ class BewertungAendernTest {
         assertThat(server.vorgaenge()).isEqualTo("1|2")
         assertThat(server.bewertungen()).hasSize(3).allMatch { "|t|" in it }
         assertThat(server.bewertungen(PROJEKT_ID)).isEqualTo(projekt)
-        assertThat(server.rows("SELECT abgeschlossen, version FROM pruefungsblock ORDER BY id"))
-            .containsExactly("f|9", "t|3")
+        assertThat(
+            server.rows(
+                "SELECT abgeschlossen, letzte_event_nummer FROM pruefungsblock ORDER BY id",
+            ),
+        ).containsExactly("f|9", "t|3")
         // On the page and in the list.
         assertThat(pruefungsamt.get(KLAUSUR_URL).body())
             .contains(zustandMark("ohne Bewertungen"), "Bewertungen hochladen")
@@ -340,7 +346,7 @@ class BewertungAendernTest {
                 "$KLAUSUR_URL/aendern",
                 pruefungsamt.csrf("/"),
                 "aktion" to "speichern",
-                "version" to "${server.klausur().version}",
+                "version" to "${server.klausur().letzteEventNummer}",
                 "datum" to "${neu.datum}",
                 "beginn" to "${neu.beginn}",
                 "namen" to "Analysis 1",
@@ -356,7 +362,7 @@ class BewertungAendernTest {
         assertThat(changeStammdaten().statusCode()).isEqualTo(303)
         assertThat(server.klausur().stammdaten).isEqualTo(neu)
         server.withoutChange {
-            val version = "version" to "${server.klausur().version}"
+            val version = "version" to "${server.klausur().letzteEventNummer}"
             val removal =
                 pruefungsamt.post("$KLAUSUR_URL/entfernen", pruefungsamt.csrf("/"), version)
             assertThat(removal.body())

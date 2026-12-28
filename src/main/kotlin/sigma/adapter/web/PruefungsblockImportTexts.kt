@@ -3,6 +3,7 @@ package sigma.adapter.web
 import sigma.application.ImportNumbers
 import sigma.application.ImportPreview
 import sigma.application.InputError
+import sigma.application.PreviewRow
 import sigma.application.RowOutcome
 import sigma.application.RowReason
 import sigma.application.RowReasonKind
@@ -43,14 +44,21 @@ val ImportFileError.text: String
 
 private fun names(columns: List<ImportColumn>): String = enumeration(columns.map { it.header })
 
-/** What the preview says before the import. */
+/** What the preview says before the import. The rows below it show their own outcome. */
 val ImportNumbers.previewText: String
     get() =
         "${pruefungsbloeckeText(created)} ${if (created == 1) "wird" else "werden"} erstellt " +
             "und $changed ${if (changed == 1) "wird" else "werden"} geändert, " +
-            "${zeilenText(rejected)} ${if (rejected == 1) "wird" else "werden"} abgelehnt. " +
-            "${pruefungsbloeckeText(unchanged)} ${if (unchanged == 1) "bleibt" else "bleiben"} " +
-            "unverändert."
+            "${zeilenText(rejected)} ${if (rejected == 1) "wird" else "werden"} abgelehnt."
+
+/** The line below the table of the preview: all existing Pruefungsbloecke that stay. */
+val ImportNumbers.unchangedText: String
+    get() =
+        if (unchanged == 1) {
+            "1 existierender Prüfungsblock bleibt unverändert."
+        } else {
+            "$unchanged existierende Prüfungsblöcke bleiben unverändert."
+        }
 
 /** What the list of Pruefungsbloecke says after the import. */
 val ImportNumbers.importedText: String
@@ -58,9 +66,8 @@ val ImportNumbers.importedText: String
         "Der Import ist gespeichert: " +
             "${pruefungsbloeckeText(created)} ${if (created == 1) "wurde" else "wurden"} " +
             "erstellt und $changed ${if (changed == 1) "wurde" else "wurden"} geändert. " +
-            "${zeilenText(rejected)} ${if (rejected == 1) "wurde" else "wurden"} abgelehnt, " +
-            "${pruefungsbloeckeText(unchanged)} ${if (unchanged == 1) "blieb" else "blieben"} " +
-            "unverändert."
+            "${zeilenText(rejected)} ${if (rejected == 1) "wurde" else "wurden"} abgelehnt. " +
+            unchangedText
 
 /** For example "1 Zeile". */
 fun zeilenText(count: Int): String = if (count == 1) "1 Zeile" else "$count Zeilen"
@@ -118,37 +125,49 @@ class ImportPreviewView(
 ) {
     val numbers: String = preview.numbers.previewText
 
+    /** Below the table, for all existing Pruefungsbloecke. */
+    val unchanged: String = preview.numbers.unchangedText
+
     /** Without anything to create or change, there is nothing to confirm. */
     val importable: Boolean = preview.numbers.created + preview.numbers.changed > 0
 
-    val rejected: List<RejectedRowView> =
-        preview.rows.mapNotNull { row ->
-            (row.outcome as? RowOutcome.Rejected)?.let { outcome ->
-                RejectedRowView(
-                    number = row.row.number,
-                    datum = shortened(row.row.datum),
-                    beginn = shortened(row.row.beginn),
-                    namen = shortened(row.row.namen),
-                    reasons = outcome.reasons.map { it.message },
-                )
-            }
-        }
-
-    val changed: List<ChangedRowView> =
-        preview.rows.mapNotNull { row ->
-            val change = row.outcome as? RowOutcome.Changed
-            change?.let { ChangedRowView(row.row.number, it, preview) }
-        }
+    /** Every row of the file, in its order, with the status that the import gives it. */
+    val rows: List<ImportRowView> = preview.rows.map { ImportRowView(it, preview) }
 }
 
-/** The cells as texts, because they can be invalid. */
-class RejectedRowView(
-    val number: Int,
-    val datum: String,
-    val beginn: String,
-    val namen: String,
-    val reasons: List<String>,
-)
+/** One row of the preview. The cells are texts, because they can be invalid. */
+class ImportRowView(
+    row: PreviewRow,
+    preview: ImportPreview,
+) {
+    val number: Int = row.row.number
+    val id: String = shortened(row.row.id)
+    val datum: String = shortened(row.row.datum)
+    val beginn: String = shortened(row.row.beginn)
+    val namen: String = shortened(row.row.namen)
+    val pruefer: String = shortened(row.row.pruefer)
+    val art: String = shortened(row.row.art)
+    val studiengaenge: String = shortened(row.row.studiengaenge)
+
+    /** Status as text, so that it does not depend on the colour of the cell. */
+    val status: String =
+        when (val outcome = row.outcome) {
+            RowOutcome.Created -> "Prüfungsblock wird neu angelegt"
+            is RowOutcome.Changed -> "Existierender Prüfungsblock wird geändert"
+            RowOutcome.Unchanged -> "Existierender Prüfungsblock bleibt unverändert"
+            is RowOutcome.Rejected -> "Änderung abgelehnt weil"
+        }
+
+    /** The reasons of a rejected row, each with its text. */
+    val reasons: List<String> =
+        (row.outcome as? RowOutcome.Rejected)?.reasons?.map { it.message }.orEmpty()
+
+    /** The Stammdaten before the change and what the change does. Empty for other rows. */
+    private val change: ChangedRowView? =
+        (row.outcome as? RowOutcome.Changed)?.let { ChangedRowView(row.row.number, it, preview) }
+    val before: List<String> = change?.before.orEmpty()
+    val changes: List<String> = change?.changes.orEmpty()
+}
 
 /**
  * Every name is an entry of its own, before and after. A name may contain every character that
