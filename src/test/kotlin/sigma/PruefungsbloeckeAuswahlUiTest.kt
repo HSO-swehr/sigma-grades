@@ -9,6 +9,7 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import com.microsoft.playwright.options.AriaRole
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
@@ -17,6 +18,7 @@ import sigma.domain.BenutzerRolle
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.Vorgang
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 
 private const val LISTE = "/pruefungsbloecke"
@@ -33,6 +35,12 @@ class PruefungsbloeckeAuswahlUiTest {
     private val playwright = Playwright.create()
     private val browser: Browser = playwright.chromium().launch()
     private lateinit var page: Page
+
+    /** What the Content Security Policy blocks. */
+    private val blocked = mutableListOf<String>()
+
+    /** The fields of every request that selects something. */
+    private val sent = mutableListOf<String>()
     private var created = 0
 
     @AfterEach
@@ -121,6 +129,172 @@ class PruefungsbloeckeAuswahlUiTest {
         assertFields("2026-WS", "", "alg", false)
     }
 
+    // ---------- With JavaScript the list changes on its own (ADR 3) ----------
+
+    @Test
+    fun `the list changes while typing and with every choice, and the focus stays`() {
+        create("Algebra")
+        create("Analysis")
+        create("Algebra alt", OLD, "WIN-B", "tfischer")
+        create("Algebra $LONG_WORD", OLD)
+        login("uhoffmann")
+        page.evaluate("window.notReloaded = true")
+        // A screen reader reads what appears here, but nothing when the page opens.
+        assertThat(spoken()).isEmpty()
+        assertThat(spoken()).isAttached()
+
+        fun assertChanged(
+            field: Locator,
+            caption: String,
+        ) {
+            assertThat(table(caption)).isVisible()
+            assertThat(spoken()).hasText(caption)
+            assertThat(field).isFocused()
+            assertThat(path()).isEqualTo(LISTE)
+        }
+        val suche = field("Suche in den Namen")
+        tabTo(suche)
+        page.keyboard().type("algebra")
+        assertChanged(suche, "$CURRENT, gefiltert: 1 Prüfungsblock")
+        assertThat(suche).hasValue("algebra")
+        // Not one for every letter.
+        assertThat(sent).hasSize(1)
+        // The place in the text stays, too.
+        page.keyboard().press("Backspace")
+        assertThat(suche).hasValue("algebr")
+
+        val semester = field("Semester")
+        semester.focus()
+        page.keyboard().press("End")
+        assertChanged(semester, "Alle Semester, gefiltert: 3 Prüfungsblöcke")
+        val ohnePruefer = field("Nur ohne Prüfer*innen")
+        tabTo(ohnePruefer)
+        page.keyboard().press("Space")
+        assertChanged(ohnePruefer, "Alle Semester, gefiltert: 2 Prüfungsblöcke")
+        val studiengang = field("Studiengang")
+        studiengang.focus()
+        page.keyboard().type("Wirtschaftsinformatik")
+        assertThat(spoken()).hasText(NO_MATCH)
+        assertThat(page.getByText(NO_MATCH)).hasCount(2)
+        assertThat(page.getByRole(AriaRole.TABLE)).hasCount(0)
+        assertThat(studiengang).isFocused()
+        page.keyboard().press("Home")
+        assertChanged(studiengang, "Alle Semester, gefiltert: 2 Prüfungsblöcke")
+
+        assertThat(page.evaluate("window.notReloaded")).isEqualTo(true)
+        // Before axe, which itself tries to use styles.
+        assertThat(blocked).isEmpty()
+        assertAccessible()
+        // Also after an update, only the table scrolls on a narrow screen.
+        page.setViewportSize(320, 720)
+        assertThat(page.evaluate("document.documentElement.scrollWidth")).isEqualTo(320)
+        // The browser stores nothing of it.
+        val stored = page.evaluate("JSON.stringify([localStorage, sessionStorage])") as String
+        assertThat(stored.lowercase()).doesNotContain("algebr")
+
+        page.reload()
+        assertThat(table("Alle Semester, gefiltert: 2 Prüfungsblöcke")).isVisible()
+        assertFields("alle", "", "algebr", true)
+    }
+
+    @Test
+    fun `after a change the address leads to the selection and not to the Semester before`() {
+        create("Algebra")
+        create("Analysis")
+        login("uhoffmann")
+        page.navigate("${server.url()}$LISTE?semester=2026-WS")
+        assertThat(table("$CURRENT: 2 Prüfungsblöcke")).isVisible()
+
+        field("Suche in den Namen").pressSequentially("alg")
+        assertThat(table("$CURRENT, gefiltert: 1 Prüfungsblock")).isVisible()
+
+        assertThat(path()).isEqualTo(LISTE)
+        press(link("Algebra"))
+        assertThat(heading()).hasText("Algebra")
+        page.goBack()
+        assertThat(table("$CURRENT, gefiltert: 1 Prüfungsblock")).isVisible()
+        assertFields("2026-WS", "", "alg", false)
+    }
+
+    @Test
+    fun `a change after the end of the Sitzung leads to the login, which says why`() {
+        login("uhoffmann")
+        clock.advance(Duration.ofMinutes(31))
+
+        field("Suche in den Namen").pressSequentially("alg")
+
+        assertThat(heading()).hasText("Anmeldung")
+        assertThat(page.getByText("weil Sie 30 Minuten nicht aktiv waren")).isVisible()
+        assertThat(page.url()).doesNotContain("alg")
+    }
+
+    @Test
+    fun `a change with an invalid token or without the Rolle shows the whole error page`() {
+        login("uhoffmann")
+        page.evaluate("document.querySelector('#auswahl [name=_csrf]').value = 'invalid'")
+        field("Suche in den Namen").pressSequentially("alg")
+        assertThat(heading()).hasText("Formular veraltet")
+        assertThat(page.getByRole(AriaRole.HEADING)).hasCount(1)
+
+        page.navigate(server.url() + LISTE)
+        execute(
+            database.asMigration(),
+            "UPDATE benutzer SET rolle = 'pruefer' WHERE kennung = 'uhoffmann'",
+        )
+        field("Suche in den Namen").pressSequentially("alg")
+        assertThat(heading()).hasText("Seite nicht gefunden")
+        assertThat(link("Meine Prüfungsblöcke")).isVisible()
+    }
+
+    @Test
+    fun `without an answer the page says so and shows no old list`() {
+        create("Algebra")
+        login("uhoffmann")
+        assertThat(table("$CURRENT: 1 Prüfungsblock")).isVisible()
+        page.route("**$LISTE") { it.abort() }
+
+        field("Suche in den Namen").pressSequentially("alg")
+
+        val text =
+            "Die Liste konnte nicht geladen werden. " +
+                "Bitte versuchen Sie es mit „Anzeigen“ noch einmal."
+        assertThat(spoken()).hasText(text)
+        assertThat(page.getByText(text)).hasCount(2)
+        assertThat(page.getByRole(AriaRole.TABLE)).hasCount(0)
+        assertThat(field("Suche in den Namen")).isFocused()
+        assertAccessible()
+
+        page.unroute("**$LISTE")
+        press(button("Anzeigen"))
+        assertThat(table("$CURRENT, gefiltert: 1 Prüfungsblock")).isVisible()
+        assertThat(page.getByText(text)).hasCount(0)
+    }
+
+    @Test
+    fun `what was typed just before the reset does not come back`() {
+        create("Algebra")
+        login("uhoffmann")
+        // A slow answer, so that the letters would be sent in the meantime.
+        page.route("**$LISTE") {
+            if ("zuruecksetzen" in it.request().postData().orEmpty()) page.waitForTimeout(600.0)
+            it.resume()
+        }
+
+        field("Suche in den Namen").pressSequentially("x")
+        button("Auswahl zurücksetzen").press("Enter")
+
+        assertThat(field("Suche in den Namen")).hasValue("")
+        assertThat(table("$CURRENT: 1 Prüfungsblock")).isVisible()
+        assertThat(sent.last()).contains("zuruecksetzen")
+        page.reload()
+        assertFields("2026-WS", "", "", false)
+        // The next change works again.
+        field("Suche in den Namen").pressSequentially("x")
+        assertThat(spoken()).hasText("Im $CURRENT passt kein Prüfungsblock zu dieser Auswahl.")
+    }
+
+    // ---------- Helpers ----------
+
     private fun create(
         namen: String,
         datum: String = "2027-02-01",
@@ -161,6 +335,8 @@ class PruefungsbloeckeAuswahlUiTest {
     ) {
         val options = Browser.NewContextOptions().setJavaScriptEnabled(javaScript)
         page = browser.newContext(options).newPage()
+        page.onConsoleMessage { if ("Content Security Policy" in it.text()) blocked += it.text() }
+        page.onRequest { if (it.url().endsWith(LISTE)) it.postData()?.let(sent::add) }
         page.navigate(server.url())
         field("Kennung").fill(kennung)
         field("Passwort").fill(TEST_PASSWORD)
@@ -194,6 +370,9 @@ class PruefungsbloeckeAuswahlUiTest {
 
     private fun named(name: String) = Page.GetByRoleOptions().setName(name).setExact(true)
 
+    /** What a screen reader reads after a change. */
+    private fun spoken() = page.locator("[aria-live=polite]")
+
     private fun heading() = page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setLevel(1))
 
     /** The address without the server. */
@@ -210,5 +389,7 @@ class PruefungsbloeckeAuswahlUiTest {
 
         /** In no Semester that the list offers. */
         const val OLD = "2019-01-15"
+
+        const val LONG_WORD = "Wirtschaftsingenieurwesen/Elektrotechnik-Informationstechnik"
     }
 }

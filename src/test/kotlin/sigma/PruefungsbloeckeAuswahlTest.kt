@@ -64,7 +64,7 @@ class PruefungsbloeckeAuswahlTest {
             .contains("<option value=\"AI-B\">Angewandte Informatik (AI-B)</option>")
         assertThat(fields(html)).isEqualTo("2026-WS|||")
         assertThat(html).contains(
-            "<form id=\"auswahl\" method=\"post\" action=\"$LISTE\" autocomplete=\"off\">",
+            "<form id=\"auswahl\" method=\"post\" action=\"$LISTE\" autocomplete=\"off\"",
             "<label for=\"suche\">Suche in den Namen</label>",
             "<label for=\"ohnePruefer\">Nur ohne Prüfer*innen</label>",
         )
@@ -268,7 +268,7 @@ class PruefungsbloeckeAuswahlTest {
             assertThat(html)
                 .contains("<form method=\"get\" action=\"$LISTE\">")
                 .doesNotContain("Alle Semester", "studiengang", "suche", "ohnePruefer")
-                .doesNotContain("zurücksetzen", "gefiltert")
+                .doesNotContain("zurücksetzen", "gefiltert", "htmx", "hx-", "liste.js")
         }
     }
 

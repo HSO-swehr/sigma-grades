@@ -867,6 +867,10 @@ Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, dami
 - Für Prüfer ändert sich nichts. Wer nicht alle Prüfungsblöcke sieht, bekommt auf das Formular
   dieselbe Antwort wie bei einer unbekannten Adresse. Eine gemerkte Auswahl wirkt nicht mehr,
   wenn die Rolle Prüfungsamt entzogen ist.
+- Mit JavaScript ändert sich die Liste schon beim Tippen und bei jeder Auswahl (ADR 3). Der Fokus
+  bleibt, wo er ist, und Screenreader lesen das Ergebnis vor.
+- Endet die Sitzung, führt auch eine solche Änderung zur Anmeldung. Kommt keine Antwort, sagt die
+  Seite das und zeigt keine veraltete Liste.
 
 ### U15 Einzelne Bewertungen ändern
 

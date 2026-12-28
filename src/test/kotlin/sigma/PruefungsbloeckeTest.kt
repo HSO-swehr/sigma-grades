@@ -485,7 +485,13 @@ class PruefungsbloeckeTest {
         val addresses =
             Regex("(?:href|action|src)=\"([^\"]*)\"").findAll(html).map { it.groupValues[1] }
         assertThat(addresses.filterNot { it.matches(Regex(FRAME_ADDRESS)) }.toSet())
-            .containsExactlyInAnyOrder("$PAGE$id", "${PAGE}anlegen", "$LISTE/importieren")
+            .containsExactlyInAnyOrder(
+                "$PAGE$id",
+                "${PAGE}anlegen",
+                "$LISTE/importieren",
+                "/assets/htmx.min.js",
+                "/assets/liste.js",
+            )
         assertThat(output.all).doesNotContain("Einführung", "Fischer", "<script>")
     }
 

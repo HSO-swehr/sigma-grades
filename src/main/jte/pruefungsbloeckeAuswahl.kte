@@ -15,8 +15,14 @@
     section 8.7). Without "autocomplete" Firefox would keep old fields above a newer list. The search
     is no field of the type "search", for which Pico has an icon of its own. The Enter key uses the
     first button, and the second one belongs to the form below.
+
+    With JavaScript, htmx sends the same request after every choice and while somebody types, and
+    takes the result out of the page (ADR 3). The search listens to "input" only: leaving the field
+    would replace the result once more, while the focus may already be in the table.
 --%>
-<form id="auswahl" method="post" action="${LISTE}" autocomplete="off">
+<form id="auswahl" method="post" action="${LISTE}" autocomplete="off"
+    hx-post="${LISTE}" hx-target="#ergebnis" hx-select="#ergebnis" hx-swap="outerHTML" hx-sync="this:replace"
+    hx-trigger="submit, change from:#semester, change from:#studiengang, change from:#ohnePruefer, input delay:300ms from:#suche">
     @template.csrf(page = page)
     <div class="nebeneinander auswahl">
         <p>

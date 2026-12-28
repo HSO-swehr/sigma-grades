@@ -15,7 +15,7 @@
 @param notice: Message?
 @param actions: List<ActionLink>
 
-@template.layout(title = listTitle(liste.onlyOwn), page = page, actions = actions, message = @`
+@template.layout(title = listTitle(liste.onlyOwn), page = page, usesHtmx = liste.mayFilter, actions = actions, message = @`
     @template.notice(notice = notice)
 `, content = @`
     <section class="kasten liste">
@@ -32,6 +32,10 @@
                     <span class="umriss"><button>Anzeigen</button></span>
                 </p>
             </form>
+        @endif
+        <%-- Our script (liste.js) replaces the result and copies its caption to the text for screen readers. --%>
+        @if(liste.mayFilter)
+            <p id="ergebnis-ansage" class="nur-vorlesen" aria-live="polite"></p>
         @endif
         <div id="ergebnis">
             @if(liste.pruefungsbloecke.isEmpty())

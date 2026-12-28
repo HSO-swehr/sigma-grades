@@ -122,6 +122,16 @@ small {
     color: var(--muted);
 }
 
+/* What only screen readers read. */
+.nur-vorlesen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
 /*
  * The focus of the keyboard is clearly visible on every element (WCAG 2.1, criterion 2.4.7). The
  * second selector is for the button inside a date field, which Pico makes invisible.

@@ -120,7 +120,8 @@ class PruefungsbloeckeUiTest {
         tabTo(button("Anzeigen"))
         page.keyboard().press("Enter")
 
-        assertThat(page.getByText("Im Sommersemester 2027 gibt es keine Prüfungsblöcke."))
+        // The first one is only for screen readers, see PruefungsbloeckeAuswahlUiTest.
+        assertThat(page.getByText("Im Sommersemester 2027 gibt es keine Prüfungsblöcke.").last())
             .isVisible()
         assertThat(page.getByRole(AriaRole.TABLE)).hasCount(0)
         assertAccessible()

@@ -13,7 +13,10 @@ import kotlin.io.path.readText
 /** Pico CSS 2.1.1 as published on npm: `css/pico.min.css` of the package `@picocss/pico`. */
 private const val PICO = "fbc9a63fc9fc9f72d12fd7fc9806e11fa9f77ae4f9cad146b27003a1119ba3db"
 
-/** The files that sigma sends for the look of its pages (user story U33). */
+/** htmx 2.0.11 as published on npm: `dist/htmx.min.js` of the package `htmx.org`. */
+private const val HTMX = "d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717"
+
+/** The files for the look and the scripts of the pages (user stories U14 and U33). */
 class AssetsTest {
     private val directory = Path.of("src/main/resources/static/assets")
     private val css = directory.resolve("sigma.css").readText()
@@ -24,14 +27,16 @@ class AssetsTest {
 
     @Test
     fun `Pico CSS is unchanged and has its licence`() {
-        val digest =
-            MessageDigest
-                .getInstance("SHA-256")
-                .digest(directory.resolve("pico.min.css").readBytes())
-
-        assertThat(HexFormat.of().formatHex(digest)).isEqualTo(PICO)
+        assertThat(sha256("pico.min.css")).isEqualTo(PICO)
         assertThat(directory.resolve("pico-LICENSE.txt").readText())
             .contains("MIT License", "Copyright (c) 2019-2024 Pico")
+    }
+
+    @Test
+    fun `htmx is unchanged and has its licence`() {
+        assertThat(sha256("htmx.min.js")).isEqualTo(HTMX)
+        assertThat(directory.resolve("htmx-LICENSE.txt").readText())
+            .contains("Zero-Clause BSD", "Permission to use, copy, modify, and/or distribute")
     }
 
     /** With a link of its own, Pico could apply first and ask for its icons. */
@@ -80,6 +85,11 @@ class AssetsTest {
         assertThat(files.toList()).hasSize(4).allSatisfy {
             assertThat(directory.resolve(it.groupValues[1])).exists()
         }
+    }
+
+    private fun sha256(file: String): String {
+        val content = directory.resolve(file).readBytes()
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content))
     }
 
     private companion object {

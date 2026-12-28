@@ -7,13 +7,17 @@
 @param title: String
 @param page: Page
 @param narrow: Boolean = false
+@param usesHtmx: Boolean = false
 @param back: BackLink? = null
 @param zustand: ZustandPruefungsblock? = null
 @param message: Content? = null
 @param actions: List<ActionLink> = emptyList()
 @param content: Content
 
-<%-- The frame of every page. "narrow" is for pages with little text, which are easier to read then. --%>
+<%--
+    The frame of every page. "narrow" is for pages with little text, which are easier to read then.
+    "usesHtmx" is for a list that changes with every choice above it (ADR 3).
+--%>
 <!doctype html>
 <html lang="de" data-theme="light">
 <head>
@@ -23,6 +27,12 @@
     <link rel="icon" href="/assets/symbol.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/sigma.css">
     <script src="/assets/sitzung.js" defer></script>
+    @if(usesHtmx)
+        <%-- The Content Security Policy forbids the styles of htmx, and sigma needs none of the rest. --%>
+        <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"historyEnabled":false}'>
+        <script src="/assets/htmx.min.js" defer></script>
+        <script src="/assets/liste.js" defer></script>
+    @endif
 </head>
 <body class="${if (page.benutzer == null) "ohne-leiste" else "mit-leiste"}">
 <a class="zum-inhalt" href="#inhalt">Zum Inhalt</a>

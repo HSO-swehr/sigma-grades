@@ -196,14 +196,17 @@ private fun liste() =
             filter("gibt es nicht")
         }
 
-/** Uses every field above the list of the Pruefungsamt. */
+/** Uses every field above the list of the Pruefungsamt and opens the list with this selection. */
 private fun Visit.filter(search: String) {
-    go("/pruefungsbloecke")
+    go("/pruefungsbloecke?semester=2026-WS")
     select("Semester", "Alle Semester")
     select("Studiengang", "Angewandte Informatik (AI-B)")
     fill("Suche in den Namen", search)
-    tick("Nur ohne Prüfer*innen")
-    click("Anzeigen")
+    // Every choice changes the list, so the request of the last one contains all of them.
+    page.waitForResponse({ "ohnePruefer" in it.request().postData().orEmpty() }) {
+        tick("Nur ohne Prüfer*innen")
+    }
+    go("/pruefungsbloecke")
 }
 
 private fun pruefungsblock() =
