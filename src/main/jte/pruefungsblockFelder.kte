@@ -104,7 +104,13 @@
     @endif
 </section>
 
-<%-- The Enter key uses the first button of the form, so that must be a search. --%>
+<%--
+    The Enter key uses the first button of the form, so that must be a search. This one belongs to
+    neither of the two searches, because the Enter key also works in a field like Datum. Nobody sees
+    it or gets to it with the Tab key. In a search field, a script lets the Enter key press the
+    button that "data-enter" names (suche.js).
+--%>
+<button class="nur-enter" name="aktion" value="suchen" formaction="${action}#pruefer" tabindex="-1" aria-hidden="true">Suchen</button>
 <section class="kasten">
     <fieldset id="pruefer" tabindex="-1" aria-describedby="${describedBy("pruefer")}">
         <legend><h2>Prüfer*innen</h2></legend>
@@ -122,8 +128,8 @@
         @endif
         <p class="zeile">
             <label for="prueferSuche">Name oder Kennung</label>
-            <input id="prueferSuche" name="prueferSuche" value="${form.prueferSearch}">
-            <span class="umriss"><button name="aktion" value="suchenPruefer" formaction="${action}#pruefer">Prüfer*innen suchen</button></span>
+            <input id="prueferSuche" name="prueferSuche" value="${form.prueferSearch}" data-enter="prueferSuchen">
+            <span class="umriss"><button id="prueferSuchen" name="aktion" value="suchenPruefer" formaction="${action}#pruefer">Prüfer*innen suchen</button></span>
         </p>
         @if(form.prueferSearchNothing)
             <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. ${notSaved}</p>
@@ -163,8 +169,8 @@
         @endif
         <p class="zeile">
             <label for="studiengangSuche">Name oder ID</label>
-            <input id="studiengangSuche" name="studiengangSuche" value="${form.studiengangSearch}">
-            <span class="umriss"><button name="aktion" value="suchenStudiengaenge" formaction="${action}#studiengaenge">Studiengänge suchen</button></span>
+            <input id="studiengangSuche" name="studiengangSuche" value="${form.studiengangSearch}" data-enter="studiengaengeSuchen">
+            <span class="umriss"><button id="studiengaengeSuchen" name="aktion" value="suchenStudiengaenge" formaction="${action}#studiengaenge">Studiengänge suchen</button></span>
         </p>
         @if(form.studiengangSearchNothing)
             <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. ${notSaved}</p>

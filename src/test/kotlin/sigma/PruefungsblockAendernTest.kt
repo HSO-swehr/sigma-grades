@@ -143,8 +143,10 @@ class PruefungsblockAendernTest {
         // Only the two stored Studiengaenge are selected.
         assertThat(html.split("name=\"studiengang\" value=\"[^\"]+\" checked".toRegex()))
             .hasSize(3)
-        // The search is the first button, so that the Enter key does not save.
-        assertThat(html.indexOf("value=\"suchen\"")).isLessThan(html.indexOf("value=\"speichern\""))
+        // The Enter key uses the first button, so that must be a search.
+        assertThat(
+            buttons(html),
+        ).containsExactly("suchen", "suchenPruefer", "suchenStudiengaenge", "speichern")
         assertThat(data()).isEqualTo(before)
     }
 
@@ -1386,7 +1388,7 @@ class PruefungsblockAendernTest {
             // The addresses of the pages contain nothing but an ID (architecture, section 8.7).
             assertThat(addresses(it.body())).allSatisfy { address ->
                 assertThat(address).matches(
-                    "$FRAME_ADDRESS|#[a-z]+|/pruefungsblock/[0-9a-f-]{36}" +
+                    "$FRAME_ADDRESS|/assets/suche\\.js|#[a-z]+|/pruefungsblock/[0-9a-f-]{36}" +
                         "(/aendern(#pruefer|#studiengaenge)?|/entfernen)?",
                 )
             }

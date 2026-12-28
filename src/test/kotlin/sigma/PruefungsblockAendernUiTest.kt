@@ -148,6 +148,18 @@ class PruefungsblockAendernUiTest {
     }
 
     @Test
+    fun `the Enter key searches in the section of its field`() {
+        val id = create(STORED.copy(pruefer = emptySet()))
+        login()
+        open("/pruefungsblock/$id/aendern")
+
+        assertEnterSearchesInItsSection(page)
+
+        assertThat(repository.find(id)?.stammdaten)
+            .isEqualTo(STORED.copy(pruefer = emptySet()))
+    }
+
+    @Test
     fun `after a change by somebody else the form shows the new state and saves the input`() {
         val id = create(STORED)
         login()

@@ -512,6 +512,31 @@ class PruefungsblockAnlegenTest {
             .isGreaterThan(studiengangBlank.indexOf("id=\"studiengaenge\""))
     }
 
+    /** The Enter key uses the first button, which belongs to neither of the two searches. */
+    @Test
+    fun `the first button searches with both fields and only misses a word if both are empty`() {
+        val message = "weil der Suchbegriff fehlt"
+        val search = "aktion" to "suchen"
+        val prueferWord = "prueferSuche" to "dupont"
+        val studiengangWord = "studiengangSuche" to "wirtschaft"
+
+        val form = client.get(FORM).body()
+        val both = post(withoutStudiengang + prueferWord + studiengangWord + search).body()
+        val onlyPruefer = post(withoutStudiengang + prueferWord + search).body()
+        val onlyStudiengang = post(withoutStudiengang + studiengangWord + search).body()
+        val nothing = post(withoutStudiengang + search).body()
+
+        assertThat(
+            buttons(form),
+        ).containsExactly("suchen", "suchenPruefer", "suchenStudiengaenge", "anlegen")
+        assertThat(both).contains("value=\"cdupont\"", "value=\"WIN-B\"").doesNotContain(message)
+        assertThat(onlyPruefer).contains("value=\"cdupont\"").doesNotContain(message)
+        assertThat(onlyStudiengang).contains("value=\"WIN-B\"").doesNotContain(message)
+        assertThat(nothing.split(message)).hasSize(2)
+        assertThat(nothing.indexOf(message)).isLessThan(nothing.indexOf("id=\"studiengaenge\""))
+        assertThat(data()).allMatch { it.isEmpty() }
+    }
+
     @Test
     fun `a Studiengang that is not in the list any more is shown with its ID`() {
         val aenderungsvorgang =

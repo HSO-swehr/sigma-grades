@@ -90,8 +90,7 @@ class PruefungsblockAnlegenUiTest {
         field("Datum").fill("2027-02-01")
         tabTo(field("Name oder Kennung"))
         page.keyboard().press("Enter")
-        assertThat(page.getByText("Der Prüfungsblock ist noch nicht angelegt.").first())
-            .isVisible()
+        assertThat(page.getByText("Der Prüfungsblock ist noch nicht angelegt.")).isVisible()
         assertThat(field("Datum")).hasValue("2027-02-01")
 
         button("Prüfungsblock anlegen").press("Enter")
@@ -108,6 +107,24 @@ class PruefungsblockAnlegenUiTest {
         )
         alert.getByRole(AriaRole.LINK).first().press("Enter")
         assertThat(field("Beginn")).isFocused()
+    }
+
+    @Test
+    fun `the Enter key searches in the section of its field`() {
+        openForm(javaScript = true)
+
+        assertEnterSearchesInItsSection(page)
+    }
+
+    /** The hits are in the other section than the address, but no note claims anything wrong. */
+    @Test
+    fun `without JavaScript the Enter key searches with both fields`() {
+        openForm(javaScript = false)
+
+        searchStudiengang("Wirtschaftsinformatik")
+
+        assertThat(field("Wirtschaftsinformatik (WIN-B)")).isVisible()
+        assertThat(page.getByText("Es wurde nichts gesucht")).hasCount(0)
     }
 
     @Test

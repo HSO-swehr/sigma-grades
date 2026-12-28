@@ -8,6 +8,7 @@
 @param page: Page
 @param narrow: Boolean = false
 @param usesHtmx: Boolean = false
+@param usesSearch: Boolean = false
 @param back: BackLink? = null
 @param zustand: ZustandPruefungsblock? = null
 @param message: Content? = null
@@ -16,7 +17,8 @@
 
 <%--
     The frame of every page. "narrow" is for pages with little text, which are easier to read then.
-    "usesHtmx" is for a list that changes with every choice above it (ADR 3).
+    "usesHtmx" is for a list that changes with every choice above it, "usesSearch" for a form in
+    which the Enter key presses the button next to a search field (ADR 3).
 --%>
 <!doctype html>
 <html lang="de" data-theme="light">
@@ -27,6 +29,9 @@
     <link rel="icon" href="/assets/symbol.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/sigma.css">
     <script src="/assets/sitzung.js" defer></script>
+    @if(usesSearch)
+        <script src="/assets/suche.js" defer></script>
+    @endif
     @if(usesHtmx)
         <%-- The Content Security Policy forbids the styles of htmx, and sigma needs none of the rest. --%>
         <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"historyEnabled":false}'>

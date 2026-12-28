@@ -231,6 +231,9 @@ hochladen können. Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.5, 8.7 · ADR 5, AD
     Prüfungsblock. Auch ein Name in anderer Groß- und Kleinschreibung ist ein anderer Name.
 - Eine Suche zeigt höchstens 20 Treffer und weist darauf hin, wenn es mehr gibt. Jedes Wort muss
   vorkommen, Groß- und Kleinschreibung zählen nicht.
+- Die Eingabetaste in einem Suchfeld sucht im Abschnitt dieses Feldes, die Seite geht dort weiter.
+  Ohne JavaScript sucht sie mit beiden Feldern, und die Seite geht bei den Prüfern weiter. In einem
+  anderen einzeiligen Feld sucht sie ebenso, sie legt also nie einen Prüfungsblock an.
 - Alle Fehler stehen gleichzeitig da, die Eingaben bleiben erhalten.
 - Der neue Prüfungsblock hat den Zustand *ohne Bewertungen*.
 - Zu den Testdaten (U3) gehören zehn Prüfungsblöcke, mindestens einer für jeden Prüfer und

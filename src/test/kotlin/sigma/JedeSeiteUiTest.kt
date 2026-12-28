@@ -60,12 +60,16 @@ private const val FOCUS =
     }
     """
 
-/** What the Tab key should have reached. Of several radio buttons it only reaches one. */
+/**
+ * What the Tab key should have reached. Of several radio buttons it only reaches one, and never the
+ * button that only the Enter key uses.
+ */
 private const val NOT_REACHED =
     """
     () => [...document.querySelectorAll(
         'a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex="0"]')]
         .filter(e => e.checkVisibility() && !window.reached.has(e) && e.type !== 'radio')
+        .filter(e => !e.closest('[aria-hidden=true]'))
         .map(e => e.outerHTML)
     """
 

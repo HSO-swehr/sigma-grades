@@ -122,12 +122,15 @@ small {
     color: var(--muted);
 }
 
-/* What only screen readers read. */
-.nur-vorlesen {
+/* What only screen readers read, and the button that only the Enter key uses. */
+.nur-vorlesen,
+.nur-enter {
     position: absolute;
     width: 1px;
     height: 1px;
     margin: 0;
+    padding: 0;
+    border: 0;
     overflow: hidden;
     clip-path: inset(50%);
 }

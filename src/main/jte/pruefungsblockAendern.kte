@@ -14,7 +14,7 @@
 
 !{val pruefungsblock = change.pruefungsblock}
 
-@template.layout(title = "Prüfungsblock ändern", page = page, narrow = true, back = backToPruefungsblock(pruefungsblock.id, pruefungsblock.stammdaten), message = @`
+@template.layout(title = "Prüfungsblock ändern", page = page, narrow = true, usesSearch = true, back = backToPruefungsblock(pruefungsblock.id, pruefungsblock.stammdaten), message = @`
     @if(change.outdated)
         @template.meldung(kind = MessageKind.ERROR, content = @`
             <p role="alert">Der Prüfungsblock wurde nicht geändert, weil er sich inzwischen geändert hat. Unten steht der aktuelle Stand. Ihre Eingaben stehen noch im Formular. Bitte prüfen Sie sie und speichern Sie noch einmal.</p>

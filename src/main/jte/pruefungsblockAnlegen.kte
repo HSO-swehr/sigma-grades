@@ -11,7 +11,7 @@
 @param choices: KatalogChoices
 @param errors: List<FieldError>
 
-@template.layout(title = "Prüfungsblock anlegen", page = page, narrow = true, back = backToList(checkNotNull(page.benutzer)), message = @`
+@template.layout(title = "Prüfungsblock anlegen", page = page, narrow = true, usesSearch = true, back = backToList(checkNotNull(page.benutzer)), message = @`
     @template.fehlerliste(errors = errors, intro = "Der Prüfungsblock wurde nicht angelegt. Bitte korrigieren Sie diese Angaben:")
 `, content = @`
     <p>Prüfer*innen und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht.</p>

@@ -47,6 +47,9 @@ class PruefungsblockForm(
     /** The button of the form that changes a Pruefungsblock. */
     val save = value("aktion") == "speichern"
 
+    /** The first button, which the Enter key uses. It belongs to neither of the two searches. */
+    private val searchBoth = value("aktion") == "suchen"
+
     /** The buttons that search for a Pruefer and for a Studiengang. */
     private val searchPruefer = value("aktion") == "suchenPruefer"
     private val searchStudiengaenge = value("aktion") == "suchenStudiengaenge"
@@ -64,8 +67,12 @@ class PruefungsblockForm(
     val studiengaenge = values("studiengang")
     val studiengangSearch = value("studiengangSuche")
 
-    /** The search that was submitted has no word. The other search is not affected. */
-    val prueferSearchNothing = searchPruefer && prueferSearch.isBlank()
+    /**
+     * The search that was submitted has no word. The other search is not affected. Without a word
+     * for both, the note is where the first button leads.
+     */
+    val prueferSearchNothing =
+        prueferSearch.isBlank() && (searchPruefer || searchBoth && studiengangSearch.isBlank())
     val studiengangSearchNothing = searchStudiengaenge && studiengangSearch.isBlank()
 
     val input =
