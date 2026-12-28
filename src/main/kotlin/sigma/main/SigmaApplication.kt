@@ -22,6 +22,7 @@ import sigma.adapter.persistence.migrate
 import sigma.adapter.web.BewertungUploadController
 import sigma.adapter.web.BewertungenLoeschenController
 import sigma.adapter.web.ErrorPageController
+import sigma.adapter.web.KorrekturController
 import sigma.adapter.web.LoginController
 import sigma.adapter.web.NotenController
 import sigma.adapter.web.PageFactory
@@ -41,6 +42,7 @@ import sigma.application.BewertungUpload
 import sigma.application.Bewertungen
 import sigma.application.Katalog
 import sigma.application.KatalogImport
+import sigma.application.Korrekturen
 import sigma.application.Noten
 import sigma.application.Pruefungsamt
 import sigma.application.Pruefungsbloecke
@@ -185,6 +187,12 @@ class SigmaApplication {
     ) = Abschluss(repository, pruefungsbloecke)
 
     @Bean
+    fun korrekturen(
+        repository: PruefungsblockRepository,
+        directory: BenutzerDirectory,
+    ) = Korrekturen(repository, directory)
+
+    @Bean
     fun noten(queries: PruefungsblockQueries) = Noten(queries)
 
     @Bean
@@ -238,6 +246,12 @@ class SigmaApplication {
         pages: PageFactory,
         abschluss: Abschluss,
     ) = PruefungsblockAbschliessenController(templates, pages, abschluss)
+
+    @Bean
+    fun korrekturController(
+        pages: PageFactory,
+        korrekturen: Korrekturen,
+    ) = KorrekturController(templates, pages, korrekturen)
 
     @Bean
     fun pruefungsblockController(

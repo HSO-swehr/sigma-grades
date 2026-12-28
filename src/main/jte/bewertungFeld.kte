@@ -1,0 +1,23 @@
+@import sigma.adapter.web.FormError
+@import sigma.domain.Bewertung
+@import sigma.domain.BewertungArt
+
+@param label: String
+@param art: BewertungArt
+@param chosen: String
+@param errors: List<FormError>
+
+<%-- Offers the Bewertungen that the Art allows. No value is chosen without the Benutzer. --%>
+!{val invalid = errors.any { it.field == "bewertung" }}
+<p>
+    <label for="bewertung">${label}</label>
+    <select id="bewertung" name="bewertung" required
+        aria-invalid="${if (invalid) "true" else null}"
+        aria-describedby="${if (invalid) "bewertung-fehler" else null}">
+        <option value="">Bitte wählen</option>
+        @for(bewertung in Bewertung.entries.filter { art in it.arten })
+            <option value="${bewertung.notation}" selected="${bewertung.notation == chosen}">${bewertung.notation}</option>
+        @endfor
+    </select>
+</p>
+@template.feldfehler(errors = errors, field = "bewertung")

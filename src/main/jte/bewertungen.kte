@@ -1,10 +1,13 @@
 @import sigma.application.BewertungAnsicht
+@import sigma.domain.Matrikelnummer
 
 @param id: String
 @param caption: String
 @param bewertungen: List<BewertungAnsicht>
+@param korrekturUrls: Map<Matrikelnummer, String> = emptyMap()
 
-<div class="bewertungen">
+<%-- With "korrekturUrls", each row has a link to the page that changes its Bewertung. --%>
+<div class="${if (korrekturUrls.isEmpty()) "bewertungen" else "bewertungen korrigierbar"}">
     @template.tabelle(id = id, isTarget = true, caption = caption, content = @`
         <thead>
             <tr>
@@ -12,6 +15,9 @@
                 <th scope="col">Vorname</th>
                 <th scope="col">Matrikelnummer</th>
                 <th scope="col">Bewertung</th>
+                @if(korrekturUrls.isNotEmpty())
+                    <th scope="col">Korrektur</th>
+                @endif
             </tr>
         </thead>
         <tbody>
@@ -25,6 +31,9 @@
                     @endif
                     <th scope="row">${bewertung.matrikelnummer.value}</th>
                     <td>${bewertung.bewertung.notation}</td>
+                    @if(korrekturUrls.isNotEmpty())
+                        <td><a href="${korrekturUrls.getValue(bewertung.matrikelnummer)}">Ändern<span class="nur-vorlesen"> (${listOfNotNull(bewertung.name?.vorname, bewertung.name?.nachname, bewertung.matrikelnummer.value).joinToString(" ")})</span></a></td>
+                    @endif
                 </tr>
             @endfor
         </tbody>

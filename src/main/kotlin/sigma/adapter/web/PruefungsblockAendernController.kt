@@ -83,7 +83,7 @@ class PruefungsblockAendernController(
     ): ResponseEntity<String> {
         val pruefungsblockId = PruefungsblockId.of(id) ?: throw notFound()
         val benutzer = checkNotNull(request.benutzer)
-        val result = katalog.remove(benutzer, pruefungsblockId, parseVersion(version))
+        val result = katalog.remove(benutzer, pruefungsblockId, parseEventNr(version))
         return when (result) {
             is RemoveResult.Removed -> {
                 val semester = pruefungsbloecke.semesterOf(result.datum)

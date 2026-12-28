@@ -1,0 +1,21 @@
+@import sigma.adapter.web.FormError
+@import sigma.application.MAX_BEGRUENDUNG_LENGTH
+
+@param text: String
+@param errors: List<FormError>
+
+<%--
+    The field for a Begründung. It has no "maxlength", because a browser cuts off a longer text from
+    the clipboard without a word. The server says that it is too long.
+--%>
+!{val invalid = errors.any { it.field == "begruendung" }}
+<p>
+    <label for="begruendung">Begründung</label>
+    <textarea id="begruendung" name="begruendung" rows="3" cols="60" required
+        aria-invalid="${if (invalid) "true" else null}"
+        aria-describedby="${if (invalid) "begruendung-hinweis begruendung-fehler" else "begruendung-hinweis"}">${text}</textarea>
+</p>
+<div class="feldhinweis">
+    <p id="begruendung-hinweis">Höchstens ${MAX_BEGRUENDUNG_LENGTH} Zeichen. Die Begründung wird dauerhaft gespeichert und lässt sich nicht mehr ändern. Bitte nennen Sie keine Namen und keine gesundheitlichen Gründe.</p>
+</div>
+@template.feldfehler(errors = errors, field = "begruendung")

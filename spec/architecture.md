@@ -253,8 +253,8 @@ fun evolve(state: PruefungsblockBewertungen?, event: PruefungsblockEvent, nr: Ev
   kein Event mehr gültig.
 - Regeln, die das Benutzerverzeichnis oder die Liste der Studiengänge brauchen, prüft `application`
   vorher: Zugeordnete Personen haben die Rolle Prüfer, und Bewertungen werden nur für bekannte
-  Matrikelnummern eingetragen. Löschen geht auch bei unbekannten. Den Namensabgleich macht `decide`
-  selbst. Die Namen aus dem Benutzerverzeichnis gibt `application` mit.
+  Matrikelnummern eingetragen und geändert. Löschen geht auch bei unbekannten. Den Namensabgleich
+  macht `decide` selbst. Die Namen aus dem Benutzerverzeichnis gibt `application` mit.
 - Auch ob es einen Prüfungsblock schon gibt, prüft `application` vorher, und zwar als einzige Regel
   mit den abgeleiteten Tabellen ([ADR 5](ADR/0005-event-sourcing.md)).
 - Welche Regeln gelten, steht in [requirements.md](requirements.md).

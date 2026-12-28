@@ -2,6 +2,7 @@
 @import sigma.adapter.web.BackLink
 @import sigma.adapter.web.Message
 @import sigma.adapter.web.Page
+@import sigma.adapter.web.changeBewertungUrl
 @import sigma.adapter.web.title
 @import sigma.application.PruefungsblockDetails
 @import sigma.domain.ZustandPruefungsblock
@@ -31,7 +32,7 @@
     </section>
     @if(details.bewertungen.isNotEmpty())
         <section class="kasten">
-            @template.bewertungen(id = "bewertungen", caption = "Bewertungen: ${details.bewertungen.size}", bewertungen = details.bewertungen)
+            @template.bewertungen(id = "bewertungen", caption = "Bewertungen: ${details.bewertungen.size}", bewertungen = details.bewertungen, korrekturUrls = details.korrigierbar.mapValues { pruefungsblock.id.changeBewertungUrl(it.value) })
         </section>
     @endif
 `)

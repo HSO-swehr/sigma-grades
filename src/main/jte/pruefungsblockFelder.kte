@@ -35,7 +35,7 @@
                     <input id="datum" name="datum" type="date" value="${form.datum}" required
                         aria-invalid="${invalid("datum")}" aria-describedby="${describedBy("datum")}">
                 </p>
-                @template.pruefungsblockFehler(errors = errors, field = "datum")
+                @template.feldfehler(errors = errors, field = "datum")
             </div>
             <div>
                 <p>
@@ -43,7 +43,7 @@
                     <input id="beginn" name="beginn" type="time" value="${form.beginn}" required
                         aria-invalid="${invalid("beginn")}" aria-describedby="${describedBy("beginn")}">
                 </p>
-                @template.pruefungsblockFehler(errors = errors, field = "beginn")
+                @template.feldfehler(errors = errors, field = "beginn")
             </div>
         </div>
         <p>
@@ -55,7 +55,7 @@
         <div class="feldhinweis">
             <p id="namen-hinweis">Jede Zeile ist ein Name. Ein Prüfungsblock hat einen oder mehrere Namen.</p>
         </div>
-        @template.pruefungsblockFehler(errors = errors, field = "namen")
+        @template.feldfehler(errors = errors, field = "namen")
         <fieldset id="art" tabindex="-1" aria-describedby="${describedBy("art")}">
             <legend>Art der Bewertung</legend>
             @for(art in BewertungArt.entries)
@@ -64,7 +64,7 @@
                     ${art.text}
                 </label>
             @endfor
-            @template.pruefungsblockFehler(errors = errors, field = "art")
+            @template.feldfehler(errors = errors, field = "art")
         </fieldset>
     @else
         <%-- The hidden fields send the stored values, so that the request is complete. --%>
@@ -94,9 +94,7 @@
                         @for(error in errors.filter { it.field == LOCKED_FIELD })
                             <p>
                                 <strong>Fehler: ${error.text}</strong>
-                                @if(error.existingUrl != null)
-                                    <a href="${error.existingUrl}">Vorhandenen Prüfungsblock öffnen</a>
-                                @endif
+                                @template.fehlerlink(link = error.link)
                             </p>
                         @endfor
                     </div>
@@ -110,7 +108,7 @@
 <section class="kasten">
     <fieldset id="pruefer" tabindex="-1" aria-describedby="${describedBy("pruefer")}">
         <legend><h2>Prüfer*innen</h2></legend>
-        @template.pruefungsblockFehler(errors = errors, field = "pruefer")
+        @template.feldfehler(errors = errors, field = "pruefer")
         @if(choices.selectedPruefer.isNotEmpty())
             <p>Ausgewählt:</p>
             <ul>
@@ -148,7 +146,7 @@
     <fieldset id="studiengaenge" tabindex="-1"
         aria-describedby="${listOfNotNull(dropped?.let { "studiengaenge-hinweis" }, describedBy("studiengaenge")).joinToString(" ").ifEmpty { null }}">
         <legend><h2>Studiengänge</h2></legend>
-        @template.pruefungsblockFehler(errors = errors, field = "studiengaenge")
+        @template.feldfehler(errors = errors, field = "studiengaenge")
         @if(dropped != null)
             @template.meldung(kind = MessageKind.WARNING, content = @`<p id="studiengaenge-hinweis"><strong>${dropped}</strong></p>`)
         @endif

@@ -1,15 +1,14 @@
-@import sigma.adapter.web.FieldError
+@import sigma.adapter.web.FormError
 
-@param errors: List<FieldError>
+@param errors: List<FormError>
 @param field: String
 
+<%-- The errors of a field, below it. The field refers to them with "aria-describedby". --%>
 @for(error in errors.filter { it.field == field })
     <div class="feldfehler">
         <p id="${field}-fehler">
             <strong>Fehler: ${error.text}</strong>
-            @if(error.existingUrl != null)
-                <a href="${error.existingUrl}">Vorhandenen Prüfungsblock öffnen</a>
-            @endif
+            @template.fehlerlink(link = error.link)
         </p>
     </div>
 @endfor

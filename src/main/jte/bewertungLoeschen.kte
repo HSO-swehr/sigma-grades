@@ -1,0 +1,59 @@
+@import sigma.adapter.web.ENDS_ABSCHLUSS
+@import sigma.adapter.web.KorrekturView
+@import sigma.adapter.web.MessageKind
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.backToPruefungsblock
+@import sigma.adapter.web.deleteBewertungUrl
+@import sigma.adapter.web.url
+@import sigma.application.KorrekturRefusal
+
+@param page: Page
+@param view: KorrekturView
+
+!{val target = view.ansicht.target}
+!{val bewertung = view.correctable}
+
+@template.layout(title = "Bewertung löschen", page = page, narrow = true, back = backToPruefungsblock(target.id, target.stammdaten), message = @`
+    @if(view.refusal == KorrekturRefusal.OUTDATED && view.ansicht.bewertung != null)
+        <%-- The Bewertung still exists, so it cannot be a double click. --%>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <p role="alert">Die Bewertung wurde nicht gelöscht, weil sie sich seit der Anzeige geändert hat. Unten steht der aktuelle Stand.</p>
+        `)
+    @elseif(view.refusal == KorrekturRefusal.OTHER_ANNOUNCEMENT && bewertung != null)
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            @if(bewertung.isLast)
+                <p role="alert">Die Bewertung wurde nicht gelöscht, weil sie inzwischen die letzte dieses Prüfungsblocks ist. Mit ihr würde auch der Abschluss aufgehoben. Bitte bestätigen Sie das Löschen noch einmal.</p>
+            @else
+                <p role="alert">Die Bewertung wurde nicht gelöscht, weil sie inzwischen nicht mehr die letzte dieses Prüfungsblocks ist. Der Abschluss bliebe also bestehen. Bitte bestätigen Sie das Löschen noch einmal.</p>
+            @endif
+        `)
+    @endif
+    @template.korrekturHinweise(view = view)
+    @template.fehlerliste(errors = view.errors, intro = "Die Bewertung wurde nicht gelöscht. Bitte korrigieren Sie diese Angaben:")
+    @if(bewertung != null && bewertung.isLast)
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p><strong>Das ist die letzte Bewertung dieses Prüfungsblocks. Mit ihr wird auch der Abschluss aufgehoben.</strong></p>
+            <p>Der Prüfungsblock ist danach ohne Bewertungen. Neue Bewertungen brauchen dann einen Upload und einen neuen Abschluss.</p>
+        `)
+    @endif
+`, content = @`
+    @template.bewertungenPruefungsblock(stammdaten = target.stammdaten)
+    @if(view.ansicht.bewertung != null)
+        @template.korrekturBewertung(bewertung = view.ansicht.bewertung)
+    @endif
+    @if(bewertung != null)
+        <section class="kasten">
+            <p>Die Person sieht diese Bewertung nach dem Löschen nicht mehr. Die gelöschte Bewertung bleibt protokolliert.</p>
+            <%-- Without the validation of the browser, like the other forms. --%>
+            <form method="post" action="${target.id.deleteBewertungUrl(bewertung.lastEvent)}" novalidate>
+                @template.csrf(page = page)
+                <%-- Says whose Bewertung to show if it has changed since. Its number is another one then. --%>
+                <input type="hidden" name="matrikelnummer" value="${bewertung.matrikelnummer.value}">
+                <%-- What this page announces. Nothing is deleted if it is not true any more. --%>
+                <input type="hidden" name="${ENDS_ABSCHLUSS}" value="${if (bewertung.isLast) "ja" else "nein"}">
+                @template.begruendungFeld(text = view.begruendung, errors = view.errors)
+                @template.absenden(button = @`<button>Endgültig löschen</button>`, isDeleting = true, cancelUrl = target.id.url)
+            </form>
+        </section>
+    @endif
+`)

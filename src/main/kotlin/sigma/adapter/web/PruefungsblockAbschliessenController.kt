@@ -43,7 +43,7 @@ class PruefungsblockAbschliessenController(
     ): ResponseEntity<String> {
         val benutzer = checkNotNull(request.benutzer)
         val pruefungsblockId = PruefungsblockId.of(id) ?: throw notFound()
-        return when (abschluss.close(benutzer, pruefungsblockId, parseVersion(version))) {
+        return when (abschluss.close(benutzer, pruefungsblockId, parseEventNr(version))) {
             AbschlussResult.Closed -> {
                 val url = pruefungsblockId.url
                 request.session.setNotice(url, Notice.CLOSED)

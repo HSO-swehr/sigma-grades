@@ -11,7 +11,10 @@ import sigma.adapter.web.MessageKind.WARNING
 import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.BewertungEingetragen
+import sigma.domain.BewertungGeaendert
+import sigma.domain.BewertungGeloescht
 import sigma.domain.PruefungsblockAbgeschlossen
+import sigma.domain.PruefungsblockAbschlussAufgehoben
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
@@ -107,7 +110,11 @@ private val BLOCK: PruefungsblockStammdaten =
 private val CHANGED = BLOCK.copy(pruefer = setOf(kennung(PRUEFER)))
 private val ENTERED = BewertungEingetragen(matrikelnummer("100001"), Bewertung.NICHT_BESTANDEN)
 private val ALSO_ENTERED = BewertungEingetragen(matrikelnummer("100002"), Bewertung.TAEUSCHUNG)
+private val UNKNOWN = BewertungEingetragen(matrikelnummer("888888"), Bewertung.BESTANDEN)
 private val CLOSED = PruefungsblockAbgeschlossen(1)
+
+/** Without another student, because the page of that student has to stay empty. */
+private val TWO_CLOSED = arrayOf(ENTERED, UNKNOWN, PruefungsblockAbgeschlossen(2))
 
 private const val BLOCK_PATH = "/pruefungsblock/{id}"
 private val PruefungsblockId.path get() = "/pruefungsblock/$this"
@@ -115,7 +122,7 @@ private val PruefungsblockId.path get() = "/pruefungsblock/$this"
 /** Every page of sigma in its important states. A new page has to be added here. */
 val PAGE_STATES: List<PageState> =
     login() + errors() + noten() + liste() + pruefungsblock() + felder() + confirmations() +
-        upload() + import()
+        korrekturen() + upload() + import()
 
 private fun login() =
     listOf(
@@ -313,6 +320,74 @@ private fun confirmations(): List<PageState> {
             go("${id.path}/entfernen")
             write(id, PruefungsblockStammdatenGeaendert(BLOCK, CHANGED))
             click("Endgültig entfernen")
+        },
+    )
+}
+
+/** The number of the event [ENTERED] of a Pruefungsblock that was created with it. */
+private const val ENTERED_NR = 2
+
+private fun korrekturen(): List<PageState> {
+    val change = "$BLOCK_PATH/bewertung/{nr}/aendern"
+    val delete = "$BLOCK_PATH/bewertung/{nr}/loeschen"
+
+    fun Visit.goTo(
+        id: PruefungsblockId,
+        action: String,
+    ) = go("${id.path}/bewertung/$ENTERED_NR/$action")
+    val changed =
+        BewertungGeaendert(ENTERED.matrikelnummer, ENTERED.bewertung, Bewertung.BESTANDEN)
+    val deleted = BewertungGeloescht(ENTERED.matrikelnummer, ENTERED.bewertung)
+    val otherDeleted = BewertungGeloescht(UNKNOWN.matrikelnummer, UNKNOWN.bewertung)
+    return listOf(
+        PageState(change, "possible", PRUEFUNGSAMT, "Neue Bewertung") {
+            goTo(create(*TWO_CLOSED), "aendern")
+        },
+        PageState(change, "with errors", PRUEFUNGSAMT, "Bitte korrigieren Sie", ERROR) {
+            goTo(create(*TWO_CLOSED), "aendern")
+            fill("Begründung", WORD.repeat(10))
+            click("Änderung speichern")
+        },
+        PageState(change, "somebody else was faster", PRUEFUNGSAMT, "seit der Anzeige", ERROR) {
+            val id = create(*TWO_CLOSED)
+            goTo(id, "aendern")
+            write(id, changed)
+            click("Änderung speichern")
+        },
+        PageState(change, "no such Bewertung", PRUEFUNGSAMT, "inzwischen geändert", WARNING) {
+            goTo(create(*TWO_CLOSED, deleted), "aendern")
+        },
+        PageState(change, "not abgeschlossen", PRUEFUNGSAMT, "ein neuer Upload", WARNING) {
+            goTo(create(ENTERED), "aendern")
+        },
+        PageState(change, "of a missing person", PRUEFUNGSAMT, "nur löschen", WARNING) {
+            goTo(create(UNKNOWN, CLOSED), "aendern")
+        },
+        PageState(delete, "possible", PRUEFUNGSAMT, "bleibt protokolliert") {
+            goTo(create(*TWO_CLOSED), "loeschen")
+        },
+        PageState(delete, "the last one", PRUEFUNGSAMT, "Das ist die letzte", WARNING) {
+            goTo(create(ENTERED, CLOSED), "loeschen")
+        },
+        PageState(delete, "with an error", PRUEFUNGSAMT, "Bitte korrigieren Sie", ERROR) {
+            goTo(create(*TWO_CLOSED), "loeschen")
+            click("Endgültig löschen")
+        },
+        PageState(delete, "now the last one", PRUEFUNGSAMT, "noch einmal", ERROR, WARNING) {
+            val id = create(*TWO_CLOSED)
+            goTo(id, "loeschen")
+            write(id, otherDeleted)
+            fill("Begründung", "Falsche Person")
+            click("Endgültig löschen")
+        },
+        PageState(delete, "double click", PRUEFUNGSAMT, "doppelter Klick", WARNING, WARNING) {
+            val id = create(ENTERED, CLOSED)
+            goTo(id, "loeschen")
+            write(id, deleted, PruefungsblockAbschlussAufgehoben)
+            click("Endgültig löschen")
+        },
+        PageState(delete, "no such Bewertung", PRUEFUNGSAMT, "inzwischen geändert", WARNING) {
+            goTo(create(*TWO_CLOSED, deleted), "loeschen")
         },
     )
 }

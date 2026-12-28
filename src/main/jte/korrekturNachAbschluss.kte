@@ -1,0 +1,17 @@
+@import sigma.adapter.web.MessageKind
+@import sigma.application.KorrekturTarget
+
+@param target: KorrekturTarget
+@param refused: Boolean
+
+<%-- Why a Pruefungsblock that is not abgeschlossen has no form for single Bewertungen. --%>
+@if(!target.abgeschlossen)
+    @if(refused)
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <p role="alert">Diese Eingabe wurde nicht gespeichert.</p>
+        `)
+    @endif
+    @template.meldung(kind = MessageKind.WARNING, content = @`
+        <p><strong>Dieser Prüfungsblock ist nicht abgeschlossen. Einzelne Bewertungen lassen sich erst nach dem Abschluss korrigieren. Vorher korrigiert sie ein neuer Upload.</strong></p>
+    `)
+@endif

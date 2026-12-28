@@ -900,6 +900,24 @@ damit Fehler korrigiert werden können. Req. 2.2, 3, 4.1, 4.6, 5, 6.2 · Arch. 5
 - **Begründung:** höchstens 500 Zeichen. Leerzeichen, Tabulatoren und Zeilenumbrüche
   hintereinander werden zu einem Leerzeichen, gespeichert wird also eine Zeile. Andere unsichtbare
   Zeichen werden abgelehnt, auch U+0000. Ein zu langer Text wird abgelehnt und nie abgeschnitten.
+  Das Formular sagt, dass die Begründung dauerhaft bleibt und dass sie weder Namen noch
+  gesundheitliche Gründe enthalten soll.
+- Nach dem Abschluss hat die Tabelle auf der Seite des Prüfungsblocks für das Prüfungsamt in jeder
+  Zeile einen Link "Ändern". Von dort führt "Bewertung löschen" zu einer eigenen Seite, die das
+  Löschen bestätigt.
+- Die Adressen sind `/pruefungsblock/{id}/bewertung/{nr}/aendern` und
+  `/pruefungsblock/{id}/bewertung/{nr}/loeschen`. `nr` ist die Nummer des letzten Events der
+  Bewertung, deshalb steht keine Matrikelnummer in der Adresse (Arch. 8.7).
+- Ändern und Löschen vergleichen nur die eine Bewertung (ADR 7).
+- Auch der umgekehrte Fall wird abgelehnt: Die Seite hat die Aufhebung des Abschlusses
+  angekündigt, aber inzwischen gibt es eine weitere Bewertung.
+- Nach einer Ablehnung bleibt die Begründung erhalten. Hat sich die Bewertung inzwischen geändert,
+  wird beim Ändern der neue Wert neu gewählt.
+- Der bisherige Wert als neuer wird abgelehnt.
+- Fehlt ein Student im Benutzerverzeichnis, lässt sich seine Bewertung nur löschen.
+- Vor dem Abschluss sagen die Seiten, warum sich nichts ändern lässt, und haben kein Formular.
+  Alle anderen bekommen dieselbe Antwort wie bei einem Prüfungsblock, den es nicht gibt (Arch.
+  8.5).
 
 ### U16 Abschluss aufheben
 

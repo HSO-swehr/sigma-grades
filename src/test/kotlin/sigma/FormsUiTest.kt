@@ -13,7 +13,12 @@ import org.junit.jupiter.params.provider.CsvSource
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
 import sigma.domain.BenutzerRolle
+import sigma.domain.Bewertung
+import sigma.domain.BewertungEingetragen
+import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAngelegt
+import sigma.domain.PruefungsblockEvent
+import sigma.domain.PruefungsblockId
 import sigma.domain.Vorgang
 import java.time.Clock
 
@@ -34,6 +39,7 @@ class FormsUiTest {
     @Test
     fun `Abbrechen leads back and saves nothing`() {
         create()
+        create(CLOSED_ID, ENTERED, PruefungsblockAbgeschlossen(1))
         val before = events()
         val pages =
             mapOf(
@@ -42,6 +48,8 @@ class FormsUiTest {
                 "$PRUEFUNGSBLOCK/entfernen" to PRUEFUNGSBLOCK,
                 "$PRUEFUNGSBLOCK/hochladen" to PRUEFUNGSBLOCK,
                 "$LIST/importieren" to LIST,
+                "$CLOSED/bewertung/2/aendern" to CLOSED,
+                "$CLOSED/bewertung/2/loeschen" to CLOSED,
             )
         login()
 
@@ -104,11 +112,14 @@ class FormsUiTest {
         assertThat(details).isVisible()
     }
 
-    private fun create() {
+    private fun create(
+        id: PruefungsblockId = PRUEFUNGSBLOCK_ID,
+        vararg events: PruefungsblockEvent,
+    ) {
         val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
         JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
-            .change(PRUEFUNGSBLOCK_ID, vorgang) {
-                ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(STAMMDATEN)))
+            .change(id, vorgang) {
+                ActionOutcome.Accepted(listOf(PruefungsblockAngelegt(STAMMDATEN)) + events)
             }
     }
 
@@ -145,5 +156,9 @@ class FormsUiTest {
     private companion object {
         const val PRUEFUNGSBLOCK = "/pruefungsblock/00000000-0000-0000-0000-000000000001"
         const val LIST = "/pruefungsbloecke"
+
+        val CLOSED_ID = pruefungsblockId(2)
+        val CLOSED = "/pruefungsblock/$CLOSED_ID"
+        val ENTERED = BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_3)
     }
 }

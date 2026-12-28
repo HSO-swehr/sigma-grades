@@ -3,6 +3,7 @@ package sigma.application
 import sigma.domain.Benutzer
 import sigma.domain.Benutzerkennung
 import sigma.domain.EventNr
+import sigma.domain.Matrikelnummer
 import sigma.domain.PruefungsblockBewertungen
 import sigma.domain.PruefungsblockFilter
 import sigma.domain.PruefungsblockId
@@ -101,10 +102,18 @@ class Pruefungsbloecke(
         val stammdaten = pruefungsblock.stammdaten
         if (!Rechte.darf(benutzer, Aktion.PRUEFUNGSBLOECKE_SEHEN, stammdaten.pruefer)) return null
         val seesBewertungen = Rechte.darf(benutzer, Aktion.BEWERTUNGEN_SEHEN, stammdaten.pruefer)
+        val corrects =
+            pruefungsblock.abgeschlossen &&
+                Rechte.darf(benutzer, Aktion.EINZELNE_BEWERTUNG_AENDERN, stammdaten.pruefer)
         return PruefungsblockDetails(
             ansicht(id, stammdaten, pruefungsblock.zustand, directory::find),
             pruefungsblock.version,
             if (seesBewertungen) bewertungen(pruefungsblock) else emptyList(),
+            if (corrects) {
+                pruefungsblock.bewertungen.mapValues { it.value.lastEvent }
+            } else {
+                emptyMap()
+            },
         )
     }
 
@@ -160,6 +169,11 @@ class PruefungsblockDetails(
     val version: EventNr,
     /** The valid ones by name. Empty if the Benutzer must not see them. */
     val bewertungen: List<BewertungAnsicht>,
+    /**
+     * The valid ones that the Benutzer can correct now, each with the number of its last event.
+     * They are none before the Abschluss (user story U15).
+     */
+    val korrigierbar: Map<Matrikelnummer, EventNr>,
 )
 
 /** What somebody has selected for the list, also with values that the list does not offer. */

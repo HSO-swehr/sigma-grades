@@ -1,0 +1,22 @@
+@import sigma.adapter.web.KorrekturView
+@import sigma.adapter.web.MessageKind
+@import sigma.application.KorrekturRefusal
+
+@param view: KorrekturView
+
+<%--
+    Why there is nothing to change or to delete. After a double click the first request has
+    succeeded, so nothing here may deny it.
+--%>
+@if(view.ansicht.bewertung == null)
+    @if(view.refusal != null)
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p role="alert">Diese Bewertung wurde inzwischen geändert oder gelöscht. Das kann auch ein doppelter Klick auf die Schaltfläche gewesen sein. Den aktuellen Stand zeigt die Seite des Prüfungsblocks.</p>
+        `)
+    @else
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p><strong>Diese Bewertung wurde inzwischen geändert oder gelöscht. Den aktuellen Stand zeigt die Seite des Prüfungsblocks.</strong></p>
+        `)
+    @endif
+@endif
+@template.korrekturNachAbschluss(target = view.ansicht.target, refused = view.refusal == KorrekturRefusal.NOT_POSSIBLE)

@@ -115,10 +115,12 @@ class BewertungenAnzeigenTest {
     fun `after the Abschluss the Bewertungen are still there`() {
         write(entered("100001", Bewertung.NOTE_1_3), PruefungsblockAbgeschlossen(1))
 
-        listOf("tfischer", "uhoffmann").forEach {
-            assertThat(tableRows(loggedIn(it).get(PAGE).body()))
-                .containsExactly(HEADERS, "Müller|Anna|100001|1,3")
-        }
+        assertThat(tableRows(loggedIn("tfischer").get(PAGE).body()))
+            .containsExactly(HEADERS, "Müller|Anna|100001|1,3")
+        // The Pruefungsamt also gets a link to correct each of them, see BewertungAendernTest.
+        val rows = tableRows(loggedIn("uhoffmann").get(PAGE).body())
+        assertThat(rows.map { it.substringBeforeLast("|") })
+            .containsExactly(HEADERS, "Müller|Anna|100001|1,3")
     }
 
     @ParameterizedTest

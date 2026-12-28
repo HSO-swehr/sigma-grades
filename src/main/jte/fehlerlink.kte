@@ -1,0 +1,7 @@
+@import sigma.adapter.web.ErrorLink
+
+@param link: ErrorLink?
+
+@if(link != null)
+    <a href="${link.url}">${link.text}</a>
+@endif

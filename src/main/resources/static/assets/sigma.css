@@ -580,6 +580,8 @@ dd {
  * be wider, which the criterion allows for data tables. Then it scrolls within its region.
  */
 .tabelle {
+    /* Otherwise a text that only screen readers read could make the page wider. */
+    position: relative;
     overflow-x: auto;
 }
 
@@ -661,8 +663,9 @@ td:has(li) {
     font-weight: 400;
 }
 
-/* The Bewertung is the last column. */
-:is(.noten, .bewertungen) tr > :last-child {
+/* The Bewertung is the last column. Only the links to its Korrektur come after it. */
+:is(.noten, .bewertungen:not(.korrigierbar)) tr > :last-child,
+.korrigierbar tr > :nth-last-child(2) {
     font-weight: 600;
     text-align: right;
     white-space: nowrap;

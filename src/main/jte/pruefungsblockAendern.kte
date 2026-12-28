@@ -30,7 +30,7 @@
         </section>
         <h2>Ihre Eingaben</h2>
     @endif
-    @template.pruefungsblockFehlerliste(errors = errors, intro = "Der Prüfungsblock wurde nicht geändert. Bitte korrigieren Sie diese Angaben:")
+    @template.fehlerliste(errors = errors, intro = "Der Prüfungsblock wurde nicht geändert. Bitte korrigieren Sie diese Angaben:")
     @if(pruefungsblock.locked)
         <p>Prüfer*innen und Studiengänge dürfen fehlen.</p>
     @else

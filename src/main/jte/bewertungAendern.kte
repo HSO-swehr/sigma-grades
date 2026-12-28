@@ -1,0 +1,58 @@
+@import sigma.adapter.web.ActionKind
+@import sigma.adapter.web.ActionLink
+@import sigma.adapter.web.KorrekturView
+@import sigma.adapter.web.MessageKind
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.backToPruefungsblock
+@import sigma.adapter.web.changeBewertungUrl
+@import sigma.adapter.web.deleteBewertungUrl
+@import sigma.adapter.web.url
+@import sigma.application.KorrekturRefusal
+
+@param page: Page
+@param view: KorrekturView
+
+!{val target = view.ansicht.target}
+!{val bewertung = view.correctable}
+
+@template.layout(title = "Bewertung ändern", page = page, narrow = true, back = backToPruefungsblock(target.id, target.stammdaten), message = @`
+    @if(view.refusal == KorrekturRefusal.OUTDATED && view.ansicht.bewertung != null)
+        <%-- After a double click the first request has succeeded, so nothing here may deny it. --%>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <p role="alert">Diese Eingabe wurde nicht gespeichert, weil sich die Bewertung seit der Anzeige geändert hat. Das kann auch ein doppelter Klick auf die Schaltfläche gewesen sein, dann ist Ihre Änderung schon gespeichert. Unten steht der aktuelle Stand.</p>
+        `)
+    @endif
+    @template.korrekturHinweise(view = view)
+    @if(bewertung != null && bewertung.name == null)
+        @if(view.refusal == KorrekturRefusal.NOT_POSSIBLE)
+            @template.meldung(kind = MessageKind.ERROR, content = @`
+                <p role="alert">Diese Eingabe wurde nicht gespeichert.</p>
+            `)
+        @endif
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p><strong>Diese Person steht nicht im Benutzerverzeichnis. Ihre Bewertung lässt sich nur löschen, aber nicht ändern.</strong></p>
+        `)
+    @endif
+    @template.fehlerliste(errors = view.errors, intro = "Die Bewertung wurde nicht geändert. Bitte korrigieren Sie diese Angaben:")
+`, content = @`
+    @template.bewertungenPruefungsblock(stammdaten = target.stammdaten)
+    @if(view.ansicht.bewertung != null)
+        @template.korrekturBewertung(bewertung = view.ansicht.bewertung)
+    @endif
+    @if(bewertung != null)
+        @template.aktionen(links = listOf(ActionLink("Bewertung löschen", target.id.deleteBewertungUrl(bewertung.lastEvent), ActionKind.DELETING)))
+        @if(bewertung.name != null)
+            <section class="kasten">
+                <%-- Without the validation of the browser, which only shows one error at a time. --%>
+                <form method="post" action="${target.id.changeBewertungUrl(bewertung.lastEvent)}" novalidate>
+                    @template.csrf(page = page)
+                    <%-- Says whose Bewertung to show if it has changed since. Its number is another one then. --%>
+                    <input type="hidden" name="matrikelnummer" value="${bewertung.matrikelnummer.value}">
+                    @template.bewertungFeld(label = "Neue Bewertung", art = target.stammdaten.art, chosen = view.chosen, errors = view.errors)
+                    @template.begruendungFeld(text = view.begruendung, errors = view.errors)
+                    @template.absenden(button = @`<button>Änderung speichern</button>`, cancelUrl = target.id.url)
+                </form>
+            </section>
+        @endif
+    @endif
+`)

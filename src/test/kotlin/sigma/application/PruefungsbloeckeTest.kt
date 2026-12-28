@@ -12,7 +12,11 @@ import sigma.domain.ActionOutcome
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
+import sigma.domain.BewertungGeaendert
+import sigma.domain.BewertungGeloescht
+import sigma.domain.EventNr
 import sigma.domain.Matrikelnummer
+import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockFilter
@@ -85,6 +89,37 @@ class PruefungsbloeckeTest {
         val list = pruefungsbloecke.list(PRUEFUNGSAMT, PruefungsblockSelection())!!
         assertThat(list.pruefungsbloecke).hasSize(1)
         assertThat(directory.requests).isEmpty()
+    }
+
+    @Test
+    fun `only the Pruefungsamt corrects single Bewertungen, and only after the Abschluss`() {
+        val first = matrikelnummer("100001")
+        val second = matrikelnummer("100002")
+
+        fun korrigierbar(benutzer: AngemeldeterBenutzer) =
+            pruefungsbloecke.find(benutzer, PRUEFUNGSBLOCK_ID)!!.korrigierbar
+        store(PruefungsblockAngelegt(STAMMDATEN.copy(pruefer = setOf(PRUEFER.kennung))))
+        store(
+            BewertungEingetragen(first, Bewertung.NOTE_1_0),
+            BewertungEingetragen(second, Bewertung.KRANK),
+        )
+        assertThat(korrigierbar(PRUEFUNGSAMT)).isEmpty()
+
+        store(PruefungsblockAbgeschlossen(2))
+        // Each with the number of its last event. A deleted one is not there any more.
+        assertThat(korrigierbar(PRUEFUNGSAMT)).isEqualTo(
+            mapOf(
+                first to EventNr(2),
+                second to EventNr(3),
+            ),
+        )
+        store(
+            BewertungGeaendert(first, Bewertung.NOTE_1_0, Bewertung.NOTE_1_3),
+            BewertungGeloescht(second, Bewertung.KRANK),
+        )
+        assertThat(korrigierbar(PRUEFUNGSAMT)).isEqualTo(mapOf(first to EventNr(5)))
+        assertThat(korrigierbar(PRUEFER)).isEmpty()
+        assertThat(pruefungsbloecke.find(STUDENT, PRUEFUNGSBLOCK_ID)).isNull()
     }
 
     // ---------- Selection of the list (user story U14) ----------

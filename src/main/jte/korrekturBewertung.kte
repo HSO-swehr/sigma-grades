@@ -1,0 +1,20 @@
+@import sigma.application.KorrigierbareBewertung
+
+@param bewertung: KorrigierbareBewertung
+
+<%-- For whoever changes or deletes a Bewertung: is it the right one? --%>
+<section class="kasten">
+    <h2>Aktuelle Bewertung</h2>
+    <dl>
+        <dt>Name</dt>
+        @if(bewertung.name != null)
+            <dd>${bewertung.name.vorname} ${bewertung.name.nachname}</dd>
+        @else
+            <dd>nicht im Benutzerverzeichnis</dd>
+        @endif
+        <dt>Matrikelnummer</dt>
+        <dd>${bewertung.matrikelnummer.value}</dd>
+        <dt>Bewertung</dt>
+        <dd>${bewertung.bewertung.notation}</dd>
+    </dl>
+</section>

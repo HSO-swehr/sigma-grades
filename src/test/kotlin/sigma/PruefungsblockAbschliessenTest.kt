@@ -610,7 +610,8 @@ class PruefungsblockAbschliessenTest {
         assertThat(page)
             .contains(NOTICE, zustandMark("abgeschlossen"), HINT_AFTER)
             .doesNotContain("/hochladen", "/bewertungen-loeschen", "/abschliessen")
-        assertThat(tableRows(page))
+        // The Pruefungsamt also gets a link to correct each of them, see BewertungAendernTest.
+        assertThat(tableRows(page).map { it.split("|").take(4).joinToString("|") })
             .containsExactly(HEADERS, "Lefèvre|René|100002|2,0", "Müller|Anna|100001|1,3")
         // The page says it only once.
         assertThat(benutzer.get(KLAUSUR_URL).body()).doesNotContain("role=\"status\"")

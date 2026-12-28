@@ -21,7 +21,7 @@ private val BEGINN_FORMAT = Regex("[0-9]{2}:[0-9]{2}")
 private val BEGINN = DateTimeFormatter.ofPattern("HH:mm")
 
 /** A positive number that fits into an `Int`. */
-private val VERSION_FORMAT = Regex("[1-9][0-9]{0,8}")
+private val EVENT_NR_FORMAT = Regex("[1-9][0-9]{0,8}")
 
 /** The fields that a form does not offer while their values are locked. */
 private val LOCKED_FIELDS = listOf("datum", "beginn", "namen", "art")
@@ -30,11 +30,12 @@ private val LOCKED_FIELDS = listOf("datum", "beginn", "namen", "art")
 const val LOCKED_FIELD = "gesperrt"
 
 /**
- * The version of a Pruefungsblock that a form has sent (ADR 7). Returns `null` if it is missing or
- * no such number, which counts like an outdated one.
+ * The number of an event from a request, for example the version of a Pruefungsblock that a form
+ * has shown (ADR 7). Returns `null` if it is missing or no such number. In a form that counts like
+ * an outdated one.
  */
-fun parseVersion(text: String?): EventNr? =
-    text?.takeIf(VERSION_FORMAT::matches)?.let { EventNr(it.toInt()) }
+fun parseEventNr(text: String?): EventNr? =
+    text?.takeIf(EVENT_NR_FORMAT::matches)?.let { EventNr(it.toInt()) }
 
 /** The submitted form exactly as entered, so that it can be shown again. */
 class PruefungsblockForm(
@@ -48,7 +49,7 @@ class PruefungsblockForm(
     private val search = value("aktion") == "suchen"
 
     /** Only the form that changes a Pruefungsblock sends it. */
-    val version: EventNr? = parseVersion(parameters.getFirst("version"))
+    val version: EventNr? = parseEventNr(parameters.getFirst("version"))
 
     val datum = value("datum")
     val beginn = value("beginn")
@@ -127,7 +128,7 @@ class FieldError(
     existing: PruefungsblockId? = null,
     changes: Boolean = false,
     locked: Boolean = false,
-) {
+) : FormError {
     private val ownField: String =
         when (error) {
             // The Datum stands for all values that make two Pruefungsbloecke the same, and for
@@ -141,9 +142,9 @@ class FieldError(
         }
 
     /** A form with locked values has no fields for them, only the element that shows them. */
-    val field: String = if (locked && ownField in LOCKED_FIELDS) LOCKED_FIELD else ownField
+    override val field: String = if (locked && ownField in LOCKED_FIELDS) LOCKED_FIELD else ownField
 
-    val text: String =
+    override val text: String =
         when (error) {
             InputError.DATUM -> "Datum: Bitte geben Sie ein gültiges Datum ein."
             InputError.BEGINN ->
@@ -172,6 +173,9 @@ class FieldError(
                     "Bewertungen vorhanden sind."
         }
 
-    /** Where the existing Pruefungsblock can be seen. */
-    val existingUrl: String? = existing?.takeIf { error == InputError.EXISTS }?.url
+    /** Leads to the existing Pruefungsblock. */
+    override val link: ErrorLink? =
+        existing
+            ?.takeIf { error == InputError.EXISTS }
+            ?.let { ErrorLink("Vorhandenen Prüfungsblock öffnen", it.url) }
 }
