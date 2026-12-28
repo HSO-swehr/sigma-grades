@@ -61,7 +61,6 @@ APP_URL = "http://localhost:8080/"
 MAX_ROUNDS = {"review": 3, "security": 2, "final": 1}
 TITLES = {"review": "Review", "security": "Security review", "final": "Final review"}
 ID_PREFIXES = {"review": "R", "security": "S", "final": "F"}
-# Always passed to claude, otherwise the default in the user settings would decide.
 IMPLEMENTATION_MODEL = "opus"  # also plans, answers findings and describes the result
 SECURITY_MODEL = "fable"
 SUBSTITUTE_MODEL = "fable"  # regular review if Codex is not available
@@ -82,7 +81,8 @@ LIMIT_PATTERN = re.compile(
     r"|usage not included|overloaded|\b429\b",
     re.I,
 )
-CLAUDE = ["claude", "--dangerously-skip-permissions"]
+# Model and effort are always passed, otherwise the defaults in the user settings would decide.
+CLAUDE = ["claude", "--dangerously-skip-permissions", "--effort", "xhigh"]
 CODEX = ["codex", "exec"]
 CODEX_OPTIONS = ["--json", "--dangerously-bypass-approvals-and-sandbox"]
 

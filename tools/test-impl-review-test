@@ -313,18 +313,20 @@ class Test(unittest.TestCase):
             self.calls(),
         )
 
-    def test_every_call_of_claude_names_its_model(self):
-        """Without --model, the default in the user settings of Claude would decide."""
+    def test_every_call_of_claude_names_model_and_effort(self):
+        """Without these options, the defaults in the user settings of Claude would decide."""
         self.run_script(blocked=1)
         self.run_script("--continue", codex_calls=0)
-        models = {}
+        options = {}
         for line in (self.root / "calls.log").read_text().splitlines():
             kind, args, _ = json.loads(line)
             if kind != "codex":
-                model = args[args.index("--model") + 1] if "--model" in args else None
-                models.setdefault(kind, set()).add(model)
-        implementer = dict.fromkeys(["interactive", "work", *END], {"opus"})
-        self.assertEqual({**implementer, "substitute": {"fable"}, "security": {"fable"}}, models)
+                values = dict(zip(args, args[1:]))
+                used = values.get("--model"), values.get("--effort")
+                options.setdefault(kind, set()).add(used)
+        implementer = dict.fromkeys(["interactive", "work", *END], {("opus", "xhigh")})
+        reviewer = dict.fromkeys(["substitute", "security"], {("fable", "xhigh")})
+        self.assertEqual({**implementer, **reviewer}, options)
 
     def test_rejected_plan_starts_nothing(self):
         code, _ = self.run_script(answers="n\n")
