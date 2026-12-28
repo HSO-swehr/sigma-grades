@@ -301,6 +301,23 @@ class KorrekturenTest {
     }
 
     @Test
+    fun `nothing is corrected with a Begruendung that only looks empty`() {
+        listOf("\u034F", "\u3164", "\uFE0F", " \u3164\r\n\u3164 ").forEach {
+            val input = AdditionInput("100004", Bewertung.NOTE_2_0, it)
+            val added = korrekturen.add(PRUEFUNGSAMT, ID, VERSION, input) as AdditionResult.NotAdded
+            val changed = assertRefused(change(begruendung = it), KorrekturRefusal.INPUT)
+            val deleted = assertRefused(delete(begruendung = it), KorrekturRefusal.INPUT)
+
+            listOf((added.check as AdditionCheck.Rejected).errors, changed.errors, deleted.errors)
+                .forEach { errors ->
+                    assertThat(errors).containsExactly(BEGRUENDUNG_INVISIBLE_CHARACTERS)
+                }
+        }
+        assertUnchanged()
+        assertThat(interfering.outcomes).isEmpty()
+    }
+
+    @Test
     fun `a request for another event or another student corrects nothing`() {
         listOf(EventNr(1), LEFEVRE_NR, VERSION, EventNr(99)).forEach {
             val changed = assertRefused(change(lastEvent = it), KorrekturRefusal.OUTDATED)

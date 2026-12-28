@@ -36,10 +36,11 @@ class BegruendungTest {
 
     @Test
     fun `other invisible characters are rejected, also alone and in a long text`() {
-        // The last one consists of two chars.
+        // Those of the second list count as letters, marks or symbols, but a text of them looks
+        // empty. The last one consists of two chars.
         val invisible =
             listOf("\u0000", "\u0007", "\u001C", "\u007F", "\u00AD", "\u200B", "\u202E", "\uFEFF") +
-                "\uDB40\uDC41"
+                listOf("\u034F", "\u115F", "\u2800", "\u3164", "\uFE0F", "\uFFA0", "\uDB40\uDC41")
         invisible.forEach {
             listOf(it, "Punkte${it}falsch", "${it}Punkte", "Punkte$it", "$it" + "x".repeat(600))
                 .forEach { text ->

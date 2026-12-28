@@ -371,6 +371,7 @@ class BewertungAendernTest {
         mapOf(
             " \r\n " to "Bitte geben Sie eine Begründung ein.",
             "x\u0000y" to "Der Text enthält unsichtbare Zeichen.",
+            "\u3164" to "Der Text enthält unsichtbare Zeichen.",
             "x".repeat(501) to "Der Text hat mehr als 500 Zeichen.",
         ).forEach { (begruendung, error) ->
             val again = refused { delete(page, begruendung) }

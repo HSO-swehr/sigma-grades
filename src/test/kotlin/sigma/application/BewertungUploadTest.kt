@@ -580,6 +580,7 @@ class BewertungUploadTest {
                 row(4, "100003", "Karl\u00ADHeinz", "Schmidt-Schulz"),
                 row(5, "100004", "Maria Luisa", "Weber\u0007"),
                 row(6, "100005", "Jörg\u202E", "Groß"),
+                row(7, "100006", "Ayşe", "\u3164"),
             )
 
         assertThat(
@@ -599,6 +600,7 @@ class BewertungUploadTest {
                 listOf(NAME_INVISIBLE to VORNAME),
                 listOf(NAME_INVISIBLE to NACHNAME),
                 listOf(NAME_INVISIBLE to VORNAME),
+                listOf(NAME_INVISIBLE to NACHNAME),
             )
         // A name with an error is not compared.
         assertThat(rejected.deviations).isEmpty()

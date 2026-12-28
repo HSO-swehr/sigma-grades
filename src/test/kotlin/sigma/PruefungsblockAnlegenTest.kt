@@ -343,6 +343,7 @@ class PruefungsblockAnlegenTest {
             "a\tb",
             "a\u200Bb",
             "Informatik 1\na\uDB40\uDC61b",
+            "\u3164",
         ).forEach { assertRejected(valid.with("namen", it), "Namen: Bitte geben") }
     }
 

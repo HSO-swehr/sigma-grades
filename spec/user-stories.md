@@ -899,9 +899,9 @@ damit Fehler korrigiert werden können. Req. 2.2, 3, 4.1, 4.6, 5, 6.2 · Arch. 5
   Absenden kein Event.
 - **Begründung:** höchstens 500 Zeichen. Leerzeichen, Tabulatoren und Zeilenumbrüche
   hintereinander werden zu einem Leerzeichen, gespeichert wird also eine Zeile. Andere unsichtbare
-  Zeichen werden abgelehnt, auch U+0000. Ein zu langer Text wird abgelehnt und nie abgeschnitten.
-  Das Formular sagt, dass die Begründung dauerhaft bleibt und dass sie weder Namen noch
-  gesundheitliche Gründe enthalten soll.
+  Zeichen werden abgelehnt, auch U+0000 und Füllzeichen wie U+3164, mit denen ein Text nur leer
+  aussieht. Ein zu langer Text wird abgelehnt und nie abgeschnitten. Das Formular sagt, dass die
+  Begründung dauerhaft bleibt und dass sie weder Namen noch gesundheitliche Gründe enthalten soll.
 - Nach dem Abschluss hat die Tabelle auf der Seite des Prüfungsblocks für das Prüfungsamt in jeder
   Zeile einen Link "Ändern". Von dort führt "Bewertung löschen" zu einer eigenen Seite, die das
   Löschen bestätigt.
