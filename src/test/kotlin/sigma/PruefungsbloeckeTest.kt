@@ -437,6 +437,7 @@ class PruefungsbloeckeTest {
         val uploadAgain = "umriss|hochladen|Bewertungen hochladen"
         val close = "gefuellt|abschliessen|Prüfungsblock abschließen"
         val add = "umriss|bewertung-hinzufuegen|Bewertung hinzufügen"
+        val revoke = "umriss|abschluss-aufheben|Abschluss aufheben"
         val change = "umriss|aendern|Prüfungsblock ändern"
         val delete = "umriss rot|bewertungen-loeschen|Alle Bewertungen löschen"
         val remove = "umriss rot|entfernen|Prüfungsblock entfernen"
@@ -453,7 +454,7 @@ class PruefungsbloeckeTest {
         val closed =
             create(stammdaten("Algebra"), EINGETRAGEN, PruefungsblockAbgeschlossen(1))
         assertThat(actions(pruefer, closed)).isEmpty()
-        assertThat(actions(pruefungsamt, closed)).containsExactly(add, change, remove)
+        assertThat(actions(pruefungsamt, closed)).containsExactly(add, revoke, change, remove)
     }
 
     @Test

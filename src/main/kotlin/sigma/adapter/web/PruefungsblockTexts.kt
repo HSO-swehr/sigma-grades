@@ -33,6 +33,9 @@ val PruefungsblockId.deleteBewertungenUrl: String get() = "$url/bewertungen-loes
 /** The address of the page that closes the Pruefungsblock. */
 val PruefungsblockId.closeUrl: String get() = "$url/abschliessen"
 
+/** The address of the page that revokes the Abschluss of the Pruefungsblock. */
+val PruefungsblockId.revokeUrl: String get() = "$url/abschluss-aufheben"
+
 /** The form that creates a Pruefungsblock (user story U6). */
 const val ANLEGEN = "/pruefungsblock/anlegen"
 

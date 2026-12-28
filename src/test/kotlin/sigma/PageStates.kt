@@ -234,6 +234,11 @@ private fun pruefungsblock() =
             go("${create(ENTERED).path}/abschliessen")
             click("Prüfungsblock abschließen")
         } +
+        PageState(BLOCK_PATH, "after a revocation", PRUEFUNGSAMT, "informieren Sie", SUCCESS) {
+            go("${create(ENTERED, CLOSED).path}/abschluss-aufheben")
+            fill("Begründung", "Falsche Datei")
+            click("Abschluss aufheben")
+        } +
         PageState(BLOCK_PATH, "unchanged", PRUEFUNGSAMT, "Es wurde nichts gespeichert", WARNING) {
             go("${create().path}/aendern")
             click("Änderungen speichern")
@@ -273,9 +278,10 @@ private fun felder() =
         },
     )
 
-/** The pages with a button for the Abschluss, for deleting and for removing. */
+/** The pages with a button for the Abschluss, for revoking it, for deleting and for removing. */
 private fun confirmations(): List<PageState> {
     val close = "$BLOCK_PATH/abschliessen"
+    val revoke = "$BLOCK_PATH/abschluss-aufheben"
     val delete = "$BLOCK_PATH/bewertungen-loeschen"
     val remove = "$BLOCK_PATH/entfernen"
     return listOf(
@@ -296,6 +302,30 @@ private fun confirmations(): List<PageState> {
             go("${id.path}/abschliessen")
             write(id, CLOSED)
             click("Prüfungsblock abschließen")
+        },
+        PageState(revoke, "possible", PRUEFUNGSAMT, "Ein neuer Upload ersetzt alle") {
+            go("${create(*TWO_CLOSED).path}/abschluss-aufheben")
+        },
+        PageState(revoke, "with an error", PRUEFUNGSAMT, "Bitte korrigieren Sie", ERROR) {
+            go("${create(*TWO_CLOSED).path}/abschluss-aufheben")
+            fill("Begründung", WORD.repeat(10))
+            click("Abschluss aufheben")
+        },
+        PageState(revoke, "changed by somebody else", PRUEFUNGSAMT, "seit der Anzeige", ERROR) {
+            val id = create(*TWO_CLOSED)
+            go("${id.path}/abschluss-aufheben")
+            write(id, PruefungsblockStammdatenGeaendert(BLOCK, CHANGED))
+            fill("Begründung", "Falsche Datei")
+            click("Abschluss aufheben")
+        },
+        PageState(revoke, "double click", PRUEFUNGSAMT, "doppelter Klick", WARNING, WARNING) {
+            val id = create(ENTERED, CLOSED)
+            go("${id.path}/abschluss-aufheben")
+            write(id, PruefungsblockAbschlussAufgehoben)
+            click("Abschluss aufheben")
+        },
+        PageState(revoke, "not abgeschlossen", PRUEFUNGSAMT, "Es gibt keinen", WARNING) {
+            go("${create(ENTERED).path}/abschluss-aufheben")
         },
         PageState(delete, "possible", PRUEFER, "1 Bewertung wird gelöscht.") {
             go("${create(ENTERED).path}/bewertungen-loeschen")

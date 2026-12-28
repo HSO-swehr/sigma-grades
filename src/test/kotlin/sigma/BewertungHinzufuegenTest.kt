@@ -520,7 +520,8 @@ class BewertungHinzufuegenTest {
             assertThat(addresses).allSatisfy {
                 assertThat(it).matches(
                     "$FRAME_ADDRESS|#(matrikelnummer|bewertung|begruendung)|/pruefungsbloecke.*|" +
-                        "$KLAUSUR_URL(/aendern|/entfernen|/bewertung-hinzufuegen)?|" +
+                        "$KLAUSUR_URL(/aendern|/entfernen|/bewertung-hinzufuegen|" +
+                        "/abschluss-aufheben)?|" +
                         "$KLAUSUR_URL/bewertung/[0-9]+/aendern",
                 )
             }

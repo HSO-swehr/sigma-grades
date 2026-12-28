@@ -48,6 +48,7 @@ class FormsUiTest {
                 "$PRUEFUNGSBLOCK/entfernen" to PRUEFUNGSBLOCK,
                 "$PRUEFUNGSBLOCK/hochladen" to PRUEFUNGSBLOCK,
                 "$LIST/importieren" to LIST,
+                "$CLOSED/abschluss-aufheben" to CLOSED,
                 "$CLOSED/bewertung-hinzufuegen" to CLOSED,
                 "$CLOSED/bewertung/2/aendern" to CLOSED,
                 "$CLOSED/bewertung/2/loeschen" to CLOSED,

@@ -926,13 +926,34 @@ damit Fehler korrigiert werden können. Req. 2.2, 3, 4.1, 4.6, 5, 6.2 · Arch. 5
 ### U16 Abschluss aufheben
 
 Als Prüfungsamt möchte ich einen irrtümlichen Abschluss aufheben, damit der Prüfer neu hochladen
-kann. Req. 4.6 · Arch. 5.2.3, 8.2 · Braucht: U15
+kann. Req. 2.2, 3, 4.1, 4.4, 4.6 · Arch. 5.2.3, 6.1, 8.2, 8.5, 8.7 · ADR 7, ADR 10 · Braucht: U15
 
 - Aufheben geht nur bei abgeschlossenen Prüfungsblöcken.
 - Ein Test spielt den ganzen Ablauf durch: abschließen (Note sichtbar), aufheben (unsichtbar), neu
   hochladen (weiter unsichtbar), erneut abschließen (neuer Wert sichtbar). Ein vor dem Aufheben
   geöffneter Dialog zum Aufheben wird danach abgelehnt, die Noten bleiben sichtbar.
 - Auch nach dem Löschen der letzten Bewertung kann neu hochgeladen und abgeschlossen werden.
+- Der Abschluss wird auf einer eigenen Seite aufgehoben, unter
+  `/pruefungsblock/{id}/abschluss-aufheben`. Die Seite des Prüfungsblocks verweist nach dem
+  Abschluss darauf, nur für das Prüfungsamt. Alle anderen bekommen dieselbe Antwort wie bei einem
+  Prüfungsblock, den es nicht gibt (Arch. 8.5).
+- Es entsteht genau ein `PruefungsblockAbschlussAufgehoben`. Für die Begründung gelten die Regeln
+  aus U15.
+- Die Seite nennt die Anzahl der Bewertungen und sagt, dass Studenten sie bis zum nächsten Abschluss
+  nicht mehr sehen und dass sie gespeichert bleiben. Sie warnt, dass ein neuer Upload alle ersetzt,
+  auch die einzeln korrigierten (U15).
+- sigma benachrichtigt niemanden. Die Seite und die Meldung nach dem Aufheben bitten das
+  Prüfungsamt, die Prüfer zu informieren.
+- Ist der Prüfungsblock nicht abgeschlossen, sagt die Seite das und hat kein Formular.
+- Jede Änderung am Prüfungsblock seit der Anzeige verhindert das Aufheben. Die Seite zeigt den neuen
+  Stand, und die Begründung bleibt erhalten (ADR 7). Nach einem doppelten Klick sagt sie, dass der
+  Abschluss inzwischen aufgehoben ist.
+- Nach dem Aufheben gelten wieder die Regeln vor dem Abschluss: Der Prüfungsblock lässt sich auch
+  ohne neuen Upload abschließen, alle Bewertungen lassen sich auf einmal löschen (U32), und
+  einzelne lassen sich nicht mehr korrigieren (Req. 4.6).
+- Auch andere Seiten, die vor dem Aufheben geöffnet wurden, speichern danach nichts mit altem Stand:
+  die Vorschau eines Uploads, die Seite für den Abschluss und das Formular für eine einzelne
+  Bewertung.
 
 ### U17 Studenten suchen, Übersicht pro Person
 

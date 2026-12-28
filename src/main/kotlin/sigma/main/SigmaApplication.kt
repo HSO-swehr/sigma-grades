@@ -19,6 +19,7 @@ import sigma.adapter.persistence.UmgebungMarking
 import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerDirectory
 import sigma.adapter.persistence.benutzerdatenbank.UpdateBenutzerdatenbank.Result
 import sigma.adapter.persistence.migrate
+import sigma.adapter.web.AbschlussAufhebenController
 import sigma.adapter.web.BewertungUploadController
 import sigma.adapter.web.BewertungenLoeschenController
 import sigma.adapter.web.ErrorPageController
@@ -246,6 +247,12 @@ class SigmaApplication {
         pages: PageFactory,
         abschluss: Abschluss,
     ) = PruefungsblockAbschliessenController(templates, pages, abschluss)
+
+    @Bean
+    fun abschlussAufhebenController(
+        pages: PageFactory,
+        abschluss: Abschluss,
+    ) = AbschlussAufhebenController(templates, pages, abschluss)
 
     @Bean
     fun korrekturController(

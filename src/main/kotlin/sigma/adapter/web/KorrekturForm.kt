@@ -4,13 +4,13 @@ import org.springframework.util.MultiValueMap
 import sigma.application.AdditionCheck
 import sigma.application.AdditionInput
 import sigma.application.AdditionResult
+import sigma.application.BegruendungError
 import sigma.application.KorrekturAnsicht
 import sigma.application.KorrekturError
 import sigma.application.KorrekturRefusal
 import sigma.application.KorrekturResult
 import sigma.application.KorrekturTarget
 import sigma.application.KorrigierbareBewertung
-import sigma.application.MAX_BEGRUENDUNG_LENGTH
 import sigma.application.MAX_MATRIKELNUMMER_DIGITS
 import sigma.domain.Bewertung
 import sigma.domain.EventNr
@@ -161,14 +161,10 @@ class KorrekturFieldError(
                     "einen anderen."
             KorrekturError.BEWERTUNG_UNCHANGED ->
                 "$bewertung: Das ist schon die aktuelle Bewertung. Bitte wählen Sie eine andere."
-            KorrekturError.BEGRUENDUNG_MISSING ->
-                "Begründung: Bitte geben Sie eine Begründung ein."
+            KorrekturError.BEGRUENDUNG_MISSING -> BegruendungError.MISSING.text
             KorrekturError.BEGRUENDUNG_INVISIBLE_CHARACTERS ->
-                "Begründung: Der Text enthält unsichtbare Zeichen. Bitte entfernen Sie sie, oder " +
-                    "tippen Sie ihn neu ein."
-            KorrekturError.BEGRUENDUNG_TOO_LONG ->
-                "Begründung: Der Text hat mehr als $MAX_BEGRUENDUNG_LENGTH Zeichen. Bitte kürzen " +
-                    "Sie ihn."
+                BegruendungError.INVISIBLE_CHARACTERS.text
+            KorrekturError.BEGRUENDUNG_TOO_LONG -> BegruendungError.TOO_LONG.text
         }
 
     override val link: ErrorLink? =

@@ -22,10 +22,13 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** What prepares the data. No Korrektur of a test has this Kennung. */
+/** What prepares the data. Nothing that a test checks has this Kennung. */
 private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 
-/** The complete server for the tests of single Bewertungen after the Abschluss (user story U15). */
+/**
+ * The complete server for the tests of what the Pruefungsamt does after the Abschluss: single
+ * Bewertungen (user story U15) and revoking it (user story U16).
+ */
 class KorrekturServer : AutoCloseable {
     val database = TestDatabase().withBenutzer()
     private val server = startServer(database, clock = TestClock())
@@ -97,8 +100,8 @@ class KorrekturServer : AutoCloseable {
         )
 
     /**
-     * What the Eventlog says about the Korrekturen: the number, type, version and time of each
-     * event, who has made it with which Rolle, and why.
+     * What the Eventlog says about the Korrekturen and revocations: the number, type, version and
+     * time of each event, who has made it with which Rolle, and why.
      */
     fun korrekturen(): List<String> =
         rows(

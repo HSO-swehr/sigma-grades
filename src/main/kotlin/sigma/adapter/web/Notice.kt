@@ -17,6 +17,10 @@ enum class Notice(
     CLOSED(
         "Der Prüfungsblock wurde abgeschlossen. Die Studierenden sehen jetzt ihre Bewertungen.",
     ),
+    ABSCHLUSS_REVOKED(
+        "Der Abschluss wurde aufgehoben. Die Studierenden sehen die Bewertungen nicht mehr. " +
+            "Bitte informieren Sie die Prüfer*innen.",
+    ),
 
     // Without the name and the Matrikelnummer, because a notice waits in the Sitzung.
     BEWERTUNG_ADDED("Die Bewertung wurde hinzugefügt."),

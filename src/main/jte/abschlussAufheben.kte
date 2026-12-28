@@ -1,0 +1,54 @@
+@import sigma.adapter.web.FormError
+@import sigma.adapter.web.MessageKind
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.backToPruefungsblock
+@import sigma.adapter.web.bewertungenText
+@import sigma.adapter.web.revokeUrl
+@import sigma.adapter.web.url
+@import sigma.application.BewertungenSummary
+@import sigma.domain.ZustandPruefungsblock
+
+@param page: Page
+@param summary: BewertungenSummary
+@param begruendung: String
+@param errors: List<FormError>
+@param outdated: Boolean
+
+!{val abgeschlossen = summary.zustand == ZustandPruefungsblock.ABGESCHLOSSEN}
+
+@template.layout(title = "Abschluss aufheben", page = page, narrow = true, back = backToPruefungsblock(summary.id, summary.stammdaten), message = @`
+    @if(outdated && abgeschlossen)
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <p role="alert">Der Abschluss wurde nicht aufgehoben, weil sich der Prüfungsblock seit der Anzeige geändert hat. Unten steht der aktuelle Stand.</p>
+        `)
+    @elseif(outdated)
+        <%-- After a double click the first request has succeeded, so nothing here may deny it. --%>
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p role="alert">Der Abschluss wurde inzwischen aufgehoben. Das kann auch ein doppelter Klick auf die Schaltfläche gewesen sein.</p>
+        `)
+    @endif
+    @if(!abgeschlossen)
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p><strong>Dieser Prüfungsblock ist nicht abgeschlossen. Es gibt keinen Abschluss, der sich aufheben lässt.</strong></p>
+        `)
+    @endif
+    @template.fehlerliste(errors = errors, intro = "Der Abschluss wurde nicht aufgehoben. Bitte korrigieren Sie diese Angaben:")
+`, content = @`
+    @template.bewertungenPruefungsblock(stammdaten = summary.stammdaten)
+    @if(abgeschlossen)
+        <section class="kasten">
+            <p><strong>Dieser Prüfungsblock hat ${bewertungenText(summary.anzahl)}.</strong></p>
+            <p>Studierende sehen ihre Bewertungen dann nicht mehr, bis der Prüfungsblock wieder abgeschlossen ist. Die Bewertungen bleiben gespeichert.</p>
+            <p>Danach können wieder Bewertungen hochgeladen werden. Ein neuer Upload ersetzt alle, auch die einzeln korrigierten.</p>
+            <p>sigma benachrichtigt niemanden. Bitte informieren Sie die Prüfer*innen.</p>
+            <%-- Without the validation of the browser, like the other forms. --%>
+            <form method="post" action="${summary.id.revokeUrl}" novalidate>
+                @template.csrf(page = page)
+                <%-- The state that this page shows. Nothing is revoked if it has changed since (ADR 7). --%>
+                <input type="hidden" name="version" value="${summary.version.value}">
+                @template.begruendungFeld(text = begruendung, errors = errors)
+                @template.absenden(button = @`<button>Abschluss aufheben</button>`, cancelUrl = summary.id.url)
+            </form>
+        </section>
+    @endif
+`)

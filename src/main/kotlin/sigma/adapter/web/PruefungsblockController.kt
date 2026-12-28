@@ -58,9 +58,11 @@ class PruefungsblockController(
         val editsKatalog = Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)
         val uploadsAndCloses = Rechte.darf(benutzer, Aktion.HOCHLADEN_UND_ABSCHLIESSEN, pruefer)
         val deletes = Rechte.darf(benutzer, Aktion.ALLE_BEWERTUNGEN_LOESCHEN, pruefer)
+        val revokes = Rechte.darf(benutzer, Aktion.ABSCHLUSS_AUFHEBEN, pruefer)
         val isEmpty = pruefungsblock.zustand == ZustandPruefungsblock.OHNE_BEWERTUNGEN
         // For the Abschluss and for deleting there must be Bewertungen that are still open.
         val isOpen = pruefungsblock.zustand == ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
+        val isClosed = pruefungsblock.zustand == ZustandPruefungsblock.ABGESCHLOSSEN
         return buildList {
             if (uploadsAndCloses && isEmpty) {
                 add(ActionLink("Bewertungen hochladen", id.uploadUrl, ActionKind.NEXT_STEP))
@@ -70,6 +72,7 @@ class PruefungsblockController(
                 add(ActionLink("Bewertungen hochladen", id.uploadUrl))
             }
             if (corrects) add(ActionLink("Bewertung hinzufügen", id.addBewertungUrl))
+            if (revokes && isClosed) add(ActionLink("Abschluss aufheben", id.revokeUrl))
             if (editsKatalog) add(ActionLink("Prüfungsblock ändern", id.changeUrl))
             if (deletes && isOpen) {
                 val url = id.deleteBewertungenUrl
