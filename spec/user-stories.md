@@ -984,6 +984,8 @@ Req. 2.2, 4.1, 4.6, 6.2 · Arch. 5.2.5, 8.5, 8.7, 8.11 · ADR 3, ADR 8, ADR 10 �
 - Alle anderen Rollen bekommen auf beiden Seiten dieselbe Antwort wie bei einer unbekannten
   Adresse (Arch. 8.5), ebenso das Prüfungsamt bei einer Kennung, die zu keinem Studenten gehört.
   Eine gemerkte Suche wirkt nicht mehr, wenn die Rolle Prüfungsamt entzogen ist.
+- Mit JavaScript erscheinen die Treffer schon beim Tippen, mit denselben Regeln für Fokus,
+  Screenreader und das Ende der Sitzung wie in U14.
 
 ## Pilot
 

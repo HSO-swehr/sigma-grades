@@ -195,7 +195,7 @@ class StudentUebersichtTest {
         val token = pruefungsamt.csrf(STUDENTEN)
         pruefungsamt.post(STUDENTEN, token, "suche" to "Sonderfall")
         assertThat(pruefungsamt.get(STUDENTEN).body())
-            .contains("<a href=\"$url\">Sonderfall, Jörg</a>")
+            .contains("<a href=\"$url\" id=\"student-200001\">Sonderfall, Jörg</a>")
         assertThat(pruefungsamt.get(url).body()).contains("<h1>Jörg Sonderfall</h1>")
     }
 

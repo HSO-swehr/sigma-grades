@@ -19,6 +19,7 @@ import sigma.domain.PruefungsblockAngelegt
 
 private const val STUDENTEN = "/studenten"
 private const val LISTE = "/pruefungsbloecke"
+private const val SCRIPTS = "/assets/(htmx\\.min|liste)\\.js"
 private const val NOBODY = "Zu dieser Suche wurde niemand gefunden."
 private const val NOTHING = "Bitte geben Sie einen Namen oder eine Matrikelnummer ein."
 
@@ -306,7 +307,7 @@ class StudentenSuchenTest {
                         .map { address -> address.groupValues[1] }
                         .toSet()
                 assertThat(addresses).contains(STUDENTEN).allSatisfy { address ->
-                    assertThat(address).matches("$FRAME_ADDRESS|$STUDENTEN/amueller")
+                    assertThat(address).matches("$FRAME_ADDRESS|$SCRIPTS|$STUDENTEN/amueller")
                 }
             }
         }
@@ -356,7 +357,7 @@ class StudentenSuchenTest {
         val (name, nummer) = row.split("|")
         val kennung =
             testBenutzer().single { it.matrikelnummer == matrikelnummer(nummer) }.kennung.value
-        return "<a href=\"$STUDENTEN/$kennung\">$name</a>|$nummer"
+        return "<a href=\"$STUDENTEN/$kennung\" id=\"student-$nummer\">$name</a>|$nummer"
     }
 
     private fun addStudents(

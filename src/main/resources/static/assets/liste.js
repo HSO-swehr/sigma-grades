@@ -1,5 +1,6 @@
-// Completes htmx for the list that changes with every choice above it. Without JavaScript the same
-// form shows the same list, so everything unexpected is left to the browser.
+// Completes htmx for a list that changes with every choice above it: the Pruefungsbloecke and the
+// students that a search finds. Without JavaScript the same form shows the same list, so everything
+// unexpected is left to the browser.
 (() => {
     const form = document.getElementById("auswahl");
     const reset = document.getElementById("auswahl-zuruecksetzen");
@@ -49,8 +50,10 @@
     // Otherwise an old list would stay below the new fields.
     document.body.addEventListener("htmx:sendError", () => {
         const text = document.createElement("p");
+        // The first button sends the form.
+        const button = form.querySelector("button").textContent;
         text.textContent =
-            "Die Liste konnte nicht geladen werden. Bitte versuchen Sie es mit „Anzeigen“ noch " +
+            `Die Liste konnte nicht geladen werden. Bitte versuchen Sie es mit „${button}“ noch ` +
             "einmal.";
         hadFocus = hasFocus();
         result().replaceChildren(text);

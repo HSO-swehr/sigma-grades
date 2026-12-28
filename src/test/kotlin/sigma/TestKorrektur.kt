@@ -33,7 +33,7 @@ private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "
  */
 class KorrekturServer : AutoCloseable {
     val database = TestDatabase().withBenutzer()
-    private val clock = TestClock()
+    val clock = TestClock()
     private val read =
         InterruptedRepository(JooqPruefungsblockRepository(database.asApplication(), clock))
     private val server = startServer(database, clock = clock, repository = read)
