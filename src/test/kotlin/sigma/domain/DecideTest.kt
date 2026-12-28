@@ -292,6 +292,43 @@ class DecideTest {
             .isEqualTo(ActionOutcome.Accepted(listOf(PruefungsblockAbgeschlossen(1))))
     }
 
+    @Test
+    fun `revoking the Abschluss gives one event, and the Bewertungen stay`() {
+        val state =
+            replay(
+                ANGELEGT,
+                EINGETRAGEN,
+                BewertungEingetragen(B, Bewertung.KRANK),
+                PruefungsblockAbgeschlossen(2),
+                // Corrected after the Abschluss.
+                BewertungGeaendert(B, Bewertung.KRANK, Bewertung.NOTE_5_0),
+            )
+
+        val outcome = decide(state, AbschlussAufheben(state.version))
+
+        assertThat(outcome)
+            .isEqualTo(ActionOutcome.Accepted(listOf(PruefungsblockAbschlussAufgehoben)))
+        val after = evolve(state, PruefungsblockAbschlussAufgehoben, state.version.next)
+        assertThat(after)
+            .isEqualTo(state.copy(version = state.version.next, abgeschlossen = false))
+        assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN)
+        // The same Bewertungen can be closed again without an upload.
+        assertThat(decide(after, PruefungsblockAbschliessen(after.version)))
+            .isEqualTo(ActionOutcome.Accepted(listOf(PruefungsblockAbgeschlossen(2))))
+    }
+
+    @Test
+    fun `without an Abschluss there is nothing to revoke`() {
+        val revoked = replay(abgeschlossen, PruefungsblockAbschlussAufgehoben)
+        val afterLastDeletion =
+            replay(abgeschlossen, GELOESCHT, PruefungsblockAbschlussAufgehoben)
+
+        listOf(new, withBewertung, afterDeletion, revoked, afterLastDeletion).forEach { state ->
+            assertThat(decide(state, AbschlussAufheben(state.version)))
+                .isEqualTo(ActionOutcome.Rejected(CommandRejection.NOT_ABGESCHLOSSEN))
+        }
+    }
+
     // ---------- The state that the Benutzer has seen (ADR 7) ----------
 
     @Test
@@ -311,6 +348,7 @@ class DecideTest {
                 assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(outdated)
                 assertThat(decide(state, AlleBewertungenLoeschen(version))).isEqualTo(outdated)
                 assertThat(decide(state, PruefungsblockAbschliessen(version))).isEqualTo(outdated)
+                assertThat(decide(state, AbschlussAufheben(version))).isEqualTo(outdated)
                 listOf(A, B).forEach {
                     assertThat(decide(state, BewertungHinzufuegen(version, it, Bewertung.KRANK)))
                         .isEqualTo(outdated)
@@ -333,6 +371,7 @@ class DecideTest {
                 assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(missing)
                 assertThat(decide(state, AlleBewertungenLoeschen(version))).isEqualTo(missing)
                 assertThat(decide(state, PruefungsblockAbschliessen(version))).isEqualTo(missing)
+                assertThat(decide(state, AbschlussAufheben(version))).isEqualTo(missing)
                 assertThat(decide(state, BewertungHinzufuegen(version, A, Bewertung.KRANK)))
                     .isEqualTo(missing)
                 assertThat(decide(state, BewertungAendern(A, version, Bewertung.KRANK)))
@@ -351,6 +390,7 @@ class DecideTest {
         assertThat("${AlleBewertungenLoeschen(EventNr(1))}").isEqualTo("AlleBewertungenLoeschen")
         assertThat("${PruefungsblockAbschliessen(EventNr(1))}")
             .isEqualTo("PruefungsblockAbschliessen")
+        assertThat("${AbschlussAufheben(EventNr(1))}").isEqualTo("AbschlussAufheben")
     }
 
     /** The command is accepted, and its event leads to the new Stammdaten. */
@@ -368,6 +408,12 @@ class DecideTest {
             state.copy(stammdaten = neu, version = state.version.next),
         )
     }
+
+    private fun replay(
+        state: PruefungsblockBewertungen,
+        vararg events: PruefungsblockEvent,
+    ): PruefungsblockBewertungen =
+        events.fold(state) { before, event -> evolve(before, event, before.version.next) }
 
     private fun replay(vararg events: PruefungsblockEvent): PruefungsblockBewertungen =
         events

@@ -69,7 +69,8 @@ class Bewertungen(
 
 /**
  * A Pruefungsblock with the number of its Bewertungen, in the state with the [version]. It does not
- * contain the Bewertungen themselves, because the page does not show them.
+ * contain the Bewertungen themselves, because the pages that delete all of them and that revoke the
+ * Abschluss do not show them.
  */
 class BewertungenSummary(
     val id: PruefungsblockId,
@@ -78,10 +79,9 @@ class BewertungenSummary(
     val version: EventNr = pruefungsblock.version
     val stammdaten: PruefungsblockStammdaten = pruefungsblock.stammdaten
 
-    /** Only with entered Bewertungen and before the Abschluss they can be deleted. */
     val zustand: ZustandPruefungsblock = pruefungsblock.zustand
 
-    /** How many Bewertungen a deletion deletes. */
+    /** Only the valid ones. */
     val anzahl: Int = pruefungsblock.bewertungen.size
 }
 

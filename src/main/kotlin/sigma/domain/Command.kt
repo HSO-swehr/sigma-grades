@@ -46,6 +46,16 @@ data class PruefungsblockAbschliessen(
     override fun toString() = "PruefungsblockAbschliessen"
 }
 
+/**
+ * Revokes the Abschluss (requirements, section 4.6). [version] is the state that the Benutzer has
+ * seen (ADR 7).
+ */
+data class AbschlussAufheben(
+    val version: EventNr,
+) : Command {
+    override fun toString() = "AbschlussAufheben"
+}
+
 /** Why [decide] rejects a command. */
 enum class CommandRejection : RejectionReason {
     PRUEFUNGSBLOCK_EXISTS,
@@ -86,7 +96,10 @@ enum class CommandRejection : RejectionReason {
     /** Bewertungen are missing in the file, and the Benutzer has not confirmed their deletion. */
     DELETION_NOT_CONFIRMED,
 
-    /** Single Bewertungen can only be corrected after the Abschluss (requirements, section 4.6). */
+    /**
+     * Only after the Abschluss single Bewertungen can be corrected and the Abschluss can be revoked
+     * (requirements, section 4.6).
+     */
     NOT_ABGESCHLOSSEN,
 
     /** There already is a valid Bewertung for the Matrikelnummer. */
@@ -130,6 +143,7 @@ fun decide(
         is BewertungenHochladen -> onSeen(state, command.version) { upload(it, command) }
         is AlleBewertungenLoeschen -> onSeen(state, command.version, ::deleteAll)
         is PruefungsblockAbschliessen -> onSeen(state, command.version, ::close)
+        is AbschlussAufheben -> onSeen(state, command.version, ::revoke)
         is BewertungHinzufuegen -> onSeen(state, command.version) { addBewertung(it, command) }
         is BewertungAendern ->
             onSeenBewertung(state, command.matrikelnummer, command.lastEvent) { current, alt ->
@@ -209,6 +223,14 @@ private fun deleteAll(state: PruefungsblockBewertungen): ActionOutcome<List<Prue
 /** The event names how many valid Bewertungen there are. Deleted ones do not count. */
 private fun close(state: PruefungsblockBewertungen): ActionOutcome<List<PruefungsblockEvent>> =
     withOpenBewertungen(state) { listOf(PruefungsblockAbgeschlossen(state.bewertungen.size)) }
+
+/** The Bewertungen stay as they are. */
+private fun revoke(state: PruefungsblockBewertungen): ActionOutcome<List<PruefungsblockEvent>> =
+    if (state.abgeschlossen) {
+        ActionOutcome.Accepted(listOf(PruefungsblockAbschlussAufgehoben))
+    } else {
+        ActionOutcome.Rejected(CommandRejection.NOT_ABGESCHLOSSEN)
+    }
 
 /** For commands that need at least one Bewertung and are over with the Abschluss. */
 private fun withOpenBewertungen(

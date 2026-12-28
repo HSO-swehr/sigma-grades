@@ -1,17 +1,20 @@
 package sigma.application
 
+import sigma.domain.AbschlussAufheben
 import sigma.domain.ActionOutcome
 import sigma.domain.Benutzerkennung
 import sigma.domain.CommandRejection
 import sigma.domain.EventNr
 import sigma.domain.PruefungsblockAbschliessen
 import sigma.domain.PruefungsblockId
+import sigma.domain.ZustandPruefungsblock
 import sigma.ports.PruefungsblockRepository
 
 /**
- * Closes a Pruefungsblock (requirements, section 4.4). Only allowed with
- * [Aktion.HOCHLADEN_UND_ABSCHLIESSEN]. Without it, the functions answer as if there were no such
- * Pruefungsblock (architecture, section 8.5).
+ * Closes a Pruefungsblock (requirements, section 4.4) and revokes its Abschluss (section 4.6).
+ * [find] and [close] are only allowed with [Aktion.HOCHLADEN_UND_ABSCHLIESSEN], [findToRevoke] and
+ * [revoke] only with [Aktion.ABSCHLUSS_AUFHEBEN]. Without the permission, they answer as if there
+ * were no such Pruefungsblock (architecture, section 8.5).
  */
 class Abschluss(
     private val repository: PruefungsblockRepository,
@@ -63,6 +66,58 @@ class Abschluss(
         }
     }
 
+    /**
+     * The Pruefungsblock as the page that revokes the Abschluss shows it. Returns `null` if it does
+     * not exist or the Benutzer must not revoke its Abschluss.
+     */
+    fun findToRevoke(
+        benutzer: AngemeldeterBenutzer,
+        id: PruefungsblockId,
+    ): BewertungenSummary? {
+        val pruefungsblock = repository.find(id) ?: return null
+        val pruefer = pruefungsblock.stammdaten.pruefer
+        val allowed = Rechte.darf(benutzer, Aktion.ABSCHLUSS_AUFHEBEN, pruefer)
+        return if (allowed) BewertungenSummary(id, pruefungsblock) else null
+    }
+
+    /**
+     * Revokes the Abschluss with the entered [begruendung]. The [version] is the state that the
+     * Benutzer has seen, `null` if the request names none (ADR 7). An outdated state comes before
+     * an error of the Begruendung, so that nobody corrects it for a state that he has not seen.
+     */
+    fun revoke(
+        benutzer: AngemeldeterBenutzer,
+        id: PruefungsblockId,
+        version: EventNr?,
+        begruendung: String,
+    ): RevocationResult {
+        val current = findToRevoke(benutzer, id) ?: return RevocationResult.NotFound
+        if (version == null || version != current.version) return RevocationResult.Outdated
+        if (current.zustand != ZustandPruefungsblock.ABGESCHLOSSEN) {
+            return RevocationResult.NotRevocable
+        }
+        val entered = EnteredBegruendung(begruendung)
+        if (entered.error != null) return RevocationResult.InvalidBegruendung(entered.error)
+        val outcome =
+            repository.changeAllowed(
+                benutzer,
+                id,
+                Aktion.ABSCHLUSS_AUFHEBEN,
+                entered.text,
+                AbschlussAufheben(version),
+            )
+        return when (outcome) {
+            is ActionOutcome.Accepted -> RevocationResult.Revoked
+            is ActionOutcome.Rejected ->
+                when (outcome.reason) {
+                    CommandRejection.PRUEFUNGSBLOCK_MISSING -> RevocationResult.NotFound
+                    CommandRejection.VERSION_OUTDATED -> RevocationResult.Outdated
+                    CommandRejection.NOT_ABGESCHLOSSEN -> RevocationResult.NotRevocable
+                    else -> error("Unexpected rejection: ${outcome.reason}")
+                }
+        }
+    }
+
     private fun allowed(
         benutzer: AngemeldeterBenutzer,
         pruefer: Set<Benutzerkennung>,
@@ -82,4 +137,23 @@ sealed interface AbschlussResult {
     data object Outdated : AbschlussResult
 
     data object NotFound : AbschlussResult
+}
+
+sealed interface RevocationResult {
+    data object Revoked : RevocationResult
+
+    /** The Pruefungsblock is not abgeschlossen. */
+    data object NotRevocable : RevocationResult
+
+    data class InvalidBegruendung(
+        val error: BegruendungError,
+    ) : RevocationResult
+
+    /**
+     * The Pruefungsblock has changed since the Benutzer has seen it, so this request has not
+     * revoked the Abschluss. Another one may have.
+     */
+    data object Outdated : RevocationResult
+
+    data object NotFound : RevocationResult
 }

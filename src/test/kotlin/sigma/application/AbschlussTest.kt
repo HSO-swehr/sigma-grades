@@ -12,10 +12,12 @@ import sigma.domain.ActionOutcome
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
+import sigma.domain.BewertungGeloescht
 import sigma.domain.CommandRejection
 import sigma.domain.EventNr
 import sigma.domain.PersonName
 import sigma.domain.PruefungsblockAbgeschlossen
+import sigma.domain.PruefungsblockAbschlussAufgehoben
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEntfernt
 import sigma.domain.PruefungsblockEvent
@@ -54,7 +56,14 @@ private val ANOTHER = BewertungEingetragen(matrikelnummer("100003"), Bewertung.F
 /** With two Bewertungen, see [AbschlussTest.restore]. */
 private val VERSION = EventNr(3)
 
-/** Closing a Pruefungsblock (user story U10), without the server. */
+/** After the Abschluss of these two, see [AbschlussTest.closeByHand]. */
+private val CLOSED_VERSION = EventNr(4)
+private const val WHY = "Falsche Datei"
+
+/**
+ * Closing a Pruefungsblock (user story U10) and revoking the Abschluss (user story U16), without
+ * the server.
+ */
 class AbschlussTest {
     private val repository =
         JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
@@ -205,6 +214,126 @@ class AbschlussTest {
         assertThat(abschluss.close(PRUEFER, ID, EventNr(4))).isEqualTo(AbschlussResult.Outdated)
         assertThat(repository.find(ID)!!.version).isEqualTo(EventNr(5))
     }
+
+    // ---------- Revoking ----------
+
+    @Test
+    fun `only the Pruefungsamt revokes an Abschluss`() {
+        closeByHand()
+        listOf(STUDENT, PRUEFER, OTHER_PRUEFER).forEach {
+            assertThat(abschluss.findToRevoke(it, ID)).isNull()
+            listOf(CLOSED_VERSION, VERSION, null).forEach { version ->
+                assertThat(abschluss.revoke(it, ID, version, WHY))
+                    .isEqualTo(RevocationResult.NotFound)
+            }
+        }
+        // They do not even get as far as the lock.
+        assertThat(interfering.outcomes).isEmpty()
+        val before = abschluss.findToRevoke(PRUEFUNGSAMT, ID)!!
+        assertThat(before.id).isEqualTo(ID)
+        assertThat(before.version).isEqualTo(CLOSED_VERSION)
+        assertThat(before.stammdaten).isEqualTo(KLAUSUR)
+        assertThat(before.zustand).isEqualTo(ZustandPruefungsblock.ABGESCHLOSSEN)
+        assertThat(before.anzahl).isEqualTo(2)
+
+        assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, CLOSED_VERSION, WHY))
+            .isEqualTo(RevocationResult.Revoked)
+
+        val after = abschluss.findToRevoke(PRUEFUNGSAMT, ID)!!
+        assertThat(after.version).isEqualTo(EventNr(5))
+        assertThat(after.zustand).isEqualTo(ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN)
+        assertThat(after.anzahl).isEqualTo(2)
+    }
+
+    @Test
+    fun `an unknown and a removed Pruefungsblock have no Abschluss to revoke`() {
+        val removed = pruefungsblockId(2)
+        store(removed, PruefungsblockAngelegt(KLAUSUR), PruefungsblockEntfernt(KLAUSUR))
+
+        listOf(removed, pruefungsblockId(99)).forEach {
+            assertThat(abschluss.findToRevoke(PRUEFUNGSAMT, it)).isNull()
+            assertThat(abschluss.revoke(PRUEFUNGSAMT, it, EventNr(2), WHY))
+                .isEqualTo(RevocationResult.NotFound)
+        }
+    }
+
+    @Test
+    fun `without an Abschluss there is nothing to revoke`() {
+        // Also with a wrong Begruendung: correcting it would not help.
+        listOf(WHY, "").forEach {
+            assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, VERSION, it))
+                .isEqualTo(RevocationResult.NotRevocable)
+        }
+        assertThat(repository.find(ID)!!.version).isEqualTo(VERSION)
+    }
+
+    @Test
+    fun `an outdated state comes before a wrong Begruendung`() {
+        closeByHand()
+
+        listOf(null, VERSION, EventNr(5)).forEach { version ->
+            listOf(WHY, "").forEach {
+                assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, version, it))
+                    .isEqualTo(RevocationResult.Outdated)
+            }
+        }
+        mapOf(
+            " \n" to BegruendungError.MISSING,
+            "x\u200By" to BegruendungError.INVISIBLE_CHARACTERS,
+            "x".repeat(501) to BegruendungError.TOO_LONG,
+        ).forEach { (begruendung, error) ->
+            assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, CLOSED_VERSION, begruendung))
+                .isEqualTo(RevocationResult.InvalidBegruendung(error))
+        }
+        assertThat(interfering.outcomes).isEmpty()
+        assertThat(repository.find(ID)!!.version).isEqualTo(CLOSED_VERSION)
+    }
+
+    @Test
+    fun `whoever is faster than the lock prevents the revocation`() {
+        val note = BewertungGeloescht(matrikelnummer("100001"), Bewertung.NOTE_1_3)
+        val krank = BewertungGeloescht(matrikelnummer("999999"), Bewertung.KRANK)
+        val changes =
+            listOf(
+                listOf(PruefungsblockAbschlussAufgehoben),
+                listOf(ANOTHER),
+                // Another one deletes the last Bewertung, and that has revoked it already.
+                listOf(note, krank, PruefungsblockAbschlussAufgehoben),
+            )
+        changes.forEach { events ->
+            restore()
+            closeByHand()
+            interfering.before = { store(ID, *events.toTypedArray()) }
+
+            assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, CLOSED_VERSION, WHY))
+                .isEqualTo(RevocationResult.Outdated)
+
+            // There is no second event.
+            assertThat(repository.find(ID)!!.version).isEqualTo(EventNr(4 + events.size))
+        }
+    }
+
+    @Test
+    fun `the rules for revoking are checked again with the state under the lock`() {
+        closeByHand()
+        // With the same version, so that only this rule can reject it.
+        interfering.underLock = { it.copy(abgeschlossen = false) }
+
+        assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, CLOSED_VERSION, WHY))
+            .isEqualTo(RevocationResult.NotRevocable)
+
+        interfering.underLock = { it.copy(entfernt = true) }
+        assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, CLOSED_VERSION, WHY))
+            .isEqualTo(RevocationResult.NotFound)
+        assertThat(interfering.outcomes).containsExactly(
+            ActionOutcome.Rejected(CommandRejection.NOT_ABGESCHLOSSEN),
+            ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING),
+        )
+        assertThat(repository.find(ID)!!.version).isEqualTo(CLOSED_VERSION)
+    }
+
+    /** The two Bewertungen of [restore] are abgeschlossen then. */
+    private fun closeByHand() = store(ID, PruefungsblockAbgeschlossen(2))
 
     private fun assertOpen() = assertThat(repository.find(ID)!!.abgeschlossen).isFalse()
 
