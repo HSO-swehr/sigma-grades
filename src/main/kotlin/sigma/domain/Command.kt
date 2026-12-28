@@ -1,6 +1,7 @@
 package sigma.domain
 
 /** What somebody wants to do with a Pruefungsblock. The rules can reject it. */
+// Q: should be named PruefungsblockCommand
 sealed interface Command
 
 data class PruefungsblockAnlegen(

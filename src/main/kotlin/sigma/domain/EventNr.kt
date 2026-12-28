@@ -1,6 +1,7 @@
 package sigma.domain
 
 /** The number of an event within the events of its Pruefungsblock. The first one is 1. */
+// Q: shoulkd be named EventNummer
 @JvmInline
 value class EventNr(
     val value: Int,
