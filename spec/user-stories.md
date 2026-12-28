@@ -44,7 +44,7 @@ der Übersicht.
 - [x] U10 Prüfungsblock abschließen
 
 - [x] U11 Student sieht seine Noten
-- [ ] U33 Modernes und seriöses Design
+- [x] U33 Modernes und seriöses Design
 
 - [ ] U14 Prüfungsamt findet Prüfungsblöcke
 
