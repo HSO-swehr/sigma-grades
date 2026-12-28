@@ -417,6 +417,31 @@ class AbschlussAufhebenTest {
         assertThat(revoke(page, "x".repeat(500)).statusCode()).isEqualTo(303)
     }
 
+    /** Whoever corrects the Begruendung must not revoke a state that he has not seen (ADR 7). */
+    @Test
+    fun `an error of the Begruendung does not hide that somebody else was faster`() {
+        val (matrikelnummer, alt) = MUELLER
+        val changes: Map<PruefungsblockEvent, String> =
+            mapOf(
+                // The page looks the same afterwards.
+                BewertungGeaendert(matrikelnummer, alt, Bewertung.NOTE_1_7) to CHANGED,
+                PruefungsblockAbschlussAufgehoben to REVOKED_MEANWHILE,
+            )
+        changes.forEach { (change, alert) ->
+            server.restore()
+            val page = pruefungsamt.get(URL)
+            server.afterNextRead { server.write(change) }
+
+            val invalid = revoke(page, " ")
+
+            // It shows the state for which the Begruendung was checked, and that has a form.
+            assertThat(server.newEvents()).containsExactly(change)
+            assertThat(invalid.body()).contains(ERRORS).doesNotContain(CHANGED, NOT_ABGESCHLOSSEN)
+            assertThat(TestForm(invalid).hidden["version"]).isEqualTo("5")
+            assertThat(refused { revoke(invalid) }.body()).contains(alert)
+        }
+    }
+
     @Test
     fun `revoking needs the current version`() {
         val versions =

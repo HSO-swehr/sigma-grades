@@ -6,6 +6,7 @@ import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.support.GenericApplicationContext
 import sigma.main.SigmaApplication
 import sigma.ports.Authenticator
+import sigma.ports.PruefungsblockRepository
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -23,14 +24,16 @@ private val DEFAULTS =
     )
 
 /**
- * Starts the complete server on a free port, as the database user of the application. The clock and
- * the authenticator can be replaced, and [settings] like `sigma.login=ldap` can be added.
+ * Starts the complete server on a free port, as the database user of the application. The clock,
+ * the authenticator and the repository can be replaced, and [settings] like `sigma.login=ldap` can
+ * be added.
  */
 fun startServer(
     database: TestDatabase,
     vararg settings: String,
     clock: Clock? = null,
     authenticator: Authenticator? = null,
+    repository: PruefungsblockRepository? = null,
 ): ConfigurableApplicationContext =
     SpringApplicationBuilder(SigmaApplication::class.java)
         .initializers({ context ->
@@ -43,6 +46,11 @@ fun startServer(
             authenticator?.let { replacement ->
                 val supplier = Supplier { replacement }
                 context.registerBean("simulated", Authenticator::class.java, supplier, primary)
+            }
+            repository?.let { replacement ->
+                val supplier = Supplier { replacement }
+                val type = PruefungsblockRepository::class.java
+                context.registerBean("testRepository", type, supplier, primary)
             }
         })
         .run(

@@ -282,8 +282,10 @@ class AbschlussTest {
             "x\u200By" to BegruendungError.INVISIBLE_CHARACTERS,
             "x".repeat(501) to BegruendungError.TOO_LONG,
         ).forEach { (begruendung, error) ->
-            assertThat(abschluss.revoke(PRUEFUNGSAMT, ID, CLOSED_VERSION, begruendung))
-                .isEqualTo(RevocationResult.InvalidBegruendung(error))
+            val result = abschluss.revoke(PRUEFUNGSAMT, ID, CLOSED_VERSION, begruendung)
+            result as RevocationResult.InvalidBegruendung
+            assertThat(result.error).isEqualTo(error)
+            assertThat(result.checked.version).isEqualTo(CLOSED_VERSION)
         }
         assertThat(interfering.outcomes).isEmpty()
         assertThat(repository.find(ID)!!.version).isEqualTo(CLOSED_VERSION)

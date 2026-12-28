@@ -17,10 +17,12 @@ import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.Vorgang
+import sigma.ports.PruefungsblockRepository
 import java.net.http.HttpResponse
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.concurrent.atomic.AtomicReference
 
 /** What prepares the data. Nothing that a test checks has this Kennung. */
 private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
@@ -31,7 +33,10 @@ private val BY_HAND = Vorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "
  */
 class KorrekturServer : AutoCloseable {
     val database = TestDatabase().withBenutzer()
-    private val server = startServer(database, clock = TestClock())
+    private val clock = TestClock()
+    private val read =
+        InterruptedRepository(JooqPruefungsblockRepository(database.asApplication(), clock))
+    private val server = startServer(database, clock = clock, repository = read)
     private val repository =
         JooqPruefungsblockRepository(database.asApplication(), Clock.systemUTC())
 
@@ -67,6 +72,9 @@ class KorrekturServer : AutoCloseable {
         val outcome = repository.change(id, BY_HAND) { ActionOutcome.Accepted(events.toList()) }
         check(outcome is ActionOutcome.Accepted)
     }
+
+    /** Somebody else is faster: runs [action] once, right after the server has read a state. */
+    fun afterNextRead(action: () -> Unit) = read.afterNextRead.set(action)
 
     fun url() = server.url()
 
@@ -177,6 +185,16 @@ class KorrekturServer : AutoCloseable {
 
         const val WHY = "Punkte falsch addiert"
     }
+}
+
+/** Several requests can use it at the same time. */
+private class InterruptedRepository(
+    private val repository: PruefungsblockRepository,
+) : PruefungsblockRepository by repository {
+    val afterNextRead = AtomicReference<() -> Unit>()
+
+    override fun find(id: PruefungsblockId): PruefungsblockBewertungen? =
+        repository.find(id).also { afterNextRead.getAndSet(null)?.invoke() }
 }
 
 /** The form of a page about a Pruefungsblock, as a browser sends it. */

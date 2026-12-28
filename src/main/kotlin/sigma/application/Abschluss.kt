@@ -97,7 +97,9 @@ class Abschluss(
             return RevocationResult.NotRevocable
         }
         val entered = EnteredBegruendung(begruendung)
-        if (entered.error != null) return RevocationResult.InvalidBegruendung(entered.error)
+        if (entered.error != null) {
+            return RevocationResult.InvalidBegruendung(current, entered.error)
+        }
         val outcome =
             repository.changeAllowed(
                 benutzer,
@@ -145,7 +147,12 @@ sealed interface RevocationResult {
     /** The Pruefungsblock is not abgeschlossen. */
     data object NotRevocable : RevocationResult
 
-    data class InvalidBegruendung(
+    /**
+     * The Begruendung has the [error]. [checked] is the state that the Benutzer has seen. A later
+     * one could contain a change that he would not notice while he corrects the Begruendung.
+     */
+    class InvalidBegruendung(
+        val checked: BewertungenSummary,
         val error: BegruendungError,
     ) : RevocationResult
 

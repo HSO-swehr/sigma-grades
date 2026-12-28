@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController
 import sigma.adapter.web.templates.Templates
 import sigma.application.Abschluss
 import sigma.application.BegruendungError
+import sigma.application.BewertungenSummary
 import sigma.application.RevocationResult
 import sigma.domain.PruefungsblockId
 
@@ -59,7 +60,7 @@ class AbschlussAufhebenController(
             // The page says why.
             RevocationResult.NotRevocable -> show(id, request)
             is RevocationResult.InvalidBegruendung ->
-                show(id, request, begruendung, error = result.error)
+                render(request, result.checked, begruendung, error = result.error)
             RevocationResult.Outdated -> show(id, request, begruendung, outdated = true)
             RevocationResult.NotFound -> throw notFound()
         }
@@ -73,7 +74,6 @@ class AbschlussAufhebenController(
         id: String,
         request: HttpServletRequest,
         begruendung: String = "",
-        error: BegruendungError? = null,
         outdated: Boolean = false,
     ): ResponseEntity<String> {
         val summary =
@@ -81,6 +81,16 @@ class AbschlussAufhebenController(
                 .of(id)
                 ?.let { abschluss.findToRevoke(checkNotNull(request.benutzer), it) }
                 ?: throw notFound()
+        return render(request, summary, begruendung, outdated = outdated)
+    }
+
+    private fun render(
+        request: HttpServletRequest,
+        summary: BewertungenSummary,
+        begruendung: String,
+        error: BegruendungError? = null,
+        outdated: Boolean = false,
+    ): ResponseEntity<String> {
         val errors = listOfNotNull(error?.let(::BegruendungFieldError))
         return ResponseEntity.ok(
             templates
