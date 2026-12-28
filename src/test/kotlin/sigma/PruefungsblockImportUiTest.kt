@@ -100,15 +100,32 @@ class PruefungsblockImportUiTest {
             "17 existierende Prüfungsblöcke bleiben unverändert.",
         )
         // The one table shows every row, the rejected and the changed ones with their reasons.
-        tabTo(page.locator("#zeilen"))
-        assertThat(page.locator("#zeilen"))
-            .containsText("Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.")
-        assertThat(page.locator("#zeilen"))
-            .containsText("Prüfer*innen: „aahorn“ hat nicht die Rolle Prüfer*in.")
-        assertThat(page.locator("#zeilen"))
-            .containsText("Prüfer*in kommt hinzu: Walter Zeisig (wzeisig)")
-        assertThat(page.locator("#zeilen")).containsText("Prüfer*in fällt weg: Gerd Adler (gadler)")
-        assertThat(page.locator("#zeilen").getByRole(AriaRole.LINK)).hasCount(0)
+        val table = page.locator("#zeilen")
+        tabTo(table)
+        assertThat(table.getByRole(AriaRole.ROWHEADER))
+            .hasText(arrayOf("2", "3", "4", "5", "6", "7"))
+        assertThat(table.getByRole(AriaRole.ROW).nth(2).getByRole(AriaRole.CELL)).hasText(
+            arrayOf(
+                "7d2b5c1e-0002-4a6f-9c3d-5e8a1b2c3d02",
+                "15.02.2027",
+                "14:00",
+                "Mathematik 2|Lineare Algebra",
+                "mmeise,wzeisig",
+                "benotet",
+                "AI-B,AKI-B",
+                "Existierender Prüfungsblock wird geändert " +
+                    "Bisher: 15.02.2027, 13:00 Uhr Mathematik 2 " +
+                    "Änderungen: Beginn: 14:00 Uhr Name: Mathematik 2 Name: Lineare Algebra " +
+                    "Prüfer*in kommt hinzu: Walter Zeisig (wzeisig) " +
+                    "Prüfer*in fällt weg: Gerd Adler (gadler) " +
+                    "Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
+            ),
+        )
+        assertThat(table.getByRole(AriaRole.ROW).nth(3)).containsText(
+            "Änderung abgelehnt weil Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt. " +
+                "Prüfer*innen: „aahorn“ hat nicht die Rolle Prüfer*in.",
+        )
+        assertThat(table.getByRole(AriaRole.LINK)).hasCount(0)
         assertAccessible()
         tabTo(button("Import bestätigen"))
         page.keyboard().press("Enter")

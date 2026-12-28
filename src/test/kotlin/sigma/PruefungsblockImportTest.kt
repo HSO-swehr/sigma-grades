@@ -56,6 +56,15 @@ private const val EXISTS =
 private const val LOCKED =
     "Datum, Beginn, Namen und Art der Bewertung lassen sich nicht ändern, solange Bewertungen " +
         "vorhanden sind."
+private const val INVALID_NAMEN =
+    "Namen: Die Zelle braucht mindestens einen und höchstens 20 Namen, getrennt durch " +
+        "senkrechte Striche. Ein Name hat höchstens 200 Zeichen und keine unsichtbaren Zeichen."
+
+/** The status of a row in the preview. */
+private const val CREATED = "Prüfungsblock wird neu angelegt"
+private const val WILL_CHANGE = "Existierender Prüfungsblock wird geändert"
+private const val STAYS = "Existierender Prüfungsblock bleibt unverändert"
+private const val REJECTED = "Änderung abgelehnt weil"
 private const val MEGABYTE = 1024 * 1024
 private val CHECK = "aktion" to "pruefen"
 private val CONFIRM = "aktion" to "importieren"
@@ -154,12 +163,7 @@ class PruefungsblockImportTest {
             ).contains(BUTTON)
             .contains("<a href=\"#bestaetigung\">Zur Bestätigung</a>")
             .contains("<a href=\"$IMPORT\">Andere Datei wählen, ohne zu speichern</a>")
-            .doesNotContain(
-                "<div role=\"alert\">",
-                NOTHING_TO_DO,
-                "#abgelehnt",
-                "#geaendert",
-            )
+            .doesNotContain("<div role=\"alert\">", NOTHING_TO_DO)
         // Neither Pruefungsbloecke nor permissions exist yet.
         assertThat(data().flatten()).isEmpty()
         assertThat(loggedIn("tfischer").get(LISTE).body()).doesNotContain("Analysis")
@@ -394,46 +398,64 @@ class PruefungsblockImportTest {
                     "5 Zeilen werden abgelehnt.</p>",
                 "<p id=\"unveraendert\">1 existierender Prüfungsblock bleibt unverändert.</p>",
             ).contains(BUTTON)
-        // Every row of the list is shown, in one table.
-        assertThat(rowNumbers(html)).containsExactly(2, 3, 4, 5, 6, 7)
-        assertThat(statusCells(html)).hasSize(6)
-        val statuses = statusCells(html)
-        assertThat(statuses[0])
-            .startsWith("Existierender Prüfungsblock wird geändert")
-            .contains(
-                "Datum: 16.02.2027",
-                "Beginn: 14:00 Uhr",
-                "Name: Mathematik 2",
-                "Name: Lineare Algebra",
-                "Art der Bewertung: unbenotet",
-                "Prüfer*in kommt hinzu: Günter Wagner (gwagner)",
+        // Every row of the list is shown, in one table and in the order of the file.
+        assertThat(previewRows(html)).containsExactly(
+            PREVIEW_HEADERS,
+            listOf(
+                "2",
+                "$A",
+                "16.02.2027",
+                "14:00",
+                "Mathematik 2|Lineare Algebra",
+                "tfischer,gwagner",
+                "unbenotet",
+                "AI-B,AKI-B",
+                WILL_CHANGE,
+                "Bisher:",
+                "- 01.02.2027, 08:00 Uhr",
+                "- Analysis",
+                "- Mathematik 1",
+                "Änderungen:",
+                "- Datum: 16.02.2027",
+                "- Beginn: 14:00 Uhr",
+                "- Name: Mathematik 2",
+                "- Name: Lineare Algebra",
+                "- Art der Bewertung: unbenotet",
+                "- Prüfer*in kommt hinzu: Günter Wagner (gwagner)",
                 // Somebody who is missing in the Benutzerverzeichnis has only the Kennung.
-                "Prüfer*in fällt weg: bkoenig",
-                "Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
-                "Studiengang fällt weg: Wirtschaftsinformatik (WIN-B)",
-            )
-        assertThat(statuses[1])
-            .startsWith("Änderung abgelehnt weil")
-            .contains(
-                "ID: „abc“ ist keine gültige ID.",
-                "Datum: „32.01.2027“ ist kein gültiges Datum.",
-                "Beginn: „25:00“ ist keine gültige Uhrzeit mit Stunde und Minute.",
-                "Art: „mündlich“ ist weder benotet noch unbenotet.",
-                "Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.",
-                "Prüfer*innen: „amueller“ hat nicht die Rolle Prüfer*in.",
-                "Studiengänge: „XY-B“ steht nicht in der Liste der Studiengänge.",
-            )
-        assertThat(statuses[2])
-            .startsWith("Änderung abgelehnt weil")
-            .contains(
-                "ID: Sie steht schon in Zeile 2.",
-                "Datum fehlt.",
-                "Beginn fehlt.",
-                "Art fehlt.",
-            )
-        assertThat(statuses[3]).isEqualTo("Änderung abgelehnt weil $LOCKED")
-        assertThat(statuses[4]).isEqualTo("Änderung abgelehnt weil $EXISTS.")
-        assertThat(statuses[5]).isEqualTo("Änderung abgelehnt weil $EXISTS, siehe Zeile 2.")
+                "- Prüfer*in fällt weg: bkoenig",
+                "- Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
+                "- Studiengang fällt weg: Wirtschaftsinformatik (WIN-B)",
+            ),
+            listOf(
+                "3",
+                "abc",
+                "32.01.2027",
+                "25:00",
+                "",
+                "xmuster,amueller",
+                "mündlich",
+                "XY-B",
+                REJECTED,
+                "- ID: „abc“ ist keine gültige ID.",
+                "- Datum: „32.01.2027“ ist kein gültiges Datum.",
+                "- Beginn: „25:00“ ist keine gültige Uhrzeit mit Stunde und Minute.",
+                "- $INVALID_NAMEN",
+                "- Art: „mündlich“ ist weder benotet noch unbenotet.",
+                "- Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.",
+                "- Prüfer*innen: „amueller“ hat nicht die Rolle Prüfer*in.",
+                "- Studiengänge: „XY-B“ steht nicht in der Liste der Studiengänge.",
+            ),
+            listOf("4", "$A", "", "", "Analysis|Mathematik 1", "", "", "AI-B,WIN-B") +
+                listOf(REJECTED, "- ID: Sie steht schon in Zeile 2.") +
+                listOf("- Datum fehlt.", "- Beginn fehlt.", "- Art fehlt."),
+            listOf("5", "$B", "01.02.2027", "13:30", "Algebra 2", "", "benotet", "AI-B,WIN-B") +
+                listOf(REJECTED, "- $LOCKED"),
+            listOf("6", "", "01.02.2027", "13:30", "Algebra", "", "benotet", "AI-B,WIN-B") +
+                listOf(REJECTED, "- $EXISTS."),
+            listOf("7", "", "16.2.2027", "14:00", "Lineare Algebra|Mathematik 2", "") +
+                listOf("benotet", "AI-B,WIN-B", REJECTED, "- $EXISTS, siehe Zeile 2."),
+        )
         // No link leads away from a page that only answers a form.
         assertThat(
             Regex(
@@ -456,16 +478,13 @@ class PruefungsblockImportTest {
         val html = upload(importList(line(A))).body()
 
         // Every name is an entry of its own, before and after.
-        assertThat(html).contains(
-            "<li>$name</li>",
-            "<li>Name: Analysis</li>",
-            "<li>Name: Mathematik 1</li>",
+        assertThat(previewRows(html)).containsExactly(
+            PREVIEW_HEADERS,
+            listOf("2", "$A", "01.02.2027", "08:00", "Analysis|Mathematik 1", "tfischer,bkoenig") +
+                listOf("benotet", "AI-B,WIN-B", WILL_CHANGE) +
+                listOf("Bisher:", "- 01.02.2027, 08:00 Uhr", "- $name") +
+                listOf("Änderungen:", "- Name: Analysis", "- Name: Mathematik 1"),
         )
-        assertThat(statusCells(html))
-            .singleElement()
-            .asString()
-            .startsWith("Existierender Prüfungsblock wird geändert")
-            .contains("Name: Analysis", "Name: Mathematik 1")
     }
 
     @Test
@@ -481,14 +500,18 @@ class PruefungsblockImportTest {
 
         val preview = upload(file)
 
-        assertThat(rowNumbers(preview.body())).containsExactly(2, 3)
-        assertThat(preview.body()).contains("<td>$shown</td>")
-        assertThat(statusCells(preview.body()).first())
-            .startsWith("Änderung abgelehnt weil")
-            .contains(
-                "Datum: „$shown“ ist kein gültiges Datum.",
-                "Prüfer*innen: Die Kennung „$shown“ ist nicht bekannt.",
-            )
+        assertThat(previewRows(preview.body())).containsExactly(
+            PREVIEW_HEADERS,
+            listOf("2", "", shown, "08:00", shown, shown, "benotet", "AI-B,WIN-B") +
+                listOf(
+                    REJECTED,
+                    "- Datum: „$shown“ ist kein gültiges Datum.",
+                    "- $INVALID_NAMEN",
+                    "- Prüfer*innen: Die Kennung „$shown“ ist nicht bekannt.",
+                ),
+            listOf("3", "", "01.02.2027", "08:00", "Algebra", "tfischer,bkoenig", "benotet") +
+                listOf("AI-B,WIN-B", CREATED),
+        )
         // The confirmation compares the whole cell.
         assertThat(zeilen(preview)).contains("$long|Analysis")
         assertThat(confirm(preview).statusCode()).isEqualTo(303)
@@ -513,11 +536,13 @@ class PruefungsblockImportTest {
                 "<p id=\"unveraendert\">3 existierende Prüfungsblöcke bleiben unverändert.</p>",
             ).contains(NOTHING_TO_DO)
             .doesNotContain(BUTTON, "name=\"zeilen\"", "#bestaetigung", "<div role=\"alert\">")
-        assertThat(rowNumbers(html)).containsExactly(2, 3, 4)
-        assertThat(statusCells(html)).containsExactly(
-            "Änderung abgelehnt weil $EXISTS.",
-            "Existierender Prüfungsblock bleibt unverändert",
-            "Existierender Prüfungsblock bleibt unverändert",
+        val afterBeginn =
+            listOf("Analysis|Mathematik 1", "tfischer,bkoenig", "benotet", "AI-B,WIN-B")
+        assertThat(previewRows(html)).containsExactly(
+            PREVIEW_HEADERS,
+            listOf("2", "", "01.02.2027", "08:00") + afterBeginn + REJECTED + "- $EXISTS.",
+            listOf("3", "$B", "01.02.2027", "09:00") + afterBeginn + STAYS,
+            listOf("4", "$C", "01.02.2027", "10:00") + afterBeginn + STAYS,
         )
         assertThat(data()).isEqualTo(before)
     }
@@ -535,18 +560,25 @@ class PruefungsblockImportTest {
 
         val preview = upload(file)
 
-        val statuses = statusCells(preview.body())
-        assertThat(statuses).hasSize(2)
-        assertThat(statuses[0])
-            .startsWith("Existierender Prüfungsblock wird geändert")
-            .contains(
-                "01.03.2027, 08:00 Uhr",
-                "Datum: 01.02.2027",
-                "Prüfer*in kommt hinzu: Björn König (bkoenig)",
-                "Prüfer*in kommt hinzu: Thomas Fischer (tfischer)",
-                "Prüfer*in fällt weg: Günter Wagner (gwagner)",
-            )
-        assertThat(statuses[1]).isEqualTo("Existierender Prüfungsblock bleibt unverändert")
+        val afterBeginn =
+            listOf("Analysis|Mathematik 1", "tfischer,bkoenig", "benotet", "AI-B,WIN-B")
+        assertThat(previewRows(preview.body())).containsExactly(
+            PREVIEW_HEADERS,
+            listOf("2", "$A", "01.02.2027", "08:00") + afterBeginn +
+                listOf(
+                    WILL_CHANGE,
+                    "Bisher:",
+                    "- 01.03.2027, 08:00 Uhr",
+                    "- Analysis",
+                    "- Mathematik 1",
+                    "Änderungen:",
+                    "- Datum: 01.02.2027",
+                    "- Prüfer*in kommt hinzu: Björn König (bkoenig)",
+                    "- Prüfer*in kommt hinzu: Thomas Fischer (tfischer)",
+                    "- Prüfer*in fällt weg: Günter Wagner (gwagner)",
+                ),
+            listOf("3", "$B", "01.02.2027", "09:00") + afterBeginn + STAYS,
+        )
         assertThat(confirm(preview).statusCode()).isEqualTo(303)
         assertThat(repository.find(A)?.stammdaten).isEqualTo(ANALYSIS)
         assertThat(repository.find(A)?.letzteEventNummer).isEqualTo(EventNummer(3))

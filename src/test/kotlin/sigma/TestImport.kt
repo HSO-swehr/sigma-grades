@@ -52,21 +52,41 @@ fun tableRows(html: String): List<String> =
                 }
         }.toList()
 
-/** The numbers of the rows of the preview, in the order of the page. */
-fun rowNumbers(html: String): List<Int> =
-    Regex("<th scope=\"row\">(\\d+)</th>").findAll(html).map { it.groupValues[1].toInt() }.toList()
+/** The columns of the preview. */
+val PREVIEW_HEADERS =
+    listOf(
+        "Zeile",
+        "ID",
+        "Datum",
+        "Beginn",
+        "Namen",
+        "Prüfer*innen",
+        "Art",
+        "Studiengänge",
+        "Status",
+    )
 
-/** The status cell of each row of the preview as text, the reasons and changes after the status. */
-fun statusCells(html: String): List<String> =
-    Regex("<td class=\"status-zelle\">(.*?)</td>", RegexOption.DOT_MATCHES_ALL)
+/**
+ * The rows of the preview with all of their text: first the cells before the status, then every
+ * text in the cell of the status. An entry of a list begins with "- ", so that a test tells it from
+ * a heading like "Bisher:" and one name with a separator in it from two names.
+ */
+fun previewRows(html: String): List<List<String>> =
+    Regex("<tr>(.*?)</tr>", RegexOption.DOT_MATCHES_ALL)
         .findAll(html)
-        .map { cell ->
-            unescapeHtml(
-                cell.groupValues[1]
-                    .replace(
-                        Regex("<[^>]+>"),
-                        " ",
-                    ).replace(Regex("\\s+"), " ")
-                    .trim(),
-            )
+        .map { row ->
+            Regex("<t[hd][^>]*>(.*?)</t[hd]>", RegexOption.DOT_MATCHES_ALL)
+                .findAll(row.groupValues[1])
+                .flatMap { texts(it.groupValues[1]) }
+                .toList()
         }.toList()
+
+/** The texts between the tags of a [cell]. An empty cell has one empty text. */
+private fun texts(cell: String): List<String> =
+    cell
+        .replace("<li>", "\n- ")
+        .replace(Regex("<[^>]+>"), "\n")
+        .lines()
+        .map { unescapeHtml(it.trim()) }
+        .filter { it.isNotEmpty() }
+        .ifEmpty { listOf("") }

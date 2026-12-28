@@ -62,17 +62,60 @@ class ImportExamplesTest {
             "1 Prüfungsblock wird erstellt und 2 werden geändert, 2 Zeilen werden abgelehnt.",
             "17 existierende Prüfungsblöcke bleiben unverändert.",
         )
-        // Every row of the list has its own line, with its outcome in the status cell.
-        val html = changed.body()
-        assertThat(count(html, "Prüfungsblock wird neu angelegt")).isEqualTo(1)
-        assertThat(count(html, "Existierender Prüfungsblock wird geändert")).isEqualTo(2)
-        assertThat(count(html, "Existierender Prüfungsblock bleibt unverändert")).isEqualTo(1)
-        assertThat(count(html, "Änderung abgelehnt weil")).isEqualTo(2)
-        assertThat(html).contains(
-            "Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
-            "Prüfer*in kommt hinzu: Claudia Kranich (ckranich)",
-            "Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.",
-            "demselben Datum, demselben Beginn und denselben Namen.",
+        assertThat(previewRows(changed.body())).containsExactly(
+            PREVIEW_HEADERS,
+            listOf("2", id(1), "15.02.2027", "08:00", "Mathematik 1|Analysis", "gadler") +
+                listOf("benotet", "AI-B,AKI-B", "Existierender Prüfungsblock bleibt unverändert"),
+            listOf("3", id(2), "15.02.2027", "14:00", "Mathematik 2|Lineare Algebra") +
+                listOf("mmeise,wzeisig", "benotet", "AI-B,AKI-B") +
+                listOf(
+                    "Existierender Prüfungsblock wird geändert",
+                    "Bisher:",
+                    "- 15.02.2027, 13:00 Uhr",
+                    "- Mathematik 2",
+                    "Änderungen:",
+                    "- Beginn: 14:00 Uhr",
+                    "- Name: Mathematik 2",
+                    "- Name: Lineare Algebra",
+                    "- Prüfer*in kommt hinzu: Walter Zeisig (wzeisig)",
+                    "- Prüfer*in fällt weg: Gerd Adler (gadler)",
+                    "- Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
+                ),
+            listOf("4", id(3), "16.02.2027", "08:00", "Webtechnologien", "xmuster,aahorn") +
+                listOf("unbenotet", "AI-B,WIN-B") +
+                listOf(
+                    "Änderung abgelehnt weil",
+                    "- Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.",
+                    "- Prüfer*innen: „aahorn“ hat nicht die Rolle Prüfer*in.",
+                ),
+            listOf(
+                "5",
+                id(4),
+                "17.02.2027",
+                "10:30",
+                "IT-Sicherheit",
+                "ckranich",
+                "unbenotet",
+                "",
+            ) +
+                listOf(
+                    "Existierender Prüfungsblock wird geändert",
+                    "Bisher:",
+                    "- 17.02.2027, 10:30 Uhr",
+                    "- IT-Sicherheit",
+                    "Änderungen:",
+                    "- Art der Bewertung: unbenotet",
+                    "- Prüfer*in kommt hinzu: Claudia Kranich (ckranich)",
+                ),
+            listOf("6", "", "18.02.2027", "08:00", "Projektmanagement", "bbussard", "unbenotet") +
+                listOf(
+                    "WIN-B",
+                    "Änderung abgelehnt weil",
+                    "- Es gibt schon einen Prüfungsblock mit demselben Datum, demselben Beginn " +
+                        "und denselben Namen.",
+                ),
+            listOf("7", id(6), "19.02.2027", "8:00", "Compilerbau", "hhabicht", "benotet") +
+                listOf("AI-B", "Prüfungsblock wird neu angelegt"),
         )
         val list = follow(confirm(changed)).body()
         assertThat(list)
@@ -86,10 +129,8 @@ class ImportExamplesTest {
         assertThat(list).contains("Sabine Fink (sfink)").doesNotContain("xmuster")
     }
 
-    private fun count(
-        html: String,
-        text: String,
-    ): Int = Regex(Regex.escape(text)).findAll(html).count()
+    /** The IDs of the example lists only differ in this [number]. */
+    private fun id(number: Int) = "7d2b5c1e-000$number-4a6f-9c3d-5e8a1b2c3d0$number"
 
     private fun upload(name: String): HttpResponse<String> =
         client.uploadList(ImportExamples.file(name))
