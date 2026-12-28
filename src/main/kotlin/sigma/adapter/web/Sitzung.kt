@@ -18,8 +18,8 @@ private val HINT_BEFORE_MAX_DURATION = Duration.ofMinutes(15)
 private val TIME = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.of("Europe/Berlin"))
 
 /**
- * What the server remembers about a logged-in Benutzer (ADR 10). Everything else is read again for
- * every request.
+ * What the server remembers about a logged-in Benutzer (ADR 10). Everything else about the person is
+ * read again for every request.
  */
 class Sitzung(
     val kennung: Benutzerkennung,

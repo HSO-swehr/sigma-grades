@@ -1,0 +1,9 @@
+@import sigma.adapter.web.text
+@import sigma.application.PruefungsblockListe
+
+@param liste: PruefungsblockListe
+
+<%-- The Semesters that the list offers, as options of a field. --%>
+@for(semester in liste.semesters)
+    <option value="${semester.toString()}" selected="${semester == liste.selection.semester}">${semester.text}@if(semester == liste.currentSemester) (aktuelles Semester)@endif</option>
+@endfor

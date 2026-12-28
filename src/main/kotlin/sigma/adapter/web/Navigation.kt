@@ -6,7 +6,6 @@ import sigma.application.Rechte
 import sigma.application.Umfang
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockStammdaten
-import sigma.domain.Semester
 
 /**
  * What the [benutzer] may open from every page. The first entry is the page that appears after the
@@ -20,11 +19,11 @@ fun navigation(benutzer: AngemeldeterBenutzer): List<NavigationEntry> {
     return listOfNotNull(liste, noten)
 }
 
-/** The link from a page below the list back to the list of the [semester], see [listUrl]. */
+/** The link from a page below the list back to the list with the address [url]. */
 fun backToList(
     benutzer: AngemeldeterBenutzer,
-    semester: Semester? = null,
-) = BackLink(checkNotNull(listTitle(benutzer)), listUrl(semester))
+    url: String = LISTE,
+) = BackLink(checkNotNull(listTitle(benutzer)), url)
 
 /** The link from a page about a single Pruefungsblock back to the Pruefungsblock itself. */
 fun backToPruefungsblock(

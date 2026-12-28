@@ -845,16 +845,28 @@ Rechte, Events und die Texte der Meldungen bleiben, wie sie sind.
 ### U14 Prüfungsamt findet Prüfungsblöcke
 
 Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, damit ich den Stand
-überblicke. Req. 4.6 · Arch. 8.5, 8.7 · Braucht: U7
+überblicke. Req. 4.1, 4.6 · Arch. 8.5, 8.7 · ADR 3, ADR 10 · Braucht: U33
 
 - Auswahl, Filter und Suche entsprechen Req. 4.6. Dazu kommt ein Filter nach fehlendem Prüfer. Alle
   lassen sich kombinieren.
 - Ein Test belegt Filter und Suche ohne JavaScript (ADR 3).
-
-**Bei der Planung zu klären**
-
-- Der Port für die Listen: siehe U7. Die Suche sucht in allen Namen eines Prüfungsblocks
-  (Req. 4.1).
+- Der Filter nach fehlendem Prüfer zeigt Prüfungsblöcke, denen niemand zugeordnet ist.
+- **Suche:** Jedes Wort muss in einem der Namen vorkommen (Req. 4.1). Teile von Wörtern genügen,
+  Groß- und Kleinschreibung zählt nicht. `%` und `_` sind normale Zeichen. Ein Suchbegriff hat
+  höchstens 200 Zeichen.
+- "Alle Semester" zeigt auch Prüfungsblöcke außerhalb der drei Semester aus U7, sortiert wie dort
+  nach Datum, Beginn und Namen.
+- Auswahl, Filter und Suche werden per POST gesendet und stehen nie in der Adresse (Arch. 8.7).
+- Die Sitzung merkt sich die Auswahl. Die Navigation, der Link zurück von einem Prüfungsblock,
+  die Zurück-Taste des Browsers und die Liste nach dem Entfernen zeigen sie wieder. Sie endet mit
+  "Auswahl zurücksetzen" und mit der Sitzung. Das ergänzt die Links aus U7 und U19.
+- Eine Adresse mit einem Semester (U7) zeigt dieses Semester ohne Filter und ändert die gemerkte
+  Auswahl nicht.
+- Ist ein Filter oder eine Suche aktiv, steht "gefiltert" in der Überschrift der Tabelle. Passt
+  kein Prüfungsblock, sagt die Seite das.
+- Für Prüfer ändert sich nichts. Wer nicht alle Prüfungsblöcke sieht, bekommt auf das Formular
+  dieselbe Antwort wie bei einer unbekannten Adresse. Eine gemerkte Auswahl wirkt nicht mehr,
+  wenn die Rolle Prüfungsamt entzogen ist.
 
 ### U15 Einzelne Bewertungen ändern
 

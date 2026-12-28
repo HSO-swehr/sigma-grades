@@ -281,10 +281,9 @@ class PruefungsbloeckeTest {
         assertThat(next)
             .contains("<p>Im Sommersemester 2027 sind Ihnen keine Prüfungsblöcke zugeordnet.</p>")
         assertThat(all).contains("<p>Im Sommersemester 2026 gibt es keine Prüfungsblöcke.</p>")
-        assertThat(listOf(own, next, all)).allSatisfy {
-            assertThat(it).doesNotContain("<table")
-            assertThat(options(it)).hasSize(3)
-        }
+        assertThat(listOf(own, next, all)).allSatisfy { assertThat(it).doesNotContain("<table") }
+        // The form of the Pruefungsamt has more fields, see PruefungsbloeckeAuswahlTest.
+        assertThat(listOf(own, next)).allSatisfy { assertThat(options(it)).hasSize(3) }
         assertThat(pruefungsamt.get(LISTE).body()).contains("<table").doesNotContain("keine Prüf")
     }
 

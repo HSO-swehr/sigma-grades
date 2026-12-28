@@ -3,6 +3,7 @@ package sigma
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.AriaRole
 import com.microsoft.playwright.options.FilePayload
+import com.microsoft.playwright.options.SelectOption
 import sigma.adapter.web.MessageKind
 import sigma.adapter.web.MessageKind.ERROR
 import sigma.adapter.web.MessageKind.SUCCESS
@@ -53,6 +54,17 @@ class Visit(
         label: String,
         value: String,
     ) = page.getByLabel(label, Page.GetByLabelOptions().setExact(true)).fill(value)
+
+    fun select(
+        label: String,
+        option: String,
+    ) {
+        page
+            .getByLabel(label, Page.GetByLabelOptions().setExact(true))
+            .selectOption(SelectOption().setLabel(option))
+    }
+
+    fun tick(label: String) = page.getByLabel(label).check()
 
     /** Chooses the file on the page and sends it. */
     fun check(file: ByteArray) {
@@ -160,7 +172,8 @@ private fun liste() =
                 create()
                 create(ENTERED)
                 create(ENTERED, CLOSED)
-                go("/pruefungsbloecke")
+                // With the Semester, because the Sitzung remembers what the states below select.
+                go("/pruefungsbloecke?semester=2026-WS")
             },
         )
     } +
@@ -173,7 +186,25 @@ private fun liste() =
         ) {
             go("${create().path}/entfernen")
             click("Endgültig entfernen")
+        } +
+        PageState("/pruefungsbloecke", "with every filter", PRUEFUNGSAMT, "Semester, gefiltert") {
+            val id = create()
+            write(id, PruefungsblockStammdatenGeaendert(BLOCK, BLOCK.copy(pruefer = emptySet())))
+            filter("ingenieur")
+        } +
+        PageState("/pruefungsbloecke", "nothing found", PRUEFUNGSAMT, "Kein Prüfungsblock") {
+            filter("gibt es nicht")
         }
+
+/** Uses every field above the list of the Pruefungsamt. */
+private fun Visit.filter(search: String) {
+    go("/pruefungsbloecke")
+    select("Semester", "Alle Semester")
+    select("Studiengang", "Angewandte Informatik (AI-B)")
+    fill("Suche in den Namen", search)
+    tick("Nur ohne Prüfer*innen")
+    click("Anzeigen")
+}
 
 private fun pruefungsblock() =
     listOf(PRUEFER, PRUEFUNGSAMT).flatMap { kennung ->

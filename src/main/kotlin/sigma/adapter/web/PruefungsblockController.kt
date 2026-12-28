@@ -36,7 +36,8 @@ class PruefungsblockController(
                 ?: throw notFound()
         val pruefungsblock = details.pruefungsblock
         val notice = request.session.takeNotice(pruefungsblock.id.url)
-        val back = backToList(benutzer, pruefungsblock.semester)
+        val liste = request.session.listUrl(benutzer, pruefungsblock.semester)
+        val back = backToList(benutzer, liste)
         val actions = actions(benutzer, pruefungsblock)
         return templates
             .pruefungsblock(pages.page(request), details, back, notice, actions)

@@ -2,8 +2,9 @@
 @import sigma.adapter.web.LISTE
 @import sigma.adapter.web.Message
 @import sigma.adapter.web.Page
+@import sigma.adapter.web.caption
+@import sigma.adapter.web.emptyText
 @import sigma.adapter.web.listTitle
-@import sigma.adapter.web.pruefungsbloeckeText
 @import sigma.adapter.web.text
 @import sigma.adapter.web.title
 @import sigma.adapter.web.url
@@ -14,63 +15,61 @@
 @param notice: Message?
 @param actions: List<ActionLink>
 
-!{val semester = checkNotNull(liste.selection.semester)}
-
 @template.layout(title = listTitle(liste.onlyOwn), page = page, actions = actions, message = @`
     @template.notice(notice = notice)
 `, content = @`
     <section class="kasten liste">
-        <%-- The Semester is no secret, so it may be part of the address (architecture, section 8.7). --%>
-        <form method="get" action="${LISTE}">
-            <p class="zeile">
-                <label for="semester">Semester</label>
-                <select id="semester" name="semester">
-                    @for(option in liste.semesters)
-                        <option value="${option.toString()}" selected="${option == semester}">${option.text}@if(option == liste.currentSemester) (aktuelles Semester)@endif</option>
-                    @endfor
-                </select>
-                <span class="umriss"><button>Anzeigen</button></span>
-            </p>
-        </form>
-        @if(liste.pruefungsbloecke.isEmpty())
-            @if(liste.onlyOwn)
-                <p>Im ${semester.text} sind Ihnen keine Prüfungsblöcke zugeordnet.</p>
-            @else
-                <p>Im ${semester.text} gibt es keine Prüfungsblöcke.</p>
-            @endif
+        @if(liste.mayFilter)
+            @template.pruefungsbloeckeAuswahl(page = page, liste = liste)
         @else
-            @template.tabelle(id = "liste", caption = "${semester.text}: ${pruefungsbloeckeText(liste.pruefungsbloecke.size)}", content = @`
-                <thead>
-                    <tr>
-                        <th scope="col">Datum</th>
-                        <th scope="col">Beginn</th>
-                        <th scope="col">Namen</th>
-                        <th scope="col">Prüfer*innen</th>
-                        <th scope="col">Zustand</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for(pruefungsblock in liste.pruefungsbloecke)
-                        <tr>
-                            <td>${pruefungsblock.stammdaten.datum.text}</td>
-                            <td>${pruefungsblock.stammdaten.beginn.text}</td>
-                            <th scope="row"><a href="${pruefungsblock.id.url}">${pruefungsblock.stammdaten.title}</a></th>
-                            <td>
-                                @if(pruefungsblock.pruefer.isEmpty())
-                                    keine zugeordnet
-                                @else
-                                    <ul>
-                                        @for(entry in pruefungsblock.pruefer)
-                                            <li>${entry.value?.text ?: entry.key.value}</li>
-                                        @endfor
-                                    </ul>
-                                @endif
-                            </td>
-                            <td>@template.zustand(zustand = pruefungsblock.zustand)</td>
-                        </tr>
-                    @endfor
-                </tbody>
-            `)
+            <%-- The Semester is no secret, so it may be part of the address (architecture, section 8.7). --%>
+            <form method="get" action="${LISTE}">
+                <p class="zeile">
+                    <label for="semester">Semester</label>
+                    <select id="semester" name="semester">
+                        @template.semesterAuswahl(liste = liste)
+                    </select>
+                    <span class="umriss"><button>Anzeigen</button></span>
+                </p>
+            </form>
         @endif
+        <div id="ergebnis">
+            @if(liste.pruefungsbloecke.isEmpty())
+                <p>${liste.emptyText}</p>
+            @else
+                @template.tabelle(id = "liste", caption = liste.caption, content = @`
+                    <thead>
+                        <tr>
+                            <th scope="col">Datum</th>
+                            <th scope="col">Beginn</th>
+                            <th scope="col">Namen</th>
+                            <th scope="col">Prüfer*innen</th>
+                            <th scope="col">Zustand</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for(pruefungsblock in liste.pruefungsbloecke)
+                            <tr>
+                                <td>${pruefungsblock.stammdaten.datum.text}</td>
+                                <td>${pruefungsblock.stammdaten.beginn.text}</td>
+                                <th scope="row"><a href="${pruefungsblock.id.url}">${pruefungsblock.stammdaten.title}</a></th>
+                                <td>
+                                    @if(pruefungsblock.pruefer.isEmpty())
+                                        keine zugeordnet
+                                    @else
+                                        <ul>
+                                            @for(entry in pruefungsblock.pruefer)
+                                                <li>${entry.value?.text ?: entry.key.value}</li>
+                                            @endfor
+                                        </ul>
+                                    @endif
+                                </td>
+                                <td>@template.zustand(zustand = pruefungsblock.zustand)</td>
+                            </tr>
+                        @endfor
+                    </tbody>
+                `)
+            @endif
+        </div>
     </section>
 `)

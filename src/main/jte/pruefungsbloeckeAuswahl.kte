@@ -1,0 +1,54 @@
+@import sigma.adapter.web.ALL_SEMESTERS
+@import sigma.adapter.web.ALL_SEMESTERS_TEXT
+@import sigma.adapter.web.LISTE
+@import sigma.adapter.web.MAX_SEARCH_LENGTH
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.RESET
+@import sigma.adapter.web.text
+@import sigma.application.PruefungsblockListe
+
+@param page: Page
+@param liste: PruefungsblockListe
+
+<%--
+    Selects, filters and searches the list. Nothing of it may be part of an address (architecture,
+    section 8.7). Without "autocomplete" Firefox would keep old fields above a newer list. The search
+    is no field of the type "search", for which Pico has an icon of its own. The Enter key uses the
+    first button, and the second one belongs to the form below.
+--%>
+<form id="auswahl" method="post" action="${LISTE}" autocomplete="off">
+    @template.csrf(page = page)
+    <div class="nebeneinander auswahl">
+        <p>
+            <label for="semester">Semester</label>
+            <select id="semester" name="semester">
+                @template.semesterAuswahl(liste = liste)
+                <option value="${ALL_SEMESTERS}" selected="${liste.selection.allSemesters}">${ALL_SEMESTERS_TEXT}</option>
+            </select>
+        </p>
+        <p>
+            <label for="studiengang">Studiengang</label>
+            <select id="studiengang" name="studiengang">
+                <option value="">Alle Studiengänge</option>
+                @for(studiengang in liste.studiengaenge)
+                    <option value="${studiengang.id.value}" selected="${studiengang.id == liste.selection.studiengang}">${studiengang.text}</option>
+                @endfor
+            </select>
+        </p>
+        <p>
+            <label for="suche">Suche in den Namen</label>
+            <input id="suche" name="suche" type="text" maxlength="${MAX_SEARCH_LENGTH}" value="${liste.selection.search}">
+        </p>
+    </div>
+    <p>
+        <input id="ohnePruefer" name="ohnePruefer" type="checkbox" value="ja" checked="${liste.selection.onlyWithoutPruefer}">
+        <label for="ohnePruefer">Nur ohne Prüfer*innen</label>
+    </p>
+    <p class="zeile umriss">
+        <button>Anzeigen</button>
+        <button form="auswahl-zuruecksetzen" name="aktion" value="${RESET}">Auswahl zurücksetzen</button>
+    </p>
+</form>
+<form id="auswahl-zuruecksetzen" method="post" action="${LISTE}">
+    @template.csrf(page = page)
+</form>

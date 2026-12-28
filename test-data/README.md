@@ -46,12 +46,13 @@ in the column "Rows".
 | `programmieren-2`                 | 13.07.2026 | sfink     | 7    | previous Semester          |
 | `statistik`                       | 15.07.2026 | bbussard  | 3    | previous Semester          |
 | `rechnernetze`                    | 12.07.2027 | ckranich  | 7    | next Semester              |
-| `theoretische-informatik`         | 02.02.2026 | sfink     | 4    | unbenotet, in no list      |
+| `theoretische-informatik`         | 02.02.2026 | sfink     | 4    | unbenotet, old Semester    |
 
 - `betriebssysteme`: "Joerg Suesskirsche", "Rene", "Karl Heinz", only "Maria", "Ayse", Vorname and
   Nachname swapped, spaces, "Schwarz Erle". None of them is a deviating name.
 - `kuenstliche-intelligenz`: the calculated Bewertungen are 1,3, 2,7 and 5,0.
-- `theoretische-informatik`: the Prüfungsblock is only reachable by its address. This prints it:
+- `theoretische-informatik`: only the Prüfungsamt finds the Prüfungsblock, with "Alle Semester".
+  For `sfink` it is only reachable by its address. This prints it:
 
   ```
   psql -h 127.0.0.1 -p "$(cat /tmp/sigma-local/postgres/port)" -U sigma_migration sigma -Atc \

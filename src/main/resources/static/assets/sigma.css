@@ -695,6 +695,16 @@ fieldset legend {
     flex: 0 1 14rem;
 }
 
+/* The selection above the list. The whole Semester is readable, the other two share the rest. */
+.auswahl > * {
+    flex: 1 1 13rem;
+    min-width: 0;
+}
+
+.auswahl > :first-child {
+    flex: 0 1 auto;
+}
+
 /* A hint and an error belong to the field above them. */
 .feldhinweis,
 .feldfehler {

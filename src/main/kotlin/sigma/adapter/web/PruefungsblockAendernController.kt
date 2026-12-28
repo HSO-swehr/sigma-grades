@@ -86,7 +86,8 @@ class PruefungsblockAendernController(
         val result = katalog.remove(benutzer, pruefungsblockId, parseVersion(version))
         return when (result) {
             is RemoveResult.Removed -> {
-                val liste = listUrl(pruefungsbloecke.semesterOf(result.datum))
+                val semester = pruefungsbloecke.semesterOf(result.datum)
+                val liste = request.session.listUrl(benutzer, semester)
                 redirect(request, liste, Notice.REMOVED, page = LISTE)
             }
             // The page says why it stays.

@@ -1,6 +1,6 @@
 # ADR 10: Rechte an einer Stelle prüfen und bei jeder Anfrage lesen
 
-Status: angenommen (22.12.2026), geändert (27.12.2026)
+Status: angenommen (22.12.2026), geändert (28.12.2026)
 
 ## Kontext
 
@@ -11,8 +11,10 @@ jemandem eine Rolle entzogen, soll das nicht erst nach dem nächsten Login wirke
 
 - Alle Rechte stehen im Code an einer Stelle in `application`. Jeder Anwendungsfall verlangt den
   angemeldeten Benutzer als Parameter.
-- Die Sitzung enthält nur die Kennung und die beim Login geprüfte Matrikelnummer. Die Rolle und die
-  Zuordnung zum Prüfungsblock werden bei jeder Anfrage gelesen.
+- Die Sitzung enthält von den Angaben zur Person nur die Kennung und die beim Login geprüfte
+  Matrikelnummer. Die Rolle und die Zuordnung zum Prüfungsblock werden bei jeder Anfrage gelesen.
+- Daneben merkt sich die Sitzung, was der Benutzer zuletzt für die Liste des Prüfungsamts ausgewählt
+  und gesucht hat (U14). Davon hängt kein Recht ab, und ohne die Rolle Prüfungsamt wirkt es nicht.
 - In der Anwendung lassen sich keine Rollen vergeben. Sie kommen aus dem Benutzerverzeichnis
   ([ADR 8](0008-benutzerverzeichnis.md)), die Rolle Prüfungsamt notfalls aus der Konfiguration auf
   der VM.
