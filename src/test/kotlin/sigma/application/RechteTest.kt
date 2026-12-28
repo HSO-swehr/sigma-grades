@@ -86,6 +86,18 @@ class RechteTest {
         assertThat(scope(BenutzerRolle.Pruefungsamt)).isNull()
     }
 
+    /** User story U14: only whoever sees all Pruefungsbloecke. */
+    @Test
+    fun `only the Pruefungsamt may filter the list`() {
+        fun mayFilter(rolle: BenutzerRolle) =
+            Rechte.mayFilter(AngemeldeterBenutzer(KENNUNG, "Vera", "Beispiel", rolle))
+
+        assertThat(mayFilter(BenutzerRolle.Pruefungsamt)).isTrue()
+        assertThat(mayFilter(BenutzerRolle.Pruefer)).isFalse()
+        val student = BenutzerRolle.Student(Matrikelnummer.of("1")!!, null)
+        assertThat(mayFilter(student)).isFalse()
+    }
+
     @Test
     fun `the table above is complete`() {
         assertThat(Aktion.entries).hasSize(11)

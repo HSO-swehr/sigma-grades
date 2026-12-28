@@ -29,6 +29,7 @@ import sigma.domain.PruefungsblockAbschlussAufgehoben
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEntfernt
 import sigma.domain.PruefungsblockEvent
+import sigma.domain.PruefungsblockFilter
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockStammdaten
@@ -43,6 +44,8 @@ import sigma.kennung
 import sigma.matrikelnummer
 import sigma.pruefungsblockId
 import sigma.recalculateDerivedTables
+import sigma.studiengangId
+import sigma.studiengangIds
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
@@ -146,7 +149,7 @@ class JooqPruefungsblockQueriesTest {
             create(index + 1, STAMMDATEN.copy(namen = namen), *events.toTypedArray())
         }
 
-        val list = queries.list(all, WS_2026)
+        val list = list(all, WS_2026)
 
         assertThat(list.map { it.zustand }).isEqualTo(cases.map { it.second })
         assertThat(list).hasSize(cases.size).allSatisfy {
@@ -161,7 +164,7 @@ class JooqPruefungsblockQueriesTest {
     fun `reads Stammdaten without Pruefer and Studiengaenge`() {
         create(1, OTHER_STAMMDATEN)
 
-        assertThat(queries.list(all, SS_2027).single().stammdaten).isEqualTo(OTHER_STAMMDATEN)
+        assertThat(list(all, SS_2027).single().stammdaten).isEqualTo(OTHER_STAMMDATEN)
     }
 
     @Test
@@ -182,7 +185,7 @@ class JooqPruefungsblockQueriesTest {
         val moved = replaced.copy(datum = LocalDate.of(2027, 7, 8), namen = listOf("Neu"))
         change(1, PruefungsblockStammdatenGeaendert(replaced, moved))
         assertThat(ids(neu, WS_2026)).isEmpty()
-        assertThat(queries.list(neu, SS_2027).single().stammdaten).isEqualTo(moved)
+        assertThat(list(neu, SS_2027).single().stammdaten).isEqualTo(moved)
 
         change(1, PruefungsblockEntfernt(moved))
         assertThat(ids(neu, SS_2027)).isEmpty()
@@ -222,7 +225,7 @@ class JooqPruefungsblockQueriesTest {
             create(number, stammdaten)
         }
 
-        val list = queries.list(all, WS_2026)
+        val list = list(all, WS_2026)
 
         assertThat(list.map { it.id }).isEqualTo(numbers.map(::pruefungsblockId))
         assertThat(list.map { it.stammdaten }).isEqualTo(sorted)
@@ -244,7 +247,7 @@ class JooqPruefungsblockQueriesTest {
         execute(database.asApplication(), sql)
 
         assertThatIllegalStateException()
-            .isThrownBy { queries.list(all, WS_2026) }
+            .isThrownBy { list(all, WS_2026) }
             .withMessageStartingWith("Pruefungsblock ${pruefungsblockId(1)} in the derived tables")
             .satisfies({
                 assertThat(it.stackTraceToString())
@@ -256,8 +259,167 @@ class JooqPruefungsblockQueriesTest {
     fun `a summary shows only its ID as text`() {
         create(1, STAMMDATEN)
 
-        assertThat(queries.list(all, WS_2026).single())
+        assertThat(list(all, WS_2026).single())
             .hasToString("PruefungsblockSummary(${pruefungsblockId(1)})")
+    }
+
+    // ---------- Filters and search (user story U14) ----------
+
+    @Test
+    fun `without a Semester the list contains every Datum, sorted like before`() {
+        fun stammdaten(
+            datum: String,
+            beginn: Int,
+            name: String,
+        ) = STAMMDATEN.copy(
+            datum = LocalDate.parse(datum),
+            beginn = LocalTime.of(beginn, 0),
+            namen = listOf(name),
+        )
+        // The first and the last Datum that somebody can enter.
+        create(5, stammdaten("1000-01-01", 8, "Zoologie"))
+        create(3, stammdaten("2019-01-15", 13, "Analysis"))
+        create(4, stammdaten("2027-02-01", 8, "Zoologie"))
+        create(1, stammdaten("2027-02-01", 10, "Mathematik"))
+        create(6, stammdaten("2027-02-01", 10, "Ökologie"))
+        create(2, stammdaten("9999-12-31", 8, "Analysis"))
+
+        assertThat(ids(all, PruefungsblockFilter(semester = null)))
+            .containsExactly(5, 3, 4, 1, 6, 2)
+    }
+
+    @Test
+    fun `filters by one of the Studiengaenge`() {
+        create(1, STAMMDATEN.copy(namen = listOf("A"), studiengaenge = studiengangIds("AI-B")))
+        create(2, STAMMDATEN.copy(namen = listOf("B"), studiengaenge = studiengangIds("AI-BX")))
+        val several = studiengangIds("WIN-B", "AI-B")
+        create(3, STAMMDATEN.copy(namen = listOf("C"), studiengaenge = several))
+        create(4, STAMMDATEN.copy(namen = listOf("D"), studiengaenge = emptySet()))
+
+        fun found(studiengang: String) =
+            ids(all, PruefungsblockFilter(WS_2026, studiengang = studiengangId(studiengang)))
+
+        // One ID can be the beginning of another.
+        assertThat(found("AI-B")).containsExactly(1, 3)
+        assertThat(found("AI-BX")).containsExactly(2)
+        assertThat(found("WIN-B")).containsExactly(3)
+        assertThat(found("AI")).isEmpty()
+        assertThat(found("ai-b")).isEmpty()
+    }
+
+    @Test
+    fun `filters by missing Pruefer`() {
+        create(1, STAMMDATEN.copy(namen = listOf("A"), pruefer = emptySet()))
+        create(2, STAMMDATEN.copy(namen = listOf("B"), pruefer = setOf(kennung("pmeier"))))
+        create(3, STAMMDATEN)
+        // Nobody asks the Benutzerverzeichnis, so somebody who has left counts, too.
+        create(4, STAMMDATEN.copy(namen = listOf("D"), pruefer = setOf(kennung("nobody"))))
+
+        val filter = PruefungsblockFilter(WS_2026, onlyWithoutPruefer = true)
+
+        assertThat(ids(all, filter)).containsExactly(1)
+        // Whoever only sees the own ones never gets one without Pruefer.
+        assertThat(ids(scope("pmeier", BenutzerRolle.Pruefer), filter)).isEmpty()
+    }
+
+    /** The words are separated by a space here, the names by a semicolon. */
+    @ParameterizedTest
+    @CsvSource(
+        "daten, 'Datenbanksysteme 1;Datenbanken', true",
+        "BANKSYS, 'Datenbanksysteme 1', true",
+        "datenbanken, 'Datenbanksysteme 1;Datenbanken', true",
+        "'1 daten', 'Datenbanksysteme 1', true",
+        "'2 daten', 'Datenbanksysteme 1', false",
+        // Each word in another name.
+        "'system bank', 'Betriebssysteme;Datenbanken', true",
+        "ökologie, ÖKOLOGIE, true",
+        "ÜBUNG, 'Einführung mit übung', true",
+        "okologie, Ökologie, false",
+        // Not across the end of a name.
+        "analysisalgebra, 'Analysis;Algebra', false",
+        // Characters that mean something to the database.
+        "100%, '100% Informatik', true",
+        "100%, '100 Informatik', false",
+        "%, Informatik, false",
+        "_, Informatik, false",
+        "a_b, 'Modul A_B', true",
+        "a_b, 'Modul AxB', false",
+        "\\, 'Modul A\\B', true",
+        "\\, 'Modul AB', false",
+        "!, 'Los geht es!', true",
+        "!, Informatik, false",
+        "n's, 'Newton''s Physik', true",
+        "chemie, Informatik, false",
+    )
+    fun `every word must occur in the names`(
+        words: String,
+        namen: String,
+        isFound: Boolean,
+    ) {
+        create(1, STAMMDATEN.copy(namen = namen.split(";")))
+
+        val filter = PruefungsblockFilter(WS_2026, words = words.split(" "))
+
+        assertThat(ids(all, filter)).hasSize(if (isFound) 1 else 0)
+    }
+
+    @Test
+    fun `searches in nothing but the names`() {
+        create(1, STAMMDATEN)
+
+        listOf("pmeier", "2027", "08", "AI-B", "benotet", "ohne").forEach {
+            assertThat(ids(all, PruefungsblockFilter(null, words = listOf(it)))).isEmpty()
+        }
+    }
+
+    @Test
+    fun `all filters and the scope apply together`() {
+        val base =
+            STAMMDATEN.copy(
+                namen = listOf("Algebra"),
+                pruefer = emptySet(),
+                studiengaenge = studiengangIds("AI-B"),
+            )
+        create(1, base)
+        create(2, base.copy(datum = LocalDate.of(2027, 7, 8)))
+        create(3, base.copy(studiengaenge = studiengangIds("WIN-B")))
+        create(4, base.copy(pruefer = setOf(kennung("pmeier"))))
+        create(5, base.copy(namen = listOf("Analysis")))
+        create(6, base.copy(pruefer = setOf(kennung("pmeier"), kennung("neu"))))
+
+        fun filter(onlyWithoutPruefer: Boolean) =
+            PruefungsblockFilter(
+                WS_2026,
+                studiengangId("AI-B"),
+                onlyWithoutPruefer,
+                listOf("alg"),
+            )
+
+        assertThat(ids(all, filter(onlyWithoutPruefer = true))).containsExactly(1)
+        assertThat(ids(all, filter(onlyWithoutPruefer = false))).containsExactly(1, 4, 6)
+        // Also a filter never leaves the scope.
+        val neu = scope("neu", BenutzerRolle.Pruefer)
+        assertThat(ids(neu, filter(onlyWithoutPruefer = false))).containsExactly(6)
+        assertThat(ids(neu, filter(onlyWithoutPruefer = true))).isEmpty()
+        assertThat(ids(neu, PruefungsblockFilter(semester = null))).containsExactly(6)
+    }
+
+    @Test
+    fun `no filter finds a removed Pruefungsblock`() {
+        val stammdaten = STAMMDATEN.copy(namen = listOf("Algebra"), pruefer = emptySet())
+        create(1, stammdaten)
+        val filters =
+            listOf(
+                PruefungsblockFilter(semester = null),
+                PruefungsblockFilter(null, studiengang = studiengangId("AI-B")),
+                PruefungsblockFilter(null, onlyWithoutPruefer = true),
+                PruefungsblockFilter(null, words = listOf("algebra")),
+            )
+        assertThat(filters).allSatisfy { assertThat(ids(all, it)).containsExactly(1) }
+
+        change(1, PruefungsblockEntfernt(stammdaten))
+
+        assertThat(filters).allSatisfy { assertThat(ids(all, it)).isEmpty() }
     }
 
     // ---------- The own Bewertungen of a student (user story U11) ----------
@@ -427,7 +589,17 @@ class JooqPruefungsblockQueriesTest {
     private fun ids(
         scope: PruefungsblockScope,
         semester: Semester,
-    ): List<Int> = queries.list(scope, semester).map { number(it.id) }
+    ): List<Int> = ids(scope, PruefungsblockFilter(semester))
+
+    private fun ids(
+        scope: PruefungsblockScope,
+        filter: PruefungsblockFilter,
+    ): List<Int> = queries.list(scope, filter).map { number(it.id) }
+
+    private fun list(
+        scope: PruefungsblockScope,
+        semester: Semester,
+    ) = queries.list(scope, PruefungsblockFilter(semester))
 
     /** The opposite of [pruefungsblockId]. */
     private fun number(id: PruefungsblockId): Int = id.value.leastSignificantBits.toInt()

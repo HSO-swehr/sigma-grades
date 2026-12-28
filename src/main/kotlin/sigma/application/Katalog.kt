@@ -20,7 +20,6 @@ import sigma.ports.StudiengangDirectory
 import java.time.LocalDate
 
 private const val MAX_RESULTS = 20
-private val BETWEEN_WORDS = Regex("[\\s\\p{Z}\\p{Cc},]+")
 
 /**
  * Edits the Katalog. Only allowed with [Aktion.KATALOG_BEARBEITEN]. Without it, the functions for
@@ -191,7 +190,7 @@ class Katalog(
         text: String,
         without: Set<Benutzerkennung>,
     ): SearchResult? {
-        val words = text.split(BETWEEN_WORDS).filter { it.isNotEmpty() }
+        val words = words(text)
         if (words.isEmpty()) return null
         val found = directory.searchPruefer(words, without, limit = MAX_RESULTS + 1)
         return SearchResult(found.take(MAX_RESULTS), hasMore = found.size > MAX_RESULTS)

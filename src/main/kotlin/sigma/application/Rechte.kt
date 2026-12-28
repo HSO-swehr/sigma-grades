@@ -87,6 +87,13 @@ object Rechte {
         }
 
     /**
+     * Whether the Benutzer may filter and search the list of the Pruefungsbloecke: only if it
+     * contains all of them (user story U14).
+     */
+    fun mayFilter(benutzer: AngemeldeterBenutzer): Boolean =
+        umfang(benutzer, Aktion.PRUEFUNGSBLOECKE_SEHEN) == JA
+
+    /**
      * Whose Bewertungen a student may see: only the own ones. `null` for every other Rolle. The
      * Matrikelnummer is the one of the [benutzer], so it never comes from a request (architecture,
      * section 8.5). Like [scope], this is the only place that creates it.

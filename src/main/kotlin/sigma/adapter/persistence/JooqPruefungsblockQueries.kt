@@ -14,11 +14,11 @@ import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.EigeneBewertung
 import sigma.domain.EigeneBewertungenScope
+import sigma.domain.PruefungsblockFilter
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockSummary
-import sigma.domain.Semester
 import sigma.domain.StudiengangId
 import sigma.domain.ZustandPruefungsblock
 import sigma.ports.PruefungsblockQueries
@@ -79,7 +79,7 @@ class JooqPruefungsblockQueries(
 
     override fun list(
         scope: PruefungsblockScope,
-        semester: Semester,
+        filter: PruefungsblockFilter,
     ): List<PruefungsblockSummary> =
         db
             .select(
@@ -93,8 +93,8 @@ class JooqPruefungsblockQueries(
                 STUDIENGAENGE_OF_ROW,
                 HAT_BEWERTUNGEN,
             ).from(PRUEFUNGSBLOCK)
-            .where(PRUEFUNGSBLOCK.DATUM.between(semester.firstDay, semester.lastDay))
-            .and(within(scope))
+            .where(within(scope))
+            .and(DSL.and(conditions(filter)))
             .orderBy(ORDER)
             .fetch(::summary)
 
@@ -122,13 +122,35 @@ class JooqPruefungsblockQueries(
             is PruefungsblockScope.All -> DSL.noCondition()
             is PruefungsblockScope.AssignedTo ->
                 DSL.exists(
-                    DSL
-                        .selectOne()
-                        .from(PRUEFUNGSBLOCK_PRUEFER)
-                        .where(PRUEFUNGSBLOCK_PRUEFER.PRUEFUNGSBLOCK_ID.eq(PRUEFUNGSBLOCK.ID))
-                        .and(PRUEFUNGSBLOCK_PRUEFER.KENNUNG.eq(scope.pruefer.value)),
+                    prueferOfRow().and(PRUEFUNGSBLOCK_PRUEFER.KENNUNG.eq(scope.pruefer.value)),
                 )
         }
+
+    /** One for every part of the [filter] that is set. */
+    private fun conditions(filter: PruefungsblockFilter): List<Condition> =
+        buildList {
+            filter.semester?.let {
+                add(PRUEFUNGSBLOCK.DATUM.between(it.firstDay, it.lastDay))
+            }
+            filter.studiengang?.let { add(DSL.exists(studiengangOfRow(it))) }
+            if (filter.onlyWithoutPruefer) add(DSL.notExists(prueferOfRow()))
+            // A word contains no space, so none matches the end of a name and the next one.
+            val namen = DSL.arrayToString(PRUEFUNGSBLOCK.NAMEN, DSL.inline(" "))
+            addAll(filter.words.map(namen::containsIgnoreCase))
+        }
+
+    private fun prueferOfRow() =
+        DSL
+            .selectOne()
+            .from(PRUEFUNGSBLOCK_PRUEFER)
+            .where(PRUEFUNGSBLOCK_PRUEFER.PRUEFUNGSBLOCK_ID.eq(PRUEFUNGSBLOCK.ID))
+
+    private fun studiengangOfRow(id: StudiengangId) =
+        DSL
+            .selectOne()
+            .from(PRUEFUNGSBLOCK_STUDIENGANG)
+            .where(PRUEFUNGSBLOCK_STUDIENGANG.PRUEFUNGSBLOCK_ID.eq(PRUEFUNGSBLOCK.ID))
+            .and(PRUEFUNGSBLOCK_STUDIENGANG.STUDIENGANG.eq(id.value))
 }
 
 private fun summary(record: Record): PruefungsblockSummary =

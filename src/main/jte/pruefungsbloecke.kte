@@ -14,6 +14,8 @@
 @param notice: Message?
 @param actions: List<ActionLink>
 
+!{val semester = checkNotNull(liste.selection.semester)}
+
 @template.layout(title = listTitle(liste.onlyOwn), page = page, actions = actions, message = @`
     @template.notice(notice = notice)
 `, content = @`
@@ -23,8 +25,8 @@
             <p class="zeile">
                 <label for="semester">Semester</label>
                 <select id="semester" name="semester">
-                    @for(semester in liste.semesters)
-                        <option value="${semester.toString()}" selected="${semester == liste.selected}">${semester.text}@if(semester == liste.currentSemester) (aktuelles Semester)@endif</option>
+                    @for(option in liste.semesters)
+                        <option value="${option.toString()}" selected="${option == semester}">${option.text}@if(option == liste.currentSemester) (aktuelles Semester)@endif</option>
                     @endfor
                 </select>
                 <span class="umriss"><button>Anzeigen</button></span>
@@ -32,12 +34,12 @@
         </form>
         @if(liste.pruefungsbloecke.isEmpty())
             @if(liste.onlyOwn)
-                <p>Im ${liste.selected.text} sind Ihnen keine Prüfungsblöcke zugeordnet.</p>
+                <p>Im ${semester.text} sind Ihnen keine Prüfungsblöcke zugeordnet.</p>
             @else
-                <p>Im ${liste.selected.text} gibt es keine Prüfungsblöcke.</p>
+                <p>Im ${semester.text} gibt es keine Prüfungsblöcke.</p>
             @endif
         @else
-            @template.tabelle(id = "liste", caption = "${liste.selected.text}: ${pruefungsbloeckeText(liste.pruefungsbloecke.size)}", content = @`
+            @template.tabelle(id = "liste", caption = "${semester.text}: ${pruefungsbloeckeText(liste.pruefungsbloecke.size)}", content = @`
                 <thead>
                     <tr>
                         <th scope="col">Datum</th>

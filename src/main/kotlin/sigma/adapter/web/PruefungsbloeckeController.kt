@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RestController
 import sigma.adapter.web.templates.Templates
 import sigma.application.Aktion
 import sigma.application.AngemeldeterBenutzer
+import sigma.application.PruefungsblockSelection
 import sigma.application.Pruefungsbloecke
 import sigma.application.Rechte
 import sigma.domain.Semester
@@ -25,8 +26,8 @@ class PruefungsbloeckeController(
         request: HttpServletRequest,
     ): String {
         val benutzer = checkNotNull(request.benutzer)
-        val liste =
-            pruefungsbloecke.list(benutzer, semester?.let(Semester::of)) ?: throw notFound()
+        val selection = PruefungsblockSelection(semester?.let(Semester::of))
+        val liste = pruefungsbloecke.list(benutzer, selection) ?: throw notFound()
         // After a Pruefungsblock has been removed and after an import, the list says so once.
         val notice = request.session.takeNotice(LISTE)
         val page = pages.page(request)
