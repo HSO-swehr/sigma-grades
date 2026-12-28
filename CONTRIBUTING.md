@@ -16,6 +16,7 @@ changed is defined in [architecture, section 9](spec/architecture.md#9-architekt
   of each feature, for example file formats, thresholds, messages, special cases and tests.
   Does not repeat rules, but links to them.
 - [spec/review.md](spec/review.md): How is a change reviewed?
+- [spec/testplan.md](spec/testplan.md): How does the developer test the core functions by hand?
 - [deploy/RELEASES.md](deploy/RELEASES.md): What changes with a version, and can the operators
   return to the previous one?
 - This file: How do we work?
