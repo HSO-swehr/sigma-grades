@@ -14,6 +14,9 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerRepository
+import sigma.domain.Benutzer
+import sigma.domain.BenutzerRolle
 import java.time.Duration
 
 private const val STUDENTEN = "/studenten"
@@ -106,6 +109,31 @@ class StudentenSuchenUiTest {
         tabs.forEach { (tab, name) ->
             tab.reload()
             assertThat(tab.getByRole(AriaRole.HEADING, level(1))).hasText(name)
+        }
+    }
+
+    /**
+     * The browser and the server treat some characters of an address in a special way: the browser
+     * resolves "..", and the server rejects an encoded slash. A Kennung can contain all of them.
+     */
+    @Test
+    fun `the link of a hit leads to the student, whatever the Kennung contains`() {
+        val special = ('!'..'~').filterNot { it.isLetterOrDigit() }.map { "a${it}b" }
+        val kennungen = special + listOf(".", "..", "...", "~", "a/../b", "max.muster-1", "jörg")
+        // The search shows at most 20 students.
+        kennungen.chunked(20).forEachIndexed { group, members -> addStudents(group, members) }
+        login()
+
+        kennungen.chunked(20).forEachIndexed { group, members ->
+            page.navigate(server.url() + STUDENTEN)
+            field(SEARCH).fill("Gruppe$group")
+            page.keyboard().press("Enter")
+            assertThat(table("Treffer: ${members.size}")).isVisible()
+            members.indices.forEach { index ->
+                link("Gruppe$group, Vera ${'A' + index}").press("Enter")
+                assertThat(heading()).hasText("Vera ${'A' + index} Gruppe$group")
+                page.goBack()
+            }
         }
     }
 
@@ -221,6 +249,24 @@ class StudentenSuchenUiTest {
     }
 
     // ---------- Helpers ----------
+
+    /** They are called Vera A, Vera B and so on, in the order of the [kennungen]. */
+    private fun addStudents(
+        group: Int,
+        kennungen: List<String>,
+    ) {
+        val students =
+            kennungen.mapIndexed { index, kennung ->
+                val nummer = matrikelnummer("${200000 + 100 * group + index}")
+                Benutzer(
+                    kennung(kennung),
+                    "Vera ${'A' + index}",
+                    "Gruppe$group",
+                    BenutzerRolle.Student(nummer, null),
+                )
+            }
+        JooqBenutzerRepository(server.database.asMigration()).addOrUpdate(students)
+    }
 
     private fun openSearch() {
         login()

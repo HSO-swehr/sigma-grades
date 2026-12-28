@@ -974,7 +974,8 @@ Req. 2.2, 4.1, 4.6, 6.2 · Arch. 5.2.5, 8.5, 8.7, 8.11 · ADR 3, ADR 8, ADR 10 �
 - Die Navigation des Prüfungsamts enthält "Studierende".
 - **Übersicht** unter `/studenten/{kennung}`: Name, Matrikelnummer, Studiengang und Fachsemester
   (Req. 6.2), darunter eine Tabelle pro Semester, das neueste zuerst, auch für Semester
-  außerhalb der Auswahl aus U7.
+  außerhalb der Auswahl aus U7. Eine Kennung, die so nicht in einer Adresse stehen kann, zum
+  Beispiel mit einem Schrägstrich, steht dort als "~" und Base64.
 - Jede Zeile zeigt alle Namen des Prüfungsblocks (Req. 4.1) mit einem Link zu seiner Seite, das
   Datum, den Zustand und die Bewertung. Korrigiert wird dort (U15).
 - Auch Bewertungen vor dem Abschluss erscheinen. Die Seite sagt, dass Studenten sie noch nicht

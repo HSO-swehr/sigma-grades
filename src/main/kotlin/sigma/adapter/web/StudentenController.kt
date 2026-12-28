@@ -14,7 +14,6 @@ import sigma.adapter.web.templates.Templates
 import sigma.application.Aktion
 import sigma.application.Rechte
 import sigma.application.Studenten
-import sigma.domain.Benutzerkennung
 
 /**
  * The search for students and the Uebersicht pro Person. Only the Pruefungsamt gets them, everybody
@@ -57,8 +56,7 @@ class StudentenController(
         request: HttpServletRequest,
     ): String {
         val uebersicht =
-            Benutzerkennung
-                .of(kennung)
+            kennungInPath(kennung)
                 ?.let { studenten.find(checkNotNull(request.benutzer), it) }
                 ?: throw notFound()
         return templates.studentUebersicht(pages.page(request), uebersicht).render()

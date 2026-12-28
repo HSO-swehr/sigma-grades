@@ -211,6 +211,12 @@ class StudentUebersichtTest {
         // The Matrikelnummer and the name are no Kennung.
         "100001",
         "M%C3%BCller",
+        // The Base64 of nothing, of "gibtesnicht", of the character U+0000, and no Base64 at all.
+        "~",
+        "~Z2lidGVzbmljaHQ",
+        "~AA",
+        "~A",
+        "~%21",
     )
     fun `whoever is no student has the answer of an unknown address`(kennung: String) {
         assertUnknownAddress(pruefungsamt.get("$STUDENTEN/$kennung"), pruefungsamt)
