@@ -787,6 +787,27 @@ class PruefungsblockAendernTest {
     }
 
     @Test
+    fun `a search with nothing but separators misses a word and saves nothing`() {
+        val id = create()
+        val before = data()
+        val message =
+            "Es wurde nichts gesucht, weil der Suchbegriff fehlt. Die Änderungen sind noch nicht " +
+                "gespeichert."
+        val search = listOf("prueferSuche" to " , ", "studiengangSuche" to " , ")
+        val input = fields(CHANGED) + ("version" to "1") + search
+
+        listOf(SEARCH_PRUEFER, "aktion" to "suchen").forEach {
+            val html = post(id, input + it).body()
+            assertThat(html.split(message)).describedAs(it.second).hasSize(2)
+            assertThat(html.indexOf(message)).isLessThan(html.indexOf("id=\"studiengaenge\""))
+        }
+        val html = post(id, input + SEARCH_STUDIENGAENGE).body()
+        assertThat(html.split(message)).hasSize(2)
+        assertThat(html.indexOf(message)).isGreaterThan(html.indexOf("id=\"studiengaenge\""))
+        assertThat(data()).isEqualTo(before)
+    }
+
+    @Test
     fun `without the button for saving nothing is saved`() {
         val id = create()
         val before = data()

@@ -4,6 +4,7 @@ import org.springframework.util.LinkedMultiValueMap
 import org.springframework.util.MultiValueMap
 import sigma.application.InputError
 import sigma.application.PruefungsblockInput
+import sigma.application.words
 import sigma.domain.BewertungArt
 import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockId
@@ -72,8 +73,9 @@ class PruefungsblockForm(
      * for both, the note is where the first button leads.
      */
     val prueferSearchNothing =
-        prueferSearch.isBlank() && (searchPruefer || searchBoth && studiengangSearch.isBlank())
-    val studiengangSearchNothing = searchStudiengaenge && studiengangSearch.isBlank()
+        words(prueferSearch).isEmpty() &&
+            (searchPruefer || searchBoth && words(studiengangSearch).isEmpty())
+    val studiengangSearchNothing = searchStudiengaenge && words(studiengangSearch).isEmpty()
 
     val input =
         PruefungsblockInput(

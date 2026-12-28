@@ -545,6 +545,37 @@ class PruefungsblockAnlegenTest {
         assertThat(data()).allMatch { it.isEmpty() }
     }
 
+    /** They only separate the words of a search and are none themselves. */
+    @ParameterizedTest
+    @ValueSource(strings = [" , ", ",", "\u0000"])
+    fun `a search with nothing but separators misses a word as well`(separators: String) {
+        val message = "weil der Suchbegriff fehlt"
+        val search = "aktion" to "suchen"
+        val pruefer = "prueferSuche" to separators
+        val studiengang = "studiengangSuche" to separators
+        val input = withoutStudiengang + pruefer + studiengang
+
+        listOf(SEARCH_PRUEFER, search).forEach {
+            val html = post(input + it).body()
+            assertThat(html.split(message)).describedAs(it.second).hasSize(2)
+            assertThat(html.indexOf(message)).isLessThan(html.indexOf("id=\"studiengaenge\""))
+        }
+        val html = post(input + SEARCH_STUDIENGAENGE).body()
+        assertThat(html.split(message)).hasSize(2)
+        assertThat(html.indexOf(message)).isGreaterThan(html.indexOf("id=\"studiengaenge\""))
+
+        // The first button needs a word in one of the fields only.
+        val prueferWord = "prueferSuche" to "dupont"
+        val studiengangWord = "studiengangSuche" to "wirtschaft"
+        assertThat(post(withoutStudiengang + prueferWord + studiengang + search).body())
+            .contains("value=\"cdupont\"")
+            .doesNotContain(message)
+        assertThat(post(withoutStudiengang + pruefer + studiengangWord + search).body())
+            .contains("value=\"WIN-B\"")
+            .doesNotContain(message)
+        assertThat(data()).allMatch { it.isEmpty() }
+    }
+
     @Test
     fun `a Studiengang that is not in the list any more is shown with its ID`() {
         val aenderungsvorgang =
