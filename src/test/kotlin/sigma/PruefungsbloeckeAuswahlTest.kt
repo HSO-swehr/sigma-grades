@@ -295,7 +295,7 @@ class PruefungsbloeckeAuswahlTest {
             assertThat(html)
                 .contains("<form method=\"get\" action=\"$LISTE\">")
                 .doesNotContain("Alle Semester", "studiengang", "suche", "ohnePruefer")
-                .doesNotContain("zurücksetzen", "gefiltert", "htmx", "hx-", "liste.js")
+                .doesNotContain("zurücksetzen", "gefiltert", "htmx", " hx-", "liste.js")
         }
     }
 

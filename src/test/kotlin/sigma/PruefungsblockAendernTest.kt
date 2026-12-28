@@ -729,13 +729,13 @@ class PruefungsblockAendernTest {
 
         val input = fields(STORED) + SEARCH_PRUEFER + ("prueferSuche" to "dupont")
 
-        listOf(null, "\"><script>x</script>", "0", "abc").forEach {
+        listOf(null, "\"><script>x</script>", "0", "keine-zahl").forEach {
             val response = post(id, input + listOfNotNull(it?.let { text -> "version" to text }))
 
             assertThat(response.statusCode()).isEqualTo(200)
             assertThat(response.body())
                 .contains("Chloé Dupont-Lang (cdupont)")
-                .doesNotContain("<script>x", "script&gt;", "abc")
+                .doesNotContain("<script>x", "script&gt;", "keine-zahl")
             assertThat(version(response.body())).isEmpty()
         }
     }
