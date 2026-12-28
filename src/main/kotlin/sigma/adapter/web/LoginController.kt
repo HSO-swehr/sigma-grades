@@ -17,6 +17,12 @@ import sigma.application.LoginResult
 import sigma.application.Zugang
 import java.time.Clock
 
+/**
+ * The same text for an unknown Kennung and for a wrong password, so that nobody learns which
+ * Benutzer exist.
+ */
+private const val LOGIN_FAILED = "Kennung unbekannt oder Passwort falsch."
+
 @RestController
 class LoginController(
     private val templates: Templates,
@@ -53,7 +59,7 @@ class LoginController(
                     log.warn("Login of {} rejected: {}", result.kennung.value, result.reason)
                     message(result.reason)
                 }
-                LoginResult.Failed -> "Kennung oder Passwort falsch."
+                LoginResult.Failed -> LOGIN_FAILED
                 LoginResult.Unavailable ->
                     "Anmeldung zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
             }
@@ -86,8 +92,7 @@ class LoginController(
 
     private fun message(reason: DenialReason): String =
         when (reason) {
-            // The same text as for a wrong password, so that nobody learns which Benutzer exist.
-            DenialReason.UNKNOWN -> "Kennung oder Passwort falsch."
+            DenialReason.UNKNOWN -> LOGIN_FAILED
             DenialReason.NO_ROLLE ->
                 "Kein Zugang: Ihrer Kennung ist in sigma keine Rolle zugeordnet."
             DenialReason.DIFFERENT_MATRIKELNUMMER ->

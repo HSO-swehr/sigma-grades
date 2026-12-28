@@ -33,7 +33,7 @@ entsteht eine Datei von Hand, denn dort geht es um Excel selbst.
 ### Fall 1: Anmelden und Zugriff
 
 1. Als `sfink` (Prüfer) mit dem Passwort `falsch` anmelden.
-   **Erwartet:** "Kennung oder Passwort falsch."
+   **Erwartet:** "Kennung unbekannt oder Passwort falsch."
 2. Als `sfink` richtig anmelden.
    **Erwartet:** "Meine Prüfungsblöcke" mit zwei Zeilen: "Datenbanksysteme 1, Datenbanken" und
    "Anwendungsentwicklung". Ausgewählt ist das aktuelle Wintersemester 2026/27. Bei Auswahl von

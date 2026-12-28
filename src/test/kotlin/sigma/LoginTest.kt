@@ -49,9 +49,10 @@ class LoginTest {
 
     @ParameterizedTest
     @CsvSource(
-        "amueller,    wrong,             Kennung oder Passwort falsch.",
-        "unknown,     wrong,             Kennung oder Passwort falsch.",
-        "amueller,    '',                Kennung oder Passwort falsch.",
+        "amueller,    wrong,             Kennung unbekannt oder Passwort falsch.",
+        "unknown,     wrong,             Kennung unbekannt oder Passwort falsch.",
+        "unknown,     $TEST_PASSWORD,    Kennung unbekannt oder Passwort falsch.",
+        "amueller,    '',                Kennung unbekannt oder Passwort falsch.",
         "orollenlos,  $TEST_PASSWORD,    Ihrer Kennung ist in sigma keine Rolle zugeordnet",
     )
     fun `the message says why somebody gets no access`(
@@ -66,13 +67,13 @@ class LoginTest {
         assertThat(client.get("/").location).isEqualTo("/login")
     }
 
-    /** Nobody learns which Benutzer exist from the message (testprotokoll, Testfall 1). */
+    /** Nobody learns which Benutzer exist from the message (user story U4). */
     @Test
     fun `an unknown Kennung gets the message of a wrong password`() {
         val unknown = client.login("unknown", TEST_PASSWORD).body()
         val wrong = client.login("amueller", "wrong").body()
 
-        assertThat(unknown).contains("Kennung oder Passwort falsch.")
+        assertThat(unknown).contains("Kennung unbekannt oder Passwort falsch.")
         assertThat(unknown).doesNotContain("noch nicht bekannt")
         assertThat(unknown.replace("unknown", "amueller")).isEqualTo(wrong)
     }
@@ -130,7 +131,7 @@ class LoginTest {
 
         // The page keeps the target after a failed attempt.
         val failed = client.login("amueller", "wrong", target).body()
-        assertThat(failed).contains("Kennung oder Passwort falsch.")
+        assertThat(failed).contains("Kennung unbekannt oder Passwort falsch.")
 
         val response = client.login("amueller", target = hiddenTarget(failed))
         assertThat(response.location).isEqualTo("/somewhere?a=1&b=%C3%A4")

@@ -149,8 +149,9 @@ Arch. 8.4, 8.5 · Braucht: U3
   verweigert auch der Befehl zum Zurücksetzen der Daten aus U2 die Ausführung.
 - Die Datenbank wird bei der Einrichtung als Test oder Produktion markiert. Passt der Schalter nicht
   dazu oder fehlt die Markierung, startet die Anwendung nicht, und das Zurücksetzen wird verweigert.
-- Wer im Benutzerverzeichnis fehlt oder keine Rolle hat, bekommt keinen Zugang und eine Meldung, die
-  das sagt.
+- Wer im Benutzerverzeichnis fehlt, bekommt keinen Zugang und dieselbe Meldung wie bei einem
+  falschen Passwort: "Kennung unbekannt oder Passwort falsch." So erfährt niemand, welche Benutzer
+  es gibt. Wer keine Rolle hat, bekommt keinen Zugang und eine Meldung, die das sagt.
 - Tests belegen die Regeln für das Prüfungsamt aus der Konfiguration (Req. 6.2): für Benutzer ohne
   Rolle und mit jeder der drei Rollen. Auch eine inaktive Person bekommt die Rolle nicht.
 - Tests belegen ADR 10: Wird einem angemeldeten Benutzer die Rolle entzogen, endet seine Sitzung bei
@@ -1014,7 +1015,7 @@ ADR 8 · Braucht: U4
   Matrikelnummer liefert als das Benutzerverzeichnis. Nicht mehr aktive Studenten mit passender
   Nummer und Beschäftigte ohne Matrikelnummer können sich anmelden.
 - Ist das LDAP nicht erreichbar, lautet die Meldung "Anmeldung zurzeit nicht möglich" und nicht
-  "Kennung oder Passwort falsch".
+  "Kennung unbekannt oder Passwort falsch".
 - Der Login gelingt von der Produktiv-VM aus, auch mit einem echten studentischen Konto. *(von
   Hand)* Das braucht VM, Netzfreigabe, CA-Zertifikat und einen Eintrag im Benutzerverzeichnis,
   aber noch keine fertige Produktivinstallation. Es soll früh geschehen, hält andere Stories nicht

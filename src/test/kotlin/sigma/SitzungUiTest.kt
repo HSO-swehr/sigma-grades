@@ -62,7 +62,8 @@ class SitzungUiTest {
 
         logIn("amueller", "wrong")
 
-        assertThat(page.getByRole(AriaRole.ALERT)).hasText("Kennung oder Passwort falsch.")
+        assertThat(page.getByRole(AriaRole.ALERT))
+            .hasText("Kennung unbekannt oder Passwort falsch.")
         assertThat(page.getByLabel("Kennung")).hasValue("amueller")
         assertAccessible()
     }

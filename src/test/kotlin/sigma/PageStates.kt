@@ -133,7 +133,7 @@ private fun login() =
         PageState("/login", "after the logout", null, "Sie sind abgemeldet.", SUCCESS) {
             go("/login?meldung=abgemeldet")
         },
-        PageState("/login", "a wrong password", null, "Kennung oder Passwort falsch.", ERROR) {
+        PageState("/login", "a wrong password", null, "Kennung unbekannt", ERROR) {
             go("/login?ziel=%2Fnoten")
             fill("Kennung", STUDENT)
             fill("Passwort", "wrong")
