@@ -668,6 +668,9 @@ Bewusst zurückgestellt sind:
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Die ID heißt im Code
   `StudiengangId`
 - **Studium:** Studiengang eines Studenten und, falls bekannt, sein Fachsemester
+- **Übersicht pro Person:** alle gültigen Bewertungen eines Studenten mit dem Zustand ihrer
+  Prüfungsblöcke, nur für das Prüfungsamt
+  ([requirements.md, Abschnitt 4.6](requirements.md#46-prüfungsamt)). Im Code `StudentUebersicht`
 - **Upload:** Excel-Datei mit den Bewertungen eines Prüfungsblocks, die ein Prüfer oder das
   Prüfungsamt hochlädt
   ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen)). Im Code

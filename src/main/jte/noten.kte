@@ -1,9 +1,10 @@
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.text
-@import sigma.application.SemesterNoten
+@import sigma.application.SemesterBewertungen
+@import sigma.domain.EigeneBewertung
 
 @param page: Page
-@param semesters: List<SemesterNoten>
+@param semesters: List<SemesterBewertungen<EigeneBewertung>>
 
 @template.layout(title = "Meine Noten", page = page, narrow = true, content = @`
     @if(semesters.isEmpty())

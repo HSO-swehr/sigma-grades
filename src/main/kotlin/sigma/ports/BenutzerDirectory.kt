@@ -32,4 +32,14 @@ interface BenutzerDirectory {
         without: Set<Benutzerkennung>,
         limit: Int,
     ): List<Benutzer>
+
+    /**
+     * Finds students, sorted by name, also those who have left the university. Every one of the
+     * [words] must occur in Vorname, Nachname or Matrikelnummer. Whether other spellings of a name
+     * are found depends on the source (ADR 8).
+     */
+    fun searchStudenten(
+        words: List<String>,
+        limit: Int,
+    ): List<Benutzer>
 }

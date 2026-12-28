@@ -22,4 +22,9 @@ class TestBenutzerDirectory(
         without: Set<Benutzerkennung>,
         limit: Int,
     ) = throw UnsupportedOperationException()
+
+    override fun searchStudenten(
+        words: List<String>,
+        limit: Int,
+    ) = throw UnsupportedOperationException()
 }

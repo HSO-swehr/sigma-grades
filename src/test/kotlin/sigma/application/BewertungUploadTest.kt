@@ -944,4 +944,9 @@ private class CountingDirectory(
         without: Set<Benutzerkennung>,
         limit: Int,
     ) = error("The upload only asks for students")
+
+    override fun searchStudenten(
+        words: List<String>,
+        limit: Int,
+    ) = error("The upload only asks for Matrikelnummern")
 }

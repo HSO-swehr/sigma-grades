@@ -11,6 +11,8 @@ import sigma.domain.Benutzer
 import sigma.domain.BenutzerRolle
 import sigma.domain.Benutzerkennung
 import sigma.domain.Matrikelnummer
+import sigma.domain.NameWord
+import sigma.domain.PersonName
 import sigma.domain.StudiengangId
 import sigma.domain.Studium
 import sigma.ports.BenutzerDirectory
@@ -73,6 +75,33 @@ class JooqBenutzerDirectory(
             .orderBy(BENUTZER.NACHNAME, BENUTZER.VORNAME, BENUTZER.KENNUNG)
             .limit(limit)
             .fetch(::benutzer)
+    }
+
+    /**
+     * Compares the names here, because the database does not know their other spellings. There are
+     * only a few thousand students.
+     */
+    override fun searchStudenten(
+        words: List<String>,
+        limit: Int,
+    ): List<Benutzer> {
+        val nameWords = words.associateWith(::NameWord)
+        return db
+            .selectFrom(BENUTZER)
+            .where(BENUTZER.ROLLE.eq(STUDENT))
+            .orderBy(BENUTZER.NACHNAME, BENUTZER.VORNAME, BENUTZER.MATRIKELNUMMER)
+            .fetch()
+            .asSequence()
+            .filter { record ->
+                val name =
+                    PersonName(checkNotNull(record.vorname), checkNotNull(record.nachname))
+                val matrikelnummer = checkNotNull(record.matrikelnummer)
+                nameWords.all { (word, nameWord) ->
+                    word in matrikelnummer || nameWord.isPartOf(name)
+                }
+            }.take(limit)
+            .map(::benutzer)
+            .toList()
     }
 }
 

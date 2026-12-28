@@ -1,6 +1,6 @@
 # ADR 8: Personendaten nur über ein abstraktes Benutzerverzeichnis
 
-Status: angenommen (22.12.2026), geändert (24.12.2026)
+Status: angenommen (22.12.2026), geändert (28.12.2026)
 
 ## Kontext
 
@@ -40,6 +40,8 @@ Produktivsystem arbeitet, entscheidet sich mit der Quelle.
 - Kann die Quelle nicht nach Namen suchen, brauchen die Auswahl der Prüfer (U6), die Suche nach
   Studenten (U17) und der Import des Prüfungsplans (U20) einen Ersatz, zum Beispiel die Eingabe der
   Kennung.
+- Die Benutzerdatenbank findet Studenten auch mit einer anderen Schreibweise des Namens und mit
+  einem Teil der Matrikelnummer (U17). Eine Quelle, die das nicht kann, findet nur genaue Angaben.
 - Neu vergebene Kennungen und Matrikelnummern erkennt nur, wer frühere Personen kennt. Mit der
   Benutzerdatenbank geht das ([ADR 9](0009-konflikte-bei-kennungen-sperren.md)), direkt aus dem LDAP
   nicht.

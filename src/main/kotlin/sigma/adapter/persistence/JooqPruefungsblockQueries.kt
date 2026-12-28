@@ -14,11 +14,13 @@ import sigma.domain.Bewertung
 import sigma.domain.BewertungArt
 import sigma.domain.EigeneBewertung
 import sigma.domain.EigeneBewertungenScope
+import sigma.domain.Matrikelnummer
 import sigma.domain.PruefungsblockFilter
 import sigma.domain.PruefungsblockId
 import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockSummary
+import sigma.domain.StudentBewertung
 import sigma.domain.StudiengangId
 import sigma.domain.ZustandPruefungsblock
 import sigma.ports.PruefungsblockQueries
@@ -98,23 +100,38 @@ class JooqPruefungsblockQueries(
             .orderBy(ORDER)
             .fetch(::summary)
 
-    /** All conditions are part of the statement, for the same reason as in [within]. */
     override fun eigeneBewertungen(scope: EigeneBewertungenScope): List<EigeneBewertung> =
-        db
-            .select(
-                PRUEFUNGSBLOCK.ID,
-                PRUEFUNGSBLOCK.NAMEN,
-                PRUEFUNGSBLOCK.DATUM,
-                PRUEFUNGSBLOCK.ART,
-                BEWERTUNG.BEWERTUNG_,
-            ).from(BEWERTUNG)
-            .join(PRUEFUNGSBLOCK)
-            .on(PRUEFUNGSBLOCK.ID.eq(BEWERTUNG.PRUEFUNGSBLOCK_ID))
-            .where(BEWERTUNG.MATRIKELNUMMER.eq(scope.matrikelnummer.value))
-            .and(BEWERTUNG.GELOESCHT.isFalse)
-            .and(PRUEFUNGSBLOCK.ABGESCHLOSSEN.isTrue)
-            .orderBy(ORDER)
+        validBewertungen(scope.matrikelnummer, PRUEFUNGSBLOCK.ABGESCHLOSSEN.isTrue)
             .fetch(::eigeneBewertung)
+
+    override fun studentBewertungen(
+        scope: PruefungsblockScope.All,
+        matrikelnummer: Matrikelnummer,
+    ): List<StudentBewertung> =
+        validBewertungen(matrikelnummer, within(scope)).fetch(::studentBewertung)
+
+    /**
+     * Those for the [matrikelnummer] in the Pruefungsbloecke that fulfil the [condition]. It is
+     * part of the statement, for the same reason as in [within].
+     */
+    private fun validBewertungen(
+        matrikelnummer: Matrikelnummer,
+        condition: Condition,
+    ) = db
+        .select(
+            PRUEFUNGSBLOCK.ID,
+            PRUEFUNGSBLOCK.NAMEN,
+            PRUEFUNGSBLOCK.DATUM,
+            PRUEFUNGSBLOCK.ART,
+            PRUEFUNGSBLOCK.ABGESCHLOSSEN,
+            BEWERTUNG.BEWERTUNG_,
+        ).from(BEWERTUNG)
+        .join(PRUEFUNGSBLOCK)
+        .on(PRUEFUNGSBLOCK.ID.eq(BEWERTUNG.PRUEFUNGSBLOCK_ID))
+        .where(BEWERTUNG.MATRIKELNUMMER.eq(matrikelnummer.value))
+        .and(BEWERTUNG.GELOESCHT.isFalse)
+        .and(condition)
+        .orderBy(ORDER)
 
     /** Part of the statement, so that rows outside the scope never leave the database. */
     private fun within(scope: PruefungsblockScope): Condition =
@@ -174,15 +191,36 @@ private fun summary(record: Record): PruefungsblockSummary =
 
 private fun eigeneBewertung(record: Record): EigeneBewertung =
     read(record) {
-        val bewertung = bewertung(checkNotNull(record[BEWERTUNG.BEWERTUNG_]))
-        val allowed = art(checkNotNull(record[PRUEFUNGSBLOCK.ART])) in bewertung.arten
-        check(allowed) { "The Art der Bewertung does not allow the value" }
         EigeneBewertung(
             namen = namen(record),
             datum = checkNotNull(record[PRUEFUNGSBLOCK.DATUM]),
-            bewertung = bewertung,
+            bewertung = allowedBewertung(record),
         )
     }
+
+private fun studentBewertung(record: Record): StudentBewertung =
+    read(record) { id ->
+        StudentBewertung(
+            id = id,
+            namen = namen(record),
+            datum = checkNotNull(record[PRUEFUNGSBLOCK.DATUM]),
+            zustand =
+                ZustandPruefungsblock.of(
+                    abgeschlossen = checkNotNull(record[PRUEFUNGSBLOCK.ABGESCHLOSSEN]),
+                    // The row is one of them.
+                    hatBewertungen = true,
+                ),
+            bewertung = allowedBewertung(record),
+        )
+    }
+
+/** The Bewertung of a row that also contains the Art of its Pruefungsblock. */
+private fun allowedBewertung(record: Record): Bewertung {
+    val bewertung = bewertung(checkNotNull(record[BEWERTUNG.BEWERTUNG_]))
+    val allowed = art(checkNotNull(record[PRUEFUNGSBLOCK.ART])) in bewertung.arten
+    check(allowed) { "The Art der Bewertung does not allow the value" }
+    return bewertung
+}
 
 /**
  * An invalid value is an error and never skipped (architecture, section 8.3). The messages do not

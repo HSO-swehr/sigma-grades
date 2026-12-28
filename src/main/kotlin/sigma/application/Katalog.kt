@@ -19,8 +19,6 @@ import sigma.ports.PruefungsblockRepository
 import sigma.ports.StudiengangDirectory
 import java.time.LocalDate
 
-private const val MAX_RESULTS = 20
-
 /**
  * Edits the Katalog. Only allowed with [Aktion.KATALOG_BEARBEITEN]. Without it, the functions for
  * an existing Pruefungsblock answer as if there were none (architecture, section 8.5).
@@ -41,7 +39,10 @@ class Katalog(
         val kennungen = input.pruefer.mapNotNull(Benutzerkennung::of).toSet()
         return KatalogChoices(
             selectedPruefer = input.pruefer.map { SelectedPruefer(it, rules.findPruefer(it)) },
-            pruefer = searchPruefer(prueferSearch, without = kennungen),
+            pruefer =
+                searchPeople(prueferSearch) { words, limit ->
+                    directory.searchPruefer(words, without = kennungen, limit)
+                },
             studiengaenge = studiengaenge.all(),
         )
     }
@@ -185,16 +186,6 @@ class Katalog(
                 namen == unlessSameAs.namen.toSet()
         return if (kept) null else repository.findSame(datum, beginn, namen)
     }
-
-    private fun searchPruefer(
-        text: String,
-        without: Set<Benutzerkennung>,
-    ): SearchResult? {
-        val words = words(text)
-        if (words.isEmpty()) return null
-        val found = directory.searchPruefer(words, without, limit = MAX_RESULTS + 1)
-        return SearchResult(found.take(MAX_RESULTS), hasMore = found.size > MAX_RESULTS)
-    }
 }
 
 class KatalogChoices(
@@ -209,11 +200,6 @@ class KatalogChoices(
 class SelectedPruefer(
     val kennung: String,
     val benutzer: Benutzer?,
-)
-
-class SearchResult(
-    val found: List<Benutzer>,
-    val hasMore: Boolean,
 )
 
 /**

@@ -35,7 +35,9 @@ import sigma.domain.PruefungsblockScope
 import sigma.domain.PruefungsblockStammdaten
 import sigma.domain.PruefungsblockStammdatenGeaendert
 import sigma.domain.Semester
+import sigma.domain.StudentBewertung
 import sigma.domain.Vorgang
+import sigma.domain.ZustandPruefungsblock
 import sigma.domain.ZustandPruefungsblock.ABGESCHLOSSEN
 import sigma.domain.ZustandPruefungsblock.BEWERTUNGEN_EINGETRAGEN
 import sigma.domain.ZustandPruefungsblock.OHNE_BEWERTUNGEN
@@ -570,6 +572,131 @@ class JooqPruefungsblockQueriesTest {
         assertThat("${eigene(A)}").isEqualTo("[EigeneBewertung]")
     }
 
+    // ---------- All Bewertungen of one student (user story U17) ----------
+
+    @Test
+    fun `the Pruefungsamt gets the Bewertungen of a student before and after the Abschluss`() {
+        create(1, STAMMDATEN, BewertungEingetragen(A, NOTE_1_3), BewertungEingetragen(B, KRANK))
+        create(2, OTHER_STAMMDATEN, BewertungEingetragen(A, Bewertung.BESTANDEN))
+        create(3, OTHER_STAMMDATEN.copy(namen = listOf("Ohne Bewertungen")))
+        change(1, PruefungsblockAbgeschlossen(2))
+
+        fun expected(
+            number: Int,
+            stammdaten: PruefungsblockStammdaten,
+            zustand: ZustandPruefungsblock,
+            bewertung: Bewertung,
+        ) = StudentBewertung(
+            pruefungsblockId(number),
+            stammdaten.namen,
+            stammdaten.datum,
+            zustand,
+            bewertung,
+        )
+        val first = expected(1, STAMMDATEN, ABGESCHLOSSEN, NOTE_1_3)
+        val second =
+            expected(2, OTHER_STAMMDATEN, BEWERTUNGEN_EINGETRAGEN, Bewertung.BESTANDEN)
+        assertThat(ofStudent(A)).containsExactly(first, second)
+        assertThat(ofStudent(B)).containsExactly(first.copy(bewertung = KRANK))
+        // Nobody else, also not with a similar Matrikelnummer.
+        listOf("111", "11111", "3333").forEach {
+            assertThat(ofStudent(matrikelnummer(it))).describedAs(it).isEmpty()
+        }
+        // The student still gets nothing before the Abschluss.
+        assertThat(eigene(A).map { it.bewertung }).containsExactly(NOTE_1_3)
+    }
+
+    @Test
+    fun `the Bewertungen of a student follow every later event`() {
+        create(1, STAMMDATEN, BewertungEingetragen(A, NOTE_1_3), BewertungEingetragen(B, KRANK))
+
+        fun assertFound(vararg expected: Pair<ZustandPruefungsblock, Bewertung>) =
+            repeat(2) {
+                assertThat(ofStudent(A).map { it.zustand to it.bewertung })
+                    .containsExactly(*expected)
+                // The second time from tables that were calculated again.
+                database.recalculateDerivedTables()
+            }
+        assertFound(BEWERTUNGEN_EINGETRAGEN to NOTE_1_3)
+
+        change(1, PruefungsblockAbgeschlossen(2))
+        assertFound(ABGESCHLOSSEN to NOTE_1_3)
+
+        change(1, BewertungGeaendert(A, NOTE_1_3, NOTE_2_7))
+        assertFound(ABGESCHLOSSEN to NOTE_2_7)
+
+        change(1, BewertungGeloescht(A, NOTE_2_7))
+        assertFound()
+
+        change(1, BewertungEingetragen(A, NOTE_5_0))
+        assertFound(ABGESCHLOSSEN to NOTE_5_0)
+
+        change(1, PruefungsblockAbschlussAufgehoben)
+        assertFound(BEWERTUNGEN_EINGETRAGEN to NOTE_5_0)
+    }
+
+    @Test
+    fun `sorts the Bewertungen of a student by Datum, Beginn and names`() {
+        val early = LocalTime.of(8, 0)
+        val late = LocalTime.of(10, 0)
+        val sorted =
+            listOf(
+                STAMMDATEN.copy(datum = LocalDate.of(1000, 1, 1), beginn = late),
+                STAMMDATEN.copy(beginn = early, namen = listOf("Zoologie")),
+                STAMMDATEN.copy(beginn = late, namen = listOf("Mathematik")),
+                STAMMDATEN.copy(beginn = late, namen = listOf("Ökologie")),
+                STAMMDATEN.copy(beginn = late, namen = listOf("Physik")),
+                STAMMDATEN.copy(datum = LocalDate.of(2027, 7, 8), beginn = early),
+            )
+        listOf(4, 2, 6, 1, 5, 3).forEach { number ->
+            // The Abschluss does not matter for the order.
+            val closed = listOf(PruefungsblockAbgeschlossen(1)).filter { number % 2 == 0 }
+            val events = listOf(BewertungEingetragen(A, KRANK)) + closed
+            create(number, sorted[number - 1], *events.toTypedArray())
+        }
+
+        assertThat(ofStudent(A).map { number(it.id) }).containsExactly(1, 2, 3, 4, 5, 6)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "UPDATE bewertung SET bewertung = '1,4' | Invalid Bewertung",
+        "UPDATE bewertung SET bewertung = 'bestanden' | $OTHER_ART",
+        "UPDATE pruefungsblock SET namen = '{}' | There is no name",
+        "UPDATE pruefungsblock SET namen = ARRAY['Informatik 1', ' '] | A name is empty",
+        delimiter = '|',
+        quoteCharacter = '"',
+    )
+    fun `an invalid value of a Bewertung of a student is an error that reveals nothing`(
+        sql: String,
+        problem: String,
+    ) {
+        create(1, STAMMDATEN, BewertungEingetragen(A, KRANK))
+        execute(database.asApplication(), sql)
+
+        assertThatIllegalStateException()
+            .isThrownBy { ofStudent(A) }
+            .withMessage(
+                "Pruefungsblock ${pruefungsblockId(1)} in the derived tables: $problem",
+            ).satisfies({
+                assertThat(it.stackTraceToString())
+                    .doesNotContain("Informatik", "1111", "1,4", "krank", "bestanden")
+            })
+    }
+
+    @Test
+    fun `a Bewertung of a student shows only the ID of its Pruefungsblock as text`() {
+        create(1, STAMMDATEN, BewertungEingetragen(A, KRANK))
+
+        assertThat("${ofStudent(A)}").isEqualTo("[StudentBewertung(${pruefungsblockId(1)})]")
+    }
+
+    /** With the scope that [Rechte] gives the Pruefungsamt for the search for students. */
+    private fun ofStudent(matrikelnummer: Matrikelnummer): List<StudentBewertung> {
+        val scope = scope("amt", BenutzerRolle.Pruefungsamt, Aktion.STUDENTEN_SUCHEN)
+        return queries.studentBewertungen(scope as PruefungsblockScope.All, matrikelnummer)
+    }
+
     /** Asks [Rechte] like the application does, as the student with this [matrikelnummer]. */
     private fun eigene(matrikelnummer: Matrikelnummer): List<EigeneBewertung> {
         val rolle = BenutzerRolle.Student(matrikelnummer, null)
@@ -580,9 +707,10 @@ class JooqPruefungsblockQueriesTest {
     private fun scope(
         kennung: String,
         rolle: BenutzerRolle,
+        aktion: Aktion = Aktion.PRUEFUNGSBLOECKE_SEHEN,
     ): PruefungsblockScope {
         val benutzer = AngemeldeterBenutzer(kennung(kennung), "Vera", "Beispiel", rolle)
-        return Rechte.scope(benutzer, Aktion.PRUEFUNGSBLOECKE_SEHEN)!!
+        return Rechte.scope(benutzer, aktion)!!
     }
 
     /** The numbers of [create] in the order of the list. */

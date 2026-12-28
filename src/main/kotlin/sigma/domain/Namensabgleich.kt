@@ -30,9 +30,9 @@ private val WITHOUT_ACCENT =
 private val WRITTEN_OUT = Regex("([aou])e+")
 
 /**
- * The name in the notation in which names are compared (user stories U8, U21 and U30): lower case,
- * without accents, and with one space between its parts. Müller, Mueller and Muller are the same,
- * and so are René and Rene, Groß and Gross, Karl-Heinz and Karl Heinz. A few different names
+ * The name in the notation in which names are compared (user stories U8, U17, U21 and U30): lower
+ * case, without accents, and with one space between its parts. Müller, Mueller and Muller are the
+ * same, and so are René and Rene, Groß and Gross, Karl-Heinz and Karl Heinz. A few different names
  * become the same as well, for example Bauer and Baur.
  *
  * The caller limits the length of the [text], see [MAX_NAME_LENGTH]: normalizing a prepared text
@@ -64,6 +64,34 @@ fun namesMatch(
     val knownNachnamen = nameParts(known.nachname)
     return (sameLetters(nachnamen, knownNachnamen) && vornamenMatch(vornamen, knownVornamen)) ||
         (sameLetters(vornamen, knownNachnamen) && vornamenMatch(nachnamen, knownVornamen))
+}
+
+/**
+ * A word of a search for people (user story U17). Unlike the Namensabgleich, it already fits a name
+ * that contains it. The caller limits the length of the word, see [normalizedName].
+ */
+class NameWord(
+    word: String,
+) {
+    private val folded = foldCase(word)
+    private val normalized = letters(nameParts(word))
+
+    /**
+     * Whether the Vorname or the Nachname contains the word, either as it was typed, or in the
+     * notation of [normalizedName] and without what separates the parts of a name. The first
+     * comparison finds "ela" in Manuela, whose normalized name is "manula". A word without a letter
+     * or a digit has nothing to normalize, so only the first one counts for it.
+     */
+    fun isPartOf(name: PersonName): Boolean = isPartOf(name.vorname) || isPartOf(name.nachname)
+
+    private fun isPartOf(name: String): Boolean {
+        if (folded.isEmpty()) return false
+        if (folded in foldCase(name)) return true
+        if (normalized.isEmpty()) return false
+        val parts = nameParts(name)
+        // Without the spaces, two parts can meet like an umlaut that is written out: Maria Elena.
+        return normalized in letters(parts) || normalized in parts.joinToString("") { it.text }
+    }
 }
 
 /** A part of a name in the notation of [normalizedName]. */
