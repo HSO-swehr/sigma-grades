@@ -16,7 +16,7 @@ import sigma.KorrekturServer.Companion.KLAUSUR_ID
 import sigma.KorrekturServer.Companion.KLAUSUR_URL
 import sigma.KorrekturServer.Companion.LEFEVRE
 import sigma.KorrekturServer.Companion.MUELLER
-import sigma.KorrekturServer.Companion.MUELLER_NR
+import sigma.KorrekturServer.Companion.MUELLER_NUMMER
 import sigma.KorrekturServer.Companion.PROJEKT_ID
 import sigma.domain.Bewertung
 import sigma.domain.BewertungGeaendert
@@ -115,7 +115,7 @@ class AbschlussAufhebenTest {
     @Test
     fun `after the last Bewertung was deleted the Pruefer can upload and close again`() {
         server.write(DELETED[1], DELETED[2])
-        val last = pruefungsamt.get("$KLAUSUR_URL/bewertung/$MUELLER_NR/loeschen")
+        val last = pruefungsamt.get("$KLAUSUR_URL/bewertung/$MUELLER_NUMMER/loeschen")
         assertThat(TestForm(last).send(pruefungsamt, "begruendung" to WHY).statusCode())
             .isEqualTo(303)
 
@@ -254,7 +254,7 @@ class AbschlussAufhebenTest {
     fun `single Bewertungen cannot be corrected any more`() {
         assertThat(revoke(pruefungsamt.get(URL)).statusCode()).isEqualTo(303)
 
-        listOf("bewertung-hinzufuegen", "bewertung/$MUELLER_NR/aendern").forEach {
+        listOf("bewertung-hinzufuegen", "bewertung/$MUELLER_NUMMER/aendern").forEach {
             val page = pruefungsamt.get("$KLAUSUR_URL/$it")
             assertThat(page.body()).contains(NO_KORREKTUR)
             assertNoForm(page)
@@ -284,7 +284,7 @@ class AbschlussAufhebenTest {
 
     @Test
     fun `an old form for a single Bewertung works only after another Abschluss`() {
-        val changing = TestForm(pruefungsamt.get("$KLAUSUR_URL/bewertung/$MUELLER_NR/aendern"))
+        val changing = TestForm(pruefungsamt.get("$KLAUSUR_URL/bewertung/$MUELLER_NUMMER/aendern"))
         val fields = arrayOf("bewertung" to "1,7", "begruendung" to "Punkte falsch addiert")
         assertThat(revoke(pruefungsamt.get(URL)).statusCode()).isEqualTo(303)
 
@@ -366,7 +366,7 @@ class AbschlussAufhebenTest {
         repeat(5) {
             server.restore()
             val revoking = clients[0].get(URL)
-            val changing = clients[1].get("$KLAUSUR_URL/bewertung/$MUELLER_NR/aendern")
+            val changing = clients[1].get("$KLAUSUR_URL/bewertung/$MUELLER_NUMMER/aendern")
             val fields = arrayOf("bewertung" to "1,7", "begruendung" to WHY)
 
             val (revoked, changed) =

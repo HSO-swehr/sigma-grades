@@ -74,10 +74,9 @@ class Katalog(
         val aenderungsvorgang =
             Aenderungsvorgang(benutzer.kennung, benutzer.rolle, "Prüfungsblock angelegt")
         val outcome =
-            repository.change(
-                id,
-                aenderungsvorgang,
-            ) { decide(it, PruefungsblockAnlegen(stammdaten)) }
+            repository.change(id, aenderungsvorgang) {
+                decide(it, PruefungsblockAnlegen(stammdaten))
+            }
         return when (outcome) {
             is ActionOutcome.Accepted -> CreateResult.Created(id)
             // The new ID is random, so this never happens. A second attempt gets another one.
@@ -137,10 +136,7 @@ class Katalog(
         val command = PruefungsblockAendern(version, stammdaten)
         return when (
             val outcome =
-                repository.change(
-                    id,
-                    aenderungsvorgang,
-                ) { decide(it, command) }
+                repository.change(id, aenderungsvorgang) { decide(it, command) }
         ) {
             // Without an event the version stays the same.
             is ActionOutcome.Accepted -> {
@@ -175,10 +171,7 @@ class Katalog(
         val command = PruefungsblockEntfernen(version)
         return when (
             val outcome =
-                repository.change(
-                    id,
-                    aenderungsvorgang,
-                ) { decide(it, command) }
+                repository.change(id, aenderungsvorgang) { decide(it, command) }
         ) {
             is ActionOutcome.Accepted -> RemoveResult.Removed(outcome.value.stammdaten.datum)
             is ActionOutcome.Rejected ->

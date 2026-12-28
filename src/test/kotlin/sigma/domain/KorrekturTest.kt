@@ -15,8 +15,8 @@ private val ANGELEGT = PruefungsblockAngelegt(STAMMDATEN)
 /** The events 2 and 3. */
 private val A_EINGETRAGEN = BewertungEingetragen(A, Bewertung.NOTE_1_3)
 private val B_EINGETRAGEN = BewertungEingetragen(B, Bewertung.KRANK)
-private val A_NR = EventNummer(2)
-private val B_NR = EventNummer(3)
+private val A_NUMMER = EventNummer(2)
+private val B_NUMMER = EventNummer(3)
 
 /** The rules for single Bewertungen after the Abschluss (requirements, section 4.6). */
 class KorrekturTest {
@@ -108,7 +108,7 @@ class KorrekturTest {
 
     @Test
     fun `changing gives one event with the old and the new value`() {
-        val command = BewertungAendern(A, A_NR, Bewertung.TAEUSCHUNG)
+        val command = BewertungAendern(A, A_NUMMER, Bewertung.TAEUSCHUNG)
 
         val event = BewertungGeaendert(A, Bewertung.NOTE_1_3, Bewertung.TAEUSCHUNG)
         val after = accept(two, command, event)
@@ -133,7 +133,7 @@ class KorrekturTest {
     fun `the current value is no change`() {
         assertRejected(
             one,
-            BewertungAendern(A, A_NR, Bewertung.NOTE_1_3),
+            BewertungAendern(A, A_NUMMER, Bewertung.NOTE_1_3),
             CommandRejection.BEWERTUNG_UNCHANGED,
         )
     }
@@ -142,7 +142,7 @@ class KorrekturTest {
 
     @Test
     fun `deleting one of several gives one event, and the Abschluss stays`() {
-        val command = BewertungLoeschen(B, B_NR, endsAbschluss = false)
+        val command = BewertungLoeschen(B, B_NUMMER, endsAbschluss = false)
 
         val after = accept(two, command, BewertungGeloescht(B, Bewertung.KRANK))
 
@@ -166,7 +166,7 @@ class KorrekturTest {
         val after =
             accept(
                 state,
-                BewertungLoeschen(A, A_NR, endsAbschluss = true),
+                BewertungLoeschen(A, A_NUMMER, endsAbschluss = true),
                 BewertungGeloescht(A, Bewertung.NOTE_1_3),
                 PruefungsblockAbschlussAufgehoben,
             )
@@ -181,12 +181,12 @@ class KorrekturTest {
     fun `nothing is deleted if the Benutzer expects something else for the Abschluss`() {
         assertRejected(
             one,
-            BewertungLoeschen(A, A_NR, endsAbschluss = false),
+            BewertungLoeschen(A, A_NUMMER, endsAbschluss = false),
             CommandRejection.ABSCHLUSS_NOT_AS_EXPECTED,
         )
         assertRejected(
             two,
-            BewertungLoeschen(A, A_NR, endsAbschluss = true),
+            BewertungLoeschen(A, A_NUMMER, endsAbschluss = true),
             CommandRejection.ABSCHLUSS_NOT_AS_EXPECTED,
         )
     }
@@ -200,7 +200,7 @@ class KorrekturTest {
             listOf(Bewertung.NOTE_2_0, Bewertung.NOTE_1_3, Bewertung.BESTANDEN).forEach {
                 assertRejected(
                     state,
-                    BewertungAendern(A, A_NR, it),
+                    BewertungAendern(A, A_NUMMER, it),
                     CommandRejection.NOT_ABGESCHLOSSEN,
                     what,
                 )
@@ -208,7 +208,7 @@ class KorrekturTest {
             listOf(true, false).forEach {
                 assertRejected(
                     state,
-                    BewertungLoeschen(A, A_NR, it),
+                    BewertungLoeschen(A, A_NUMMER, it),
                     CommandRejection.NOT_ABGESCHLOSSEN,
                     what,
                 )
@@ -230,16 +230,16 @@ class KorrekturTest {
             deleted,
             again,
             empty,
-        ).forEach { assertOutdated(it, A_NR) }
+        ).forEach { assertOutdated(it, A_NUMMER) }
         // The version of the Pruefungsblock and the event of another Bewertung are no replacement.
-        listOf(two.letzteEventNummer, B_NR, EventNummer(1), EventNummer(99)).forEach {
+        listOf(two.letzteEventNummer, B_NUMMER, EventNummer(1), EventNummer(99)).forEach {
             assertOutdated(two, it)
         }
 
-        val nr = again.bewertungen.getValue(A).letzteEventNummer
+        val nummer = again.bewertungen.getValue(A).letzteEventNummer
         accept(
             again,
-            BewertungAendern(A, nr, Bewertung.NOTE_2_0),
+            BewertungAendern(A, nummer, Bewertung.NOTE_2_0),
             BewertungGeaendert(A, Bewertung.NOTE_1_3, Bewertung.NOTE_2_0),
         )
     }
@@ -248,10 +248,10 @@ class KorrekturTest {
     fun `changes of the Stammdaten and of other Bewertungen do not matter`() {
         otherChanges().forEach { (what, event) ->
             val state = replay(two, event)
-            assertThat(decide(state, BewertungAendern(A, A_NR, Bewertung.NOTE_2_0)))
+            assertThat(decide(state, BewertungAendern(A, A_NUMMER, Bewertung.NOTE_2_0)))
                 .describedAs(what)
                 .isInstanceOf(ActionOutcome.Accepted::class.java)
-            assertThat(decide(state, BewertungLoeschen(A, A_NR, state.bewertungen.size == 1)))
+            assertThat(decide(state, BewertungLoeschen(A, A_NUMMER, state.bewertungen.size == 1)))
                 .describedAs(what)
                 .isInstanceOf(ActionOutcome.Accepted::class.java)
         }
@@ -273,7 +273,7 @@ class KorrekturTest {
 
             (Bewertung.entries - start).forEach {
                 val add = BewertungHinzufuegen(state.letzteEventNummer, B, it)
-                val change = BewertungAendern(A, A_NR, it)
+                val change = BewertungAendern(A, A_NUMMER, it)
                 if (art in it.arten) {
                     accept(state, add, BewertungEingetragen(B, it))
                     accept(state, change, BewertungGeaendert(A, start, it))

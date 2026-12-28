@@ -396,17 +396,17 @@ private fun confirmations(): List<PageState> {
 }
 
 /** The number of the event [ENTERED] of a Pruefungsblock that was created with it. */
-private const val ENTERED_NR = 2
+private const val ENTERED_NUMMER = 2
 
 private fun korrekturen(): List<PageState> {
     val add = "$BLOCK_PATH/bewertung-hinzufuegen"
-    val change = "$BLOCK_PATH/bewertung/{nr}/aendern"
-    val delete = "$BLOCK_PATH/bewertung/{nr}/loeschen"
+    val change = "$BLOCK_PATH/bewertung/{nummer}/aendern"
+    val delete = "$BLOCK_PATH/bewertung/{nummer}/loeschen"
 
     fun Visit.goTo(
         id: PruefungsblockId,
         action: String,
-    ) = go("${id.path}/bewertung/$ENTERED_NR/$action")
+    ) = go("${id.path}/bewertung/$ENTERED_NUMMER/$action")
     val changed =
         BewertungGeaendert(ENTERED.matrikelnummer, ENTERED.bewertung, Bewertung.BESTANDEN)
     val deleted = BewertungGeloescht(ENTERED.matrikelnummer, ENTERED.bewertung)

@@ -422,7 +422,7 @@ class JooqPruefungsblockRepositoryTest {
         change(ANGELEGT)
 
         assertSqlState("23505", copyOfEvent()) // unique_violation
-        execute(database.asApplication(), copyOfEvent(nr = "2"))
+        execute(database.asApplication(), copyOfEvent(nummer = "2"))
     }
 
     /** An unknown typ never reaches the application, because the table rejects it. */
@@ -693,12 +693,12 @@ class JooqPruefungsblockRepositoryTest {
             }
         }
 
-    private fun copyOfEvent(nr: String = "nummer"): String {
+    private fun copyOfEvent(nummer: String = "nummer"): String {
         val columns =
             "typ, daten_version, zeitpunkt, kennung, rolle, begruendung, vorgang_id, daten, " +
                 "pruefungsblock_id"
-        return "INSERT INTO pruefungsblock_events (nummer, $columns) SELECT $nr, $columns FROM " +
-            "pruefungsblock_events"
+        return "INSERT INTO pruefungsblock_events (nummer, $columns) " +
+            "SELECT $nummer, $columns FROM pruefungsblock_events"
     }
 
     private fun assertSqlState(

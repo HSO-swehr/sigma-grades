@@ -21,8 +21,8 @@ import sigma.domain.EventNummer
 import sigma.domain.PruefungsblockId
 
 private const val HINZUFUEGEN = "/pruefungsblock/{id}/bewertung-hinzufuegen"
-private const val AENDERN = "/pruefungsblock/{id}/bewertung/{nr}/aendern"
-private const val LOESCHEN = "/pruefungsblock/{id}/bewertung/{nr}/loeschen"
+private const val AENDERN = "/pruefungsblock/{id}/bewertung/{nummer}/aendern"
+private const val LOESCHEN = "/pruefungsblock/{id}/bewertung/{nummer}/loeschen"
 
 /**
  * The pages that add, change and delete a single Bewertung after the Abschluss (user story U15).
@@ -82,14 +82,14 @@ class KorrekturController(
     @GetMapping(AENDERN, produces = [HTML])
     fun changeForm(
         @PathVariable id: String,
-        @PathVariable nr: String,
+        @PathVariable nummer: String,
         request: HttpServletRequest,
-    ): ResponseEntity<String> = showChange(request, KorrekturView(find(id, nr, request)))
+    ): ResponseEntity<String> = showChange(request, KorrekturView(find(id, nummer, request)))
 
     @PostMapping(AENDERN, produces = [HTML])
     fun change(
         @PathVariable id: String,
-        @PathVariable nr: String,
+        @PathVariable nummer: String,
         @RequestParam parameters: MultiValueMap<String, String>,
         request: HttpServletRequest,
     ): ResponseEntity<String> {
@@ -100,7 +100,7 @@ class KorrekturController(
                 checkNotNull(request.benutzer),
                 pruefungsblockId,
                 form.storedMatrikelnummer,
-                eventNummer(nr),
+                eventNummer(nummer),
                 form.chosenBewertung,
                 form.begruendung,
             )
@@ -116,14 +116,14 @@ class KorrekturController(
     @GetMapping(LOESCHEN, produces = [HTML])
     fun confirmDeletion(
         @PathVariable id: String,
-        @PathVariable nr: String,
+        @PathVariable nummer: String,
         request: HttpServletRequest,
-    ): ResponseEntity<String> = showDeletion(request, KorrekturView(find(id, nr, request)))
+    ): ResponseEntity<String> = showDeletion(request, KorrekturView(find(id, nummer, request)))
 
     @PostMapping(LOESCHEN, produces = [HTML])
     fun delete(
         @PathVariable id: String,
-        @PathVariable nr: String,
+        @PathVariable nummer: String,
         @RequestParam parameters: MultiValueMap<String, String>,
         request: HttpServletRequest,
     ): ResponseEntity<String> {
@@ -134,7 +134,7 @@ class KorrekturController(
                 checkNotNull(request.benutzer),
                 pruefungsblockId,
                 form.storedMatrikelnummer,
-                eventNummer(nr),
+                eventNummer(nummer),
                 form.endsAbschluss,
                 form.begruendung,
             )
@@ -162,11 +162,12 @@ class KorrekturController(
 
     private fun find(
         id: String,
-        nr: String,
+        nummer: String,
         request: HttpServletRequest,
     ): KorrekturAnsicht {
         val benutzer = checkNotNull(request.benutzer)
-        return korrekturen.find(benutzer, pruefungsblockId(id), eventNummer(nr)) ?: throw notFound()
+        return korrekturen.find(benutzer, pruefungsblockId(id), eventNummer(nummer))
+            ?: throw notFound()
     }
 
     private fun pruefungsblockId(text: String): PruefungsblockId =

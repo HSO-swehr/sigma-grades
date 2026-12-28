@@ -21,7 +21,7 @@ private val BEGINN_FORMAT = Regex("[0-9]{2}:[0-9]{2}")
 private val BEGINN = DateTimeFormatter.ofPattern("HH:mm")
 
 /** A positive number that fits into an `Int`. */
-private val EVENT_NR_FORMAT = Regex("[1-9][0-9]{0,8}")
+private val EVENT_NUMMER_FORMAT = Regex("[1-9][0-9]{0,8}")
 
 /** The fields that a form does not offer while their values are locked. */
 private val LOCKED_FIELDS = listOf("datum", "beginn", "namen", "art")
@@ -35,7 +35,7 @@ const val LOCKED_FIELD = "gesperrt"
  * an outdated one.
  */
 fun parseEventNummer(text: String?): EventNummer? =
-    text?.takeIf(EVENT_NR_FORMAT::matches)?.let { EventNummer(it.toInt()) }
+    text?.takeIf(EVENT_NUMMER_FORMAT::matches)?.let { EventNummer(it.toInt()) }
 
 /** The submitted form exactly as entered, so that it can be shown again. */
 class PruefungsblockForm(

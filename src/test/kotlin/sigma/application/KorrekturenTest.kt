@@ -68,8 +68,8 @@ private val WEBER = matrikelnummer("100004")
 private val UNKNOWN = matrikelnummer("888888")
 
 /** The events that have set the two Bewertungen, see [KorrekturenTest.restore]. */
-private val MUELLER_NR = EventNummer(2)
-private val LEFEVRE_NR = EventNummer(3)
+private val MUELLER_NUMMER = EventNummer(2)
+private val LEFEVRE_NUMMER = EventNummer(3)
 private val VERSION = EventNummer(4)
 private const val WHY = "Punkte falsch addiert"
 
@@ -103,7 +103,7 @@ class KorrekturenTest {
 
     @Test
     fun `the Pruefungsamt finds a Bewertung by the number of its last event`() {
-        val ansicht = korrekturen.find(PRUEFUNGSAMT, ID, LEFEVRE_NR)!!
+        val ansicht = korrekturen.find(PRUEFUNGSAMT, ID, LEFEVRE_NUMMER)!!
 
         assertThat(ansicht.target.id).isEqualTo(ID)
         assertThat(ansicht.target.version).isEqualTo(VERSION)
@@ -113,11 +113,11 @@ class KorrekturenTest {
         assertThat(bewertung.matrikelnummer).isEqualTo(LEFEVRE)
         assertThat(bewertung.name).isEqualTo(PersonName("René", "Lefèvre"))
         assertThat(bewertung.bewertung).isEqualTo(Bewertung.KRANK)
-        assertThat(bewertung.letzteEventNummer).isEqualTo(LEFEVRE_NR)
+        assertThat(bewertung.letzteEventNummer).isEqualTo(LEFEVRE_NUMMER)
         assertThat(bewertung.isLast).isFalse()
 
         store(ID, BewertungGeloescht(MUELLER, Bewertung.NOTE_1_3))
-        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, LEFEVRE_NR)!!.bewertung!!.isLast).isTrue()
+        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, LEFEVRE_NUMMER)!!.bewertung!!.isLast).isTrue()
     }
 
     @Test
@@ -227,7 +227,7 @@ class KorrekturenTest {
 
         val check = korrekturen.checkAddition(PRUEFUNGSAMT, ID, input) as AdditionCheck.Rejected
 
-        assertThat(check.existing).isEqualTo(GueltigeBewertung(Bewertung.KRANK, LEFEVRE_NR))
+        assertThat(check.existing).isEqualTo(GueltigeBewertung(Bewertung.KRANK, LEFEVRE_NUMMER))
         // Also if the student is not known any more.
         execute(database.asMigration(), "DELETE FROM benutzer WHERE kennung = 'rlefevre'")
         val again = korrekturen.checkAddition(PRUEFUNGSAMT, ID, input) as AdditionCheck.Rejected
@@ -255,7 +255,7 @@ class KorrekturenTest {
 
         assertThat(change(neu = Bewertung.NOTE_1_0, begruendung = lines))
             .isEqualTo(KorrekturResult.Saved(abschlussAufgehoben = false))
-        assertThat(delete(LEFEVRE, LEFEVRE_NR, begruendung = lines))
+        assertThat(delete(LEFEVRE, LEFEVRE_NUMMER, begruendung = lines))
             .isEqualTo(KorrekturResult.Saved(abschlussAufgehoben = false))
         assertThat(delete(MUELLER, EventNummer(5), endsAbschluss = true, begruendung = lines))
             .isEqualTo(KorrekturResult.Saved(abschlussAufgehoben = true))
@@ -319,9 +319,9 @@ class KorrekturenTest {
 
     @Test
     fun `a request for another event or another student corrects nothing`() {
-        listOf(EventNummer(1), LEFEVRE_NR, VERSION, EventNummer(99)).forEach {
+        listOf(EventNummer(1), LEFEVRE_NUMMER, VERSION, EventNummer(99)).forEach {
             val changed = assertRefused(change(letzteEventNummer = it), KorrekturRefusal.OUTDATED)
-            assertThat(changed.current.bewertung!!.letzteEventNummer).isEqualTo(MUELLER_NR)
+            assertThat(changed.current.bewertung!!.letzteEventNummer).isEqualTo(MUELLER_NUMMER)
             assertRefused(delete(letzteEventNummer = it), KorrekturRefusal.OUTDATED)
         }
         // Nobody knows whose Bewertung to show then.
@@ -355,7 +355,7 @@ class KorrekturenTest {
         store(ID, PruefungsblockAbschlussAufgehoben)
 
         assertThat(korrekturen.find(PRUEFUNGSAMT, ID)!!.abgeschlossen).isFalse()
-        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, MUELLER_NR)!!.bewertung).isNotNull()
+        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, MUELLER_NUMMER)!!.bewertung).isNotNull()
         val input = AdditionInput("", null, "")
         assertThat(korrekturen.checkAddition(PRUEFUNGSAMT, ID, input))
             .isInstanceOf(AdditionCheck.NotPossible::class.java)
@@ -377,7 +377,7 @@ class KorrekturenTest {
         val left = "UPDATE benutzer SET aktiv = false WHERE kennung IN ('amueller', 'mlweber')"
         execute(database.asMigration(), left)
 
-        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, MUELLER_NR)!!.bewertung!!.name)
+        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, MUELLER_NUMMER)!!.bewertung!!.name)
             .isEqualTo(PersonName("Anna", "Müller"))
         assertThat(add()).isEqualTo(AdditionResult.Added)
         assertThat(change()).isInstanceOf(KorrekturResult.Saved::class.java)
@@ -388,7 +388,7 @@ class KorrekturenTest {
     fun `the Bewertung of an unknown student can only be deleted`() {
         execute(database.asMigration(), "DELETE FROM benutzer WHERE kennung = 'amueller'")
 
-        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, MUELLER_NR)!!.bewertung!!.name).isNull()
+        assertThat(korrekturen.find(PRUEFUNGSAMT, ID, MUELLER_NUMMER)!!.bewertung!!.name).isNull()
         assertRefused(change(), KorrekturRefusal.NOT_POSSIBLE)
         assertUnchanged()
 
@@ -506,7 +506,7 @@ class KorrekturenTest {
         neu: Bewertung? = Bewertung.NOTE_1_0,
         begruendung: String = WHY,
         matrikelnummer: Matrikelnummer? = MUELLER,
-        letzteEventNummer: EventNummer = MUELLER_NR,
+        letzteEventNummer: EventNummer = MUELLER_NUMMER,
         benutzer: AngemeldeterBenutzer = PRUEFUNGSAMT,
         id: PruefungsblockId = ID,
     ): KorrekturResult =
@@ -514,7 +514,7 @@ class KorrekturenTest {
 
     private fun delete(
         matrikelnummer: Matrikelnummer? = MUELLER,
-        letzteEventNummer: EventNummer = MUELLER_NR,
+        letzteEventNummer: EventNummer = MUELLER_NUMMER,
         endsAbschluss: Boolean = false,
         begruendung: String = WHY,
         benutzer: AngemeldeterBenutzer = PRUEFUNGSAMT,
@@ -534,7 +534,7 @@ class KorrekturenTest {
         id: PruefungsblockId,
     ) {
         assertThat(korrekturen.find(benutzer, id)).isNull()
-        assertThat(korrekturen.find(benutzer, id, MUELLER_NR)).isNull()
+        assertThat(korrekturen.find(benutzer, id, MUELLER_NUMMER)).isNull()
         val input = AdditionInput("100004", Bewertung.NOTE_2_0, WHY)
         assertThat(korrekturen.checkAddition(benutzer, id, input)).isNull()
         assertThat(add(benutzer = benutzer, id = id)).isEqualTo(AdditionResult.NotFound)

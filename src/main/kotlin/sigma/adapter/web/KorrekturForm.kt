@@ -21,11 +21,13 @@ import sigma.domain.PruefungsblockId
 /** The address of the page that adds a Bewertung. */
 val PruefungsblockId.addBewertungUrl: String get() = "$url/bewertung-hinzufuegen"
 
-/** The address of the page that changes the Bewertung whose last event has the number [nr]. */
-fun PruefungsblockId.changeBewertungUrl(nr: EventNummer): String = "$url/bewertung/$nr/aendern"
+/** The address of the page that changes the Bewertung whose last event has the number [nummer]. */
+fun PruefungsblockId.changeBewertungUrl(nummer: EventNummer): String =
+    "$url/bewertung/$nummer/aendern"
 
-/** The address of the page that deletes the Bewertung whose last event has the number [nr]. */
-fun PruefungsblockId.deleteBewertungUrl(nr: EventNummer): String = "$url/bewertung/$nr/loeschen"
+/** The address of the page that deletes the Bewertung whose last event has the number [nummer]. */
+fun PruefungsblockId.deleteBewertungUrl(nummer: EventNummer): String =
+    "$url/bewertung/$nummer/loeschen"
 
 /** The field of the form for deleting that says what its page has announced. */
 const val ENDS_ABSCHLUSS = "beendetAbschluss"

@@ -458,8 +458,9 @@ Liste mit ihrer ID nennt.
   Ergebnis.
 - Kommt bei der Bestätigung etwas anderes heraus, nennt die Seite als mögliche Ursachen eine
   andere Änderung, einen anderen Import und einen doppelten Klick.
-- Ein Import ist ein Vorgang: eine Transaktion, ein Zeitpunkt und eine Vorgangs-ID für alle
-  Prüfungsblöcke, oder nichts. Die Begründung ist "Prüfungsblöcke importiert" (Req. 3).
+- Ein Import ist ein Änderungsvorgang: eine Transaktion, ein Zeitpunkt und eine ID des
+  Änderungsvorgangs für alle Prüfungsblöcke, oder nichts. Die Begründung ist
+  "Prüfungsblöcke importiert" (Req. 3).
 - Ein unveränderter Prüfungsblock und eine abgelehnte Zeile erzeugen kein Event.
 - Danach erscheint die Liste der Prüfungsblöcke (U7) mit den Zahlen. Ein hinzugekommener Prüfer hat
   sofort Zugriff, ein weggefallener verliert ihn sofort, und der Prüfer einer abgelehnten Zeile
@@ -626,7 +627,8 @@ ADR 12 · Braucht: U8
 - Vor der Bestätigung wird nichts gespeichert.
 - Welche Events entstehen, regeln ADR 6 und ADR 12. Für gleiche Zeilen entsteht keines. Wird nur ein
   abweichender Name bestätigt, bleibt `letzte_event_nummer` der Bewertung unverändert.
-- Alle Events eines Uploads sind ein Vorgang mit der Begründung "Bewertungen hochgeladen" (Req. 3).
+- Alle Events eines Uploads sind ein Änderungsvorgang mit der Begründung "Bewertungen hochgeladen"
+  (Req. 3).
 - Gibt es nichts zu speichern, sagt die Seite das und hat keine Schaltfläche. Ein Upload, der nichts
   ändert, hinterlässt keine Spur, und kein Event nennt die hochgeladene Datei.
 - Ein Test lädt eine Datei mit neuem, geändertem, wegfallendem und gleichem Eintrag hoch. Schlägt
@@ -680,8 +682,8 @@ Namen und Art der Bewertung korrigieren kann. Req. 2.2, 3, 4.1, 4.3, 4.4 · Arch
   gelöschten Bewertungen protokolliert bleiben.
 - Hat der Prüfungsblock keine Bewertungen oder ist er abgeschlossen, sagt die Seite das und hat
   keine Schaltfläche.
-- Es entsteht ein `BewertungGeloescht` pro Bewertung, alle in einem Vorgang (ADR 6). Die Begründung
-  ist "Alle Bewertungen gelöscht" (Req. 3).
+- Es entsteht ein `BewertungGeloescht` pro Bewertung, alle in einem Änderungsvorgang (ADR 6). Die
+  Begründung ist "Alle Bewertungen gelöscht" (Req. 3).
 - Danach ist der Prüfungsblock *ohne Bewertungen*, und die Neuberechnung aus den Events ergibt
   denselben Stand.
 - Nach dem Löschen erscheint die Seite des Prüfungsblocks und nennt einmal die Anzahl der gelöschten
@@ -893,9 +895,9 @@ damit Fehler korrigiert werden können. Req. 2.2, 3, 4.1, 4.6, 5, 6.2 · Arch. 5
   Wert, der nicht zur Art der Bewertung passt, werden abgelehnt. Ein Test enthält einen nicht mehr
   aktiven Studenten (Req. 6.2).
 - Tests belegen ADR 7 für alle drei Aktionen, für dieselbe und für verschiedene Bewertungen.
-- Beim Löschen der letzten Bewertung wird der Abschluss im selben Vorgang aufgehoben, mit derselben
-  Begründung. Der Dialog kündigt das an. Der Prüfungsblock ist danach *ohne Bewertungen*, und die
-  Neuberechnung aus den Events ergibt denselben Stand.
+- Beim Löschen der letzten Bewertung wird der Abschluss im selben Änderungsvorgang aufgehoben, mit
+  derselben Begründung. Der Dialog kündigt das an. Der Prüfungsblock ist danach
+  *ohne Bewertungen*, und die Neuberechnung aus den Events ergibt denselben Stand.
 - Zwei Personen löschen gleichzeitig verschiedene Bewertungen. Gibt es genau zwei, wird die zweite
   Löschung zunächst abgelehnt und der Dialog mit der Ankündigung neu gezeigt, die Begründung bleibt
   erhalten. Gibt es drei, gelingen beide ohne Rückfrage.
@@ -1039,8 +1041,8 @@ Arch. 5.2.2, 5.2.4 · Braucht: U15
 
 **Bei der Planung zu klären**
 
-- Der Port liefert nur den Stand eines Prüfungsblocks. Zeitpunkt, Vorgang und Vorgangs-ID stehen in
-  `StoredEvent`, das zum Adapter gehört. Die Historie braucht einen solchen Typ im Kern.
+- Der Port liefert nur den Stand eines Prüfungsblocks. Zeitpunkt, Änderungsvorgang und dessen ID
+  stehen in `StoredEvent`, das zum Adapter gehört. Die Historie braucht einen solchen Typ im Kern.
 - Mit dieser Story zeigt sich, ob die Historie Aktionen unterscheiden muss (U27, "Eventformate vor
   dem Start").
 

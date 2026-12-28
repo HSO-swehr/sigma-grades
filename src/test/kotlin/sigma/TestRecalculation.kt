@@ -27,8 +27,8 @@ fun TestDatabase.recalculateDerivedTables() {
     EventLog(db).loadMany(ids).forEach { (id, stored) ->
         val events = stored.map { it.nummer to it.event }
         val state =
-            events.fold(null as PruefungsblockBewertungen?) { before, (nr, event) ->
-                evolve(before, event, nr)
+            events.fold(null as PruefungsblockBewertungen?) { before, (nummer, event) ->
+                evolve(before, event, nummer)
             }
         DerivedTables(db).update(id, checkNotNull(state), events)
     }

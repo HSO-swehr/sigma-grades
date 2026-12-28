@@ -1,6 +1,6 @@
 # ADR 6: Events pro Prüfungsblock, ein Event pro geänderter Bewertung
 
-Status: angenommen (22.12.2026), geändert (26.12.2026)
+Status: angenommen (22.12.2026), geändert (28.12.2026)
 
 ## Kontext
 
@@ -20,7 +20,7 @@ Prüfungsblöcke. Alle Stammdaten können sich ändern.
   Eine ID aus dem Hauptsystem oder dem Prüfungsplan gibt es nicht. Die ID ändert sich nie und ist
   der Schlüssel, unter dem die Events gespeichert sind.
 - Ein Upload erzeugt ein Event pro geänderter Bewertung, nicht eines für die ganze Datei. Alle
-  Events eines Uploads haben dieselbe Vorgangs-ID.
+  Events eines Uploads gehören zu demselben Änderungsvorgang.
 - Ein entfernter Prüfungsblock bleibt entfernt. Wer ihn noch einmal anlegt, legt einen neuen mit
   neuer ID an.
 

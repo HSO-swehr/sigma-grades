@@ -380,10 +380,7 @@ class PruefungsblockAendernUiTest {
         val aenderungsvorgang =
             Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
         val outcome =
-            repository.change(
-                id,
-                aenderungsvorgang,
-            ) { ActionOutcome.Accepted(events.toList()) }
+            repository.change(id, aenderungsvorgang) { ActionOutcome.Accepted(events.toList()) }
         check(outcome is ActionOutcome.Accepted)
     }
 

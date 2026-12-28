@@ -45,11 +45,8 @@ class JooqPruefungsblockRepository(
             when (val outcome = decide(before)) {
                 is ActionOutcome.Rejected -> outcome
                 is ActionOutcome.Accepted -> {
-                    val after =
-                        VorgangWriter(
-                            db,
-                            aenderungsvorgang,
-                        ).write(id, before, outcome.value)
+                    val writer = AenderungsvorgangWriter(db, aenderungsvorgang)
+                    val after = writer.write(id, before, outcome.value)
                     ActionOutcome.Accepted(
                         checkNotNull(after) { "Pruefungsblock $id: there is no event" },
                     )
@@ -82,7 +79,7 @@ class JooqPruefungsblockRepository(
             ids.sortedBy { "$it" }.forEach(eventLog::lock)
             val before = states(eventLog.loadMany(ids))
             val events = decide(LockedKatalog(db, ids, before))
-            val writer = VorgangWriter(db, aenderungsvorgang)
+            val writer = AenderungsvorgangWriter(db, aenderungsvorgang)
             events.forEach { (id, new) ->
                 check(id in ids) { "Pruefungsblock $id is not locked" }
                 if (new.isNotEmpty()) writer.write(id, before[id], new)
@@ -126,8 +123,8 @@ class JooqPruefungsblockRepository(
         override fun count() = db.fetchCount(PRUEFUNGSBLOCK)
     }
 
-    /** Writes the events of one Aenderungsvorgang, which all get one time and one Vorgangs-ID. */
-    private inner class VorgangWriter(
+    /** Writes the events of one Aenderungsvorgang, which all get its ID and one time. */
+    private inner class AenderungsvorgangWriter(
         db: DSLContext,
         private val aenderungsvorgang: Aenderungsvorgang,
     ) {
@@ -147,14 +144,9 @@ class JooqPruefungsblockRepository(
             before: PruefungsblockBewertungen?,
             events: List<PruefungsblockEvent>,
         ): PruefungsblockBewertungen? {
-            val firstNr = (before?.letzteEventNummer?.value ?: 0) + 1
+            val firstNummer = (before?.letzteEventNummer?.value ?: 0) + 1
             val numbered =
-                events.mapIndexed {
-                    index,
-                    event,
-                    ->
-                    EventNummer(firstNr + index) to event
-                }
+                events.mapIndexed { index, event -> EventNummer(firstNummer + index) to event }
             val after = numbered.fold(before) { state, (nummer, e) -> next(id, state, nummer, e) }
             if (after != null && numbered.isNotEmpty()) {
                 eventLog.append(id, now, aenderungsvorgang, vorgangId, numbered)

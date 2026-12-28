@@ -314,10 +314,7 @@ class JedeSeiteUiTest {
             val aenderungsvorgang =
                 Aenderungsvorgang(kennung("mklein"), BenutzerRolle.Pruefungsamt, "Test")
             val outcome =
-                repository.change(
-                    id,
-                    aenderungsvorgang,
-                ) { ActionOutcome.Accepted(events) }
+                repository.change(id, aenderungsvorgang) { ActionOutcome.Accepted(events) }
             check(outcome is ActionOutcome.Accepted)
         }
     }

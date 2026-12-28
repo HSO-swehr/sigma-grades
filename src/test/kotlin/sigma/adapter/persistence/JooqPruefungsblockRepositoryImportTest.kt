@@ -118,7 +118,7 @@ class JooqPruefungsblockRepositoryImportTest {
             .isEqualTo(PruefungsblockStammdatenGeaendert(OTHER_STAMMDATEN, reassigned))
         assertThat(events(C).map { it.nummer.value to it.event })
             .containsExactly(1 to PruefungsblockAngelegt(STAMMDATEN))
-        // One time, one Vorgangs-ID and one Aenderungsvorgang for all, other ones than before.
+        // One time, one ID and one Aenderungsvorgang for all, other ones than before.
         val imported = listOf(events(A).last(), events(B).last(), events(C).last())
         assertThat(imported.map { it.aenderungsvorgang }.toSet()).containsExactly(IMPORT)
         assertThat(imported.map { it.zeitpunkt }.toSet()).hasSize(1)

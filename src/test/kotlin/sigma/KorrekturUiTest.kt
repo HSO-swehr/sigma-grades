@@ -13,11 +13,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import sigma.KorrekturServer.Companion.GROSS
-import sigma.KorrekturServer.Companion.GROSS_NR
+import sigma.KorrekturServer.Companion.GROSS_NUMMER
 import sigma.KorrekturServer.Companion.KLAUSUR_URL
 import sigma.KorrekturServer.Companion.LEFEVRE
-import sigma.KorrekturServer.Companion.LEFEVRE_NR
-import sigma.KorrekturServer.Companion.MUELLER_NR
+import sigma.KorrekturServer.Companion.LEFEVRE_NUMMER
+import sigma.KorrekturServer.Companion.MUELLER_NUMMER
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeloescht
@@ -100,7 +100,7 @@ class KorrekturUiTest {
         press(link("Ändern (René Lefèvre 100002)"))
 
         assertThat(heading()).hasText(CHANGE)
-        assertThat(path()).isEqualTo("$KLAUSUR_URL/bewertung/$LEFEVRE_NR/aendern")
+        assertThat(path()).isEqualTo("$KLAUSUR_URL/bewertung/$LEFEVRE_NUMMER/aendern")
         assertThat(alert()).hasCount(0)
         assertAccessible(javaScript)
         // Whoever sends the empty form sees both errors, each at its field.
@@ -144,7 +144,7 @@ class KorrekturUiTest {
         press(link(DELETE))
 
         assertThat(heading()).hasText(DELETE)
-        assertThat(path()).isEqualTo("$KLAUSUR_URL/bewertung/$MUELLER_NR/loeschen")
+        assertThat(path()).isEqualTo("$KLAUSUR_URL/bewertung/$MUELLER_NUMMER/loeschen")
         assertThat(page.getByText("Das ist die letzte Bewertung")).isVisible()
         assertAccessible(javaScript)
         // The way back deletes nothing.
@@ -168,13 +168,13 @@ class KorrekturUiTest {
     @Test
     fun `whoever was too late sees the current state and confirms again`() {
         login()
-        open("$KLAUSUR_URL/bewertung/$GROSS_NR/loeschen")
+        open("$KLAUSUR_URL/bewertung/$GROSS_NUMMER/loeschen")
         tabTo(field("Begründung"))
         page.keyboard().type("Falsche Person")
         // Another tab of the same Sitzung is faster.
         val first = page
         page = first.context().newPage()
-        listOf(MUELLER_NR, LEFEVRE_NR).forEach {
+        listOf(MUELLER_NUMMER, LEFEVRE_NUMMER).forEach {
             open("$KLAUSUR_URL/bewertung/$it/loeschen")
             assertThat(page.getByText("Das ist die letzte Bewertung")).hasCount(0)
             tabTo(field("Begründung"))

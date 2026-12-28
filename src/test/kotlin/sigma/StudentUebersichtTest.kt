@@ -14,7 +14,7 @@ import sigma.KorrekturServer.Companion.KLAUSUR
 import sigma.KorrekturServer.Companion.KLAUSUR_ID
 import sigma.KorrekturServer.Companion.KLAUSUR_URL
 import sigma.KorrekturServer.Companion.MUELLER
-import sigma.KorrekturServer.Companion.MUELLER_NR
+import sigma.KorrekturServer.Companion.MUELLER_NUMMER
 import sigma.KorrekturServer.Companion.WHY
 import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerRepository
 import sigma.domain.Benutzer
@@ -151,7 +151,8 @@ class StudentUebersichtTest {
         val bewertung = "$KLAUSUR_URL/bewertung"
         assertThat(row()).isEqualTo("$CLOSED|1,3")
 
-        assertSaved("$bewertung/$MUELLER_NR/aendern", "bewertung" to "2,7", "begruendung" to WHY)
+        val change = "$bewertung/$MUELLER_NUMMER/aendern"
+        assertSaved(change, "bewertung" to "2,7", "begruendung" to WHY)
         assertThat(row()).isEqualTo("$CLOSED|2,7")
 
         val changed =

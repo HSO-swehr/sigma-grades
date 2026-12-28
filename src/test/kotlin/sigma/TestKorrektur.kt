@@ -181,9 +181,9 @@ class KorrekturServer : AutoCloseable {
         val GROSS = BewertungEingetragen(matrikelnummer("100005"), Bewertung.KRANK)
 
         /** The numbers of these events. */
-        const val MUELLER_NR = 2
-        const val LEFEVRE_NR = 3
-        const val GROSS_NR = 4
+        const val MUELLER_NUMMER = 2
+        const val LEFEVRE_NUMMER = 3
+        const val GROSS_NUMMER = 4
 
         const val WHY = "Punkte falsch addiert"
     }

@@ -269,7 +269,7 @@ class BewertungenSpeichernTest {
         write(KLAUSUR_ID, entered("100008", Bewertung.NOTE_3_0))
 
         // Every upload asks again, also for a name that was confirmed before (ADR 12).
-        listOf(3, 4).forEach { nr ->
+        listOf(3, 4).forEach { nummer ->
             val preview = upload(bewertungen(DEVIATING))
             assertThat(preview.body())
                 .contains("0 neu, 0 geändert, 1 unverändert. Wegfallende Bewertungen: 0.")
@@ -279,7 +279,7 @@ class BewertungenSpeichernTest {
 
             assertThat(save(preview, NAMEN_BESTAETIGT).statusCode()).isEqualTo(303)
 
-            assertThat(events(KLAUSUR_ID)).hasSize(nr)
+            assertThat(events(KLAUSUR_ID)).hasSize(nummer)
             assertThat(events(KLAUSUR_ID).last())
                 .isEqualTo(AbweichenderNameBestaetigt(matrikelnummer("100008"), "Hans", "Wurst"))
             assertThat(bewertungen(KLAUSUR_ID)).containsExactly("100008|3,0|f|2")

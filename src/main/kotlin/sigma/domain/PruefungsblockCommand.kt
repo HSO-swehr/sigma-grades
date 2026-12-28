@@ -176,9 +176,7 @@ private fun onSeen(
         state == null || state.entfernt ->
             ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING)
         state.letzteEventNummer != version ->
-            ActionOutcome.Rejected(
-                CommandRejection.VERSION_OUTDATED,
-            )
+            ActionOutcome.Rejected(CommandRejection.VERSION_OUTDATED)
         else -> decide(state)
     }
 
@@ -197,9 +195,7 @@ private fun onSeenBewertung(
         return ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING)
     }
     val seen =
-        state.bewertungen[matrikelnummer]?.takeIf {
-            it.letzteEventNummer == letzteEventNummer
-        }
+        state.bewertungen[matrikelnummer]?.takeIf { it.letzteEventNummer == letzteEventNummer }
     return when {
         seen == null -> ActionOutcome.Rejected(CommandRejection.BEWERTUNG_OUTDATED)
         !state.abgeschlossen -> ActionOutcome.Rejected(CommandRejection.NOT_ABGESCHLOSSEN)

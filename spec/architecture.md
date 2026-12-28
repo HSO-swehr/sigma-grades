@@ -233,8 +233,8 @@ Jedes Event gehört zu genau einem Prüfungsblock
 | `PruefungsblockAbschlussAufgehoben` | keine weiteren                          |
 
 Jedes Event enthält außerdem: globale ID, ID des Prüfungsblocks und Nummer innerhalb seiner Events,
-Zeitpunkt (vom Server), Kennung und Rolle des Benutzers, Begründung und eine Vorgangs-ID. Alle
-Events einer Aktion haben dieselbe Vorgangs-ID.
+Zeitpunkt (vom Server), Kennung und Rolle des Benutzers, Begründung und die ID des
+Änderungsvorgangs. Sie ist bei allen Events einer Aktion dieselbe.
 
 #### 5.2.3 `domain`: Befehle und Regeln
 
@@ -333,8 +333,8 @@ Was der Benutzer bestätigen muss, steht in requirements.md, für den Upload in
 [Abschnitt 4.3](requirements.md#43-bewertungen-hochladen), für den Import in
 [Abschnitt 4.1](requirements.md#41-prüfungskatalog).
 
-Der Import speichert einen Vorgang über viele Prüfungsblöcke: eine Transaktion, ein Zeitpunkt und
-eine Vorgangs-ID für alle, oder nichts. Importe laufen nacheinander
+Der Import speichert einen Änderungsvorgang über viele Prüfungsblöcke: eine Transaktion, ein
+Zeitpunkt und eine ID des Änderungsvorgangs für alle, oder nichts. Importe laufen nacheinander
 ([ADR 5](ADR/0005-event-sourcing.md)), und jeder sperrt die Prüfungsblöcke seiner Liste in fester
 Reihenfolge ([ADR 7](ADR/0007-gleichzeitige-aenderungen.md)).
 
@@ -606,6 +606,9 @@ Bewusst zurückgestellt sind:
 - **Adapter:** Baustein, der die Anwendung mit Datenbank, LDAP, Excel oder Browser verbindet
 - **Aggregate:** Prüfungsblock mit allen seinen Bewertungen. Wird als Ganzes geprüft und
   gespeichert. Im Code `PruefungsblockBewertungen`
+- **Änderungsvorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch eine
+  gemeinsame ID in der Spalte `vorgang_id`. Im Code enthält `Aenderungsvorgang` die Angaben dazu:
+  Kennung, Rolle und Begründung
 - **Art der Bewertung:** benotet oder unbenotet. Im Code `BewertungArt`
 - **Befehl:** beschreibt, was jemand tun möchte. Kann abgelehnt werden. Im Code
   `PruefungsblockCommand`
@@ -631,6 +634,7 @@ Bewusst zurückgestellt sind:
 - **Inaktiv:** Person in der Benutzerdatenbank, die in deren Quelle fehlt. Im Benutzerverzeichnis
   kommen davon nur Studenten vor
 - **Katalog:** alle Prüfungsblöcke mit ihren Stammdaten
+- **Kohorte:** Studiengang eines Studenten und, falls bekannt, sein Fachsemester
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
   ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))
 - **Korrektur:** Hinzufügen, Ändern oder Löschen einer einzelnen Bewertung nach dem Abschluss, durch
@@ -670,7 +674,6 @@ Bewusst zurückgestellt sind:
 - **Studiengang:** Eintrag einer festen Liste mit ID und Name
   ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)). Die ID heißt im Code
   `StudiengangId`
-- **Studium:** Studiengang eines Studenten und, falls bekannt, sein Fachsemester. Im Code `Kohorte`
 - **Übersicht pro Person:** alle gültigen Bewertungen eines Studenten mit dem Zustand ihrer
   Prüfungsblöcke, nur für das Prüfungsamt
   ([requirements.md, Abschnitt 4.6](requirements.md#46-prüfungsamt)). Im Code `StudentUebersicht`
@@ -678,8 +681,6 @@ Bewusst zurückgestellt sind:
   Prüfungsamt hochlädt
   ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen)). Im Code
   `UploadFile`
-- **Vorgang:** alle Events, die durch eine Aktion entstanden sind, verbunden durch die Vorgangs-ID.
-  Im Code enthält `Aenderungsvorgang` die Angaben dazu: Kennung, Rolle und Begründung
 - **Vorlage:** leere Excel-Datei mit den Spalten eines Uploads
 - **Vorschau:** zeigt vor dem Speichern eines Uploads oder Imports, was sich ändert
   ([ADR 11](ADR/0011-vorschau-im-formular.md)). Im Code `UploadPreview` und `ImportPreview`

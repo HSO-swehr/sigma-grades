@@ -11,13 +11,13 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import sigma.KorrekturServer.Companion.GROSS
-import sigma.KorrekturServer.Companion.GROSS_NR
+import sigma.KorrekturServer.Companion.GROSS_NUMMER
 import sigma.KorrekturServer.Companion.KLAUSUR
 import sigma.KorrekturServer.Companion.KLAUSUR_URL
 import sigma.KorrekturServer.Companion.LEFEVRE
-import sigma.KorrekturServer.Companion.LEFEVRE_NR
+import sigma.KorrekturServer.Companion.LEFEVRE_NUMMER
 import sigma.KorrekturServer.Companion.MUELLER
-import sigma.KorrekturServer.Companion.MUELLER_NR
+import sigma.KorrekturServer.Companion.MUELLER_NUMMER
 import sigma.KorrekturServer.Companion.PROJEKT_ID
 import sigma.KorrekturServer.Companion.WHY
 import sigma.domain.Bewertung
@@ -90,17 +90,17 @@ class BewertungAendernTest {
         server.sql("DELETE FROM benutzer WHERE kennung = 'jgross'")
 
         fun link(
-            nr: Int,
+            nummer: Int,
             who: String,
-        ) = "<a href=\"${url(nr)}\">Ändern<span class=\"nur-vorlesen\"> ($who)</span></a>"
+        ) = "<a href=\"${url(nummer)}\">Ändern<span class=\"nur-vorlesen\"> ($who)</span></a>"
 
         val page = pruefungsamt.get(KLAUSUR_URL).body()
 
         assertThat(tableRows(page)).containsExactly(
             "$HEADERS|Korrektur",
-            "Lefèvre|René|100002|2,0|${link(LEFEVRE_NR, "René Lefèvre 100002")}",
-            "Müller|Anna|100001|1,3|${link(MUELLER_NR, "Anna Müller 100001")}",
-            "nicht im Benutzerverzeichnis|100005|krank|${link(GROSS_NR, "100005")}",
+            "Lefèvre|René|100002|2,0|${link(LEFEVRE_NUMMER, "René Lefèvre 100002")}",
+            "Müller|Anna|100001|1,3|${link(MUELLER_NUMMER, "Anna Müller 100001")}",
+            "nicht im Benutzerverzeichnis|100005|krank|${link(GROSS_NUMMER, "100005")}",
         )
         // Nothing changes for the Pruefer.
         val pruefer = server.loggedIn("tfischer").get(KLAUSUR_URL).body()
@@ -125,8 +125,8 @@ class BewertungAendernTest {
         val answers =
             server.withoutChange {
                 listOf(
-                    pruefungsamt.get(url(MUELLER_NR)),
-                    pruefungsamt.get(url(MUELLER_NR, LOESCHEN)),
+                    pruefungsamt.get(url(MUELLER_NUMMER)),
+                    pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN)),
                 )
             }
         assertThat(answers).allSatisfy {
@@ -142,7 +142,7 @@ class BewertungAendernTest {
 
     @Test
     fun `the page for changing shows the Bewertung and offers the values of the Art`() {
-        val page = server.withoutChange { pruefungsamt.get(url(MUELLER_NR)) }
+        val page = server.withoutChange { pruefungsamt.get(url(MUELLER_NUMMER)) }
 
         assertThat(page.statusCode()).isEqualTo(200)
         assertThat(page.body())
@@ -150,7 +150,7 @@ class BewertungAendernTest {
             .contains(backLink(KLAUSUR_URL, "Analysis, Mathematik 1"))
             .contains("<dd>Analysis</dd>", "<dd>01.02.2027</dd>", "<dd>benotet</dd>")
             .contains("<dd>Anna Müller</dd>", "<dd>100001</dd>", "<dd>1,3</dd>")
-            .contains("<a href=\"${url(MUELLER_NR, LOESCHEN)}\">Bewertung löschen</a>")
+            .contains("<a href=\"${url(MUELLER_NUMMER, LOESCHEN)}\">Bewertung löschen</a>")
             .contains("<a href=\"$KLAUSUR_URL\">Abbrechen</a>")
             .contains(
                 "Höchstens 500 Zeichen. Die Begründung wird dauerhaft gespeichert und lässt sich " +
@@ -160,7 +160,7 @@ class BewertungAendernTest {
             // A browser would cut off a longer text without a word.
             .doesNotContain("maxlength", "<p role=\"alert\">", GONE, NOT_ABGESCHLOSSEN)
         val form = TestForm(page)
-        assertThat(form.action).isEqualTo(url(MUELLER_NR))
+        assertThat(form.action).isEqualTo(url(MUELLER_NUMMER))
         assertThat(form.hidden).containsOnlyKeys("_csrf", "matrikelnummer")
         assertThat(form.begruendung).isEmpty()
         assertThat(form.chosen).isEmpty()
@@ -194,7 +194,7 @@ class BewertungAendernTest {
         val projekt = server.bewertungen(PROJEKT_ID)
 
         val response =
-            change(pruefungsamt.get(url(MUELLER_NR)), "1,7", " Punkte\r\n falsch\taddiert ")
+            change(pruefungsamt.get(url(MUELLER_NUMMER)), "1,7", " Punkte\r\n falsch\taddiert ")
 
         assertSaved(response, "Die Bewertung wurde geändert.")
         assertThat(server.newEvents()).containsExactly(
@@ -219,7 +219,7 @@ class BewertungAendernTest {
 
     @Test
     fun `all errors of the input appear at once, and the input stays`() {
-        val page = pruefungsamt.get(url(MUELLER_NR))
+        val page = pruefungsamt.get(url(MUELLER_NUMMER))
 
         val empty = refused { change(page, "", " \r\n\t") }
         assertThat(empty.body())
@@ -255,7 +255,7 @@ class BewertungAendernTest {
 
     @Test
     fun `the page for deleting shows the Bewertung and what happens`() {
-        val page = server.withoutChange { pruefungsamt.get(url(GROSS_NR, LOESCHEN)) }
+        val page = server.withoutChange { pruefungsamt.get(url(GROSS_NUMMER, LOESCHEN)) }
 
         assertThat(page.statusCode()).isEqualTo(200)
         assertThat(page.body())
@@ -269,14 +269,14 @@ class BewertungAendernTest {
             ).contains("Die gelöschte Bewertung bleibt protokolliert.", "Höchstens 500 Zeichen.")
             .contains("<a href=\"$KLAUSUR_URL\">Abbrechen</a>")
             .doesNotContain("<p role=\"alert\">", IS_LAST, "maxlength")
-        assertThat(TestForm(page).action).isEqualTo(url(GROSS_NR, LOESCHEN))
+        assertThat(TestForm(page).action).isEqualTo(url(GROSS_NUMMER, LOESCHEN))
     }
 
     @Test
     fun `deleting one of several gives one complete event, and only this student sees nothing`() {
         assertThat(server.note("jgross")).isEqualTo("krank")
 
-        val response = delete(pruefungsamt.get(url(GROSS_NR, LOESCHEN)))
+        val response = delete(pruefungsamt.get(url(GROSS_NUMMER, LOESCHEN)))
 
         assertSaved(response, "Die Bewertung wurde gelöscht.")
         assertThat(server.newEvents())
@@ -297,7 +297,7 @@ class BewertungAendernTest {
     fun `the last deletion also revokes the Abschluss, in the same Aenderungsvorgang`() {
         leaveOne()
         val projekt = server.bewertungen(PROJEKT_ID)
-        val page = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
+        val page = pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))
         assertThat(page.body())
             .contains(IS_LAST, "Der Prüfungsblock ist danach ohne Bewertungen.")
             .doesNotContain("<p role=\"alert\">")
@@ -357,7 +357,8 @@ class BewertungAendernTest {
         assertThat(changeStammdaten().body()).contains("<a href=\"#gesperrt\">")
         assertThat(server.klausur().stammdaten).isEqualTo(KLAUSUR)
 
-        assertThat(delete(pruefungsamt.get(url(MUELLER_NR, LOESCHEN))).statusCode()).isEqualTo(303)
+        assertThat(delete(pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))).statusCode())
+            .isEqualTo(303)
 
         assertThat(changeStammdaten().statusCode()).isEqualTo(303)
         assertThat(server.klausur().stammdaten).isEqualTo(neu)
@@ -372,7 +373,7 @@ class BewertungAendernTest {
 
     @Test
     fun `deleting needs a Begruendung, and the input stays`() {
-        val page = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
+        val page = pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))
 
         mapOf(
             " \r\n " to "Bitte geben Sie eine Begründung ein.",
@@ -391,8 +392,8 @@ class BewertungAendernTest {
 
     @Test
     fun `the recalculation from the events gives the same state`() {
-        assertThat(change(pruefungsamt.get(url(MUELLER_NR)), "5,0").statusCode()).isEqualTo(303)
-        listOf(LEFEVRE_NR, GROSS_NR).forEach {
+        assertThat(change(pruefungsamt.get(url(MUELLER_NUMMER)), "5,0").statusCode()).isEqualTo(303)
+        listOf(LEFEVRE_NUMMER, GROSS_NUMMER).forEach {
             assertThat(delete(pruefungsamt.get(url(it, LOESCHEN))).statusCode()).isEqualTo(303)
         }
         val withOne = server.data()
@@ -413,8 +414,8 @@ class BewertungAendernTest {
     @Test
     fun `of two changes of the same Bewertung the second one is refused and shown again`() {
         val other = server.loggedIn("mklein")
-        val page = other.get(url(MUELLER_NR))
-        val first = change(pruefungsamt.get(url(MUELLER_NR)), "1,7")
+        val page = other.get(url(MUELLER_NUMMER))
+        val first = change(pruefungsamt.get(url(MUELLER_NUMMER)), "1,7")
         assertThat(first.statusCode()).isEqualTo(303)
 
         val refused = refused { change(page, "2,3", "Aufgabe 3\r\nübersehen", by = other) }
@@ -434,7 +435,7 @@ class BewertungAendernTest {
 
     @Test
     fun `the same form for changing twice saves once and does not deny it`() {
-        val page = pruefungsamt.get(url(MUELLER_NR))
+        val page = pruefungsamt.get(url(MUELLER_NUMMER))
         assertThat(change(page, "1,7").statusCode()).isEqualTo(303)
 
         val again = refused { change(page, "1,7") }
@@ -445,8 +446,8 @@ class BewertungAendernTest {
 
     @Test
     fun `after a change nobody deletes the Bewertung with an old page`() {
-        val page = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
-        assertThat(change(pruefungsamt.get(url(MUELLER_NR)), "1,7").statusCode()).isEqualTo(303)
+        val page = pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))
+        assertThat(change(pruefungsamt.get(url(MUELLER_NUMMER)), "1,7").statusCode()).isEqualTo(303)
 
         val refused = refused { delete(page, "Falsche\r\nPerson") }
 
@@ -459,8 +460,8 @@ class BewertungAendernTest {
 
     @Test
     fun `after the deletion nobody changes or deletes the Bewertung with an old page`() {
-        val changing = pruefungsamt.get(url(MUELLER_NR))
-        val deleting = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
+        val changing = pruefungsamt.get(url(MUELLER_NUMMER))
+        val deleting = pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))
         assertThat(delete(deleting).statusCode()).isEqualTo(303)
 
         val answers = listOf(refused { change(changing, "1,7") }, refused { delete(deleting) })
@@ -472,7 +473,7 @@ class BewertungAendernTest {
             assertNoForm(it)
         }
         // The addresses with the old number and with that of the deletion.
-        listOf(MUELLER_NR, 6).forEach {
+        listOf(MUELLER_NUMMER, 6).forEach {
             listOf(AENDERN, LOESCHEN).forEach { action ->
                 val page = pruefungsamt.get(url(it, action))
                 assertThat(page.statusCode()).isEqualTo(200)
@@ -485,7 +486,7 @@ class BewertungAendernTest {
     @Test
     fun `the same form for the last deletion twice deletes once and does not deny it`() {
         leaveOne()
-        val page = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
+        val page = pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))
         assertThat(delete(page).statusCode()).isEqualTo(303)
 
         val again = refused { delete(page) }
@@ -499,8 +500,8 @@ class BewertungAendernTest {
 
     @Test
     fun `an old form fails after the Bewertung was deleted and added again`() {
-        val changing = pruefungsamt.get(url(MUELLER_NR))
-        val deleting = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
+        val changing = pruefungsamt.get(url(MUELLER_NUMMER))
+        val deleting = pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))
         // With the same value, so only the number tells the difference.
         server.write(BewertungGeloescht(MUELLER.matrikelnummer, MUELLER.bewertung), MUELLER)
 
@@ -517,7 +518,7 @@ class BewertungAendernTest {
     @Test
     fun `of eight changes of the same Bewertung at the same time exactly one is saved`() {
         val clients = List(8) { server.loggedIn("uhoffmann") }
-        val pages = clients.map { it.get(url(MUELLER_NR)) }
+        val pages = clients.map { it.get(url(MUELLER_NUMMER)) }
         val values = listOf("1,0", "1,7", "2,0", "2,3", "2,7", "3,0", "3,3", "3,7")
 
         val responses =
@@ -538,9 +539,9 @@ class BewertungAendernTest {
 
     @Test
     fun `changes of other Bewertungen and of the Stammdaten do not matter`() {
-        val first = pruefungsamt.get(url(MUELLER_NR))
-        val second = pruefungsamt.get(url(LEFEVRE_NR))
-        val third = pruefungsamt.get(url(GROSS_NR, LOESCHEN))
+        val first = pruefungsamt.get(url(MUELLER_NUMMER))
+        val second = pruefungsamt.get(url(LEFEVRE_NUMMER))
+        val third = pruefungsamt.get(url(GROSS_NUMMER, LOESCHEN))
         val neu = KLAUSUR.copy(pruefer = emptySet())
         server.write(PruefungsblockStammdatenGeaendert(KLAUSUR, neu))
 
@@ -553,9 +554,9 @@ class BewertungAendernTest {
     @Test
     fun `Korrekturen of different Bewertungen at the same time are all saved`() {
         val clients = List(3) { server.loggedIn("uhoffmann") }
-        val first = clients[0].get(url(MUELLER_NR))
-        val second = clients[1].get(url(LEFEVRE_NR))
-        val third = clients[2].get(url(GROSS_NR, LOESCHEN))
+        val first = clients[0].get(url(MUELLER_NUMMER))
+        val second = clients[1].get(url(LEFEVRE_NUMMER))
+        val third = clients[2].get(url(GROSS_NUMMER, LOESCHEN))
 
         val responses =
             simultaneously(
@@ -574,9 +575,9 @@ class BewertungAendernTest {
     @Test
     fun `with exactly two Bewertungen the second deletion is refused first`() {
         server.write(BewertungGeloescht(GROSS.matrikelnummer, GROSS.bewertung))
-        val first = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
+        val first = pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))
         val other = server.loggedIn("mklein")
-        val second = other.get(url(LEFEVRE_NR, LOESCHEN))
+        val second = other.get(url(LEFEVRE_NUMMER, LOESCHEN))
         assertThat(listOf(first, second))
             .allSatisfy { assertThat(it.body()).doesNotContain(IS_LAST) }
         assertThat(delete(first).statusCode()).isEqualTo(303)
@@ -603,8 +604,8 @@ class BewertungAendernTest {
             val clients = List(2) { server.loggedIn("uhoffmann") }
             val pages =
                 listOf(
-                    clients[0].get(url(MUELLER_NR, LOESCHEN)),
-                    clients[1].get(url(LEFEVRE_NR, LOESCHEN)),
+                    clients[0].get(url(MUELLER_NUMMER, LOESCHEN)),
+                    clients[1].get(url(LEFEVRE_NUMMER, LOESCHEN)),
                 )
 
             val responses =
@@ -627,8 +628,8 @@ class BewertungAendernTest {
         val clients = List(2) { server.loggedIn("uhoffmann") }
         val pages =
             listOf(
-                clients[0].get(url(MUELLER_NR, LOESCHEN)),
-                clients[1].get(url(LEFEVRE_NR, LOESCHEN)),
+                clients[0].get(url(MUELLER_NUMMER, LOESCHEN)),
+                clients[1].get(url(LEFEVRE_NUMMER, LOESCHEN)),
             )
 
         val responses =
@@ -642,7 +643,7 @@ class BewertungAendernTest {
     @Test
     fun `a deletion is also refused if the Abschluss would stay unexpectedly`() {
         leaveOne()
-        val page = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
+        val page = pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))
         assertThat(page.body()).contains(IS_LAST)
         server.write(LEFEVRE)
 
@@ -656,8 +657,8 @@ class BewertungAendernTest {
 
     @Test
     fun `nothing is corrected after somebody has revoked the Abschluss`() {
-        val changing = pruefungsamt.get(url(MUELLER_NR))
-        val deleting = pruefungsamt.get(url(MUELLER_NR, LOESCHEN))
+        val changing = pruefungsamt.get(url(MUELLER_NUMMER))
+        val deleting = pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))
         server.write(PruefungsblockAbschlussAufgehoben)
 
         val answers = listOf(refused { change(changing, "1,7") }, refused { delete(deleting) })
@@ -673,7 +674,7 @@ class BewertungAendernTest {
     @Test
     fun `the Bewertung of a student who has left the university can be changed`() {
         server.sql("UPDATE benutzer SET aktiv = false WHERE kennung = 'amueller'")
-        val page = pruefungsamt.get(url(MUELLER_NR))
+        val page = pruefungsamt.get(url(MUELLER_NUMMER))
         assertThat(page.body()).contains("<dd>Anna Müller</dd>")
 
         assertThat(change(page, "1,7").statusCode()).isEqualTo(303)
@@ -683,20 +684,21 @@ class BewertungAendernTest {
 
     @Test
     fun `the Bewertung of a missing person can be deleted but not changed`() {
-        val old = pruefungsamt.get(url(MUELLER_NR))
+        val old = pruefungsamt.get(url(MUELLER_NUMMER))
         server.sql("DELETE FROM benutzer WHERE kennung = 'amueller'")
 
-        val page = pruefungsamt.get(url(MUELLER_NR))
+        val page = pruefungsamt.get(url(MUELLER_NUMMER))
         assertThat(page.body())
             .contains(UNKNOWN_PERSON, "<dd>nicht im Benutzerverzeichnis</dd>", "<dd>100001</dd>")
-            .contains("<a href=\"${url(MUELLER_NR, LOESCHEN)}\">Bewertung löschen</a>")
+            .contains("<a href=\"${url(MUELLER_NUMMER, LOESCHEN)}\">Bewertung löschen</a>")
             .doesNotContain("<p role=\"alert\">")
         assertNoForm(page)
         val sent = refused { change(old, "1,7") }
         assertThat(sent.body()).contains(NOT_SAVED, UNKNOWN_PERSON)
         assertNoForm(sent)
 
-        assertThat(delete(pruefungsamt.get(url(MUELLER_NR, LOESCHEN))).statusCode()).isEqualTo(303)
+        assertThat(delete(pruefungsamt.get(url(MUELLER_NUMMER, LOESCHEN))).statusCode())
+            .isEqualTo(303)
         assertThat(server.valid()).containsExactly("100002 2,0", "100005 krank")
     }
 
@@ -714,16 +716,16 @@ class BewertungAendernTest {
         val other = server.loggedIn(kennung)
 
         server.withoutChange {
-            listOf(MUELLER_NR, 99).forEach { nr ->
+            listOf(MUELLER_NUMMER, 99).forEach { nummer ->
                 listOf(AENDERN, LOESCHEN).forEach { action ->
-                    assertUnknownAddress(other.get(url(nr, action)), other)
-                    assertUnknownAddress(post(other, url(nr, action)), other)
+                    assertUnknownAddress(other.get(url(nummer, action)), other)
+                    assertUnknownAddress(post(other, url(nummer, action)), other)
                 }
             }
         }
         // Also before the Abschluss, when the Pruefungsamt sees an explanation.
         server.write(PruefungsblockAbschlussAufgehoben)
-        assertUnknownAddress(other.get(url(MUELLER_NR)), other)
+        assertUnknownAddress(other.get(url(MUELLER_NUMMER)), other)
     }
 
     @Test
@@ -737,7 +739,7 @@ class BewertungAendernTest {
 
         val addresses =
             listOf("$removed", "${pruefungsblockId(99)}", "1").map {
-                "/pruefungsblock/$it/bewertung/$MUELLER_NR"
+                "/pruefungsblock/$it/bewertung/$MUELLER_NUMMER"
             } +
                 listOf("0", "-2", "02", "2%20", "abc", "4294967298", "9".repeat(30)).map {
                     "$KLAUSUR_URL/bewertung/$it"
@@ -765,7 +767,7 @@ class BewertungAendernTest {
             { delete(it) },
         ).zip(listOf(AENDERN, LOESCHEN)).forEach { (send, action) ->
             restore()
-            val page = pruefungsamt.get(url(MUELLER_NR, action))
+            val page = pruefungsamt.get(url(MUELLER_NUMMER, action))
             server.sql(
                 "UPDATE benutzer SET rolle = nullif('$rolle', '') WHERE kennung = 'uhoffmann'",
             )
@@ -784,7 +786,7 @@ class BewertungAendernTest {
         val fields = arrayOf(field, "bewertung" to "1,7", "begruendung" to WHY)
 
         listOf(AENDERN, LOESCHEN).forEach {
-            val form = TestForm(pruefungsamt.get(url(MUELLER_NR, it)))
+            val form = TestForm(pruefungsamt.get(url(MUELLER_NUMMER, it)))
             val answer = refused { form.send(pruefungsamt, *fields) }
             assertThat(answer.body()).contains(GONE_MEANWHILE)
         }
@@ -792,7 +794,7 @@ class BewertungAendernTest {
 
     @Test
     fun `the number and the Matrikelnummer must belong to the same Bewertung`() {
-        val form = TestForm(pruefungsamt.get(url(MUELLER_NR)))
+        val form = TestForm(pruefungsamt.get(url(MUELLER_NUMMER)))
 
         val answer =
             refused {
@@ -806,14 +808,14 @@ class BewertungAendernTest {
 
         // The page is about the Bewertung of the form, with its own number.
         assertThat(answer.body()).contains(OUTDATED, "<dd>René Lefèvre</dd>")
-        assertThat(TestForm(answer).action).isEqualTo(url(LEFEVRE_NR))
+        assertThat(TestForm(answer).action).isEqualTo(url(LEFEVRE_NUMMER))
     }
 
     @Test
     fun `a Korrektur needs a CSRF token and a login`() {
         server.withoutChange {
             listOf(AENDERN, LOESCHEN).forEach { action ->
-                val url = url(MUELLER_NR, action)
+                val url = url(MUELLER_NUMMER, action)
                 val fields =
                     arrayOf(
                         "matrikelnummer" to "100001",
@@ -841,7 +843,7 @@ class BewertungAendernTest {
         server.sql("UPDATE benutzer SET nachname = '$html' WHERE kennung = 'amueller'")
 
         val table = pruefungsamt.get(KLAUSUR_URL)
-        val changing = pruefungsamt.get(url(MUELLER_NR))
+        val changing = pruefungsamt.get(url(MUELLER_NUMMER))
         val refused = change(changing, "", html)
         val invisible = change(changing, "taeuschung", "$html\u0000")
         val changed = change(changing, "taeuschung", html)
@@ -885,9 +887,9 @@ class BewertungAendernTest {
     // ---------- Helpers ----------
 
     private fun url(
-        nr: Int,
+        nummer: Int,
         action: String = AENDERN,
-    ) = "$KLAUSUR_URL/bewertung/$nr/$action"
+    ) = "$KLAUSUR_URL/bewertung/$nummer/$action"
 
     /** Sends the form for changing of the [page], which [by] has opened. */
     private fun change(

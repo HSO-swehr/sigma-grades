@@ -282,9 +282,9 @@ class EvolveTest {
     fun `fails if a number is missing or repeated`() {
         val state = evolve(null, ANGELEGT, EventNummer(1))
 
-        listOf(1, 3).forEach { nr ->
+        listOf(1, 3).map(::EventNummer).forEach { nummer ->
             assertThatIllegalStateException()
-                .isThrownBy { evolve(state, BewertungEingetragen(A, NOTE_1_3), EventNummer(nr)) }
+                .isThrownBy { evolve(state, BewertungEingetragen(A, NOTE_1_3), nummer) }
                 .withMessageContaining("does not follow 1")
         }
     }
