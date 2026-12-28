@@ -44,6 +44,21 @@ user stories.
 - Credentials are stored only on the VM, never in the repository.
 - Development, tests and the test system use invented data only.
 
+## Database
+
+The database is PostgreSQL. The user `sigma_migration` owns the database `sigma`, the user
+`sigma_app` runs the application.
+
+- **Local instance** (`tools/run-local start`): reachable only from this machine, without password.
+  The port changes with every start, so read it from the file:
+  `psql -h 127.0.0.1 -p "$(cat /tmp/sigma-local/postgres/port)" -U sigma_migration sigma`
+- **Test system:** the database runs in the container `sigma-db-1`. Run this on the host, not in
+  the devcontainer: `docker exec -it sigma-db-1 psql -U sigma_migration -d sigma`
+- **Passwords** of the test system are in `deploy/settings.env` on the server, never in the
+  repository.
+- Changes with `UPDATE` or `DELETE` on a running instance spoil a manual test. Read only, unless
+  the developer asks otherwise.
+
 ## Definition of Done
 
 A user story is done when all points that apply to it are met.
