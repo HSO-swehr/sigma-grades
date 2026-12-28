@@ -420,7 +420,7 @@ footer p {
 }
 
 .kasten > :last-child,
-.kasten > form:last-child > :last-child {
+.kasten > :is(form, fieldset, details):last-child > :last-child {
     margin-bottom: 0;
 }
 
@@ -614,6 +614,11 @@ td li {
     list-style: none;
 }
 
+/* Such a list can contain whole sentences, for example the errors of a row. */
+td:has(li) {
+    min-width: 18rem;
+}
+
 /*
  * Students read their Noten without scrolling, also within the table: the names of a Pruefung
  * break anywhere if a word is longer than the column. "break-word" of Pico has no effect on the
@@ -649,6 +654,10 @@ td li {
 /* Pico makes the label of a checkbox as wide as its longest word, even on a narrow screen. */
 label {
     max-width: 100%;
+}
+
+label,
+fieldset legend {
     font-weight: 600;
 }
 
@@ -664,6 +673,71 @@ label {
     width: auto;
     max-width: 100%;
     margin: 0;
+}
+
+/* Short fields next to each other, each with its error. */
+.nebeneinander {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+}
+
+.nebeneinander > * {
+    flex: 0 1 14rem;
+}
+
+/* A hint and an error belong to the field above them. */
+.feldhinweis,
+.feldfehler {
+    margin-top: -0.6rem;
+}
+
+.feldhinweis p {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.feldfehler strong {
+    color: var(--error);
+}
+
+/* Choices, one below the other. */
+fieldset ul {
+    padding: 0;
+}
+
+fieldset li {
+    list-style: none;
+}
+
+/* A long text stays next to its checkbox and does not continue below it. */
+fieldset label:not([for]) {
+    display: flex;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+fieldset label:not([for]) > input {
+    flex: none;
+    margin-top: 0.125em;
+}
+
+fieldset label + .feldfehler {
+    margin-top: 0;
+}
+
+/* The confirmation below a table. */
+:is(.tabelle, .bewertungen) + p {
+    margin-top: 1rem;
+}
+
+/* As many columns as fit, read from top to bottom. */
+.spalten {
+    columns: 17rem;
+}
+
+.spalten li {
+    break-inside: avoid;
 }
 
 /* The button at the end of a form and the link next to it. */
@@ -682,6 +756,24 @@ fieldset {
 /* The space comes from the paragraph around the field. */
 p > :is(input, select, textarea):last-child {
     margin-bottom: 0;
+}
+
+/* ---------- Help ---------- */
+
+.hilfe {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+}
+
+/*
+ * The help also appears while the mouse is on it, as if it were open. A rule of its own, because
+ * older browsers skip a whole rule if they do not know the selector. There it opens with a click.
+ */
+@media (hover: hover) {
+    .hilfe:hover::details-content {
+        content-visibility: visible;
+    }
 }
 
 /* ---------- Special settings of the user ---------- */

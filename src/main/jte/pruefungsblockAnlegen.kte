@@ -1,7 +1,9 @@
 @import sigma.adapter.web.ANLEGEN
 @import sigma.adapter.web.FieldError
+@import sigma.adapter.web.LISTE
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.PruefungsblockForm
+@import sigma.adapter.web.backToList
 @import sigma.application.KatalogChoices
 
 @param page: Page
@@ -9,13 +11,14 @@
 @param choices: KatalogChoices
 @param errors: List<FieldError>
 
-@template.layout(title = "Prüfungsblock anlegen", page = page, content = @`
+@template.layout(title = "Prüfungsblock anlegen", page = page, narrow = true, back = backToList(checkNotNull(page.benutzer)), message = @`
     @template.pruefungsblockFehlerliste(errors = errors, intro = "Der Prüfungsblock wurde nicht angelegt. Bitte korrigieren Sie diese Angaben:")
+`, content = @`
     <p>Prüfer*innen und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht.</p>
     <%-- Without the validation of the browser, which only shows one error at a time. --%>
     <form method="post" action="${ANLEGEN}" novalidate>
         @template.csrf(page = page)
         @template.pruefungsblockFelder(form = form, choices = choices, errors = errors, action = ANLEGEN, notSaved = "Der Prüfungsblock ist noch nicht angelegt.", locked = null, dropped = null)
-        <p><button name="aktion" value="anlegen">Prüfungsblock anlegen</button></p>
+        @template.absenden(button = @`<button name="aktion" value="anlegen">Prüfungsblock anlegen</button>`, cancelUrl = LISTE)
     </form>
 `)

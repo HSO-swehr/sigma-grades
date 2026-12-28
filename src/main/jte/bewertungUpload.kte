@@ -1,40 +1,47 @@
 @import sigma.adapter.web.BewertungUploadView
+@import sigma.adapter.web.MessageKind
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.VORLAGE
 
 @param page: Page
 @param view: BewertungUploadView
 
-@template.layout(title = "Bewertungen hochladen", page = page, content = @`
+@template.layout(title = "Bewertungen hochladen", page = page, back = view.back, message = @`
     @if(view.error != null)
-        <div role="alert">
-            <p><a href="#datei">${view.error.text}</a>@if(view.error.vorlage != null) Die <a href="${VORLAGE}" download>Vorlage</a>${view.error.vorlage}@endif</p>
-            @if(view.error.rejected)
-                <p>Die Datei wurde nicht angenommen.</p>
-            @endif
-        </div>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <div role="alert">
+                <p><a href="#datei">${view.error.text}</a>@if(view.error.vorlage != null) Die <a href="${VORLAGE}" download>Vorlage</a>${view.error.vorlage}@endif</p>
+                @if(view.error.rejected)
+                    <p>Die Datei wurde nicht angenommen.</p>
+                @endif
+            </div>
+        `)
     @endif
     @if(view.notSaved != null || view.rejected != null)
-        <div role="alert">
-            @if(view.notSaved != null)
-                <p>${view.notSaved}</p>
-            @endif
-            @if(view.rejected != null)
-                <p>${view.rejected.summary}</p>
-                @if(view.rejected.unknownHint != null)
-                    <p>${view.rejected.unknownHint}</p>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <div role="alert">
+                @if(view.notSaved != null)
+                    <p>${view.notSaved}</p>
                 @endif
-            @endif
-        </div>
+                @if(view.rejected != null)
+                    <p>${view.rejected.summary}</p>
+                    @if(view.rejected.unknownHint != null)
+                        <p>${view.rejected.unknownHint}</p>
+                    @endif
+                @endif
+            </div>
+        `)
     @endif
+    @if(view.abgeschlossen)
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p>Dieser Prüfungsblock ist abgeschlossen. Es können keine Bewertungen mehr hochgeladen werden.</p>
+        `)
+    @endif
+`, content = @`
     @if(view.rejected != null)
-        <%--
-            No links in the tables: they would lead away from a page that only answers a form. A
-            table that is wider than the screen scrolls in its region, also with the keyboard.
-        --%>
-        <div class="tabelle" role="region" aria-labelledby="fehler-titel" tabindex="0">
-            <table>
-                <caption id="fehler-titel">${view.rejected.caption}</caption>
+        <%-- No links in the tables: they would lead away from a page that only answers a form. --%>
+        <section class="kasten">
+            @template.tabelle(id = "fehler", caption = "${view.rejected.caption}", content = @`
                 <thead>
                     <tr>
                         <th scope="col">Zeile</th>
@@ -63,38 +70,40 @@
                         </tr>
                     @endfor
                 </tbody>
-            </table>
-        </div>
+            `)
+        </section>
         @if(view.rejected.deviations.isNotEmpty())
-            <p>Diese Namen passen nicht zur Matrikelnummer. Das sind keine Fehler. Bitte prüfen Sie, ob die Matrikelnummer stimmt.</p>
-            @template.abweichendeNamen(rows = view.rejected.deviations)
+            <section class="kasten">
+                <p>Diese Namen passen nicht zur Matrikelnummer. Das sind keine Fehler. Bitte prüfen Sie, ob die Matrikelnummer stimmt.</p>
+                @template.abweichendeNamen(rows = view.rejected.deviations)
+            </section>
         @endif
     @endif
     @template.bewertungenPruefungsblock(stammdaten = view.stammdaten)
-    @if(view.abgeschlossen)
-        <p>Dieser Prüfungsblock ist abgeschlossen. Es können keine Bewertungen mehr hochgeladen werden.</p>
-    @else
-        <p>Nach dem Hochladen zeigt eine Vorschau, was sich ändert. Gespeichert wird erst, wenn Sie die Vorschau bestätigen.</p>
-        @if(view.replaces != null)
-            <p>${view.replaces}</p>
-        @endif
-        <p>Die Datei ist eine Excel-Datei (.xlsx) mit höchstens 5 MB. Gelesen wird das erste Tabellenblatt. Die erste Zeile enthält die Überschriften, jede weitere Zeile ist eine Bewertung. Erlaubt sind höchstens ${view.maxRows} Bewertungen. Die Reihenfolge der Spalten ist frei, weitere Spalten und leere Zeilen werden übergangen. Bei Überschriften und Bewertungen zählt Groß- und Kleinschreibung nicht.</p>
-        <p>Die Datei braucht diese vier Spalten:</p>
-        <ul>
-            @for(column in view.columns)
-                <li><strong>${column.title}</strong>@if(column.others != null), auch ${column.others}@endif</li>
-            @endfor
-        </ul>
-        <p>Erlaubte Bewertungen: ${view.erlaubt}.@if(view.benotet) Eine Note darf auch mit Punkt geschrieben sein, zum Beispiel 1.3.@endif</p>
-        <p><a href="${VORLAGE}" download>Leere Vorlage herunterladen (.xlsx)</a>. In der Vorlage ist die Spalte Bewertung als Text formatiert, damit Excel aus der Eingabe 1.3 kein Datum macht.</p>
-        <form method="post" action="${view.url}" enctype="multipart/form-data">
-            @template.csrf(page = page)
-            <p>
-                <label for="datei">Excel-Datei</label>
-                <input type="file" id="datei" name="datei" accept=".xlsx">
-            </p>
-            <p><button name="aktion" value="pruefen">Datei prüfen</button></p>
-        </form>
+    @if(!view.abgeschlossen)
+        <section class="kasten">
+            <h2>Datei wählen</h2>
+            <form method="post" action="${view.url}" enctype="multipart/form-data">
+                @template.csrf(page = page)
+                @template.dateiFeld(hint = "Excel-Datei (.xlsx) mit den Spalten ${view.columnTitles}, höchstens 5 MB.")
+                <p><a href="${VORLAGE}" download>Leere Vorlage herunterladen (.xlsx)</a></p>
+                <p>Nach dem Hochladen zeigt eine Vorschau, was sich ändert. Gespeichert wird erst, wenn Sie die Vorschau bestätigen.</p>
+                @if(view.replaces != null)
+                    @template.meldung(kind = MessageKind.WARNING, content = @`<p>${view.replaces}</p>`)
+                @endif
+                @template.absenden(button = @`<button name="aktion" value="pruefen">Datei prüfen</button>`, cancelUrl = view.back.url)
+            </form>
+            @template.hilfe(title = "Aufbau der Datei", content = @`
+                <p>Gelesen wird das erste Tabellenblatt. Die erste Zeile enthält die Überschriften, jede weitere Zeile ist eine Bewertung. Erlaubt sind höchstens ${view.maxRows} Bewertungen. Die Reihenfolge der Spalten ist frei, weitere Spalten und leere Zeilen werden übergangen. Bei Überschriften und Bewertungen zählt Groß- und Kleinschreibung nicht.</p>
+                <p>Die Datei braucht diese vier Spalten:</p>
+                <ul>
+                    @for(column in view.columns)
+                        <li><strong>${column.title}</strong>@if(column.others != null), auch ${column.others}@endif</li>
+                    @endfor
+                </ul>
+                <p>Erlaubte Bewertungen: ${view.erlaubt}.@if(view.benotet) Eine Note darf auch mit Punkt geschrieben sein, zum Beispiel 1.3.@endif</p>
+                <p>In der Vorlage ist die Spalte Bewertung als Text formatiert, damit Excel aus der Eingabe 1.3 kein Datum macht.</p>
+            `)
+        </section>
     @endif
-    <p><a href="${view.back}">Zurück zum Prüfungsblock</a></p>
 `)

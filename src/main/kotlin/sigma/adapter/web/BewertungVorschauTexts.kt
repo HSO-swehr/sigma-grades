@@ -38,6 +38,7 @@ class UploadPreviewView(
 ) {
     /** The address of the form. */
     val url: String = preview.target.id.uploadUrl
+    val back: BackLink = backToPruefungsblock(preview.target.id, preview.target.stammdaten)
     val stammdaten: PruefungsblockStammdaten = preview.target.stammdaten
 
     /** The Pruefungsblock or a name has changed since the last preview. */

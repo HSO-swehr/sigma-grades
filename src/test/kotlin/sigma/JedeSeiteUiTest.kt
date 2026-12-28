@@ -93,10 +93,12 @@ private const val MESSAGES =
             example.remove()
             return color
         }
-        return [...document.querySelectorAll('.meldung')].map(e => {
+        const texts = [...document.querySelectorAll('main :is([role=alert], [role=status])')]
+        const withoutColor = texts.filter(e => !e.closest('.meldung')).map(e => e.outerHTML)
+        return withoutColor.concat([...document.querySelectorAll('.meldung')].map(e => {
             const color = getComputedStyle(e).borderLeftColor
             return kinds.find(kind => colorOf(kind) === color)?.toUpperCase()
-        })
+        }))
     }
     """
 

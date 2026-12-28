@@ -768,7 +768,8 @@ Rechte, Events und die Texte der Meldungen bleiben, wie sie sind.
   selbst aus. Alle eigenen Regeln stehen in `sigma.css`.
 - Es gibt eine Akzentfarbe, ein dunkles Blau (`#1d4e89`). Dazu kommen nur Rot für Fehler und
   Löschen, Gelb für Warnungen und das Testsystem, Grün für Erfolg und Grautöne. Jede Farbe steht
-  einmal als Variable am Anfang von `sigma.css`.
+  einmal als Variable am Anfang von `sigma.css`. Nur SVG-Dateien nennen ihre Farben selbst, weil sie
+  keine Variablen lesen können.
 - Links steht eine dunkelblaue Leiste, oben mit Logo und Navigation, unten mit Name, Rolle und
   Abmelden. Sie bleibt beim Scrollen stehen. Auf schmalen Bildschirmen steht sie über dem Inhalt und
   scrollt mit.
@@ -796,7 +797,7 @@ Rechte, Events und die Texte der Meldungen bleiben, wie sie sind.
   Der Eintrag der aktuellen Seite ist hervorgehoben und trägt `aria-current`.
 - Eine eigene Startseite gibt es nicht mehr. `/` führt Prüfer und Prüfungsamt zur Liste der
   Prüfungsblöcke und Studenten zu ihren Noten, ebenso das Logo. Das ersetzt die Kriterien zur
-  Startseite in U1, U7 und U20.
+  Startseite in U1, U7, U11 und U20.
 - Eine Seite unterhalb einer anderen beginnt mit einem Link zurück, zum Beispiel vom Prüfungsblock
   zur Liste seines Semesters (U7). Die Links am Ende der Seiten entfallen.
 - Der erste Link jeder Seite führt direkt zum Inhalt. Er erscheint, sobald er den Fokus hat.
@@ -809,24 +810,32 @@ Rechte, Events und die Texte der Meldungen bleiben, wie sie sind.
   hochladen" im Zustand *ohne Bewertungen*, "Prüfungsblock abschließen" im Zustand *Bewertungen
   eingetragen*, keinen im Zustand *abgeschlossen*. Aktionen, die etwas löschen oder entfernen, sind
   rot.
-- Danach folgen die Angaben und darunter die Bewertungen.
+- Danach folgen die Angaben und darunter die Bewertungen. Der Zustand steht neben der Überschrift
+  und nicht mehr in den Angaben.
 - Ein Link sieht aus wie eine Schaltfläche, wenn er zu einer Aktion führt. Er bleibt aber ein Link,
   auch für Screenreader.
 - Formulare sind in Abschnitte mit Überschrift gegliedert. Die Schaltfläche zum Absenden steht am
   Ende, daneben ein Link zum Abbrechen.
+- Die Seiten zum Hochladen und zum Importieren zeigen nur einen kurzen Hinweis zum Format der
+  Datei. Alle Regeln stehen in einer Hilfe darunter. Sie erscheint, solange die Maus darauf zeigt,
+  und bleibt nach einem Klick, einem Tippen oder der Eingabetaste offen. Sie braucht kein
+  JavaScript, verdeckt nichts und verschiebt keine Schaltfläche.
 - Meldungen stehen in einem farbigen Kasten unter der Überschrift: Fehler, Warnung oder Erfolg.
+  Rot heißt, dass die Aktion nicht ausgeführt wurde, Gelb ist ein Hinweis, Grün ein Erfolg.
   Fehler eines Felds stehen zusätzlich am Feld, wie bisher. Der Hinweis auf das Ende der Sitzung
   (U4) bleibt auch beim Scrollen sichtbar.
 - Studenten lesen ihre Noten bei 320 Pixeln Breite ohne waagrechtes Scrollen, auch innerhalb der
   Tabelle. Das Datum steht dort unter den Namen der Prüfung.
+- Fehlerseiten ohne Leiste behalten den Link zur Startseite.
 
 **Für jede Seite**
 
 - Tests belegen für jede Seite: Sie besteht die Prüfung mit axe, und bei 320 Pixeln Breite braucht
   sie kein waagrechtes Scrollen (U7). Der Fokus der Tastatur ist überall deutlich sichtbar.
 - Alles funktioniert weiterhin ohne JavaScript (ADR 3).
-- Bestehende Tests ändern sich nur, wo diese Story einen Link, eine Überschrift oder eine Seite
-  verschiebt oder entfernt. Der Commit nennt jeden dieser Fälle.
+- Bestehende Tests ändern sich nur, wo diese Story etwas verschiebt oder entfernt: einen Link, eine
+  Überschrift, eine Seite, Name und Rolle, den Zustand oder die Regeln zum Format einer Datei. Auch
+  die Reihenfolge der Tabulatortaste darf sich ändern. Der Commit nennt jeden dieser Fälle.
 - Leiste, Meldungen, Aktionen, Zustand und Tabellen sind Bausteine, die spätere Stories
   wiederverwenden. Arch. 8.7 beschreibt sie danach kurz, und ADR 3 nennt Pico CSS.
 - Die Seite `/deployment` bleibt, wie sie ist. Sie kommt vom Webserver und funktioniert auch, wenn

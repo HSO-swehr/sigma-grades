@@ -62,6 +62,8 @@ class Visit(
         click("Datei prüfen")
     }
 
+    fun openHelp() = page.getByText("Aufbau der Datei").click()
+
     fun create(vararg events: PruefungsblockEvent): PruefungsblockId =
         pruefungsblockId(++created).also {
             write(it, listOf(PruefungsblockAngelegt(BLOCK)) + events)
@@ -202,7 +204,7 @@ private const val AENDERN = "$BLOCK_PATH/aendern"
 private fun felder() =
     listOf(
         PageState(ANLEGEN, "empty", PRUEFUNGSAMT, "Pflicht") { go(ANLEGEN) },
-        PageState(ANLEGEN, "with errors", PRUEFUNGSAMT, "Bitte korrigieren Sie") {
+        PageState(ANLEGEN, "with errors", PRUEFUNGSAMT, "Bitte korrigieren Sie", ERROR) {
             go(ANLEGEN)
             click("Prüfungsblock anlegen")
         },
@@ -217,12 +219,12 @@ private fun felder() =
         PageState(AENDERN, "locked", PRUEFUNGSAMT, "Nicht änderbare Angaben") {
             go("${create(ENTERED).path}/aendern")
         },
-        PageState(AENDERN, "with an error", PRUEFUNGSAMT, "Bitte korrigieren Sie") {
+        PageState(AENDERN, "with an error", PRUEFUNGSAMT, "Bitte korrigieren Sie", ERROR) {
             go("${create().path}/aendern")
             fill("Namen", "")
             click("Änderungen speichern")
         },
-        PageState(AENDERN, "changed by somebody else", PRUEFUNGSAMT, "Aktueller Stand") {
+        PageState(AENDERN, "somebody else was faster", PRUEFUNGSAMT, "Ihre Eingaben", ERROR) {
             val id = create()
             go("${id.path}/aendern")
             write(id, PruefungsblockStammdatenGeaendert(BLOCK, CHANGED))
@@ -288,17 +290,21 @@ private fun upload() =
         PageState(HOCHLADEN, "ohne Bewertungen", PRUEFER, "Leere Vorlage herunterladen") {
             go("${create().path}/hochladen")
         },
-        PageState(HOCHLADEN, "with Bewertungen", PRUEFER, "sind 2 Bewertungen gespeichert") {
+        PageState(HOCHLADEN, "with the help", PRUEFER, "Erlaubte Bewertungen") {
+            go("${create().path}/hochladen")
+            openHelp()
+        },
+        PageState(HOCHLADEN, "with Bewertungen", PRUEFER, "Die Datei ersetzt sie", WARNING) {
             go("${create(ENTERED, ALSO_ENTERED).path}/hochladen")
         },
-        PageState(HOCHLADEN, "abgeschlossen", PRUEFER, "keine Bewertungen mehr hochgeladen") {
+        PageState(HOCHLADEN, "abgeschlossen", PRUEFER, "ist abgeschlossen.", WARNING) {
             go("${create(ENTERED, CLOSED).path}/hochladen")
         },
-        PageState(HOCHLADEN, "unreadable file", PRUEFER, "keine lesbare .xlsx-Datei") {
+        PageState(HOCHLADEN, "unreadable file", PRUEFER, "keine lesbare .xlsx-Datei", ERROR) {
             go("${create().path}/hochladen")
             check("no Excel".toByteArray())
         },
-        PageState(HOCHLADEN, "rejected file", PRUEFER, "Fehler in der Datei: 2 Zeilen") {
+        PageState(HOCHLADEN, "rejected file", PRUEFER, "Fehler in der Datei: 2", ERROR) {
             go("${create().path}/hochladen")
             check(
                 bewertungen(
@@ -307,12 +313,12 @@ private fun upload() =
                 ),
             )
         },
-        PageState(HOCHLADEN, "preview with every table", PRUEFER, "Diese Bestätigungen fehlen") {
+        PageState(HOCHLADEN, "every table", PRUEFER, "Diese Bestätigungen fehlen", ERROR) {
             go("${create(ENTERED, ALSO_ENTERED).path}/hochladen")
             check(bewertungen(listOf(100001, WORD, WORD, "bestanden")))
             click("Bewertungen speichern")
         },
-        PageState(HOCHLADEN, "outdated preview", PRUEFER, "Es gibt nichts zu speichern") {
+        PageState(HOCHLADEN, "outdated", PRUEFER, "Es gibt nichts zu speichern", ERROR, WARNING) {
             val id = create()
             go("${id.path}/hochladen")
             check(bewertungen(listOf(100001, "Anna", "Müller", "nicht bestanden")))
@@ -327,23 +333,27 @@ private fun import(): List<PageState> {
     val wrong = listOf(WORD, WORD, WORD, "$WORD|$WORD-", WORD, WORD, WORD)
     return listOf(
         PageState(import, "empty", PRUEFUNGSAMT, "Excel-Datei") { go(import) },
-        PageState(import, "unreadable file", PRUEFUNGSAMT, "keine lesbare .xlsx-Datei") {
+        PageState(import, "with the help", PRUEFUNGSAMT, "Eine Zeile ohne ID") {
+            go(import)
+            openHelp()
+        },
+        PageState(import, "unreadable file", PRUEFUNGSAMT, "keine lesbare .xlsx-Datei", ERROR) {
             go(import)
             check("no Excel".toByteArray())
         },
-        PageState(import, "preview with every table", PRUEFUNGSAMT, "Abgelehnte Zeilen: 1 Zeile") {
+        PageState(import, "every table", PRUEFUNGSAMT, "Abgelehnte Zeilen: 1 Zeile") {
             val changed = listOf(create().toString(), "16.02.2027") + new.drop(2)
             go(import)
             check(importList(wrong, changed, new))
         },
-        PageState(import, "outdated preview", PRUEFUNGSAMT, "seit der Vorschau etwas geändert") {
+        PageState(import, "outdated", PRUEFUNGSAMT, "etwas geändert hat", ERROR) {
             val id = create()
             go(import)
             check(importList(listOf(id.toString()) + new.drop(1)))
             write(id, PruefungsblockStammdatenGeaendert(BLOCK, CHANGED))
             click("Import bestätigen")
         },
-        PageState(import, "nothing to import", PRUEFUNGSAMT, "Es gibt nichts zu importieren.") {
+        PageState(import, "nothing to import", PRUEFUNGSAMT, "nichts zu importieren", WARNING) {
             go(import)
             check(importList(wrong))
         },

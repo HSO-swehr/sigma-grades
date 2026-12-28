@@ -469,6 +469,11 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
 - Technik der Seiten und Ziel für die Barrierefreiheit: [ADR 3](ADR/0003-html-vom-server.md)
 - Jede Seite verwendet echte Tabellen und beschriftete Felder, ist mit der Tastatur bedienbar und
   zeigt Fehler als Text und nicht nur als Farbe.
+- Alle Seiten bestehen aus denselben Bausteinen: dem Rahmen mit Leiste und Navigation, Meldungen,
+  Links zu Aktionen, der Marke für den Zustand und Tabellen, die auf schmalen Bildschirmen in ihrem
+  eigenen Bereich scrollen. Neue Seiten verwenden sie. Ihr Aussehen steht nur in `sigma.css`.
+- Ein Test öffnet jede Seite in ihren wichtigen Zuständen. Er schlägt fehl, wenn eine Seite in
+  seiner Liste fehlt.
 - Namen, Matrikelnummern und Suchbegriffe stehen nie in der URL, damit sie nicht in Logdateien
   landen. Sie werden per POST übertragen.
 

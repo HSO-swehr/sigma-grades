@@ -56,8 +56,7 @@ class BewertungUploadView(
     /** The address of the form. */
     val url: String = target.id.uploadUrl
 
-    /** The address of the page of the Pruefungsblock. */
-    val back: String = target.id.url
+    val back: BackLink = backToPruefungsblock(target.id, target.stammdaten)
     val stammdaten: PruefungsblockStammdaten = target.stammdaten
 
     /** After the Abschluss the page has no form (requirements, section 4.4). */
@@ -65,6 +64,10 @@ class BewertungUploadView(
 
     /** The four columns with all headers that are allowed. */
     val columns: List<UploadColumnView> = UploadColumn.entries.map(::UploadColumnView)
+
+    /** The columns for the short hint at the field. */
+    val columnTitles: String =
+        columns.dropLast(1).joinToString { it.title } + " und " + columns.last().title
 
     /** The Bewertungen that the Art der Bewertung allows, in the notation of the requirements. */
     val erlaubt: String =

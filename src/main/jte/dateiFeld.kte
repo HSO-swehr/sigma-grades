@@ -1,0 +1,10 @@
+@param hint: String
+
+<%-- The field for the Excel file of a form. The hint names what the file needs in short. --%>
+<p>
+    <label for="datei">Excel-Datei</label>
+    <input type="file" id="datei" name="datei" accept=".xlsx" aria-describedby="datei-hinweis">
+</p>
+<div class="feldhinweis">
+    <p id="datei-hinweis">${hint}</p>
+</div>

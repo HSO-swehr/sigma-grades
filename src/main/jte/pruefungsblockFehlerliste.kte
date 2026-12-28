@@ -1,16 +1,19 @@
 @import sigma.adapter.web.FieldError
+@import sigma.adapter.web.MessageKind
 
 @param errors: List<FieldError>
 @param intro: String
 
 <%-- All errors of a form at once, each with a link to its field. --%>
 @if(errors.isNotEmpty())
-    <div role="alert">
-        <p>${intro}</p>
-        <ul>
-            @for(error in errors)
-                <li><a href="#${error.field}">${error.text}</a></li>
-            @endfor
-        </ul>
-    </div>
+    @template.meldung(kind = MessageKind.ERROR, content = @`
+        <div role="alert">
+            <p>${intro}</p>
+            <ul>
+                @for(error in errors)
+                    <li><a href="#${error.field}">${error.text}</a></li>
+                @endfor
+            </ul>
+        </div>
+    `)
 @endif

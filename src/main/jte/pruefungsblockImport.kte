@@ -1,35 +1,41 @@
 @import sigma.adapter.web.IMPORT
 @import sigma.adapter.web.LISTE
+@import sigma.adapter.web.MessageKind
 @import sigma.adapter.web.Page
+@import sigma.adapter.web.backToList
 
 @param page: Page
 @param error: String?
 
-@template.layout(title = "Liste von Prüfungsblöcken importieren", page = page, content = @`
+@template.layout(title = "Liste von Prüfungsblöcken importieren", page = page, back = backToList(checkNotNull(page.benutzer)), message = @`
     @if(error != null)
-        <div role="alert">
-            <p><a href="#datei">${error}</a></p>
-            <p>Es wurde nichts gespeichert.</p>
-        </div>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <div role="alert">
+                <p><a href="#datei">${error}</a></p>
+                <p>Es wurde nichts gespeichert.</p>
+            </div>
+        `)
     @endif
-    <p>Die Liste ist eine Excel-Datei (.xlsx) mit höchstens 5 MB. Gelesen wird das erste Tabellenblatt. Die erste Zeile enthält die Überschriften der Spalten, jede weitere Zeile ist ein Prüfungsblock. Erlaubt sind höchstens 2000 Prüfungsblöcke. Die Reihenfolge der Spalten ist frei, weitere Spalten und leere Zeilen werden übergangen.</p>
-    <ul>
-        <li><strong>ID:</strong> Eine Zeile mit der ID eines Prüfungsblocks ändert diesen Prüfungsblock und ersetzt alle seine Angaben. Die ID steht in der Adresse seiner Seite. Eine Zeile ohne ID erstellt einen neuen Prüfungsblock.</li>
-        <li><strong>Datum:</strong> eine Datumszelle oder Text wie 26.01.2027</li>
-        <li><strong>Beginn:</strong> eine Zeitzelle oder Text wie 08:00</li>
-        <li><strong>Namen:</strong> getrennt durch senkrechte Striche, zum Beispiel Datenbanksysteme 1|Datenbanken</li>
-        <li><strong>Prüfer*innen:</strong> Kennungen, getrennt durch Kommas. Die Zelle darf leer sein.</li>
-        <li><strong>Art:</strong> benotet oder unbenotet</li>
-        <li><strong>Studiengänge:</strong> IDs aus der Liste der Studiengänge, getrennt durch Kommas, zum Beispiel AI-B,WIN-B. Die Zelle darf leer sein.</li>
-    </ul>
-    <p>Nach dem Hochladen zeigt eine Vorschau, was der Import ändern würde. Gespeichert wird erst, wenn Sie die Vorschau bestätigen.</p>
-    <form method="post" action="${IMPORT}" enctype="multipart/form-data">
-        @template.csrf(page = page)
-        <p>
-            <label for="datei">Excel-Datei</label>
-            <input type="file" id="datei" name="datei" accept=".xlsx">
-        </p>
-        <p><button name="aktion" value="pruefen">Datei prüfen</button></p>
-    </form>
-    <p><a href="${LISTE}">Zurück zur Liste der Prüfungsblöcke</a></p>
+`, content = @`
+    <section class="kasten">
+        <h2>Datei wählen</h2>
+        <form method="post" action="${IMPORT}" enctype="multipart/form-data">
+            @template.csrf(page = page)
+            @template.dateiFeld(hint = "Excel-Datei (.xlsx) mit den Spalten ID, Datum, Beginn, Namen, Prüfer*innen, Art und Studiengänge, höchstens 5 MB.")
+            <p>Nach dem Hochladen zeigt eine Vorschau, was der Import ändern würde. Gespeichert wird erst, wenn Sie die Vorschau bestätigen.</p>
+            @template.absenden(button = @`<button name="aktion" value="pruefen">Datei prüfen</button>`, cancelUrl = LISTE)
+        </form>
+        @template.hilfe(title = "Aufbau der Datei", content = @`
+            <p>Gelesen wird das erste Tabellenblatt. Die erste Zeile enthält die Überschriften der Spalten, jede weitere Zeile ist ein Prüfungsblock. Erlaubt sind höchstens 2000 Prüfungsblöcke. Die Reihenfolge der Spalten ist frei, weitere Spalten und leere Zeilen werden übergangen.</p>
+            <ul>
+                <li><strong>ID:</strong> Eine Zeile mit der ID eines Prüfungsblocks ändert diesen Prüfungsblock und ersetzt alle seine Angaben. Die ID steht in der Adresse seiner Seite. Eine Zeile ohne ID erstellt einen neuen Prüfungsblock.</li>
+                <li><strong>Datum:</strong> eine Datumszelle oder Text wie 26.01.2027</li>
+                <li><strong>Beginn:</strong> eine Zeitzelle oder Text wie 08:00</li>
+                <li><strong>Namen:</strong> getrennt durch senkrechte Striche, zum Beispiel Datenbanksysteme 1|Datenbanken</li>
+                <li><strong>Prüfer*innen:</strong> Kennungen, getrennt durch Kommas. Die Zelle darf leer sein.</li>
+                <li><strong>Art:</strong> benotet oder unbenotet</li>
+                <li><strong>Studiengänge:</strong> IDs aus der Liste der Studiengänge, getrennt durch Kommas, zum Beispiel AI-B,WIN-B. Die Zelle darf leer sein.</li>
+            </ul>
+        `)
+    </section>
 `)

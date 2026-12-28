@@ -1,0 +1,13 @@
+@import gg.jte.Content
+
+@param title: String
+@param content: Content
+
+<%--
+    Details that most people do not need. They appear while the mouse is on them and stay after a
+    click, a tap or the Enter key. This is the last element of a page, so it moves nothing.
+--%>
+<details class="hilfe">
+    <summary>${title}</summary>
+    ${content}
+</details>

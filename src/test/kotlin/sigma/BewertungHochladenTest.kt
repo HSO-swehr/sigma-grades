@@ -36,7 +36,9 @@ private const val TITLE = "<h1>Bewertungen hochladen</h1>"
 
 /** Only a file without errors leads to the preview (user story U9). */
 private const val PREVIEW_TITLE = "<h1>Bewertungen prüfen</h1>"
-private const val FORM_FIELD = "<input type=\"file\" id=\"datei\" name=\"datei\" accept=\".xlsx\">"
+private const val FORM_FIELD =
+    "<input type=\"file\" id=\"datei\" name=\"datei\" accept=\".xlsx\" " +
+        "aria-describedby=\"datei-hinweis\">"
 private const val NOT_ACCEPTED = "<p>Die Datei wurde nicht angenommen.</p>"
 private const val NOTHING_SAVED = "Bisher ist nichts gespeichert."
 private const val NOT_XLSX =
@@ -139,7 +141,11 @@ class BewertungHochladenTest {
                     "enctype=\"multipart/form-data\">",
             ).contains("<label for=\"datei\">Excel-Datei</label>", FORM_FIELD)
             .contains("<button name=\"aktion\" value=\"pruefen\">Datei prüfen</button>")
-            .contains("<a href=\"/pruefungsblock/$KLAUSUR_ID\">Zurück zum Prüfungsblock</a>")
+            .contains(
+                "<p id=\"datei-hinweis\">Excel-Datei (.xlsx) mit den Spalten Matrikelnummer, " +
+                    "Vorname, Nachname und Bewertung, höchstens 5 MB.</p>",
+            ).contains(backLink("/pruefungsblock/$KLAUSUR_ID", "Analysis, Mathematik 1"))
+            .contains("<a href=\"/pruefungsblock/$KLAUSUR_ID\">Abbrechen</a>")
             .doesNotContain("<div role=\"alert\">", "role=\"status\"", "<table", "bestanden")
         assertUnchanged()
     }
@@ -758,13 +764,14 @@ class BewertungHochladenTest {
             assertThat(it.statusCode()).isEqualTo(200)
             assertThat(it.body())
                 .contains(TITLE, ABGESCHLOSSEN, "<dd>Analysis</dd>")
-                .contains("<a href=\"/pruefungsblock/$KLAUSUR_ID\">Zurück zum Prüfungsblock</a>")
+                .contains(backLink("/pruefungsblock/$KLAUSUR_ID", "Analysis, Mathematik 1"))
                 .doesNotContain("<form method=\"post\" action=\"${uploadUrl(KLAUSUR_ID)}\"")
                 .doesNotContain(
                     "id=\"datei\"",
                     "<div role=\"alert\">",
                     "role=\"status\"",
                     "Vorlage",
+                    "Abbrechen",
                 ).doesNotContain(PREVIEW_TITLE, "nicht angenommen")
         }
         assertThat(withoutToken(pages[1])).isEqualTo(withoutToken(pages[0]))

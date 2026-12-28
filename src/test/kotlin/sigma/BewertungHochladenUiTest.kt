@@ -68,6 +68,7 @@ class BewertungHochladenUiTest {
 
         assertThat(heading()).hasText(TITLE)
         assertThat(path()).isEqualTo(uploadUrl(pruefungsblock()))
+        press(page.getByText("Aufbau der Datei"))
         assertThat(page.getByText("Erlaubte Bewertungen: 1,0; 1,3;")).isVisible()
         assertAccessible(javaScript)
         choose(example(UploadExamples.VALID))
@@ -184,7 +185,7 @@ class BewertungHochladenUiTest {
         assertThat(alert()).containsText("weil der Prüfungsblock inzwischen abgeschlossen wurde")
         assertThat(field("Excel-Datei")).hasCount(0)
         assertAccessible()
-        press(link("Zurück zum Prüfungsblock"))
+        press(link("Zurück: $NAME"))
         assertThat(rows("Bewertungen: 10")).hasCount(11)
     }
 
@@ -279,7 +280,7 @@ class BewertungHochladenUiTest {
         assertThat(field("Excel-Datei")).hasCount(0)
         assertThat(button(CHECK)).hasCount(0)
         assertAccessible()
-        press(link("Zurück zum Prüfungsblock"))
+        press(link("Zurück: $NAME"))
         assertThat(heading()).hasText(NAME)
         assertThat(link(TITLE)).hasCount(0)
     }

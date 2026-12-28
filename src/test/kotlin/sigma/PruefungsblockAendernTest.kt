@@ -132,7 +132,8 @@ class PruefungsblockAendernTest {
             "<input type=\"hidden\" name=\"version\" value=\"1\">",
             ">Prüfer*innen suchen</button>",
             "<button name=\"aktion\" value=\"speichern\">Änderungen speichern</button>",
-            "<a href=\"$PAGE$id\">Zurück zum Prüfungsblock, ohne zu speichern</a>",
+            "<a href=\"$PAGE$id\">Abbrechen</a>",
+            backLink("$PAGE$id", "Einführung in die Informatik, Informatik 1"),
             "Prüfer*innen und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht.",
         )
         assertThat(html)

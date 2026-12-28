@@ -117,9 +117,13 @@ class PruefungsblockImportTest {
             .contains(UPLOAD_TITLE)
             .contains("<form method=\"post\" action=\"$IMPORT\" enctype=\"multipart/form-data\">")
             .contains("<label for=\"datei\">Excel-Datei</label>")
-            .contains("<input type=\"file\" id=\"datei\" name=\"datei\" accept=\".xlsx\">")
-            .contains("<button name=\"aktion\" value=\"pruefen\">Datei prüfen</button>")
-            .contains("<a href=\"$LISTE\">Zurück zur Liste der Prüfungsblöcke</a>")
+            .contains(
+                "<input type=\"file\" id=\"datei\" name=\"datei\" accept=\".xlsx\" " +
+                    "aria-describedby=\"datei-hinweis\">",
+                "<p id=\"datei-hinweis\">Excel-Datei (.xlsx) mit den Spalten ID, Datum, Beginn, " +
+                    "Namen, Prüfer*innen, Art und Studiengänge, höchstens 5 MB.</p>",
+            ).contains("<button name=\"aktion\" value=\"pruefen\">Datei prüfen</button>")
+            .contains(backLink(LISTE, "Prüfungsblöcke"), "<a href=\"$LISTE\">Abbrechen</a>")
             .contains("höchstens 5 MB", "höchstens 2000 Prüfungsblöcke")
             .contains("<strong>Prüfer*innen:</strong>", "<strong>Studiengänge:</strong>")
             .doesNotContain("<div role=\"alert\">")

@@ -1,3 +1,4 @@
+@import sigma.adapter.web.MessageKind
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.UploadPreviewView
 @import sigma.adapter.web.text
@@ -6,28 +7,34 @@
 @param view: UploadPreviewView
 @param vorschau: String
 
-@template.layout(title = "Bewertungen prüfen", page = page, content = @`
+@template.layout(title = "Bewertungen prüfen", page = page, back = view.back, message = @`
     @if(view.differs)
-        <div role="alert">
-            <p>Es wurde nichts gespeichert, weil sich seit der Vorschau etwas geändert hat. Das kann ein anderer Upload, eine Änderung des Prüfungsblocks, ein geänderter Name im Benutzerverzeichnis oder ein doppelter Klick auf die Bestätigung gewesen sein. Unten steht der neue Stand.</p>
-        </div>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <div role="alert">
+                <p>Es wurde nichts gespeichert, weil sich seit der Vorschau etwas geändert hat. Das kann ein anderer Upload, eine Änderung des Prüfungsblocks, ein geänderter Name im Benutzerverzeichnis oder ein doppelter Klick auf die Bestätigung gewesen sein. Unten steht der neue Stand.</p>
+            </div>
+        `)
     @endif
     @if(view.missing.isNotEmpty())
-        <div role="alert">
-            <p>Es wurde nichts gespeichert. ${if (view.missing.size == 1) "Diese Bestätigung fehlt:" else "Diese Bestätigungen fehlen:"}</p>
-            <ul>
-                @for(confirmation in view.missing)
-                    <li><a href="#${confirmation.field}">${confirmation.error}</a></li>
-                @endfor
-            </ul>
-        </div>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <div role="alert">
+                <p>Es wurde nichts gespeichert. ${if (view.missing.size == 1) "Diese Bestätigung fehlt:" else "Diese Bestätigungen fehlen:"}</p>
+                <ul>
+                    @for(confirmation in view.missing)
+                        <li><a href="#${confirmation.field}">${confirmation.error}</a></li>
+                    @endfor
+                </ul>
+            </div>
+        `)
     @endif
-    <p>Bisher ist nichts gespeichert.</p>
-    @template.bewertungenPruefungsblock(stammdaten = view.stammdaten)
-    <p id="zahlen">${view.numbers}</p>
     @if(!view.savable)
-        <p>Es gibt nichts zu speichern: Die Datei enthält genau die gespeicherten Bewertungen.</p>
+        @template.meldung(kind = MessageKind.WARNING, content = @`
+            <p>Es gibt nichts zu speichern: Die Datei enthält genau die gespeicherten Bewertungen.</p>
+        `)
     @endif
+`, content = @`
+    <p>Bisher ist nichts gespeichert.</p>
+    <p id="zahlen">${view.numbers}</p>
     <%-- With many rows the button is far down. --%>
     <ul>
         @if(view.namen != null)
@@ -44,24 +51,27 @@
             <li><a href="#speichern">Zum Speichern</a></li>
         @endif
     </ul>
-    <%--
-        No links in the tables: they would lead away from a page that only answers a form. A table
-        that is wider than the screen scrolls in its region, also with the keyboard.
-    --%>
+    @template.bewertungenPruefungsblock(stammdaten = view.stammdaten)
+    <%-- No links in the tables: they would lead away from a page that only answers a form. --%>
     @if(view.namen != null)
-        <p id="abweichend">Diese Namen passen nicht zur Matrikelnummer. Bitte prüfen Sie, ob die Matrikelnummer stimmt. Beim Speichern wird der Name aus der Datei protokolliert.</p>
-        @template.abweichendeNamen(rows = view.deviations)
-        @template.bestaetigung(view = view.namen, form = "speichern", label = "Ich habe die abweichenden Namen geprüft. Die Matrikelnummern stimmen.")
+        <section id="abweichend" class="kasten">
+            <h2>Abweichende Namen</h2>
+            <p>Diese Namen passen nicht zur Matrikelnummer. Bitte prüfen Sie, ob die Matrikelnummer stimmt. Beim Speichern wird der Name aus der Datei protokolliert.</p>
+            @template.abweichendeNamen(rows = view.deviations)
+            @template.bestaetigung(view = view.namen, form = "speichern", label = "Ich habe die abweichenden Namen geprüft. Die Matrikelnummern stimmen.")
+        </section>
     @endif
     @if(view.wegfall != null)
-        <p id="wegfallend">Diese Bewertungen sind gespeichert, fehlen aber in der Datei. Beim Speichern werden sie gelöscht.</p>
-        @template.bewertungen(id = "wegfall", caption = "Wegfallende Bewertungen: ${view.dropped.size}", bewertungen = view.dropped)
-        @template.bestaetigung(view = view.wegfall, form = "speichern", label = "Die wegfallenden Bewertungen sollen gelöscht werden.")
+        <section id="wegfallend" class="kasten">
+            <h2>Wegfallende Bewertungen</h2>
+            <p>Diese Bewertungen sind gespeichert, fehlen aber in der Datei. Beim Speichern werden sie gelöscht.</p>
+            @template.bewertungen(id = "wegfall", caption = "Wegfallende Bewertungen: ${view.dropped.size}", bewertungen = view.dropped)
+            @template.bestaetigung(view = view.wegfall, form = "speichern", label = "Die wegfallenden Bewertungen sollen gelöscht werden.")
+        </section>
     @endif
     @if(view.changed.isNotEmpty())
-        <div class="tabelle" id="geaendert" role="region" aria-labelledby="geaendert-titel" tabindex="0">
-            <table>
-                <caption id="geaendert-titel">Geänderte Bewertungen: ${view.changed.size}</caption>
+        <section class="kasten">
+            @template.tabelle(id = "geaendert", isTarget = true, caption = "Geänderte Bewertungen: ${view.changed.size}", content = @`
                 <thead>
                     <tr>
                         <th scope="col">Zeile</th>
@@ -84,12 +94,11 @@
                         </tr>
                     @endfor
                 </tbody>
-            </table>
-        </div>
+            `)
+        </section>
     @endif
-    <div class="tabelle" id="alle" role="region" aria-labelledby="alle-titel" tabindex="0">
-        <table>
-            <caption id="alle-titel">Alle Bewertungen der Datei: ${view.rows.size}</caption>
+    <section class="kasten">
+        @template.tabelle(id = "alle", isTarget = true, caption = "Alle Bewertungen der Datei: ${view.rows.size}", content = @`
             <thead>
                 <tr>
                     <th scope="col">Zeile</th>
@@ -112,15 +121,16 @@
                     </tr>
                 @endfor
             </tbody>
-        </table>
-    </div>
+        `)
+    </section>
     @if(view.savable)
         <%-- Sent like the file, so that the same limits hold for both forms (ADR 11). --%>
         <form id="speichern" method="post" action="${view.url}" enctype="multipart/form-data">
             @template.csrf(page = page)
             <input type="hidden" name="vorschau" value="${vorschau}">
-            <p><button name="aktion" value="speichern">Bewertungen speichern</button></p>
+            @template.absenden(button = @`<button name="aktion" value="speichern">Bewertungen speichern</button>`, cancelUrl = view.url, cancelText = "Andere Datei wählen, ohne zu speichern")
         </form>
+    @else
+        <p><a href="${view.url}">Andere Datei wählen, ohne zu speichern</a></p>
     @endif
-    <p><a href="${view.url}">Andere Datei wählen, ohne zu speichern</a></p>
 `)

@@ -1,6 +1,8 @@
 @import sigma.adapter.web.IMPORT
 @import sigma.adapter.web.ImportPreviewView
+@import sigma.adapter.web.MessageKind
 @import sigma.adapter.web.Page
+@import sigma.adapter.web.backToList
 @import sigma.adapter.web.pruefungsbloeckeText
 @import sigma.adapter.web.zeilenText
 
@@ -9,12 +11,18 @@
 @param zeilen: String
 @param differs: Boolean
 
-@template.layout(title = "Import prüfen", page = page, content = @`
+@template.layout(title = "Import prüfen", page = page, back = backToList(checkNotNull(page.benutzer)), message = @`
     @if(differs)
-        <div role="alert">
-            <p>Es wurde nichts gespeichert, weil sich seit der Vorschau etwas geändert hat. Das kann eine andere Änderung, ein anderer Import oder ein doppelter Klick auf die Bestätigung gewesen sein. Unten steht der neue Stand.</p>
-        </div>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <div role="alert">
+                <p>Es wurde nichts gespeichert, weil sich seit der Vorschau etwas geändert hat. Das kann eine andere Änderung, ein anderer Import oder ein doppelter Klick auf die Bestätigung gewesen sein. Unten steht der neue Stand.</p>
+            </div>
+        `)
     @endif
+    @if(!preview.importable)
+        @template.meldung(kind = MessageKind.WARNING, content = @`<p>Es gibt nichts zu importieren.</p>`)
+    @endif
+`, content = @`
     <p>Bisher ist nichts gespeichert.</p>
     <p id="zahlen">${preview.numbers}</p>
     <%-- With many rows the button is far down. --%>
@@ -31,10 +39,8 @@
     </ul>
     <%-- No links in the tables: they would lead away from a page that only answers a form. --%>
     @if(preview.rejected.isNotEmpty())
-        <%-- A table that is wider than the screen scrolls in this region, also with the keyboard. --%>
-        <div class="tabelle" id="abgelehnt" role="region" aria-labelledby="abgelehnt-titel" tabindex="0">
-            <table>
-                <caption id="abgelehnt-titel">Abgelehnte Zeilen: ${zeilenText(preview.rejected.size)}</caption>
+        <section class="kasten">
+            @template.tabelle(id = "abgelehnt", isTarget = true, caption = "Abgelehnte Zeilen: ${zeilenText(preview.rejected.size)}", content = @`
                 <thead>
                     <tr>
                         <th scope="col">Zeile</th>
@@ -61,13 +67,12 @@
                         </tr>
                     @endfor
                 </tbody>
-            </table>
-        </div>
+            `)
+        </section>
     @endif
     @if(preview.changed.isNotEmpty())
-        <div class="tabelle" id="geaendert" role="region" aria-labelledby="geaendert-titel" tabindex="0">
-            <table>
-                <caption id="geaendert-titel">Prüfungsblöcke, die geändert werden: ${pruefungsbloeckeText(preview.changed.size)}</caption>
+        <section class="kasten">
+            @template.tabelle(id = "geaendert", isTarget = true, caption = "Prüfungsblöcke, die geändert werden: ${pruefungsbloeckeText(preview.changed.size)}", content = @`
                 <thead>
                     <tr>
                         <th scope="col">Zeile</th>
@@ -96,18 +101,17 @@
                         </tr>
                     @endfor
                 </tbody>
-            </table>
-        </div>
+            `)
+        </section>
     @endif
     @if(preview.importable)
         <%-- Sent like the upload, so that the same limits hold for both forms (ADR 11). --%>
         <form id="bestaetigung" method="post" action="${IMPORT}" enctype="multipart/form-data">
             @template.csrf(page = page)
             <input type="hidden" name="zeilen" value="${zeilen}">
-            <p><button name="aktion" value="importieren">Import bestätigen</button></p>
+            @template.absenden(button = @`<button name="aktion" value="importieren">Import bestätigen</button>`, cancelUrl = IMPORT, cancelText = "Andere Datei wählen, ohne zu speichern")
         </form>
     @else
-        <p>Es gibt nichts zu importieren.</p>
+        <p><a href="${IMPORT}">Andere Datei wählen, ohne zu speichern</a></p>
     @endif
-    <p><a href="${IMPORT}">Andere Datei wählen, ohne zu speichern</a></p>
 `)

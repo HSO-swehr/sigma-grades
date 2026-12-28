@@ -167,7 +167,15 @@ class PruefungsblockAendernUiTest {
                 "prüfen Sie sie und speichern Sie noch einmal.",
         )
         assertThat(page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setLevel(2)))
-            .hasText(arrayOf("Aktueller Stand", "Ihre Eingaben"))
+            .hasText(
+                arrayOf(
+                    "Aktueller Stand",
+                    "Ihre Eingaben",
+                    "Prüfung",
+                    "Prüfer*innen",
+                    "Studiengänge",
+                ),
+            )
         assertThat(page.getByText("09:00 Uhr")).isVisible()
         assertThat(field("Beginn")).hasValue("08:00")
         assertThat(field("Wirtschaftsinformatik (WIN-B)")).isChecked()
