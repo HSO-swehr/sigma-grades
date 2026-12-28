@@ -8,7 +8,7 @@ sigma is a simple grade management system.
 - [User stories](spec/user-stories.md)
 - [Testplan](spec/testplan.md)
 
-For a quick start, follow the steps in the testplan. Contact the main developer Stefan Wehr
+For a quick start, follow the steps in the testplan. Contact the main developer
 for access to the test system.
 
 ## Development
