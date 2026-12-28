@@ -1,3 +1,4 @@
+@import sigma.adapter.web.ANLEGEN
 @import sigma.adapter.web.FieldError
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.PruefungsblockForm
@@ -12,9 +13,9 @@
     @template.pruefungsblockFehlerliste(errors = errors, intro = "Der Prüfungsblock wurde nicht angelegt. Bitte korrigieren Sie diese Angaben:")
     <p>Prüfer*innen und Studiengänge dürfen fehlen, alle anderen Angaben sind Pflicht.</p>
     <%-- Without the validation of the browser, which only shows one error at a time. --%>
-    <form method="post" action="/pruefungsblock/anlegen" novalidate>
+    <form method="post" action="${ANLEGEN}" novalidate>
         @template.csrf(page = page)
-        @template.pruefungsblockFelder(form = form, choices = choices, errors = errors, action = "/pruefungsblock/anlegen", notSaved = "Der Prüfungsblock ist noch nicht angelegt.", locked = null, dropped = null)
+        @template.pruefungsblockFelder(form = form, choices = choices, errors = errors, action = ANLEGEN, notSaved = "Der Prüfungsblock ist noch nicht angelegt.", locked = null, dropped = null)
         <p><button name="aktion" value="anlegen">Prüfungsblock anlegen</button></p>
     </form>
 `)

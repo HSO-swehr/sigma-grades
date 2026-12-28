@@ -27,7 +27,7 @@ fun validTarget(target: String?): String? =
             PATH_AND_QUERY.matches(it)
     }
 
-/** The address of the login page. The Startseite is the target anyway and is left out. */
+/** The address of the login page. `/` is the target anyway and is left out. */
 fun loginUrl(
     meldung: Meldung? = null,
     target: String? = null,

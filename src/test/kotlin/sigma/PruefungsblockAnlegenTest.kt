@@ -492,9 +492,9 @@ class PruefungsblockAnlegenTest {
 
     @Test
     fun `only the Pruefungsamt sees the link`() {
-        assertThat(client.get("/").body()).contains("href=\"$FORM\"")
+        assertThat(client.firstPage().body()).contains("href=\"$FORM\"")
         listOf("amueller", "tfischer").forEach {
-            assertThat(loggedIn(it).get("/").body()).doesNotContain(FORM)
+            assertThat(loggedIn(it).firstPage().body()).doesNotContain(FORM)
         }
     }
 

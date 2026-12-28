@@ -485,8 +485,7 @@ class BewertungenLoeschenTest {
                 .doesNotContain("<script>x")
             assertThat(addresses(it.body())).allSatisfy { address ->
                 assertThat(address).matches(
-                    "/|/logout|/sitzung/verlaengern|/assets/[a-z-]+\\.(css|js)|" +
-                        "$KLAUSUR_URL(/bewertungen-loeschen)?",
+                    "$FRAME_ADDRESS|$KLAUSUR_URL(/bewertungen-loeschen)?",
                 )
             }
         }

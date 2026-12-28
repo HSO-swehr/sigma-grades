@@ -1,23 +1,630 @@
-/* Stays visible while scrolling, because the Sitzung ends soon. */
-#sitzung {
-    position: sticky;
-    top: 0;
-    background: white;
+/*
+ * The look of sigma, on top of Pico CSS (pico.min.css, unchanged). Every colour is named once, in
+ * this first block. The rest of the file uses the variables. Only the SVG files name their colours
+ * themselves, because an image cannot read variables.
+ */
+:root[data-theme="light"] {
+    --white: #fff;
+    --text: #1f2933;
+    --muted: #52606d;
+    --line: #d5dbe1;
+    --field-line: #7b8794;
+    --ground: #f1f4f7;
+
+    --accent: #1d4e89;
+    --accent-surface: #eef3f9;
+    --accent-shade: #c6d3e1;
+
+    --bar: #163a66;
+    --bar-hover: #2d4e75;
+    --bar-current: #39587d;
+    --bar-line: #a2b0c2;
+    --bar-dot: #8fc1f5;
+
+    --error: #a61b1b;
+    --error-dark: #7f1414;
+    --error-surface: #fdf0f0;
+    --warning: #8a5300;
+    --warning-surface: #fff6e0;
+    --success: #1d6b3a;
+    --success-surface: #edf7f0;
+    --neutral-surface: #eef1f4;
+    --test-system: #ffd34d;
+}
+
+/* ---------- Settings of Pico ---------- */
+
+:root[data-theme="light"] {
+    --pico-font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* Pico makes the text larger on wide screens. The tables need the space. */
+    --pico-font-size: 100%;
+    --pico-border-radius: 8px;
+    --pico-form-element-spacing-vertical: 0.5rem;
+    --pico-form-element-spacing-horizontal: 0.75rem;
+
+    --pico-background-color: var(--ground);
+    --pico-color: var(--text);
+    --pico-h1-color: var(--text);
+    --pico-h2-color: var(--text);
+    --pico-muted-color: var(--muted);
+    --pico-muted-border-color: var(--line);
+    --pico-text-selection-color: var(--accent-shade);
+
+    --pico-primary: var(--accent);
+    --pico-primary-underline: var(--accent);
+    --pico-primary-background: var(--accent);
+    --pico-primary-border: var(--accent);
+    --pico-primary-inverse: var(--white);
+    --pico-primary-hover: var(--bar);
+    --pico-primary-hover-underline: var(--bar);
+    --pico-primary-hover-background: var(--bar);
+    --pico-primary-hover-border: var(--bar);
+    --pico-primary-focus: var(--accent-shade);
+
+    /* The button inside a field for a file. */
+    --pico-secondary-background: var(--white);
+    --pico-secondary-border: var(--accent);
+    --pico-secondary-inverse: var(--accent);
+    --pico-secondary-hover-background: var(--accent-surface);
+    --pico-secondary-hover-border: var(--accent);
+    --pico-secondary-focus: var(--accent-shade);
+
+    --pico-form-element-color: var(--text);
+    --pico-form-element-background-color: var(--white);
+    --pico-form-element-active-background-color: var(--white);
+    --pico-form-element-border-color: var(--field-line);
+    --pico-form-element-invalid-border-color: var(--error);
+    --pico-form-element-invalid-active-border-color: var(--error);
+
+    /*
+     * Pico has its icons as "data:" addresses, which the Content Security Policy blocks. Pages use
+     * the first four. The others must not appear without a file of their own.
+     */
+    --pico-icon-checkbox: url("/assets/haken.svg");
+    --pico-icon-chevron: url("/assets/pfeil.svg");
+    --pico-icon-date: url("/assets/kalender.svg");
+    --pico-icon-time: url("/assets/uhr.svg");
+    --pico-icon-minus: none;
+    --pico-icon-search: none;
+    --pico-icon-close: none;
+    --pico-icon-loading: none;
+    --pico-icon-valid: none;
+    --pico-icon-invalid: none;
+
+    --focus: var(--accent);
+}
+
+/* ---------- Text ---------- */
+
+h1 {
+    --pico-font-size: 1.75rem;
+    --pico-line-height: 1.25;
+}
+
+h2 {
+    --pico-font-size: 1.2rem;
+    --pico-line-height: 1.25;
+}
+
+h1,
+h2 {
+    --pico-typography-spacing-top: 0;
+    --pico-typography-spacing-vertical: 0.75rem;
+}
+
+small {
+    color: var(--muted);
 }
 
 /*
- * No page needs horizontal scrolling on a narrow screen (WCAG 2.1, criterion 1.4.10): a field is
- * never wider than the page, and a long word such as "Elektrotechnik/Informationstechnik"
- * continues in the next line.
+ * The focus of the keyboard is clearly visible on every element (WCAG 2.1, criterion 2.4.7). The
+ * second selector is for the button inside a date field, which Pico makes invisible.
  */
-body {
-    overflow-wrap: break-word;
+:root[data-theme="light"] :focus-visible,
+:root[data-theme="light"] input:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
 }
 
-select,
-textarea {
-    box-sizing: border-box;
+/* The outline would be outside of the screen. */
+:root[data-theme="light"] main:focus-visible {
+    outline-offset: -3px;
+}
+
+/* ---------- Frame ---------- */
+
+/* The first link of every page. It appears as soon as it has the focus. */
+.zum-inhalt {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 2;
+    padding: 0.5rem 1rem;
+    background: var(--white);
+}
+
+.zum-inhalt:not(:focus) {
+    left: -100vw;
+}
+
+/* The strip and the bar are part of the grid of the page. */
+body > header {
+    display: contents;
+}
+
+.testsystem {
+    margin: 0;
+    padding: 0.1rem;
+    background: var(--test-system);
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-align: center;
+}
+
+.leiste {
+    --focus: var(--white);
+    --pico-color: var(--white);
+    background: var(--bar);
+    color: var(--white);
+}
+
+.leiste-inhalt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding: 0.75rem 1.25rem;
+}
+
+.logo {
+    display: inline-block;
+    line-height: 0;
+}
+
+.logo svg {
+    width: auto;
+    height: 2.4rem;
+}
+
+.schriftzug {
+    fill: var(--text);
+}
+
+.punkt {
+    fill: var(--accent);
+}
+
+.leiste .schriftzug {
+    fill: var(--white);
+}
+
+.leiste .punkt {
+    fill: var(--bar-dot);
+}
+
+.leiste nav,
+.leiste nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0;
+}
+
+.leiste nav li {
+    margin: 0;
+    padding: 0;
+}
+
+.leiste nav a {
+    display: block;
+    margin: 0;
+    padding: 0.5rem 0.9rem;
+    border-radius: 6px;
+    color: var(--white);
+    text-decoration: none;
+}
+
+.leiste nav a:hover {
+    background: var(--bar-hover);
+}
+
+.leiste nav a[aria-current] {
+    background: var(--bar-current);
+    font-weight: 600;
+}
+
+.benutzer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    margin-left: auto;
+    font-size: 0.9rem;
+}
+
+.benutzer > * {
+    margin: 0;
+}
+
+.benutzer small {
+    display: block;
+    color: var(--white);
+}
+
+.leiste .umriss {
+    --pico-primary-background: var(--bar);
+    --pico-primary-border: var(--bar-line);
+    --pico-primary-inverse: var(--white);
+    --pico-primary-hover-background: var(--bar-hover);
+    --pico-primary-hover-border: var(--white);
+}
+
+/*
+ * Stays visible while scrolling, because the Sitzung ends soon. Without a text it has no height.
+ * It must not be hidden then: a screen reader would miss the text that appears later.
+ */
+#sitzung {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    border-left: 5px solid var(--warning);
+    background: var(--warning-surface);
+}
+
+#sitzung-hinweis {
+    margin: 0;
+}
+
+#sitzung-hinweis:not(:empty) {
+    padding: 0.75rem 1.25rem;
+}
+
+#sitzung-verlaengern {
+    margin: 0;
+    padding: 0 1.25rem 0.75rem;
+}
+
+/* The hint must not cover what a link or the Tab key leads to. */
+:root:has(#sitzung-hinweis:not(:empty)) {
+    scroll-padding-top: 8rem;
+}
+
+main {
+    padding: 1.75rem 1.25rem 1.5rem;
+}
+
+footer {
+    padding: 0 1.25rem 1rem;
+    font-size: 0.8rem;
+}
+
+footer p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.ohne-leiste main {
+    max-width: 26rem;
+    margin: 0 auto;
+}
+
+.ohne-leiste main .logo {
+    margin-bottom: 1.5rem;
+}
+
+.ohne-leiste main .logo svg {
+    height: 3.4rem;
+}
+
+.ohne-leiste main button {
+    width: 100%;
+}
+
+.ohne-leiste footer {
+    text-align: center;
+}
+
+/* On a wide screen the bar is on the left and stays there while scrolling. */
+@media (min-width: 56rem) {
+    .mit-leiste {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        min-height: 100vh;
+    }
+
+    .testsystem {
+        grid-column: 1 / -1;
+    }
+
+    .leiste {
+        grid-column: 1;
+    }
+
+    .inhalt {
+        grid-column: 2;
+    }
+
+    /* Lower than the window because of the strip above. If it is too low, the bar scrolls. */
+    .leiste-inhalt {
+        position: sticky;
+        top: 0;
+        flex-flow: column;
+        align-items: stretch;
+        height: calc(100vh - 2rem);
+        overflow-y: auto;
+        padding: 1.5rem 1rem;
+    }
+
+    .leiste .logo {
+        align-self: start;
+        margin-left: 0.9rem;
+    }
+
+    .leiste nav,
+    .leiste nav ul {
+        flex-flow: column;
+        align-items: stretch;
+    }
+
+    .leiste nav {
+        margin-top: 0.75rem;
+    }
+
+    .benutzer {
+        flex-flow: column;
+        align-items: start;
+        margin: auto 0 0 0.9rem;
+    }
+
+    .mit-leiste main,
+    .mit-leiste footer {
+        max-width: 76rem;
+        padding-right: 2.5rem;
+        padding-left: 2.5rem;
+    }
+
+    .mit-leiste main.schmal {
+        max-width: 49rem;
+    }
+}
+
+/* ---------- Parts of the pages ---------- */
+
+.zurueck {
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.titel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.titel h1 {
+    min-width: 0;
+    margin: 0;
+}
+
+.kasten {
+    --pico-background-color: var(--white);
+    margin-bottom: 1.5rem;
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--pico-border-radius);
+    background: var(--white);
+}
+
+.kasten > :last-child {
+    margin-bottom: 0;
+}
+
+.meldung {
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid;
+    border-left-width: 5px;
+    border-radius: var(--pico-border-radius);
+}
+
+.meldung > :last-child,
+.meldung > :last-child > :last-child {
+    margin-bottom: 0;
+}
+
+.fehler {
+    border-color: var(--error);
+    background: var(--error-surface);
+}
+
+.warnung {
+    border-color: var(--warning);
+    background: var(--warning-surface);
+}
+
+.erfolg {
+    border-color: var(--success);
+    background: var(--success-surface);
+}
+
+/* The Zustand of a Pruefungsblock. The class is the name of the Zustand. */
+.zustand {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    border: 1px solid;
+    border-radius: 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ohne_bewertungen {
+    background: var(--neutral-surface);
+    color: var(--muted);
+}
+
+.bewertungen_eingetragen {
+    background: var(--warning-surface);
+    color: var(--warning);
+}
+
+.abgeschlossen {
+    background: var(--success-surface);
+    color: var(--success);
+}
+
+/*
+ * Links to actions look like buttons. The class is on the element around the link or the button:
+ * without a class it is filled, ".umriss" is an outline, and ".rot" deletes something.
+ */
+.umriss {
+    --pico-primary-background: var(--white);
+    --pico-primary-border: var(--accent);
+    --pico-primary-inverse: var(--accent);
+    --pico-primary-hover-background: var(--accent-surface);
+    --pico-primary-hover-border: var(--accent);
+}
+
+.rot {
+    --pico-primary-background: var(--error);
+    --pico-primary-border: var(--error);
+    --pico-primary-hover-background: var(--error-dark);
+    --pico-primary-hover-border: var(--error-dark);
+}
+
+.umriss.rot {
+    --pico-primary-background: var(--white);
+    --pico-primary-inverse: var(--error);
+    --pico-primary-hover-background: var(--error-surface);
+    --pico-primary-hover-border: var(--error);
+}
+
+button,
+.aktionen a {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--pico-primary-border);
+    border-radius: var(--pico-border-radius);
+    background: var(--pico-primary-background);
+    color: var(--pico-primary-inverse);
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: center;
+    text-decoration: none;
+}
+
+button:hover,
+.aktionen a:hover {
+    border-color: var(--pico-primary-hover-border);
+    background: var(--pico-primary-hover-background);
+}
+
+.aktionen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.5rem;
+    padding: 0;
+}
+
+.aktionen li {
+    margin: 0;
+    list-style: none;
+}
+
+/* ---------- Tables ---------- */
+
+/*
+ * No page needs horizontal scrolling on a narrow screen (WCAG 2.1, criterion 1.4.10). A table may
+ * be wider, which the criterion allows for data tables. Then it scrolls within its region.
+ */
+.tabelle {
+    overflow-x: auto;
+}
+
+table {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+caption {
+    padding: 0 0 0.6rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+th,
+td {
+    padding: 0.55rem 0.9rem;
+    vertical-align: top;
+}
+
+tr > :first-child {
+    padding-left: 0;
+}
+
+tr > :last-child {
+    padding-right: 0;
+}
+
+thead th {
+    border-bottom: 2px solid var(--line);
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+tbody th {
+    font-weight: 600;
+}
+
+tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+/* One Pruefer per line, without the indentation of a list. */
+td ul {
+    margin: 0;
+    padding: 0;
+}
+
+td li {
+    margin: 0;
+    list-style: none;
+}
+
+/*
+ * Students read their Noten without scrolling, also within the table: the names of a Pruefung
+ * break anywhere if a word is longer than the column. "break-word" of Pico has no effect on the
+ * width of a column.
+ */
+.noten th[scope="row"] {
+    overflow-wrap: anywhere;
+}
+
+.noten small {
+    font-weight: 400;
+}
+
+.noten thead th:last-child,
+.noten td {
+    text-align: right;
+}
+
+.noten td {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ---------- Forms ---------- */
+
+/* Pico makes the label of a checkbox as wide as its longest word, even on a narrow screen. */
+label {
     max-width: 100%;
+    font-weight: 600;
 }
 
 /* Otherwise a fieldset does not get narrower than its longest word. */
@@ -25,38 +632,32 @@ fieldset {
     min-width: 0;
 }
 
-/*
- * A table may be wider than a narrow screen, which the criterion allows for data tables. Then it
- * scrolls within its region and the page itself still needs no horizontal scrolling.
- */
-.tabelle {
-    overflow-x: auto;
+/* The space comes from the paragraph around the field. */
+p > :is(input, select, textarea):last-child {
+    margin-bottom: 0;
 }
 
-caption,
-th,
-td {
-    text-align: left;
-    vertical-align: top;
+/* ---------- Special settings of the user ---------- */
+
+@media (max-width: 40rem) {
+    h1 {
+        --pico-font-size: 1.45rem;
+    }
+
+    .kasten {
+        padding: 1rem 0.8rem;
+    }
+
+    th,
+    td {
+        padding: 0.5rem 0.6rem;
+    }
 }
 
-th,
-td {
-    padding: 0.2em 1em 0.2em 0;
-}
-
-/*
- * Students read their Noten without scrolling, also within the table: the names of a Pruefung
- * break anywhere if a word is longer than the column. "break-word" of the body has no effect on
- * the width of a column.
- */
-.noten th[scope="row"] {
-    overflow-wrap: anywhere;
-}
-
-/* One Pruefer per line, without the indentation of a list. */
-td ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+/* With the few colours of this mode, the white icon of a checkbox could be invisible. */
+@media (forced-colors: active) {
+    [type="checkbox"],
+    [type="radio"] {
+        appearance: auto;
+    }
 }

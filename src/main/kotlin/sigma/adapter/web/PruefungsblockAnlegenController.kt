@@ -69,8 +69,4 @@ class PruefungsblockAnlegenController(
             templates.pruefungsblockAnlegen(pages.page(request), form, choices, errors).render(),
         )
     }
-
-    private companion object {
-        const val ANLEGEN = "/pruefungsblock/anlegen"
-    }
 }

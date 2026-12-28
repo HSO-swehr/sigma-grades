@@ -83,9 +83,12 @@ class TestClient(
         )
     }
 
+    /** The first page of the Rolle, to which `/` leads. */
+    fun firstPage(): HttpResponse<String> = get(checkNotNull(get("/").location))
+
     /** The token of the page as a form field. */
     fun csrf(path: String): Pair<String, String> {
-        val html = get(path).body()
+        val html = (if (path == "/") firstPage() else get(path)).body()
         val match = checkNotNull(Regex("name=\"_csrf\" value=\"([^\"]+)\"").find(html)) { html }
         return "_csrf" to match.groupValues[1]
     }

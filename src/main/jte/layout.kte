@@ -1,47 +1,96 @@
 @import gg.jte.Content
+@import sigma.adapter.web.ActionLink
+@import sigma.adapter.web.BackLink
 @import sigma.adapter.web.Page
+@import sigma.domain.ZustandPruefungsblock
 
 @param title: String
 @param page: Page
+@param narrow: Boolean = false
+@param back: BackLink? = null
+@param zustand: ZustandPruefungsblock? = null
+@param message: Content? = null
+@param actions: List<ActionLink> = emptyList()
 @param content: Content
 
+<%-- The frame of every page. "narrow" is for pages with little text, which are easier to read then. --%>
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title} – sigma</title>
+    <link rel="icon" href="/assets/symbol.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/pico.min.css">
     <link rel="stylesheet" href="/assets/sigma.css">
     <script src="/assets/sitzung.js" defer></script>
 </head>
-<body>
-@if(page.benutzer != null)
-    <section id="sitzung" data-id="${page.sitzungId}" aria-label="Sitzung">
-        <p id="sitzung-hinweis" role="alert" tabindex="-1"></p>
-        <form id="sitzung-verlaengern" method="post" action="/sitzung/verlaengern" hidden>
-            @template.csrf(page = page)
-            <button>Verlängern</button>
-        </form>
-    </section>
-@endif
+<body class="${if (page.benutzer == null) "ohne-leiste" else "mit-leiste"}">
+<a class="zum-inhalt" href="#inhalt">Zum Inhalt</a>
 <header>
     @if(page.testsystem)
-        <p><strong>TESTSYSTEM</strong></p>
+        <p class="testsystem"><strong>TESTSYSTEM</strong></p>
     @endif
     @if(page.benutzer != null)
-        <p>Angemeldet: ${page.benutzer.vorname} ${page.benutzer.nachname}, Rolle: ${page.rolle}</p>
-        <form method="post" action="/logout">
-            @template.csrf(page = page)
-            <button>Abmelden</button>
-        </form>
+        <div class="leiste">
+            <div class="leiste-inhalt">
+                <a class="logo" href="/" aria-label="sigma">
+                    @template.logo()
+                </a>
+                <nav aria-label="Hauptnavigation">
+                    <ul>
+                        @for(entry in page.navigation)
+                            <li><a href="${entry.url}" aria-current="${if (entry.url == page.path) "page" else null}">${entry.text}</a></li>
+                        @endfor
+                    </ul>
+                </nav>
+                <div class="benutzer">
+                    <p>${page.benutzer.vorname} ${page.benutzer.nachname} <small>Rolle: ${page.rolle}</small></p>
+                    <form class="umriss" method="post" action="/logout">
+                        @template.csrf(page = page)
+                        <button>Abmelden</button>
+                    </form>
+                </div>
+            </div>
+        </div>
     @endif
 </header>
-<main>
-    <h1>${title}</h1>
-    ${content}
-</main>
-<footer>
-    <p>Version: ${page.commit}</p>
-</footer>
+<div class="inhalt">
+    @if(page.benutzer != null)
+        <section id="sitzung" data-id="${page.sitzungId}" aria-label="Sitzung">
+            <p id="sitzung-hinweis" role="alert" tabindex="-1"></p>
+            <form id="sitzung-verlaengern" class="umriss" method="post" action="/sitzung/verlaengern" hidden>
+                @template.csrf(page = page)
+                <button>Verlängern</button>
+            </form>
+        </section>
+    @endif
+    <main id="inhalt" class="${if (narrow) "schmal" else null}" tabindex="-1">
+        @if(page.benutzer == null)
+            <div class="logo" role="img" aria-label="sigma">
+                @template.logo()
+            </div>
+        @endif
+        @if(back != null)
+            <p class="zurueck"><a href="${back.url}" aria-label="Zurück: ${back.text}"><span aria-hidden="true">←</span> ${back.text}</a></p>
+        @endif
+        <div class="titel">
+            <h1>${title}</h1>
+            @if(zustand != null)
+                @template.zustand(zustand = zustand)
+            @endif
+        </div>
+        @if(message != null)
+            ${message}
+        @endif
+        @if(actions.isNotEmpty())
+            @template.aktionen(links = actions)
+        @endif
+        ${content}
+    </main>
+    <footer>
+        <p>Version: ${page.commit}</p>
+    </footer>
+</div>
 </body>
 </html>

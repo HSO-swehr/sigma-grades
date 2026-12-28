@@ -1,30 +1,18 @@
 package sigma.adapter.web
 
 import jakarta.servlet.http.HttpServletRequest
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
-import sigma.adapter.web.templates.Templates
-import sigma.application.Aktion
-import sigma.application.Rechte
-import sigma.application.Umfang
 
+/** There is no page of its own at `/`. It leads every Rolle to its first page. */
 @RestController
-class StartseiteController(
-    private val templates: Templates,
-    private val pages: PageFactory,
-) {
-    @GetMapping("/", produces = [HTML])
-    fun startseite(request: HttpServletRequest): String {
-        val benutzer = checkNotNull(request.benutzer)
-        // The name of the link to the list, if the Benutzer has one.
-        val liste =
-            when (Rechte.umfang(benutzer, Aktion.PRUEFUNGSBLOECKE_SEHEN)) {
-                Umfang.NEIN -> null
-                Umfang.EIGENE -> listTitle(onlyOwn = true)
-                Umfang.JA -> listTitle(onlyOwn = false)
-            }
-        val editsKatalog = Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)
-        val hasNoten = Rechte.darf(benutzer, Aktion.EIGENE_BEWERTUNGEN_SEHEN)
-        return templates.startseite(pages.page(request), liste, editsKatalog, hasNoten).render()
+class StartseiteController {
+    @GetMapping("/")
+    fun startseite(request: HttpServletRequest): ResponseEntity<Unit> {
+        val url = navigation(checkNotNull(request.benutzer)).first().url
+        return ResponseEntity.status(HttpStatus.SEE_OTHER).header(HttpHeaders.LOCATION, url).build()
     }
 }

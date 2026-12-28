@@ -371,17 +371,15 @@ class PruefungsblockAendernUiTest {
         field("Kennung").fill("uhoffmann")
         field("Passwort").fill(TEST_PASSWORD)
         page.keyboard().press("Enter")
-        assertThat(heading()).hasText("Startseite")
+        assertThat(page.getByRole(AriaRole.NAVIGATION)).isVisible()
     }
 
     private fun open(path: String) {
         page.navigate(server.url() + path)
     }
 
-    /** From the Startseite to the page of the Pruefungsblock with these names. */
+    /** From the list, which opens after the login, to the Pruefungsblock with these names. */
     private fun openFromList(namen: String) {
-        tabTo(link("Prüfungsblöcke"))
-        page.keyboard().press("Enter")
         assertThat(heading()).hasText("Prüfungsblöcke")
         tabTo(link(namen))
         page.keyboard().press("Enter")

@@ -1,16 +1,18 @@
+@import sigma.adapter.web.Message
 @import sigma.adapter.web.Page
 
 @param page: Page
-@param message: String?
+@param message: Message?
 @param target: String?
 @param kennung: String
 
-@template.layout(title = "Anmeldung", page = page, content = @`
+@template.layout(title = "Anmeldung", page = page, message = @`
     @if(message != null)
-        <p role="alert">${message}</p>
+        @template.meldung(kind = message.kind, content = @`<p role="alert">${message.text}</p>`)
     @endif
+`, content = @`
     <%-- Without a CSRF token, because that would create a session. See WebSecurity.kt. --%>
-    <form method="post" action="/login">
+    <form class="kasten" method="post" action="/login">
         @if(target != null)
             <input type="hidden" name="ziel" value="${target}">
         @endif

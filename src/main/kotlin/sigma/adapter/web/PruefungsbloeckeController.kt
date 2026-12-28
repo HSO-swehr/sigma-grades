@@ -5,7 +5,10 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import sigma.adapter.web.templates.Templates
+import sigma.application.Aktion
+import sigma.application.AngemeldeterBenutzer
 import sigma.application.Pruefungsbloecke
+import sigma.application.Rechte
 import sigma.domain.Semester
 
 /** The list of the Pruefungsbloecke of a Semester. Its address contains nothing but the Semester. */
@@ -21,11 +24,22 @@ class PruefungsbloeckeController(
         @RequestParam(required = false) semester: String?,
         request: HttpServletRequest,
     ): String {
+        val benutzer = checkNotNull(request.benutzer)
         val liste =
-            pruefungsbloecke.list(checkNotNull(request.benutzer), semester?.let(Semester::of))
-                ?: throw notFound()
+            pruefungsbloecke.list(benutzer, semester?.let(Semester::of)) ?: throw notFound()
         // After a Pruefungsblock has been removed and after an import, the list says so once.
         val notice = request.session.takeNotice(LISTE)
-        return templates.pruefungsbloecke(pages.page(request), liste, notice).render()
+        val page = pages.page(request)
+        return templates.pruefungsbloecke(page, liste, notice, actions(benutzer)).render()
     }
+
+    private fun actions(benutzer: AngemeldeterBenutzer): List<ActionLink> =
+        if (Rechte.darf(benutzer, Aktion.KATALOG_BEARBEITEN)) {
+            listOf(
+                ActionLink("Prüfungsblock anlegen", ANLEGEN, ActionKind.NEXT_STEP),
+                ActionLink("Liste importieren", IMPORT),
+            )
+        } else {
+            emptyList()
+        }
 }

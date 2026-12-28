@@ -61,7 +61,6 @@ class BewertungHochladenUiTest {
     @ValueSource(booleans = [true, false])
     fun `a Pruefer uploads the example files with the keyboard`(javaScript: Boolean) {
         login(javaScript = javaScript)
-        press(link("Meine Prüfungsblöcke"))
         press(link(NAME))
         assertThat(heading()).hasText(NAME)
         assertAccessible(javaScript)
@@ -429,7 +428,7 @@ class BewertungHochladenUiTest {
         field("Kennung").fill("sfink2")
         field("Passwort").fill(TEST_PASSWORD)
         page.keyboard().press("Enter")
-        assertThat(heading()).hasText("Startseite")
+        assertThat(page.getByRole(AriaRole.NAVIGATION)).isVisible()
     }
 
     /** Reaches the link or the button with the keyboard and uses it. */

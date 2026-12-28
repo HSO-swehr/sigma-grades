@@ -33,7 +33,7 @@ class LoginController(
         request: HttpServletRequest,
     ): ResponseEntity<String> {
         if (request.benutzer != null) return redirect("/")
-        return loginPage(request, Meldung.of(meldung)?.text, target)
+        return loginPage(request, Meldung.of(meldung)?.message, target)
     }
 
     @PostMapping("/login", produces = [HTML])
@@ -57,7 +57,7 @@ class LoginController(
                 LoginResult.Unavailable ->
                     "Anmeldung zurzeit nicht möglich. Bitte versuchen Sie es später noch einmal."
             }
-        return loginPage(request, message, target, kennung)
+        return loginPage(request, Message(message, MessageKind.ERROR), target, kennung)
     }
 
     @PostMapping("/logout")
@@ -99,7 +99,7 @@ class LoginController(
     /** The page must not contain a CSRF token: rendering one would create a session. */
     private fun loginPage(
         request: HttpServletRequest,
-        message: String?,
+        message: Message?,
         target: String?,
         kennung: String = "",
     ): ResponseEntity<String> {

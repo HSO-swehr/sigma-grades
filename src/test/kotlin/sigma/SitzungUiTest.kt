@@ -30,12 +30,13 @@ class SitzungUiTest {
 
     @ParameterizedTest
     @CsvSource(
-        "amueller, 'Anna Müller, Rolle: Studierende'",
-        "tfischer, 'Thomas Fischer, Rolle: Prüfer*innen'",
-        "uhoffmann, 'Ute Hoffmann, Rolle: Prüfungsamt'",
+        "amueller, Meine Noten, 'Anna Müller Rolle: Student*in'",
+        "tfischer, Meine Prüfungsblöcke, 'Thomas Fischer Rolle: Prüfer*in'",
+        "uhoffmann, Prüfungsblöcke, 'Ute Hoffmann Rolle: Prüfungsamt'",
     )
     fun `every Rolle can log in and out`(
         kennung: String,
+        title: String,
         expected: String,
     ) {
         page.navigate(server.url())
@@ -45,7 +46,7 @@ class SitzungUiTest {
 
         logIn(kennung)
 
-        assertThat(heading()).hasText("Startseite")
+        assertThat(heading()).hasText(title)
         assertThat(page.getByRole(AriaRole.BANNER)).containsText(expected)
         assertAccessible()
 
@@ -112,7 +113,7 @@ class SitzungUiTest {
         val logout = page.getByRole(AriaRole.BUTTON, Page.GetByRoleOptions().setName("Abmelden"))
         logout.focus()
 
-        page.keyboard().press("Shift+Tab")
+        page.keyboard().press("Tab")
         assertThat(extend()).isFocused()
         page.keyboard().press("Enter")
 
@@ -184,6 +185,8 @@ class SitzungUiTest {
         password: String = TEST_PASSWORD,
     ) {
         assertThat(heading()).hasText("Anmeldung")
+        // The first link leads to the content.
+        page.keyboard().press("Tab")
         page.keyboard().press("Tab")
         page.keyboard().type(kennung)
         page.keyboard().press("Tab")

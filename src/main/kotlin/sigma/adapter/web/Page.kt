@@ -15,16 +15,20 @@ class Page(
     val benutzer: AngemeldeterBenutzer?,
     /** See [Sitzung.id]. */
     val sitzungId: String?,
+    /** The address of the request, to highlight its entry in the [navigation]. */
+    val path: String,
     private val token: CsrfToken?,
 ) {
+    val navigation: List<NavigationEntry> = benutzer?.let(::navigation).orEmpty()
+
     /** Every form contains it. */
     val csrf: CsrfToken get() = checkNotNull(token) { "There is no CSRF token" }
 
     val rolle: String
         get() =
             when (benutzer?.rolle) {
-                is BenutzerRolle.Student -> "Studierende"
-                BenutzerRolle.Pruefer -> "Prüfer*innen"
+                is BenutzerRolle.Student -> "Student*in"
+                BenutzerRolle.Pruefer -> "Prüfer*in"
                 BenutzerRolle.Pruefungsamt -> "Prüfungsamt"
                 null -> ""
             }
@@ -39,6 +43,7 @@ class PageFactory(
         // Without a token, an error has occurred before the page could know the Benutzer.
         val benutzer = request.benutzer.takeIf { token != null }
         val sitzungId = request.getSession(false)?.sitzung?.id
-        return Page(commit, testsystem, benutzer, sitzungId, token)
+        // For an error page this is always the same address and not the requested one.
+        return Page(commit, testsystem, benutzer, sitzungId, request.requestURI, token)
     }
 }

@@ -77,14 +77,11 @@ class NotenUiTest {
         val students =
             listOf("amueller" to "1,3", "rlefevre" to "krank").map { (kennung, bewertung) ->
                 login(kennung, javaScript)
-                press(link(TITLE))
                 assertThat(heading()).hasText(TITLE)
                 assertThat(page.url()).isEqualTo("${server.url()}/noten")
                 assertThat(page.getByText(EMPTY)).isVisible()
                 assertThat(page.getByRole(AriaRole.TABLE)).hasCount(0)
                 assertAccessible(javaScript)
-                press(link("Zur Startseite"))
-                assertThat(heading()).hasText("Startseite")
                 page to bewertung
             }
 
@@ -97,7 +94,7 @@ class NotenUiTest {
 
         students.forEach { (student, bewertung) ->
             page = student
-            press(link(TITLE))
+            page.reload()
             assertThat(heading()).hasText(TITLE)
             assertThat(page.getByText(EMPTY)).hasCount(0)
             tabTo(region(WINTER))
@@ -121,8 +118,6 @@ class NotenUiTest {
         store(2, "2027-02-02", listOf(NAME), Bewertung.TAEUSCHUNG)
         store(3, "2027-07-01", listOf(word), Bewertung.NICHT_BESTANDEN)
         login("amueller", width = 320)
-        assertFitsScreen()
-        press(link(TITLE))
 
         assertThat(page.getByRole(AriaRole.TABLE)).hasCount(2)
         assertFitsScreen()
@@ -166,7 +161,6 @@ class NotenUiTest {
     }
 
     private fun upload() {
-        press(link("Meine Prüfungsblöcke"))
         press(link(NAME))
         press(link(UPLOAD))
         assertThat(heading()).hasText(UPLOAD)
@@ -239,7 +233,7 @@ class NotenUiTest {
         field("Kennung").fill(kennung)
         field("Passwort").fill(TEST_PASSWORD)
         page.keyboard().press("Enter")
-        assertThat(heading()).hasText("Startseite")
+        assertThat(page.getByRole(AriaRole.NAVIGATION)).isVisible()
     }
 
     /** Reaches the link or the button with the keyboard and uses it. */

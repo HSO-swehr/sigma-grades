@@ -95,7 +95,8 @@ class ServerSettingsTest {
         startServer(database, "sigma.pruefungsamt=ORollenlos, amueller,unknown").use {
             val client = TestClient(it.url())
             client.login("orollenlos")
-            assertThat(client.get("/").body()).contains("Olaf Rollenlos, Rolle: Prüfungsamt")
+            assertThat(client.firstPage().body())
+                .contains("Olaf Rollenlos <small>Rolle: Prüfungsamt</small>")
         }
 
         assertThat(output.all.lines().filter { "ERROR" in it })

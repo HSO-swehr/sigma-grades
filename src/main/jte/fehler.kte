@@ -4,7 +4,12 @@
 @param title: String
 @param text: String
 
-@template.layout(title = title, page = page, content = @`
-    <p>${text}</p>
-    <p><a href="/">Zur Startseite</a></p>
+@template.layout(title = title, page = page, narrow = true, content = @`
+    <section class="kasten">
+        <p>${text}</p>
+        <%-- With a Benutzer, the navigation has the same link. --%>
+        @if(page.benutzer == null)
+            <p><a href="/">Zur Startseite</a></p>
+        @endif
+    </section>
 `)

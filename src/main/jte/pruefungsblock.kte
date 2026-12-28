@@ -49,5 +49,4 @@
         @template.bewertungen(id = "bewertungen", caption = "Bewertungen: ${details.bewertungen.size}", bewertungen = details.bewertungen)
     @endif
     <p><a href="${listUrl(pruefungsblock.semester)}">Zur Liste der Prüfungsblöcke</a></p>
-    <p><a href="/">Zur Startseite</a></p>
 `)

@@ -30,8 +30,8 @@ class LoginTest {
 
     @ParameterizedTest
     @CsvSource(
-        "amueller, Anna Müller, Studierende",
-        "tfischer, Thomas Fischer, Prüfer*innen",
+        "amueller, Anna Müller, Student*in",
+        "tfischer, Thomas Fischer, Prüfer*in",
         "uhoffmann, Ute Hoffmann, Prüfungsamt",
         "' UHoffmann ', Ute Hoffmann, Prüfungsamt",
     )
@@ -44,7 +44,7 @@ class LoginTest {
 
         assertThat(response.statusCode()).isEqualTo(303)
         assertThat(response.location).isEqualTo("/")
-        assertThat(client.get("/").body()).contains("Angemeldet: $name, Rolle: $rolle")
+        assertThat(client.firstPage().body()).contains("$name <small>Rolle: $rolle</small>")
     }
 
     @ParameterizedTest
@@ -65,6 +65,22 @@ class LoginTest {
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.body()).contains(message, "value=\"$kennung\"")
         assertThat(client.get("/").location).isEqualTo("/login")
+    }
+
+    /** Red, yellow and green, see `sigma.css`. */
+    @Test
+    fun `the colour of a message says whether it is an error, a warning or a success`() {
+        fun box(html: String) = Regex("class=\"meldung ([a-z]+)\"").findAll(html).single()
+
+        val rejected = client.login("amueller", "wrong").body()
+
+        assertThat(box(rejected).groupValues[1]).isEqualTo("fehler")
+        listOf("inaktiv", "dauer", "zugang", "matrikelnummer").forEach {
+            val html = client.get("/login?meldung=$it").body()
+            assertThat(box(html).groupValues[1]).isEqualTo("warnung")
+        }
+        val loggedOut = client.get("/login?meldung=abgemeldet").body()
+        assertThat(box(loggedOut).groupValues[1]).isEqualTo("erfolg")
     }
 
     @Test
@@ -135,7 +151,7 @@ class LoginTest {
             "",
         ],
     )
-    fun `a target that is no path of sigma leads to the Startseite`(target: String) {
+    fun `a target that is no path of sigma leads to the first page`(target: String) {
         val html = client.get("/login?ziel=" + URLEncoder.encode(target, Charsets.UTF_8)).body()
         assertThat(html).contains("Anmeldung").doesNotContain("name=\"ziel\"", "example.org")
 
@@ -143,7 +159,7 @@ class LoginTest {
     }
 
     @Test
-    fun `a target that is too long leads to the Startseite`() {
+    fun `a target that is too long leads to the first page`() {
         val long = "/" + "a".repeat(500)
         assertThat(client.get(long).location).isEqualTo("/login")
         assertThat(client.get("/login?ziel=$long").body()).doesNotContain("name=\"ziel\"")
@@ -171,7 +187,7 @@ class LoginTest {
     }
 
     @Test
-    fun `the login page leads to the Startseite if somebody is logged in`() {
+    fun `the login page leads to the first page if somebody is logged in`() {
         client.login("amueller")
         assertThat(client.get("/login").location).isEqualTo("/")
     }
@@ -207,7 +223,7 @@ class LoginTest {
     )
     fun `the Sitzung ends with the next request after losing the Rolle`(change: String) {
         client.login("uhoffmann")
-        assertThat(client.get("/").statusCode()).isEqualTo(200)
+        assertThat(client.firstPage().statusCode()).isEqualTo(200)
 
         sql(change)
 
@@ -228,8 +244,8 @@ class LoginTest {
 
         sql("UPDATE benutzer SET rolle = 'pruefer' WHERE kennung = 'uhoffmann'")
 
-        val html = client.get("/").body()
-        assertThat(html).contains("Ute Hoffmann, Rolle: Prüfer*innen")
+        val html = client.firstPage().body()
+        assertThat(html).contains("Ute Hoffmann <small>Rolle: Prüfer*in</small>")
         assertThat(html).doesNotContain("Prüfungsamt")
         assertThat(client.cookie).isEqualTo(cookie)
     }
@@ -268,9 +284,9 @@ class LoginTest {
     fun `the Sitzung ends after 30 minutes without activity`() {
         client.login("amueller")
         clock.advance(Duration.ofMinutes(29))
-        assertThat(client.get("/").statusCode()).isEqualTo(200)
+        assertThat(client.firstPage().statusCode()).isEqualTo(200)
         clock.advance(Duration.ofMinutes(29))
-        assertThat(client.get("/").statusCode()).isEqualTo(200)
+        assertThat(client.firstPage().statusCode()).isEqualTo(200)
 
         clock.advance(Duration.ofMinutes(30))
 
@@ -283,7 +299,7 @@ class LoginTest {
         client.login("amueller")
         repeat(23) {
             clock.advance(Duration.ofMinutes(20))
-            assertThat(client.get("/").statusCode()).isEqualTo(200)
+            assertThat(client.firstPage().statusCode()).isEqualTo(200)
         }
 
         clock.advance(Duration.ofMinutes(20))
@@ -335,7 +351,7 @@ class LoginTest {
             assertThat(it.body()).contains("Ihre Eingabe wurde nicht übernommen", "Version: ")
         }
 
-        assertThat(client.get("/").statusCode()).isEqualTo(200)
+        assertThat(client.firstPage().statusCode()).isEqualTo(200)
     }
 
     @ParameterizedTest
@@ -370,7 +386,7 @@ class LoginTest {
         ).forEach { headers ->
             val browser = TestClient(server.url(), headers)
             assertThat(browser.login("amueller").location).isEqualTo("/")
-            assertThat(browser.get("/").statusCode()).isEqualTo(200)
+            assertThat(browser.firstPage().statusCode()).isEqualTo(200)
         }
     }
 
@@ -415,7 +431,7 @@ class LoginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["/", "/login", "/unknown", "/assets/sitzung.js"])
+    @ValueSource(strings = ["/", "/noten", "/login", "/unknown", "/assets/sitzung.js"])
     fun `all responses have a strict Content Security Policy`(path: String) {
         client.login("amueller")
 
@@ -431,7 +447,7 @@ class LoginTest {
     fun `names and input with HTML appear as text`() {
         sql("UPDATE benutzer SET nachname = '<script>x</script>' WHERE kennung = 'amueller'")
         client.login("amueller")
-        assertThat(client.get("/").body())
+        assertThat(client.firstPage().body())
             .contains("Anna &lt;script&gt;x&lt;/script&gt;")
             .doesNotContain("<script>x")
 
@@ -442,7 +458,7 @@ class LoginTest {
     @Test
     fun `every page shows the commit and that this is a test system`() {
         client.login("amueller")
-        val pages = listOf(client.get("/"), client.get("/unknown"))
+        val pages = listOf(client.firstPage(), client.get("/unknown"))
         val login = TestClient(server.url()).get("/login")
 
         assertThat(pages[1].statusCode()).isEqualTo(404)

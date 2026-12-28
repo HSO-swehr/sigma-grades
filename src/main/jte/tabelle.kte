@@ -1,0 +1,17 @@
+@import gg.jte.Content
+
+@param id: String
+@param caption: String
+@param isTarget: Boolean = false
+@param content: Content
+
+<%--
+    A table with its caption. If it is wider than the screen it scrolls in this region, also with
+    the keyboard. With "isTarget" a link can lead to it.
+--%>
+<div class="tabelle" id="${if (isTarget) id else null}" role="region" aria-labelledby="${id}-titel" tabindex="0">
+    <table>
+        <caption id="${id}-titel">${caption}</caption>
+        ${content}
+    </table>
+</div>

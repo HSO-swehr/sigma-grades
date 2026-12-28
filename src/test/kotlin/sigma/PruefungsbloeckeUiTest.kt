@@ -47,8 +47,6 @@ class PruefungsbloeckeUiTest {
         create("Fremd", "2027-02-01", "sfischer")
 
         login("tfischer", javaScript)
-        tabTo(link("Meine Prüfungsblöcke"))
-        page.keyboard().press("Enter")
 
         assertThat(heading()).hasText("Meine Prüfungsblöcke")
         assertThat(field("Semester")).hasValue("2026-WS")
@@ -93,8 +91,6 @@ class PruefungsbloeckeUiTest {
         create("Compilerbau", "2027-02-03", "sfischer", "nobody")
 
         login("uhoffmann")
-        tabTo(link("Prüfungsblöcke"))
-        page.keyboard().press("Enter")
 
         assertThat(heading()).hasText("Prüfungsblöcke")
         assertThat(table("Wintersemester 2026/27: 3 Prüfungsblöcke")).isVisible()
@@ -127,8 +123,6 @@ class PruefungsbloeckeUiTest {
 
         // WCAG 2.1 asks for this at a width of 320 CSS pixels (criterion 1.4.10).
         login("tfischer", width = 320)
-        tabTo(link("Meine Prüfungsblöcke"))
-        page.keyboard().press("Enter")
         assertThat(heading()).hasText("Meine Prüfungsblöcke")
         page.waitForLoadState()
 
@@ -190,7 +184,7 @@ class PruefungsbloeckeUiTest {
         field("Kennung").fill(kennung)
         field("Passwort").fill(TEST_PASSWORD)
         page.keyboard().press("Enter")
-        assertThat(heading()).hasText("Startseite")
+        assertThat(page.getByRole(AriaRole.NAVIGATION)).isVisible()
     }
 
     private fun tabTo(

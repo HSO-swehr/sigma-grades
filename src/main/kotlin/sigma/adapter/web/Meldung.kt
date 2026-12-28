@@ -4,14 +4,17 @@ import sigma.application.DenialReason
 
 /** Why the login page appears. The name in lower case is part of the URL. */
 enum class Meldung(
-    val text: String,
+    private val text: String,
+    private val kind: MessageKind = MessageKind.WARNING,
 ) {
     INAKTIV("Ihre Sitzung wurde beendet, weil Sie 30 Minuten nicht aktiv waren."),
     DAUER("Ihre Sitzung wurde nach 8 Stunden beendet."),
     ZUGANG("Ihre Sitzung wurde beendet, weil Sie keinen Zugang mehr haben."),
     MATRIKELNUMMER("Ihre Sitzung wurde beendet, weil sich Ihre Matrikelnummer geändert hat."),
-    ABGEMELDET("Sie sind abgemeldet."),
+    ABGEMELDET("Sie sind abgemeldet.", MessageKind.SUCCESS),
     ;
+
+    val message: Message get() = Message(text, kind)
 
     companion object {
         fun of(name: String?): Meldung? = entries.find { it.name.lowercase() == name }

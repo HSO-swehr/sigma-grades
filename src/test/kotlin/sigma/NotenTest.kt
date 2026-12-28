@@ -319,10 +319,10 @@ class NotenTest {
     }
 
     @Test
-    fun `only the Startseite of a student links to the page`() {
-        assertThat(loggedIn("amueller").get("/").body()).contains(LINK)
+    fun `only the navigation of a student links to the page`() {
+        assertThat(loggedIn("amueller").get("/gibt-es-nicht").body()).contains(LINK)
         listOf("tfischer", "uhoffmann").forEach {
-            assertThat(loggedIn(it).get("/").body()).doesNotContain(NOTEN, "Meine Noten")
+            assertThat(loggedIn(it).firstPage().body()).doesNotContain(NOTEN, "Meine Noten")
         }
     }
 
@@ -340,8 +340,7 @@ class NotenTest {
         assertThat(html)
             .contains("Geheim&lt;script&gt;x&lt;/script&gt;, A &amp; B", "taeuschung")
             .doesNotContain("<script>")
-        val addresses = Regex("(?:href|action|src)=\"([^\"]*)\"").findAll(html)
-        assertThat(addresses.map { it.groupValues[1] }.toList()).containsExactly("/")
+        assertThat(html).doesNotContain("href", "action", "src")
         assertThat(data()).isEqualTo(before)
         assertThat(output.all).doesNotContain("Geheim", "100001", "taeuschung", "Müller")
     }
@@ -410,13 +409,15 @@ class NotenTest {
     }
 
     /** The rows of all tables, with a space between the names and the Datum. */
-    private fun noten(client: TestClient): List<String> =
-        tableRows(client.get(NOTEN).body().replace("<br>", " "))
+    private fun noten(client: TestClient): List<String> {
+        val html = client.get(NOTEN).body()
+        return tableRows(html.replace("<br><small>", " ").replace("</small>", ""))
+    }
 
     /** Without the parts of the layout, which contain the name of the Benutzer. */
     private fun main(response: HttpResponse<String>): String {
         assertThat(response.statusCode()).isEqualTo(200)
-        return response.body().substringAfter("<main>").substringBefore("</main>")
+        return response.body().substringAfter("<main ").substringBefore("</main>")
     }
 
     /** The token looks different in every response. */

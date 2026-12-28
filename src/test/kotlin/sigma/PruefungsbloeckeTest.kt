@@ -143,9 +143,9 @@ class PruefungsbloeckeTest {
     }
 
     @Test
-    fun `the Startseite links to the list with the name that fits the Rolle`() {
-        val forPruefer = pruefer.get("/").body()
-        val forPruefungsamt = pruefungsamt.get("/").body()
+    fun `the navigation links to the list with the name that fits the Rolle`() {
+        val forPruefer = pruefer.get("/gibt-es-nicht").body()
+        val forPruefungsamt = pruefungsamt.get("/gibt-es-nicht").body()
 
         assertThat(forPruefer)
             .contains("<a href=\"$LISTE\">Meine Prüfungsblöcke</a>")
@@ -153,9 +153,8 @@ class PruefungsbloeckeTest {
         assertThat(forPruefungsamt)
             .contains("<a href=\"$LISTE\">Prüfungsblöcke</a>")
             .doesNotContain("Meine Prüfungsblöcke")
-        assertThat(forPruefungsamt.indexOf(">Prüfungsblöcke</a>"))
-            .isLessThan(forPruefungsamt.indexOf("Prüfungsblock anlegen"))
-        assertThat(loggedIn("amueller").get("/").body()).doesNotContain(LISTE, "Prüfungsblöcke")
+        assertThat(loggedIn("amueller").firstPage().body())
+            .doesNotContain(LISTE, "Prüfungsblöcke")
     }
 
     // ---------- Semester ----------
@@ -283,7 +282,7 @@ class PruefungsbloeckeTest {
             .contains("<p>Im Sommersemester 2027 sind Ihnen keine Prüfungsblöcke zugeordnet.</p>")
         assertThat(all).contains("<p>Im Sommersemester 2026 gibt es keine Prüfungsblöcke.</p>")
         assertThat(listOf(own, next, all)).allSatisfy {
-            assertThat(it).contains("<a href=\"/\">Zur Startseite</a>").doesNotContain("<table")
+            assertThat(it).doesNotContain("<table")
             assertThat(options(it)).hasSize(3)
         }
         assertThat(pruefungsamt.get(LISTE).body()).contains("<table").doesNotContain("keine Prüf")
@@ -448,15 +447,8 @@ class PruefungsbloeckeTest {
         // The addresses of the page contain nothing but an ID (architecture, section 8.7).
         val addresses =
             Regex("(?:href|action|src)=\"([^\"]*)\"").findAll(html).map { it.groupValues[1] }
-        assertThat(addresses.toSet()).containsExactlyInAnyOrder(
-            "/assets/sigma.css",
-            "/assets/sitzung.js",
-            "/sitzung/verlaengern",
-            "/logout",
-            LISTE,
-            "$PAGE$id",
-            "/",
-        )
+        assertThat(addresses.filterNot { it.matches(Regex(FRAME_ADDRESS)) }.toSet())
+            .containsExactlyInAnyOrder("$PAGE$id", "${PAGE}anlegen", "$LISTE/importieren")
         assertThat(output.all).doesNotContain("Einführung", "Fischer", "<script>")
     }
 

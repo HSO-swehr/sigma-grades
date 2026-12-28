@@ -200,7 +200,7 @@ class SigmaApplication {
     ): SecurityFilterChain = securityFilterChain(http, SitzungFilter(zugang, clock))
 
     @Bean
-    fun startseiteController(pages: PageFactory) = StartseiteController(templates, pages)
+    fun startseiteController() = StartseiteController()
 
     @Bean
     fun pruefungsblockAnlegenController(

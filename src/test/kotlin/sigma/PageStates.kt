@@ -1,0 +1,343 @@
+package sigma
+
+import com.microsoft.playwright.Page
+import com.microsoft.playwright.options.AriaRole
+import com.microsoft.playwright.options.FilePayload
+import sigma.domain.Bewertung
+import sigma.domain.BewertungArt
+import sigma.domain.BewertungEingetragen
+import sigma.domain.PruefungsblockAbgeschlossen
+import sigma.domain.PruefungsblockAngelegt
+import sigma.domain.PruefungsblockEvent
+import sigma.domain.PruefungsblockId
+import sigma.domain.PruefungsblockStammdaten
+import sigma.domain.PruefungsblockStammdatenGeaendert
+import java.time.LocalDate
+
+/**
+ * A page in one of its important states, for [JedeSeiteUiTest]. The page has the address [path],
+ * as the server maps it. [open] leads the logged in [kennung] to it, and then it shows [text].
+ */
+class PageState(
+    val path: String,
+    private val name: String,
+    val kennung: String?,
+    val text: String,
+    val open: Visit.() -> Unit,
+) {
+    override fun toString() = "$path: $name, ${kennung ?: "without login"}"
+}
+
+/** What a [PageState] needs to reach its page: the browser and events of other people. */
+class Visit(
+    val page: Page,
+    private val url: String,
+    private val write: (PruefungsblockId, List<PruefungsblockEvent>) -> Unit,
+) {
+    fun go(path: String) {
+        page.navigate(url + path)
+    }
+
+    fun click(button: String) {
+        val options = Page.GetByRoleOptions().setName(button).setExact(true)
+        page.getByRole(AriaRole.BUTTON, options).click()
+    }
+
+    fun fill(
+        label: String,
+        value: String,
+    ) = page.getByLabel(label, Page.GetByLabelOptions().setExact(true)).fill(value)
+
+    /** Chooses the file on the page and sends it. */
+    fun check(file: ByteArray) {
+        page
+            .getByLabel("Excel-Datei", Page.GetByLabelOptions().setExact(true))
+            .setInputFiles(FilePayload("datei.xlsx", "application/octet-stream", file))
+        click("Datei prüfen")
+    }
+
+    fun create(vararg events: PruefungsblockEvent): PruefungsblockId =
+        pruefungsblockId(++created).also {
+            write(it, listOf(PruefungsblockAngelegt(BLOCK)) + events)
+        }
+
+    fun write(
+        id: PruefungsblockId,
+        vararg events: PruefungsblockEvent,
+    ) = write(id, events.toList())
+
+    private companion object {
+        var created = 1000
+    }
+}
+
+private const val PRUEFER = "tfischer"
+private const val PRUEFUNGSAMT = "uhoffmann"
+private const val STUDENT = "amueller"
+
+/** German has long words, and a name can have up to 200 characters without a space. */
+private const val WORD = "Wirtschaftsingenieurwesen/Elektrotechnik-Informationstechnik"
+
+private val BLOCK: PruefungsblockStammdaten =
+    STAMMDATEN.copy(
+        namen = listOf(WORD, "Analysis"),
+        pruefer = setOf(kennung(PRUEFER), kennung("cdupont")),
+        art = BewertungArt.UNBENOTET,
+    )
+private val CHANGED = BLOCK.copy(pruefer = setOf(kennung(PRUEFER)))
+private val ENTERED = BewertungEingetragen(matrikelnummer("100001"), Bewertung.NICHT_BESTANDEN)
+private val ALSO_ENTERED = BewertungEingetragen(matrikelnummer("100002"), Bewertung.TAEUSCHUNG)
+private val CLOSED = PruefungsblockAbgeschlossen(1)
+
+private const val BLOCK_PATH = "/pruefungsblock/{id}"
+private val PruefungsblockId.path get() = "/pruefungsblock/$this"
+
+/** Every page of sigma in its important states. A new page has to be added here. */
+val PAGE_STATES: List<PageState> =
+    login() + errors() + noten() + liste() + pruefungsblock() + felder() + confirmations() +
+        upload() + import()
+
+private fun login() =
+    listOf(
+        PageState("/login", "empty", null, "Anmeldung") { go("/login") },
+        PageState("/login", "after the end of the Sitzung", null, "nicht aktiv") {
+            go("/login?meldung=inaktiv")
+        },
+        PageState("/login", "after the logout", null, "Sie sind abgemeldet.") {
+            go("/login?meldung=abgemeldet")
+        },
+        PageState("/login", "after a wrong password", null, "Kennung oder Passwort falsch.") {
+            go("/login?ziel=%2Fnoten")
+            fill("Kennung", STUDENT)
+            fill("Passwort", "wrong")
+            click("Anmelden")
+        },
+    )
+
+private fun errors() =
+    listOf(
+        PageState("/error", "unknown address", STUDENT, "Diese Seite gibt es nicht.") {
+            go("/gibt-es-nicht")
+        },
+        // The Benutzerdatenbank has an invalid Rolle for this Kennung, so nobody is logged in.
+        PageState("/error", "before the login", null, "Es ist ein Fehler aufgetreten.") {
+            go("/login")
+            fill("Kennung", BROKEN_KENNUNG)
+            fill("Passwort", TEST_PASSWORD)
+            click("Anmelden")
+        },
+    )
+
+private fun noten() =
+    listOf(
+        PageState("/noten", "empty", "rlefevre", "Für Sie gibt es hier noch keine Noten.") {
+            go("/noten")
+        },
+        PageState("/noten", "two Semesters", STUDENT, "Sommersemester 2027") {
+            create(ENTERED, CLOSED)
+            val id = create()
+            val summer = BLOCK.copy(datum = LocalDate.of(2027, 7, 1), namen = listOf("Physik"))
+            write(id, PruefungsblockStammdatenGeaendert(BLOCK, summer), ENTERED, CLOSED)
+            go("/noten")
+        },
+    )
+
+private fun liste() =
+    listOf(PRUEFER, PRUEFUNGSAMT).flatMap { kennung ->
+        listOf(
+            PageState("/pruefungsbloecke", "empty", kennung, "Im Sommersemester 2026") {
+                go("/pruefungsbloecke?semester=2026-SS")
+            },
+            PageState("/pruefungsbloecke", "every Zustand", kennung, "abgeschlossen") {
+                create()
+                create(ENTERED)
+                create(ENTERED, CLOSED)
+                go("/pruefungsbloecke")
+            },
+        )
+    } +
+        PageState(
+            "/pruefungsbloecke",
+            "with a message",
+            PRUEFUNGSAMT,
+            "Der Prüfungsblock wurde entfernt.",
+        ) {
+            go("${create().path}/entfernen")
+            click("Endgültig entfernen")
+        }
+
+private fun pruefungsblock() =
+    listOf(PRUEFER, PRUEFUNGSAMT).flatMap { kennung ->
+        listOf(
+            PageState(BLOCK_PATH, "ohne Bewertungen", kennung, "ohne Bewertungen") {
+                go(create().path)
+            },
+            PageState(BLOCK_PATH, "with Bewertungen", kennung, "Bewertungen eingetragen") {
+                go(create(ENTERED, ALSO_ENTERED).path)
+            },
+            PageState(BLOCK_PATH, "abgeschlossen", kennung, "abgeschlossen") {
+                go(create(ENTERED, CLOSED).path)
+            },
+        )
+    } +
+        PageState(BLOCK_PATH, "with a message", PRUEFER, "wurde abgeschlossen.") {
+            go("${create(ENTERED).path}/abschliessen")
+            click("Prüfungsblock abschließen")
+        }
+
+private const val ANLEGEN = "/pruefungsblock/anlegen"
+private const val AENDERN = "$BLOCK_PATH/aendern"
+
+private fun felder() =
+    listOf(
+        PageState(ANLEGEN, "empty", PRUEFUNGSAMT, "Pflicht") { go(ANLEGEN) },
+        PageState(ANLEGEN, "with errors", PRUEFUNGSAMT, "Bitte korrigieren Sie") {
+            go(ANLEGEN)
+            click("Prüfungsblock anlegen")
+        },
+        PageState(ANLEGEN, "after a search", PRUEFUNGSAMT, "Treffer zum Auswählen") {
+            go(ANLEGEN)
+            fill("Name oder Kennung", "fischer")
+            click("Prüfer*innen suchen")
+        },
+        PageState(AENDERN, "without Bewertungen", PRUEFUNGSAMT, "Pflicht") {
+            go("${create().path}/aendern")
+        },
+        PageState(AENDERN, "locked", PRUEFUNGSAMT, "Nicht änderbare Angaben") {
+            go("${create(ENTERED).path}/aendern")
+        },
+        PageState(AENDERN, "with an error", PRUEFUNGSAMT, "Bitte korrigieren Sie") {
+            go("${create().path}/aendern")
+            fill("Namen", "")
+            click("Änderungen speichern")
+        },
+        PageState(AENDERN, "changed by somebody else", PRUEFUNGSAMT, "Aktueller Stand") {
+            val id = create()
+            go("${id.path}/aendern")
+            write(id, PruefungsblockStammdatenGeaendert(BLOCK, CHANGED))
+            click("Änderungen speichern")
+        },
+    )
+
+/** The pages with a button for the Abschluss, for deleting and for removing. */
+private fun confirmations(): List<PageState> {
+    val close = "$BLOCK_PATH/abschliessen"
+    val delete = "$BLOCK_PATH/bewertungen-loeschen"
+    val remove = "$BLOCK_PATH/entfernen"
+    return listOf(
+        PageState(close, "possible", PRUEFER, "Nach dem Abschluss sehen") {
+            go("${create(ENTERED).path}/abschliessen")
+        },
+        PageState(close, "without Bewertungen", PRUEFER, "hat keine Bewertungen") {
+            go("${create().path}/abschliessen")
+        },
+        PageState(close, "changed by somebody else", PRUEFER, "seit der Anzeige geändert") {
+            val id = create(ENTERED)
+            go("${id.path}/abschliessen")
+            write(id, ALSO_ENTERED)
+            click("Prüfungsblock abschließen")
+        },
+        PageState(close, "after a double click", PRUEFER, "inzwischen abgeschlossen") {
+            val id = create(ENTERED)
+            go("${id.path}/abschliessen")
+            write(id, CLOSED)
+            click("Prüfungsblock abschließen")
+        },
+        PageState(delete, "possible", PRUEFER, "1 Bewertung wird gelöscht.") {
+            go("${create(ENTERED).path}/bewertungen-loeschen")
+        },
+        PageState(delete, "abgeschlossen", PRUEFER, "nicht mehr auf einmal löschen") {
+            go("${create(ENTERED, CLOSED).path}/bewertungen-loeschen")
+        },
+        PageState(delete, "changed by somebody else", PRUEFER, "Es wurde nichts gelöscht") {
+            val id = create(ENTERED)
+            go("${id.path}/bewertungen-loeschen")
+            write(id, ALSO_ENTERED)
+            click("Endgültig löschen")
+        },
+        PageState(remove, "possible", PRUEFUNGSAMT, "bleibt entfernt") {
+            go("${create().path}/entfernen")
+        },
+        PageState(remove, "with Bewertungen", PRUEFUNGSAMT, "kann nicht entfernt werden") {
+            go("${create(ENTERED).path}/entfernen")
+        },
+        PageState(remove, "changed by somebody else", PRUEFUNGSAMT, "wurde nicht entfernt") {
+            val id = create()
+            go("${id.path}/entfernen")
+            write(id, PruefungsblockStammdatenGeaendert(BLOCK, CHANGED))
+            click("Endgültig entfernen")
+        },
+    )
+}
+
+private const val HOCHLADEN = "$BLOCK_PATH/hochladen"
+
+private fun upload() =
+    listOf(
+        PageState(HOCHLADEN, "ohne Bewertungen", PRUEFER, "Leere Vorlage herunterladen") {
+            go("${create().path}/hochladen")
+        },
+        PageState(HOCHLADEN, "with Bewertungen", PRUEFER, "sind 2 Bewertungen gespeichert") {
+            go("${create(ENTERED, ALSO_ENTERED).path}/hochladen")
+        },
+        PageState(HOCHLADEN, "abgeschlossen", PRUEFER, "keine Bewertungen mehr hochgeladen") {
+            go("${create(ENTERED, CLOSED).path}/hochladen")
+        },
+        PageState(HOCHLADEN, "unreadable file", PRUEFER, "keine lesbare .xlsx-Datei") {
+            go("${create().path}/hochladen")
+            check("no Excel".toByteArray())
+        },
+        PageState(HOCHLADEN, "rejected file", PRUEFER, "Fehler in der Datei: 2 Zeilen") {
+            go("${create().path}/hochladen")
+            check(
+                bewertungen(
+                    listOf(WORD, WORD, WORD, WORD),
+                    listOf(100001, WORD, WORD, "1,34"),
+                ),
+            )
+        },
+        PageState(HOCHLADEN, "preview with every table", PRUEFER, "Diese Bestätigungen fehlen") {
+            go("${create(ENTERED, ALSO_ENTERED).path}/hochladen")
+            check(bewertungen(listOf(100001, WORD, WORD, "bestanden")))
+            click("Bewertungen speichern")
+        },
+        PageState(HOCHLADEN, "outdated preview", PRUEFER, "Es gibt nichts zu speichern") {
+            val id = create()
+            go("${id.path}/hochladen")
+            check(bewertungen(listOf(100001, "Anna", "Müller", "nicht bestanden")))
+            write(id, ENTERED)
+            click("Bewertungen speichern")
+        },
+    )
+
+private fun import(): List<PageState> {
+    val import = "/pruefungsbloecke/importieren"
+    val new = listOf(null, "15.02.2027", "13:00", "$WORD|Physik", PRUEFER, "benotet", "AI-B")
+    val wrong = listOf(WORD, WORD, WORD, "$WORD|$WORD-", WORD, WORD, WORD)
+    return listOf(
+        PageState(import, "empty", PRUEFUNGSAMT, "Excel-Datei") { go(import) },
+        PageState(import, "unreadable file", PRUEFUNGSAMT, "keine lesbare .xlsx-Datei") {
+            go(import)
+            check("no Excel".toByteArray())
+        },
+        PageState(import, "preview with every table", PRUEFUNGSAMT, "Abgelehnte Zeilen: 1 Zeile") {
+            val changed = listOf(create().toString(), "16.02.2027") + new.drop(2)
+            go(import)
+            check(importList(wrong, changed, new))
+        },
+        PageState(import, "outdated preview", PRUEFUNGSAMT, "seit der Vorschau etwas geändert") {
+            val id = create()
+            go(import)
+            check(importList(listOf(id.toString()) + new.drop(1)))
+            write(id, PruefungsblockStammdatenGeaendert(BLOCK, CHANGED))
+            click("Import bestätigen")
+        },
+        PageState(import, "nothing to import", PRUEFUNGSAMT, "Es gibt nichts zu importieren.") {
+            go(import)
+            check(importList(wrong))
+        },
+    )
+}
+
+/** Has a Rolle that sigma does not know, see [JedeSeiteUiTest]. */
+const val BROKEN_KENNUNG = "irichter"

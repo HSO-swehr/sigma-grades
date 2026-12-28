@@ -66,7 +66,6 @@ class BewertungenLoeschenUiTest {
     fun `a Pruefer deletes all Bewertungen with the keyboard`(javaScript: Boolean) {
         store(PruefungsblockAngelegt(KLAUSUR), entered("100001"), entered("100002"))
         login(javaScript = javaScript)
-        press(link("Meine Prüfungsblöcke"))
         press(link(NAME))
         assertThat(heading()).hasText(NAME)
         assertAccessible(javaScript)
@@ -198,7 +197,7 @@ class BewertungenLoeschenUiTest {
         page.getByLabel("Kennung").fill("tfischer")
         page.getByLabel("Passwort").fill(TEST_PASSWORD)
         page.keyboard().press("Enter")
-        assertThat(heading()).hasText("Startseite")
+        assertThat(page.getByRole(AriaRole.NAVIGATION)).isVisible()
     }
 
     /** Reaches the link or the button with the keyboard and uses it. */

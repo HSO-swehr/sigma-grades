@@ -181,9 +181,9 @@ class PruefungsblockImportUiTest {
         assertThat(page.getByText("Die Datei ist größer als 5 MB.")).isVisible()
         assertAccessible()
         // The Sitzung goes on.
-        tabTo(link("Zur Startseite"))
+        tabTo(link("Prüfungsblöcke"))
         page.keyboard().press("Enter")
-        assertThat(heading()).hasText("Startseite")
+        assertThat(heading()).hasText("Prüfungsblöcke")
     }
 
     @Test
@@ -305,7 +305,7 @@ class PruefungsblockImportUiTest {
         field("Kennung").fill("bbutterblume")
         field("Passwort").fill(TEST_PASSWORD)
         page.keyboard().press("Enter")
-        assertThat(heading()).hasText("Startseite")
+        assertThat(page.getByRole(AriaRole.NAVIGATION)).isVisible()
     }
 
     private fun tabTo(

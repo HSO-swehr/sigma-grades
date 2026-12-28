@@ -1,0 +1,10 @@
+@import sigma.adapter.web.ActionLink
+
+@param links: List<ActionLink>
+
+<%-- Links that look like buttons. They stay links, also for screen readers. --%>
+<ul class="aktionen">
+    @for(link in links)
+        <li class="${link.kind.cssClass}"><a href="${link.url}">${link.text}</a></li>
+    @endfor
+</ul>

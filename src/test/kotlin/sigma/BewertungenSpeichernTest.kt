@@ -902,8 +902,8 @@ class BewertungenSpeichernTest {
             assertThat(it.body()).doesNotContain("<script>x")
             assertThat(addresses(it.body())).allSatisfy { address ->
                 assertThat(address).matches(
-                    "/|/logout|/sitzung/verlaengern|/assets/[a-z-]+\\.(css|js|xlsx)|" +
-                        "#[A-Za-z]+|/pruefungsbloecke\\?semester=2026-WS|" +
+                    "$FRAME_ADDRESS|$VORLAGE|#[A-Za-z]+|" +
+                        "/pruefungsbloecke\\?semester=2026-WS|" +
                         "/pruefungsblock/$KLAUSUR_ID" +
                         "(/hochladen|/abschliessen|/bewertungen-loeschen)?",
                 )

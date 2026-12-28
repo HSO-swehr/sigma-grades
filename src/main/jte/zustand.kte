@@ -1,0 +1,7 @@
+@import sigma.adapter.web.text
+@import sigma.domain.ZustandPruefungsblock
+
+@param zustand: ZustandPruefungsblock
+
+<%-- The mark looks the same everywhere. The colour only supports the text. --%>
+<span class="zustand ${zustand.name.lowercase()}">${zustand.text}</span>

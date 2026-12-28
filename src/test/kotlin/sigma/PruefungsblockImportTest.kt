@@ -329,7 +329,7 @@ class PruefungsblockImportTest {
             "<p role=\"status\">Der Import ist gespeichert: 2 Prüfungsblöcke wurden erstellt " +
                 "und 0 wurden geändert. 1 Zeile wurde abgelehnt, 0 Prüfungsblöcke blieben " +
                 "unverändert.</p>"
-        assertThat(client.get("/").body()).doesNotContain("Der Import ist gespeichert")
+        assertThat(client.get(IMPORT).body()).doesNotContain("Der Import ist gespeichert")
         assertThat(client.get(LISTE).body()).contains(notice).contains("Analysis, Mathematik 1")
         assertThat(client.get(LISTE).body()).doesNotContain("Der Import ist gespeichert")
     }
@@ -911,10 +911,9 @@ class PruefungsblockImportTest {
                 .contains(
                     "<h1>Datei zu groß</h1>",
                     "<p>$TOO_LARGE</p>",
-                    "<a href=\"/\">Zur Startseite</a>",
                 )
                 // The page still knows who is logged in.
-                .contains("Angemeldet: Ute Hoffmann")
+                .contains("Ute Hoffmann <small>Rolle: Prüfungsamt</small>")
         }
         assertThat(uploads).isDirectory()
         assertThat(uploads.walk().filter { it.isFile }.toList()).isEmpty()
@@ -1060,8 +1059,9 @@ class PruefungsblockImportTest {
         assertThat(withoutToken(tooLarge[0])).isEqualTo(withoutToken(tooLarge[1]))
         assertThat(data().flatten()).isEmpty()
         // The link is only there for those who may follow it.
-        assertThat(other.get("/").body()).doesNotContain(IMPORT, "Liste importieren")
-        assertThat(client.get("/").body()).contains("<a href=\"$IMPORT\">Liste importieren</a>")
+        assertThat(other.firstPage().body()).doesNotContain(IMPORT, "Liste importieren")
+        assertThat(client.firstPage().body())
+            .contains("<a href=\"$IMPORT\">Liste importieren</a>")
     }
 
     @Test

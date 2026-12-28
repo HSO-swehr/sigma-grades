@@ -610,7 +610,7 @@ class BewertungHochladenTest {
                 .contains(
                     "<p>Die Datei ist größer als 5 MB. Sie wurde nicht geprüft, und es wurde " +
                         "nichts gespeichert.</p>",
-                ).contains("Angemeldet: Thomas Fischer")
+                ).contains("Thomas Fischer <small>Rolle: Prüfer*in</small>")
         }
         assertThat(uploads).isDirectory()
         assertThat(uploads.walk().filter { it.isFile }.toList()).isEmpty()

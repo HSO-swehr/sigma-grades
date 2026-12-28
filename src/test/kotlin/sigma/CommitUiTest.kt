@@ -7,9 +7,9 @@ import com.microsoft.playwright.options.AriaRole
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-class StartseiteUiTest {
+class CommitUiTest {
     @Test
-    fun `shows the commit and is accessible`() {
+    fun `the first page after the login shows the commit and is accessible`() {
         startServer(TestDatabase().withBenutzer()).use { server ->
             Playwright.create().use { playwright ->
                 val page = playwright.chromium().launch().newPage()
@@ -18,7 +18,7 @@ class StartseiteUiTest {
                 page.getByLabel("Passwort").fill(TEST_PASSWORD)
                 page.keyboard().press("Enter")
 
-                assertThat(page.getByRole(AriaRole.HEADING)).hasText("Startseite")
+                assertThat(page.getByRole(AriaRole.HEADING)).hasText("Meine Noten")
                 val footer = page.getByRole(AriaRole.CONTENTINFO)
                 assertThat(footer).hasText("Version: ${expectedCommit()}")
                 assertThat(AxeBuilder(page).analyze().violations).isEmpty()

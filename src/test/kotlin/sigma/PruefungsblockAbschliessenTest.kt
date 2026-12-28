@@ -566,8 +566,7 @@ class PruefungsblockAbschliessenTest {
                 .doesNotContain("<script>x")
             assertThat(addresses(it.body())).allSatisfy { address ->
                 assertThat(address).matches(
-                    "/|/logout|/sitzung/verlaengern|/assets/[a-z-]+\\.(css|js)|" +
-                        "$KLAUSUR_URL(/abschliessen)?",
+                    "$FRAME_ADDRESS|$KLAUSUR_URL(/abschliessen)?",
                 )
             }
         }

@@ -1,5 +1,6 @@
-@import sigma.adapter.web.Page
+@import sigma.adapter.web.ActionLink
 @import sigma.adapter.web.LISTE
+@import sigma.adapter.web.Page
 @import sigma.adapter.web.listTitle
 @import sigma.adapter.web.pruefungsbloeckeText
 @import sigma.adapter.web.text
@@ -9,8 +10,9 @@
 @param page: Page
 @param liste: PruefungsblockListe
 @param notice: String?
+@param actions: List<ActionLink>
 
-@template.layout(title = listTitle(liste.onlyOwn), page = page, content = @`
+@template.layout(title = listTitle(liste.onlyOwn), page = page, actions = actions, content = @`
     @if(notice != null)
         <p role="status">${notice}</p>
     @endif
@@ -70,5 +72,4 @@
             </table>
         </div>
     @endif
-    <p><a href="/">Zur Startseite</a></p>
 `)

@@ -1368,8 +1368,8 @@ class PruefungsblockAendernTest {
             // The addresses of the pages contain nothing but an ID (architecture, section 8.7).
             assertThat(addresses(it.body())).allSatisfy { address ->
                 assertThat(address).matches(
-                    "/|/logout|/sitzung/verlaengern|/assets/sigma\\.css|/assets/sitzung\\.js|" +
-                        "#[a-z]+|/pruefungsblock/[0-9a-f-]{36}(/aendern(#pruefer)?|/entfernen)?",
+                    "$FRAME_ADDRESS|#[a-z]+|" +
+                        "/pruefungsblock/[0-9a-f-]{36}(/aendern(#pruefer)?|/entfernen)?",
                 )
             }
         }

@@ -1,0 +1,10 @@
+@import gg.jte.Content
+@import sigma.adapter.web.MessageKind
+
+@param kind: MessageKind
+@param content: Content
+
+<%-- The coloured box of a message. The content has the role, for example "alert", if it needs one. --%>
+<div class="meldung ${kind.cssClass}">
+    ${content}
+</div>

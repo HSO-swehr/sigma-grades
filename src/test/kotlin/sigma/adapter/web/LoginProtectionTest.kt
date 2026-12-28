@@ -71,7 +71,7 @@ class LoginProtectionTest {
     }
 
     @Test
-    fun `the address of the login page leaves out the Startseite and invalid targets`() {
+    fun `the address of the login page leaves out the first page and invalid targets`() {
         assertThat(loginUrl(target = "/")).isEqualTo("/login")
         assertThat(loginUrl(Meldung.ZUGANG, "//host")).isEqualTo("/login?meldung=zugang")
         assertThat(loginUrl(target = "/" + "a".repeat(500))).isEqualTo("/login")
