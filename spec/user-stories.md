@@ -50,6 +50,7 @@ der Übersicht.
 
 **Bis zum Produktivstart: Pilot**
 
+- [ ] Benchmarking
 - [ ] U18 Historie und gelöschte Bewertungen
 - [ ] U22 Abgeleitete Tabellen prüfen und neu berechnen
 - [ ] U12 Login über LDAP
@@ -1396,6 +1397,21 @@ Als Hochschule möchte ich das System zum Termin für alle nutzen. Req. 1 · Bra
 - Alle Prüfungsblöcke des Semesters sind im Katalog, per Import (U20) oder von Hand. *(von Hand)*
 - Die Vertretung des Betriebs ist benannt und kann das System neu starten und ein Backup einspielen.
   *(von Hand)*
+
+### Benchmarking
+
+- 5000 Studenten, 200 Prüfer, 50 Prüfungsamtmitarbeiter
+- Jeder Student schreibt jedes Semester 10 Prüfungen
+- Benchmark geht über 10 Semester, Benutzer bleiben konstant
+- Benchmarks für:
+  - Lookup alle Prüfungen eines Studenten
+  - Lookup alle Prüfungsblöcke eines Prüfers
+  - Eintragen der Bewertungen eines Prüfungsblocks für 20 Studenten
+  - Ändern einer einzelnen Bewertung
+  - TODO: weitere sinnvolle Benchmarks?
+- Wir messen die Zeiten nach jedem Semester. Wir wollen sicherstellen, dass mit wachsender
+  Datenmenge die Zeite nicht linear nach oben gehen sondern weitestgehend konstant bleiben.
+- Außerdem messen wir die Größe der Datenbank nach jedem Semester
 
 ## Später
 
