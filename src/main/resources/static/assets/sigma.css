@@ -641,6 +641,34 @@ td:has(li) {
 }
 
 /*
+ * The preview of an import. The status of a row is what somebody has to check, so it stays visible
+ * at the right edge while the other columns scroll below it. On a narrow screen it would cover all
+ * of them. The colour of the status is only a hint, the text says it.
+ */
+.status-zelle {
+    min-width: 18rem;
+    background-color: var(--accent-surface);
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+    .status-zelle {
+        position: sticky;
+        right: 0;
+    }
+}
+
+.status-zelle p {
+    margin: 0.6rem 0 0;
+}
+
+.id-zelle {
+    min-width: 8.5rem;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+/*
  * Students read their Noten without scrolling, also within the table: the names of a Pruefung
  * break anywhere if a word is longer than the column. "break-word" of Pico has no effect on the
  * width of a column.
@@ -846,9 +874,4 @@ p > :is(input, select, textarea):last-child {
     [type="radio"] {
         appearance: auto;
     }
-}
-
-/* The status of a row in the preview of an import: its colour is only a hint, the text says it. */
-td.status-zelle {
-    background-color: var(--accent-surface);
 }

@@ -16,8 +16,17 @@ import org.junit.jupiter.params.provider.ValueSource
 
 private const val UPLOAD_TITLE = "Liste von Prüfungsblöcken importieren"
 private const val PREVIEW_TITLE = "Import prüfen"
-private const val CHANGED = "Prüfungsblöcke, die geändert werden: 2 Prüfungsblöcke"
 private const val XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+/** Whether the whole width of a cell is in the visible part of the region that scrolls. */
+private const val IS_IN_REGION =
+    """
+    e => {
+        const cell = e.getBoundingClientRect()
+        const region = e.closest('[role=region]').getBoundingClientRect()
+        return cell.left >= region.left - 1 && cell.right <= region.right + 1
+    }
+    """
 
 /**
  * The import of a list of Pruefungsbloecke (user story U20) in a browser, only operated with the
@@ -107,6 +116,34 @@ class PruefungsblockImportUiTest {
         assertThat(heading()).hasText("Prüfungsblöcke")
         assertThat(page.getByRole(AriaRole.STATUS)).containsText("1 Prüfungsblock wurde erstellt")
         assertThat(table("Wintersemester 2026/27: 16 Prüfungsblöcke")).containsText("Compilerbau")
+    }
+
+    /** The table is wider than its region, but the status is what somebody has to check. */
+    @Test
+    fun `the status of every row is visible without scrolling`() {
+        val word = "Wirtschaftsingenieurwesen/Elektrotechnik-Informationstechnik"
+        val rejected = listOf(word, word, word, word, word, word, word)
+        importByForm(example(ImportExamples.FIRST))
+        login()
+
+        listOf(example(ImportExamples.CHANGED), importList(rejected)).forEach { list ->
+            page.navigate(server.url() + IMPORT)
+            choose(list)
+            button("Datei prüfen").press("Enter")
+            assertThat(heading()).hasText(PREVIEW_TITLE)
+            page.waitForLoadState()
+
+            val region = page.locator("#zeilen")
+            assertThat(region.evaluate("e => e.scrollWidth > e.clientWidth")).isEqualTo(true)
+            assertThat(region.evaluate("e => e.scrollLeft")).isEqualTo(0)
+            val heading = region.getByRole(AriaRole.COLUMNHEADER).last()
+            assertThat(heading).hasText("Status")
+            val cells = region.locator("tbody tr").all().map { it.getByRole(AriaRole.CELL).last() }
+            assertThat(cells).isNotEmpty()
+            (cells + heading).forEach {
+                assertThat(it.evaluate(IS_IN_REGION)).describedAs(it.innerText()).isEqualTo(true)
+            }
+        }
     }
 
     @Test

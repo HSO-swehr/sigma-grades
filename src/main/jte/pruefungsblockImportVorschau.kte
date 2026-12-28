@@ -41,14 +41,14 @@
                     <th scope="col">Prüfer*innen</th>
                     <th scope="col">Art</th>
                     <th scope="col">Studiengänge</th>
-                    <th scope="col">Status</th>
+                    <th scope="col" class="status-zelle">Status</th>
                 </tr>
             </thead>
             <tbody>
                 @for(row in preview.rows)
                     <tr>
                         <th scope="row">${row.number}</th>
-                        <td>${row.id}</td>
+                        <td class="id-zelle">${row.id}</td>
                         <td>${row.datum}</td>
                         <td>${row.beginn}</td>
                         <td>${row.namen}</td>

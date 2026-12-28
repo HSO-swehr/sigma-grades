@@ -427,7 +427,8 @@ Liste mit ihrer ID nennt.
   hat ihre Nummer, die Angaben der Datei und eine Spalte Status. Der Status ist Text, nicht nur
   Farbe: "Prüfungsblock wird neu angelegt", "Existierender Prüfungsblock wird geändert",
   "Existierender Prüfungsblock bleibt unverändert" oder "Änderung abgelehnt weil" mit allen Gründen.
-  Von dem Text einer Zelle zeigt die Seite höchstens 200 Zeichen.
+  Von dem Text einer Zelle zeigt die Seite höchstens 200 Zeichen. Ab einer Breite von 640 px bleibt
+  die Spalte Status am rechten Rand sichtbar, während die anderen Spalten scrollen.
 - In der Statusspalte einer geänderten Zeile stehen das bisherige Datum, der Beginn und die Namen
   des Prüfungsblocks und alles, was sich ändert: die neuen Werte für Datum, Beginn, Namen und Art
   der Bewertung und die Prüfer und Studiengänge, die hinzukommen und die wegfallen. Jeder Prüfer
