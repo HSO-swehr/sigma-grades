@@ -52,8 +52,9 @@ The database is PostgreSQL. The user `sigma_migration` owns the database `sigma`
 - **Local instance** (`tools/run-local start`): reachable only from this machine, without password.
   The port changes with every start, so read it from the file:
   `psql -h 127.0.0.1 -p "$(cat /tmp/sigma-local/postgres/port)" -U sigma_migration sigma`
-- **Test system:** the database runs in the container `sigma-db-1`. Run this on the host, not in
-  the devcontainer: `docker exec -it sigma-db-1 psql -U sigma_migration -d sigma`
+- **Test system:** only the developer accesses this database directly. Agents use the test system
+  only through the browser. The database runs in the container `sigma-db-1`. Run this on the host,
+  not in the devcontainer: `docker exec -it sigma-db-1 psql -U sigma_migration -d sigma`
 - **Passwords** of the test system are in `deploy/settings.env` on the server, never in the
   repository.
 - Changes with `UPDATE` or `DELETE` on a running instance spoil a manual test. Read only, unless

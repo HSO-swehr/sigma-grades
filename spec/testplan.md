@@ -6,7 +6,7 @@ System tun soll, steht in den [Anforderungen](../spec/requirements.md) und den
 
 ## Vorbereitung
 
-- **Version:** `2985166` oder neuer. Auf dem Testsystem muss sie schon laufen.
+- **Version:** `0f93044` oder neuer. Auf dem Testsystem muss sie schon laufen.
 - **Daten zurücksetzen:** lokal mit `tools/run-local start` (<http://localhost:8080/>), auf dem
   Testsystem als root mit `reset-test-data`. Während des Tests nicht noch einmal zurücksetzen.
 - **Reihenfolge:** Die Fälle bauen aufeinander auf. Alle in dieser Reihenfolge durchführen.
@@ -33,7 +33,8 @@ entsteht eine Datei von Hand, denn dort geht es um Excel selbst.
 ### Fall 1: Anmelden und Zugriff
 
 1. Als `sfink` (Prüfer) mit dem Passwort `falsch` anmelden.
-   **Erwartet:** "Kennung unbekannt oder Passwort falsch."
+   **Erwartet:** "Kennung unbekannt oder Passwort falsch." Mit der unbekannten Kennung `niemand`
+   und dem richtigen Passwort erscheint dieselbe Meldung.
 2. Als `sfink` richtig anmelden.
    **Erwartet:** "Meine Prüfungsblöcke" mit zwei Zeilen: "Datenbanksysteme 1, Datenbanken" und
    "Anwendungsentwicklung". Ausgewählt ist das aktuelle Wintersemester 2026/27. Bei Auswahl von
@@ -57,11 +58,14 @@ entsteht eine Datei von Hand, denn dort geht es um Excel selbst.
 3. Den Namen in "Handelsrecht" ändern und absenden.
    **Erwartet:** "Der Prüfungsblock wurde angelegt.", Zustand "ohne Bewertungen", "Es sind keine
    Prüfer*innen zugeordnet."
-4. "Prüfungsblock ändern" öffnen, nach "fink" suchen, Sabine Fink ankreuzen, den Beginn auf 09:00
-   setzen und speichern.
-   **Erwartet:** "Der Prüfungsblock wurde geändert.", und `sfink` hat "Handelsrecht" nach dem
-   Neuladen in der Liste.
-5. "Prüfungsblock entfernen" und "Endgültig entfernen".
+4. "Prüfungsblock ändern" öffnen, unter Studiengänge "kuenstliche" eingeben und die Eingabetaste
+   drücken.
+   **Erwartet:** Die Seite geht bei den Studiengängen weiter: "1 Treffer zum Auswählen:" mit
+   "Angewandte Künstliche Intelligenz (AKI-B)". Den Treffer ankreuzen.
+5. Nach "fink" suchen, Sabine Fink ankreuzen, den Beginn auf 09:00 setzen und speichern.
+   **Erwartet:** "Der Prüfungsblock wurde geändert." mit dem Studiengang, und `sfink` hat
+   "Handelsrecht" nach dem Neuladen in der Liste.
+6. "Prüfungsblock entfernen" und "Endgültig entfernen".
    **Erwartet:** "Der Prüfungsblock wurde entfernt." Er fehlt in der Liste, auch bei `sfink`.
 
 ### Fall 3: Liste importieren und Prüfungsblöcke finden
@@ -75,8 +79,9 @@ entsteht eine Datei von Hand, denn dort geht es um Excel selbst.
 3. "Nur ohne Prüfer*innen" ankreuzen.
    **Erwartet:** nur "IT-Sicherheit". Danach "Auswahl zurücksetzen".
 4. `test-data/pruefungsbloecke/2-geaenderte-liste.xlsx` prüfen, aber noch nicht bestätigen.
-   **Erwartet:** 1 wird erstellt, 2 werden geändert, 2 Zeilen abgelehnt. Darunter steht die Zahl
-   der bestehenden Prüfungsblöcke ohne die 2 geänderten.
+   **Erwartet:** 1 wird erstellt, 2 werden geändert, 2 Zeilen abgelehnt. Unter der Tabelle steht:
+   "17 existierende Prüfungsblöcke bleiben unverändert." Die Spalte Status ist am rechten Rand
+   sichtbar, ohne zu scrollen.
    - Zeile 4 ist abgelehnt: `xmuster` ist nicht bekannt, `aahorn` ist kein Prüfer.
    - Zeile 6 ist abgelehnt: Den Prüfungsblock gibt es schon.
    - In der Statusspalte von "Mathematik 2" stehen der neue Beginn, die neuen Namen und die Prüfer,
@@ -185,17 +190,13 @@ Als `bbutterblume` "Algorithmen und Datenstrukturen" öffnen.
 4. Als `sfink2` den Prüfungsblock abschließen.
    **Erwartet:** `jsuesskirsche` sieht 2,0.
 5. **Eventlog:** Bis es die Historie gibt (U18), zeigt nur die Datenbank, ob alles festgehalten
-   ist. Lokal:
+   ist. Wie man sich mit ihr verbindet, steht in [CONTRIBUTING.md](../CONTRIBUTING.md#database).
 
    ```
-   psql -h 127.0.0.1 -p "$(cat /tmp/sigma-local/postgres/port)" -U sigma_migration sigma \
-       -c "SELECT nummer, typ, kennung, rolle, begruendung FROM pruefungsblock_events
-           WHERE pruefungsblock_id = (SELECT id FROM pruefungsblock
-               WHERE 'Algorithmen und Datenstrukturen' = ANY (namen)) ORDER BY nummer"
+   SELECT nummer, typ, kennung, rolle, begruendung FROM pruefungsblock_events
+       WHERE pruefungsblock_id = (SELECT id FROM pruefungsblock
+           WHERE 'Algorithmen und Datenstrukturen' = ANY (namen)) ORDER BY nummer;
    ```
-
-   Auf dem Testsystem dieselbe Abfrage mit
-   `docker exec sigma-db-1 psql -U sigma_migration -d sigma`.
 
    **Erwartet:** 27 Zeilen, lückenlos nummeriert. Die abgelehnten Versuche stehen nicht darin.
 
