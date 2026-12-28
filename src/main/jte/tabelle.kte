@@ -7,7 +7,8 @@
 
 <%--
     A table with its caption. If it is wider than the screen it scrolls in this region, also with
-    the keyboard. With "isTarget" a link can lead to it.
+    the keyboard. With "isTarget" the region has the "id", so that a link can lead to it, or htmx
+    finds it again after an update.
 --%>
 <div class="tabelle" id="${if (isTarget) id else null}" role="region" aria-labelledby="${id}-titel" tabindex="0">
     <table>

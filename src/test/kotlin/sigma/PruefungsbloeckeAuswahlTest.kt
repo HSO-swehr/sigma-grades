@@ -119,7 +119,8 @@ class PruefungsbloeckeAuswahlTest {
         fun text(vararg fields: Pair<String, String>): String {
             val html = select(pruefungsamt, *fields)
             assertThat(html).doesNotContain("<table")
-            return html.substringAfter("<div id=\"ergebnis\">").substringBefore("</div>").trim()
+            val result = html.substringAfter("<div id=\"ergebnis\" tabindex=\"-1\">")
+            return result.substringBefore("</div>").trim()
         }
 
         assertThat(text("semester" to "2026-WS"))

@@ -868,7 +868,8 @@ Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, dami
   dieselbe Antwort wie bei einer unbekannten Adresse. Eine gemerkte Auswahl wirkt nicht mehr,
   wenn die Rolle Prüfungsamt entzogen ist.
 - Mit JavaScript ändert sich die Liste schon beim Tippen und bei jeder Auswahl (ADR 3). Der Fokus
-  bleibt, wo er ist, und Screenreader lesen das Ergebnis vor.
+  bleibt, wo er ist, auch auf einem Prüfungsblock in der Liste. Fällt dieser weg, kommt der Fokus
+  auf das Ergebnis. Screenreader lesen das Ergebnis vor.
 - Endet die Sitzung, führt auch eine solche Änderung zur Anmeldung. Kommt keine Antwort, sagt die
   Seite das und zeigt keine veraltete Liste.
 

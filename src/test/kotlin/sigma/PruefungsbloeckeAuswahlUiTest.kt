@@ -5,6 +5,7 @@ import com.microsoft.playwright.Browser
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
+import com.microsoft.playwright.Route
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import com.microsoft.playwright.options.AriaRole
 import org.assertj.core.api.Assertions.assertThat
@@ -197,6 +198,52 @@ class PruefungsbloeckeAuswahlUiTest {
         assertFields("alle", "", "algebr", true)
     }
 
+    /** The answer comes after somebody has moved on from the search to the list below it. */
+    @Test
+    fun `an update keeps the focus on the same Pruefungsblock and on the table`() {
+        create("Algebra")
+        create("Analysis")
+        login("uhoffmann")
+
+        typeWithLateAnswer("an") { tabTo(link("Analysis")) }
+        assertThat(spoken()).hasText("$CURRENT, gefiltert: 1 Prüfungsblock")
+        assertThat(link("Analysis")).isFocused()
+
+        typeWithLateAnswer("a") { tabTo(region("$CURRENT, gefiltert: 1 Prüfungsblock")) }
+        assertThat(spoken()).hasText("$CURRENT, gefiltert: 2 Prüfungsblöcke")
+        assertThat(region("$CURRENT, gefiltert: 2 Prüfungsblöcke")).isFocused()
+
+        // The focus is on the new link and not only looks like it.
+        typeWithLateAnswer("alg") { tabTo(link("Algebra")) }
+        assertThat(spoken()).hasText("$CURRENT, gefiltert: 1 Prüfungsblock")
+        assertThat(link("Algebra")).isFocused()
+        page.keyboard().press("Enter")
+        assertThat(heading()).hasText("Algebra")
+    }
+
+    @Test
+    fun `an update moves the focus to the result if the Pruefungsblock is gone`() {
+        create("Algebra")
+        create("Analysis")
+        login("uhoffmann")
+        val focused = page.locator(":focus")
+
+        typeWithLateAnswer("an") { tabTo(link("Algebra")) }
+        assertThat(spoken()).hasText("$CURRENT, gefiltert: 1 Prüfungsblock")
+        assertThat(focused).containsText("Analysis")
+        page.keyboard().press("Tab")
+        assertThat(region("$CURRENT, gefiltert: 1 Prüfungsblock")).isFocused()
+
+        typeWithLateAnswer("x") { tabTo(link("Analysis")) }
+        assertThat(focused).hasText("Im $CURRENT passt kein Prüfungsblock zu dieser Auswahl.")
+
+        typeWithLateAnswer("a") { }
+        assertThat(field("Suche in den Namen")).isFocused()
+        assertThat(link("Analysis")).isVisible()
+        typeWithLateAnswer("an", { it.abort() }) { tabTo(link("Analysis")) }
+        assertThat(focused).containsText("Die Liste konnte nicht geladen werden.")
+    }
+
     @Test
     fun `after a change the address leads to the selection and not to the Semester before`() {
         create("Algebra")
@@ -295,6 +342,22 @@ class PruefungsbloeckeAuswahlUiTest {
 
     // ---------- Helpers ----------
 
+    /** Replaces the text of the search. The [answer] waits until somebody has done [meanwhile]. */
+    private fun typeWithLateAnswer(
+        text: String,
+        answer: (Route) -> Unit = { it.resume() },
+        meanwhile: () -> Unit,
+    ) {
+        val waiting = mutableListOf<Route>()
+        page.route("**$LISTE") { waiting += it }
+        field("Suche in den Namen").press("ControlOrMeta+a")
+        page.keyboard().type(text)
+        page.waitForCondition { waiting.isNotEmpty() }
+        meanwhile()
+        answer(waiting.single())
+        page.unroute("**$LISTE")
+    }
+
     private fun create(
         namen: String,
         datum: String = "2027-02-01",
@@ -367,6 +430,9 @@ class PruefungsbloeckeAuswahlUiTest {
 
     /** The caption is the name of the table. */
     private fun table(caption: String) = page.getByRole(AriaRole.TABLE, named(caption))
+
+    /** The part of the page in which the table scrolls. It has the same name. */
+    private fun region(caption: String) = page.getByRole(AriaRole.REGION, named(caption))
 
     private fun named(name: String) = Page.GetByRoleOptions().setName(name).setExact(true)
 

@@ -614,7 +614,8 @@ class PruefungsblockAbschliessenTest {
             .containsExactly(HEADERS, "Lefèvre|René|100002|2,0", "Müller|Anna|100001|1,3")
         // The page says it only once.
         assertThat(benutzer.get(KLAUSUR_URL).body()).doesNotContain("role=\"status\"")
-        assertThat(tableRows(benutzer.get(LISTE).body()).drop(1)).containsExactly(
+        val list = withoutLinkIds(benutzer.get(LISTE).body())
+        assertThat(tableRows(list).drop(1)).containsExactly(
             "01.02.2027|08:00 Uhr|<a href=\"$KLAUSUR_URL\">Analysis, Mathematik 1</a>|" +
                 "Thomas Fischer (tfischer)|" + zustandMark("abgeschlossen"),
             "01.02.2027|13:30 Uhr|<a href=\"/pruefungsblock/$PROJEKT_ID\">Projekt</a>|" +

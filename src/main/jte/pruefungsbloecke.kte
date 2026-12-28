@@ -33,15 +33,18 @@
                 </p>
             </form>
         @endif
-        <%-- Our script (liste.js) replaces the result and copies its caption to the text for screen readers. --%>
+        <%--
+            htmx replaces the result, and our script (liste.js) copies its caption to the text for screen
+            readers. What can have the focus needs an ID, so that htmx can give the focus back to it.
+        --%>
         @if(liste.mayFilter)
             <p id="ergebnis-ansage" class="nur-vorlesen" aria-live="polite"></p>
         @endif
-        <div id="ergebnis">
+        <div id="ergebnis" tabindex="${if (liste.mayFilter) "-1" else null}">
             @if(liste.pruefungsbloecke.isEmpty())
                 <p>${liste.emptyText}</p>
             @else
-                @template.tabelle(id = "liste", caption = liste.caption, content = @`
+                @template.tabelle(id = "liste", isTarget = liste.mayFilter, caption = liste.caption, content = @`
                     <thead>
                         <tr>
                             <th scope="col">Datum</th>
@@ -56,7 +59,7 @@
                             <tr>
                                 <td>${pruefungsblock.stammdaten.datum.text}</td>
                                 <td>${pruefungsblock.stammdaten.beginn.text}</td>
-                                <th scope="row"><a href="${pruefungsblock.id.url}">${pruefungsblock.stammdaten.title}</a></th>
+                                <th scope="row"><a href="${pruefungsblock.id.url}" id="${if (liste.mayFilter) "pruefungsblock-${pruefungsblock.id}" else null}">${pruefungsblock.stammdaten.title}</a></th>
                                 <td>
                                     @if(pruefungsblock.pruefer.isEmpty())
                                         keine zugeordnet

@@ -200,7 +200,8 @@ class BewertungenLoeschenTest {
             .contains(zustandMark("ohne Bewertungen"))
             .doesNotContain("<table", "100001", "Müller")
         assertThat(benutzer.get(KLAUSUR_URL).body()).doesNotContain("role=\"status\"")
-        assertThat(tableRows(benutzer.get("/pruefungsbloecke").body()).drop(1)).containsExactly(
+        val list = withoutLinkIds(benutzer.get("/pruefungsbloecke").body())
+        assertThat(tableRows(list).drop(1)).containsExactly(
             "01.02.2027|08:00 Uhr|<a href=\"$KLAUSUR_URL\">Analysis, Mathematik 1</a>|" +
                 "Thomas Fischer (tfischer)|" + zustandMark("ohne Bewertungen"),
             "01.02.2027|13:30 Uhr|<a href=\"/pruefungsblock/$PROJEKT_ID\">Projekt</a>|" +

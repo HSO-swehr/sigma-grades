@@ -6,10 +6,20 @@
     const spoken = document.getElementById("ergebnis-ansage");
     const list = new URL(form.action);
     let isReset = false;
+    let hadFocus = false;
+
+    const result = () => document.getElementById("ergebnis");
+    const hasFocus = () => result().contains(document.activeElement);
 
     // The result is replaced as a whole, so a screen reader would not read it.
     function read() {
-        spoken.textContent = document.querySelector("#ergebnis :is(caption, p)").textContent;
+        spoken.textContent = result().querySelector("caption, p").textContent;
+    }
+
+    // Somebody can already be in the list when it changes. htmx gives the focus back to the element
+    // with the same ID. If there is none any more, the focus must not get lost either.
+    function keepFocus() {
+        if (hadFocus && !hasFocus()) result().focus();
     }
 
     form.addEventListener("htmx:beforeRequest", (event) => {
@@ -19,7 +29,10 @@
     document.body.addEventListener("htmx:beforeSwap", (event) => {
         const { xhr } = event.detail;
         const isList = new URL(xhr.responseURL).pathname === list.pathname;
-        if (isList && xhr.status === 200) return;
+        if (isList && xhr.status === 200) {
+            hadFocus = hasFocus();
+            return;
+        }
         event.preventDefault();
         // The login page says why the Sitzung has ended, but only once. An error appears again.
         if (isList) form.submit();
@@ -29,6 +42,7 @@
     document.body.addEventListener("htmx:afterSwap", () => {
         // An address with a Semester does not lead to the new selection.
         if (location.search) history.replaceState(null, "", list);
+        keepFocus();
         read();
     });
 
@@ -38,7 +52,9 @@
         text.textContent =
             "Die Liste konnte nicht geladen werden. Bitte versuchen Sie es mit „Anzeigen“ noch " +
             "einmal.";
-        document.getElementById("ergebnis").replaceChildren(text);
+        hadFocus = hasFocus();
+        result().replaceChildren(text);
+        keepFocus();
         read();
     });
 

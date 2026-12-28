@@ -17,3 +17,9 @@ fun backLink(
 /** The mark with the Zustand of a Pruefungsblock, next to its heading and in the list. */
 fun zustandMark(text: String) =
     "<span class=\"zustand ${text.lowercase().replace(' ', '_')}\">$text</span>"
+
+/**
+ * The list of the Pruefungsbloecke with the same links for every Rolle. For the Pruefungsamt they
+ * have an ID, so that they keep the focus when the list changes.
+ */
+fun withoutLinkIds(html: String) = html.replace(Regex(" id=\"pruefungsblock-[0-9a-f-]+\""), "")
