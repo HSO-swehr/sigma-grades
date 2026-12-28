@@ -17,3 +17,6 @@ notes/
 .gradle/
 .kotlin/
 build/
+
+# Mac
+.DS_Store/

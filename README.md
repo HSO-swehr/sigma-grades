@@ -2,6 +2,17 @@
 
 **Simple Grade Management: einfache Notenverwaltung für Hochschulen**
 
+sigma is a simple grade management system.
+
+- [Requirements](spec/requirements.md)
+- [User stories](spec/user-stories.md)
+- [Testplan](spec/testplan.md)
+
+For a quick start, follow the steps in the testplan. Contact the main developer Stefan Wehr
+for access to the test system.
+
+## Development
+
 sigma is under development. The documentation is in German. [CONTRIBUTING.md](CONTRIBUTING.md)
 explains which document contains what and how we work.
 
