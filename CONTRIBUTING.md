@@ -120,14 +120,18 @@ same words (ubiquitous language). Everything else in the code is English.
 ## Kotlin
 
 [ktlint](https://pinterest.github.io/ktlint/) defines the formatting, `./gradlew check` fails if the
-code deviates from it. `./gradlew ktlintFormat` corrects most deviations. Lines have at most 100
-characters. The settings are in [.editorconfig](.editorconfig).
+code deviates from it. `./gradlew ktlintFormat` corrects most deviations. The settings are in
+[.editorconfig](.editorconfig).
+
+Lines have at most 100 characters. `./gradlew check` also checks this for comments and strings,
+which ktlint accepts at any length. They have to be wrapped by hand.
 
 ## Markdown
 
 All Markdown files must be easy to read as plain text, without a preview.
 
-- Lines have at most 100 characters. Exceptions are long links and code examples.
+- Lines have at most 100 characters, which `./gradlew check` checks. Exceptions are long links and
+  code examples.
 - Use tables only for short cells. Align the columns with spaces, and keep table rows within 100
   characters too.
 - If the content does not fit into such a table, write a list, for example with the bold term at the

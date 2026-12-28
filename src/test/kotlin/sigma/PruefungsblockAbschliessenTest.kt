@@ -196,7 +196,7 @@ class PruefungsblockAbschliessenTest {
 
         assertThat(response.statusCode()).isEqualTo(303)
         assertThat(response.location).isEqualTo(KLAUSUR_URL)
-        // One complete event with a Aenderungsvorgang of its own.
+        // One complete event with an Aenderungsvorgang of its own.
         assertThat(events(KLAUSUR_ID).drop(3)).containsExactly(PruefungsblockAbgeschlossen(2))
         assertThat(
             rows(

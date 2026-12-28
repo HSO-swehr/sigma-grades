@@ -210,7 +210,7 @@ internal class Formulas(
     /** For each column the last row that an array formula fills, as far as the sheet was read. */
     private val filledUntil = HashMap<Int, Int>()
 
-    /** Takes note of the array formulas of a row. Every row goes here, in the order of the sheet. */
+    /** Takes note of the array formulas of a row. All rows go here, in the order of the sheet. */
     fun see(row: SheetRow) {
         for (formula in row.arrayFormulas) {
             columns

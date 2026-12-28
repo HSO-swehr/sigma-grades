@@ -215,6 +215,59 @@ sourceSets.main {
     resources.srcDir(generateCommit.map { layout.buildDirectory.dir("generated-resources/commit") })
 }
 
+// ---------- Line length ----------
+
+/** ktlint accepts long comments and strings, and nothing else checks Markdown. */
+abstract class CheckLineLength : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val files: ConfigurableFileCollection
+
+    @get:Internal
+    abstract val root: DirectoryProperty
+
+    @TaskAction
+    fun check() {
+        val tooLong = files.files.sorted().flatMap(::tooLong)
+        if (tooLong.isNotEmpty()) {
+            throw GradleException("Longer than $MAX characters:\n${tooLong.joinToString("\n")}")
+        }
+    }
+
+    private fun tooLong(file: File): List<String> {
+        val markdown = file.extension == "md"
+        var code = false
+        return file.readLines().mapIndexedNotNull { index, line ->
+            if (markdown && line.trimStart().startsWith("```")) code = !code
+            // The exceptions for Markdown in CONTRIBUTING.md: code examples and long links.
+            val text = if (markdown) line.replace(LINK_TARGET, "]()") else line
+            val length = text.codePointCount(0, text.length)
+            if (code || length <= MAX) return@mapIndexedNotNull null
+            "${file.relativeTo(root.get().asFile)}:${index + 1}: $length"
+        }
+    }
+
+    private companion object {
+        const val MAX = 100
+        val LINK_TARGET = Regex("""]\([^)]*\)""")
+    }
+}
+
+val checkLineLength =
+    tasks.register<CheckLineLength>("checkLineLength") {
+        group = "verification"
+        description = "Checks that Kotlin and Markdown lines have at most 100 characters."
+        root = layout.projectDirectory
+        files.from(
+            fileTree(layout.projectDirectory) {
+                include("*.kts", "src/**/*.kt", "**/*.md")
+                exclude("build", "notes", ".gradle", ".kotlin", ".claude")
+            },
+        )
+    }
+
+tasks.check { dependsOn(checkLineLength) }
+
 // ---------- Application and tests ----------
 
 tasks.jar { enabled = false }

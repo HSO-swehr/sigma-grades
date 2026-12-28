@@ -490,8 +490,9 @@ Agenten sollen damit weitestgehend selbstständig arbeiten können.
   Barrierefreiheit. Sie finden Elemente über Rolle und Beschriftung, nie über CSS-Klassen, damit sie
   Änderungen am Layout überstehen.
 
-Außerdem prüft der Befehl mit ArchUnit die Regeln aus Abschnitt 5.1 und mit ktlint die
-[Formatierung](../CONTRIBUTING.md#kotlin).
+Außerdem prüft der Befehl mit ArchUnit die Regeln aus Abschnitt 5.1, mit ktlint die
+[Formatierung](../CONTRIBUTING.md#kotlin) und mit einer eigenen Aufgabe die Länge der Zeilen in
+Kotlin und Markdown.
 
 axe findet nur einen Teil der Probleme. Deshalb kommt eine Kontrolle von Hand dazu (U26).
 

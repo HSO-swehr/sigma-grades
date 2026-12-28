@@ -38,8 +38,8 @@ class Korrekturen(
     ): KorrekturTarget? = load(benutzer, id)?.let { KorrekturTarget(id, it) }
 
     /**
-     * The Bewertung whose last event has the number [nummer], for the pages that change and delete it.
-     * Returns `null` in the same cases as the function above, but not if there is no such
+     * The Bewertung whose last event has the number [nummer], for the pages that change and delete
+     * it. Returns `null` in the same cases as the function above, but not if there is no such
      * Bewertung.
      */
     fun find(
@@ -136,9 +136,9 @@ class Korrekturen(
     // ---------- Changing and deleting ----------
 
     /**
-     * Gives the Bewertung of the [matrikelnummer] the value [neu]. The [letzteEventNummer] is the one of
-     * the Bewertung that the Benutzer has seen (ADR 7). The Matrikelnummer says which Bewertung to
-     * show if it has another one by now. It is `null` if the request names none.
+     * Gives the Bewertung of the [matrikelnummer] the value [neu]. The [letzteEventNummer] is the
+     * one of the Bewertung that the Benutzer has seen (ADR 7). The Matrikelnummer says which
+     * Bewertung to show if it has another one by now. It is `null` if the request names none.
      */
     fun change(
         benutzer: AngemeldeterBenutzer,
@@ -435,7 +435,7 @@ sealed interface AdditionResult {
 
 /** The answer to a request that changes or deletes a Bewertung. */
 sealed interface KorrekturResult {
-    /** [abschlussAufgehoben] says that the last Bewertung was deleted, and the Abschluss with it. */
+    /** [abschlussAufgehoben]: the last Bewertung was deleted, and the Abschluss with it. */
     data class Saved(
         val abschlussAufgehoben: Boolean,
     ) : KorrekturResult

@@ -19,14 +19,15 @@ class MigrationTest {
         migrateTo("8")
         listOf(
             """
-            INSERT INTO pruefungsblock_events (pruefungsblock_id, nummer, typ, daten_version, zeitpunkt, kennung, rolle,
-                    begruendung, vorgang_id, daten)
+            INSERT INTO pruefungsblock_events (pruefungsblock_id, nummer, typ, daten_version,
+                    zeitpunkt, kennung, rolle, begruendung, vorgang_id, daten)
                 VALUES ($ID, 1, 'PruefungsblockAngelegt', 1, now(), 'amt', 'pruefungsamt',
                     'Prüfungsblock angelegt', $ID, '{"stammdaten": {"semester": "2026-WS"}}')
             """,
             """
             INSERT INTO pruefungsblock
-                VALUES ($ID, '2026-WS', '2027-02-01', '08:00', '{Informatik 1}', 'benotet', false, 2)
+                VALUES ($ID, '2026-WS', '2027-02-01', '08:00', '{Informatik 1}', 'benotet',
+                    false, 2)
             """,
             "INSERT INTO pruefungsblock_pruefer VALUES ($ID, 'pmeier')",
             "INSERT INTO pruefungsblock_studiengang VALUES ($ID, 'AI-B')",

@@ -21,8 +21,8 @@ private const val IMPORT_LOCK = 1
 internal const val ROWS_PER_STATEMENT = 1000
 
 /**
- * An event with all details of architecture, section 5.2.2. The [nummer] counts within the events of
- * the [pruefungsblock].
+ * An event with all details of architecture, section 5.2.2. The [nummer] counts within the events
+ * of the [pruefungsblock].
  */
 internal data class StoredEvent(
     val id: Long,
@@ -78,8 +78,8 @@ internal class EventLog(
             }.groupBy { it.pruefungsblock }
 
     /**
-     * Adds the [events] with their numbers. All events of a Aenderungsvorgang have the same [zeitpunkt] and
-     * the same [vorgangId], also if they belong to several Pruefungsbloecke.
+     * Adds the [events] with their numbers. All events of an Aenderungsvorgang have the same
+     * [zeitpunkt] and the same [vorgangId], also if they belong to several Pruefungsbloecke.
      */
     fun append(
         pruefungsblock: PruefungsblockId,

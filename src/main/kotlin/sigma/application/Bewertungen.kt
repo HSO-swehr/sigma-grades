@@ -33,8 +33,8 @@ class Bewertungen(
     }
 
     /**
-     * Deletes all Bewertungen with one Aenderungsvorgang. The [version] is the state that the Benutzer has
-     * seen, `null` if the request names none (ADR 7).
+     * Deletes all Bewertungen with one Aenderungsvorgang. The [version] is the state that the
+     * Benutzer has seen, `null` if the request names none (ADR 7).
      */
     fun deleteAll(
         benutzer: AngemeldeterBenutzer,

@@ -10,8 +10,8 @@ private val SPACES = Regex("(?U)\\s+")
 
 /**
  * The Begründung that somebody has [entered] for an action. It is stored forever, so there are
- * rules for it. They only hold for new input: a `Aenderungsvorgang` does not know them, because it also
- * belongs to the events that are already stored (ADR 5).
+ * rules for it. They only hold for new input: an `Aenderungsvorgang` does not know them, because it
+ * also belongs to the events that are already stored (ADR 5).
  */
 class EnteredBegruendung(
     entered: String,

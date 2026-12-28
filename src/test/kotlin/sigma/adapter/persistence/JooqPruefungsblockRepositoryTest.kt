@@ -541,7 +541,8 @@ class JooqPruefungsblockRepositoryTest {
         change(ANGELEGT)
         execute(
             database.asMigration(),
-            """UPDATE pruefungsblock_events SET daten = jsonb_set(daten, '{stammdaten,namen}', '[]')""",
+            "UPDATE pruefungsblock_events " +
+                "SET daten = jsonb_set(daten, '{stammdaten,namen}', '[]')",
         )
 
         assertThatIllegalStateException()

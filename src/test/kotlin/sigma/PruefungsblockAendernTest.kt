@@ -169,7 +169,7 @@ class PruefungsblockAendernTest {
             "$id|2|PruefungsblockStammdatenGeaendert|1|t|uhoffmann|pruefungsamt|" +
                 "Prüfungsblock geändert|2027-02-01|2027-07-08",
         )
-        // The change is a Aenderungsvorgang of its own.
+        // The change is an Aenderungsvorgang of its own.
         assertThat(
             rows("SELECT count(DISTINCT vorgang_id) FROM pruefungsblock_events"),
         ).containsExactly("2")
@@ -854,7 +854,7 @@ class PruefungsblockAendernTest {
             "$id|2|PruefungsblockEntfernt|1|t|uhoffmann|pruefungsamt|Prüfungsblock entfernt|" +
                 "2027-02-01",
         )
-        // The removal is a Aenderungsvorgang of its own, next to the two that have created.
+        // The removal is an Aenderungsvorgang of its own, next to the two that have created.
         assertThat(
             rows("SELECT count(DISTINCT vorgang_id) FROM pruefungsblock_events"),
         ).containsExactly("3")
@@ -1386,8 +1386,8 @@ class PruefungsblockAendernTest {
             // The addresses of the pages contain nothing but an ID (architecture, section 8.7).
             assertThat(addresses(it.body())).allSatisfy { address ->
                 assertThat(address).matches(
-                    "$FRAME_ADDRESS|#[a-z]+|" +
-                        "/pruefungsblock/[0-9a-f-]{36}(/aendern(#pruefer|#studiengaenge)?|/entfernen)?",
+                    "$FRAME_ADDRESS|#[a-z]+|/pruefungsblock/[0-9a-f-]{36}" +
+                        "(/aendern(#pruefer|#studiengaenge)?|/entfernen)?",
                 )
             }
         }

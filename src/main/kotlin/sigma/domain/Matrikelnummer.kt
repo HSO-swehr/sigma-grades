@@ -1,8 +1,8 @@
 package sigma.domain
 
 /**
- * Consists of digits without a leading zero, so that every number has only one notation: Excel drops
- * leading zeros in cells with numbers.
+ * Consists of digits without a leading zero, so that every number has only one notation: Excel
+ * drops leading zeros in cells with numbers.
  *
  * It has an order, because a set or a map needs one to stay fast with keys that share a hash code.
  * Such Matrikelnummern are easy to compute, and requests can contain thousands of them.

@@ -14,9 +14,9 @@ fun migrate(
 }
 
 /**
- * Deletes everything in the database and runs all migrations again. Only for the maintenance command
- * on the test system, so it refuses if the database is not marked as test. The server must not be
- * running.
+ * Deletes everything in the database and runs all migrations again. Only for the maintenance
+ * command on the test system, so it refuses if the database is not marked as test. The server must
+ * not be running.
  */
 fun resetTestData(
     url: String,

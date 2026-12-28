@@ -26,7 +26,8 @@ import kotlin.reflect.KClass
 
 /**
  * All types of events and the versions of their JSON format, which must stay readable forever. If a
- * format changes, it gets a new entry with a new class, and only the new one is written from then on.
+ * format changes, it gets a new entry with a new class, and only the new one is written from then
+ * on.
  *
  * Every entry needs an example in src/test/resources/events and a line in deploy/RELEASES.md.
  */
@@ -83,8 +84,8 @@ internal fun toJson(event: PruefungsblockEvent): EventJson {
 /**
  * Reads an event. No format contains the ID of its Pruefungsblock, which is a column of the table.
  *
- * Fails if the type or version is unknown, or if the data does not have exactly the expected format.
- * The message does not contain the data, because logs must not contain personal data.
+ * Fails if the type or version is unknown, or if the data does not have exactly the expected
+ * format. The message does not contain the data, because logs must not contain personal data.
  */
 internal fun fromJson(json: EventJson): PruefungsblockEvent {
     val format =

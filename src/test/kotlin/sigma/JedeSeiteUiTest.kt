@@ -69,7 +69,7 @@ private const val NOT_REACHED =
         .map(e => e.outerHTML)
     """
 
-/** The colours of every element, after they have changed completely. Pico lets some of them fade. */
+/** The colours of every element, after they have changed completely. Pico lets some fade. */
 private const val COLORS =
     """
     () => {
@@ -111,7 +111,7 @@ private const val MESSAGES =
     }
     """
 
-/** The background of the strip that marks the test system, and whether it is as wide as the page. */
+/** The background of the strip that marks the test system, and if it is as wide as the page. */
 private const val STRIP =
     """
     e => {

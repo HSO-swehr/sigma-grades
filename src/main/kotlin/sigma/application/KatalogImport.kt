@@ -216,7 +216,7 @@ data class ImportNumbers(
     /** The Pruefungsbloecke before the import, of which the import changes [changed]. */
     val existing: Int,
 ) {
-    /** All existing Pruefungsbloecke that the import does not change, also if a row refuses them. */
+    /** All existing Pruefungsbloecke that the import does not change, also if a row is rejected. */
     val unchanged: Int get() = existing - changed
 
     companion object {

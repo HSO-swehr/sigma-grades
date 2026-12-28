@@ -14,8 +14,8 @@ data class BewertungHinzufuegen(
 }
 
 /**
- * Changes a single Bewertung after the Abschluss (requirements, section 4.6). [letzteEventNummer] is the
- * event of this Bewertung that the Benutzer has seen (ADR 7).
+ * Changes a single Bewertung after the Abschluss (requirements, section 4.6). [letzteEventNummer]
+ * is the event of this Bewertung that the Benutzer has seen (ADR 7).
  */
 data class BewertungAendern(
     val matrikelnummer: Matrikelnummer,
@@ -27,9 +27,9 @@ data class BewertungAendern(
 }
 
 /**
- * Deletes a single Bewertung after the Abschluss (requirements, section 4.6). [letzteEventNummer] is the
- * event of this Bewertung that the Benutzer has seen (ADR 7). [endsAbschluss] says whether he
- * expects that the Abschluss is revoked, because it is the last Bewertung.
+ * Deletes a single Bewertung after the Abschluss (requirements, section 4.6). [letzteEventNummer]
+ * is the event of this Bewertung that the Benutzer has seen (ADR 7). [endsAbschluss] says whether
+ * he expects that the Abschluss is revoked, because it is the last Bewertung.
  */
 data class BewertungLoeschen(
     val matrikelnummer: Matrikelnummer,

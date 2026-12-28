@@ -58,7 +58,10 @@ private val TABLES =
     ) +
         "bewertung"
 
-/** One Aenderungsvorgang over many Pruefungsbloecke, as the import of a list needs it (user story U20). */
+/**
+ * One Aenderungsvorgang over many Pruefungsbloecke, as the import of a list needs it (user story
+ * U20).
+ */
 class JooqPruefungsblockRepositoryImportTest {
     private val database = TestDatabase().migrated()
 
@@ -115,7 +118,7 @@ class JooqPruefungsblockRepositoryImportTest {
             .isEqualTo(PruefungsblockStammdatenGeaendert(OTHER_STAMMDATEN, reassigned))
         assertThat(events(C).map { it.nummer.value to it.event })
             .containsExactly(1 to PruefungsblockAngelegt(STAMMDATEN))
-        // One time, one Vorgangs-ID and one Aenderungsvorgang for all of them, other ones than before.
+        // One time, one Vorgangs-ID and one Aenderungsvorgang for all, other ones than before.
         val imported = listOf(events(A).last(), events(B).last(), events(C).last())
         assertThat(imported.map { it.aenderungsvorgang }.toSet()).containsExactly(IMPORT)
         assertThat(imported.map { it.zeitpunkt }.toSet()).hasSize(1)

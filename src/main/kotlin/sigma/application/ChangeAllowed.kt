@@ -10,9 +10,9 @@ import sigma.domain.decide
 import sigma.ports.PruefungsblockRepository
 
 /**
- * Carries out the [command] as one Aenderungsvorgang of the [benutzer]. A Pruefer can lose the assignment at
- * any time, so the permission for the [aktion] is checked with the state under the lock
- * (architecture, section 6.1). A missing one is rejected like a missing Pruefungsblock.
+ * Carries out the [command] as one Aenderungsvorgang of the [benutzer]. A Pruefer can lose the
+ * assignment at any time, so the permission for the [aktion] is checked with the state under the
+ * lock (architecture, section 6.1). A missing one is rejected like a missing Pruefungsblock.
  */
 fun PruefungsblockRepository.changeAllowed(
     benutzer: AngemeldeterBenutzer,
