@@ -50,7 +50,7 @@ der Übersicht.
 
 - [x] U15 Einzelne Bewertungen ändern
 - [x] U16 Abschluss aufheben
-- [ ] U17 Studenten suchen, Übersicht pro Person
+- [x] U17 Studenten suchen, Übersicht pro Person
 
 **Bis zum Produktivstart: Pilot**
 
