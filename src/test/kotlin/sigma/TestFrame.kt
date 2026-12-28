@@ -6,7 +6,7 @@ package sigma
  */
 const val FRAME_ADDRESS =
     "/|#inhalt|/pruefungsbloecke|/logout|/sitzung/verlaengern|/assets/sitzung\\.js|" +
-        "/assets/(pico\\.min|sigma)\\.css|/assets/symbol\\.svg"
+        "/assets/sigma\\.css|/assets/symbol\\.svg"
 
 /** The link at the top of a page to the one above it, whose name is [text]. */
 fun backLink(

@@ -1,7 +1,13 @@
 /*
- * The look of sigma, on top of Pico CSS (pico.min.css, unchanged). Every colour is named once, in
- * this first block. The rest of the file uses the variables. Only the SVG files name their colours
- * themselves, because an image cannot read variables.
+ * The look of sigma, on top of Pico CSS (pico.min.css, unchanged). Pico is loaded here and not by the
+ * page, so that it never applies without this file: with a link of its own it could arrive first,
+ * and the browser would ask for its icons, which the Content Security Policy blocks.
+ */
+@import url("/assets/pico.min.css");
+
+/*
+ * Every colour is named once, in this first block. The rest of the file uses the variables. Only the
+ * SVG files name their colours themselves, because an image cannot read variables.
  */
 :root[data-theme="light"] {
     --white: #fff;

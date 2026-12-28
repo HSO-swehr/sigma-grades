@@ -17,7 +17,10 @@ private const val PICO = "fbc9a63fc9fc9f72d12fd7fc9806e11fa9f77ae4f9cad146b27003
 class AssetsTest {
     private val directory = Path.of("src/main/resources/static/assets")
     private val css = directory.resolve("sigma.css").readText()
-    private val withoutComments = css.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
+    private val statements = css.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
+
+    /** Everything after the line that loads Pico. */
+    private val withoutComments = statements.substringAfter("$IMPORT\n")
 
     @Test
     fun `Pico CSS is unchanged and has its licence`() {
@@ -29,6 +32,15 @@ class AssetsTest {
         assertThat(HexFormat.of().formatHex(digest)).isEqualTo(PICO)
         assertThat(directory.resolve("pico-LICENSE.txt").readText())
             .contains("MIT License", "Copyright (c) 2019-2024 Pico")
+    }
+
+    /** With a link of its own, Pico could apply first and ask for its icons. */
+    @Test
+    fun `only sigma css loads Pico, before everything else`() {
+        assertThat(statements.trim()).startsWith(IMPORT)
+        assertThat(Path.of("src/main/jte").listDirectoryEntries()).isNotEmpty().allSatisfy {
+            assertThat(it.readText()).doesNotContain("pico")
+        }
     }
 
     @Test
@@ -71,6 +83,8 @@ class AssetsTest {
     }
 
     private companion object {
+        const val IMPORT = "@import url(\"/assets/pico.min.css\");"
+
         /** Hexadecimal, as a function or by name. */
         val COLOR =
             Regex(

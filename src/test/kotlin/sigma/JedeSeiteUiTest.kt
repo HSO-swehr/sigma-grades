@@ -3,16 +3,21 @@ package sigma
 import com.deque.html.axecore.playwright.AxeBuilder
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.BrowserContext
+import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
+import com.microsoft.playwright.Route
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import com.microsoft.playwright.options.ColorScheme
+import com.microsoft.playwright.options.WaitForSelectorState
+import com.microsoft.playwright.options.WaitUntilState
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import sigma.adapter.persistence.JooqPruefungsblockRepository
 import sigma.domain.ActionOutcome
@@ -187,6 +192,34 @@ class JedeSeiteUiTest {
             .isEqualTo(mapped.toSet() - WITHOUT_PAGE)
     }
 
+    /**
+     * The browser can compute the look of a page before all stylesheets have arrived, for example
+     * to scroll to "#pruefer". Pico without sigma.css would ask for its own icons.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = ["pico.min.css", "sigma.css"])
+    fun `the page never asks for the icons of Pico, whichever stylesheet is late`(late: String) {
+        val page = newPage("uhoffmann")
+        val waiting = mutableListOf<Route>()
+        page.route("**/assets/$late") { waiting += it }
+
+        val options = Page.NavigateOptions().setWaitUntil(WaitUntilState.COMMIT)
+        page.navigate(server.url() + "/pruefungsblock/anlegen", options)
+        val footer = page.locator("footer")
+        footer.waitFor(Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED))
+        page.waitForCondition { waiting.isNotEmpty() }
+        repeat(10) {
+            page.evaluate(COLORS)
+            page.waitForTimeout(50.0)
+        }
+        waiting.forEach { it.resume() }
+        page.waitForLoadState()
+
+        assertThat(blocked).isEmpty()
+        val icon = page.getByLabel("Datum").evaluate("e => getComputedStyle(e).backgroundImage")
+        assertThat(icon).isEqualTo("url(\"${server.url()}/assets/kalender.svg\")")
+    }
+
     /** Proves that the checks above can fail. */
     @Test
     fun `a blocked icon and dark colours would be noticed`() {
@@ -204,11 +237,16 @@ class JedeSeiteUiTest {
         assertThat(blocked.single()).contains("data:image/svg+xml")
     }
 
-    /** Opens the page and collects what the Content Security Policy blocks on the way. */
-    private fun open(state: PageState): Page {
-        val page = context(state.kennung).newPage()
+    /** Collects what the Content Security Policy blocks. */
+    private fun newPage(kennung: String?): Page {
+        val page = context(kennung).newPage()
         this.page = page
         page.onConsoleMessage { if ("Content Security Policy" in it.text()) blocked += it.text() }
+        return page
+    }
+
+    private fun open(state: PageState): Page {
+        val page = newPage(state.kennung)
         state.open(Visit(page, server.url(), ::write))
         assertThat(page.locator("main")).containsText(state.text)
         page.waitForLoadState()

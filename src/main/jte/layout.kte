@@ -21,7 +21,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title} – sigma</title>
     <link rel="icon" href="/assets/symbol.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/pico.min.css">
     <link rel="stylesheet" href="/assets/sigma.css">
     <script src="/assets/sitzung.js" defer></script>
 </head>

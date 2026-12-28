@@ -49,6 +49,17 @@
         }
     }
 
+    // Scrolls only if the hint has just covered what has the focus of the keyboard.
+    function uncoverFocus() {
+        const focused = document.querySelector("main :focus-visible");
+        if (!focused || !section.offsetHeight) return;
+        const covering = section.getBoundingClientRect();
+        const { top, bottom } = focused.getBoundingClientRect();
+        if (top < covering.bottom && bottom > covering.top) {
+            focused.scrollIntoView({ block: "nearest" });
+        }
+    }
+
     async function extend(event) {
         event.preventDefault();
         const hadFocus = form.contains(document.activeElement);
@@ -66,10 +77,12 @@
         }
     }
 
-    // For the space that sigma.css keeps free above whatever the browser scrolls to.
+    // Whenever the hint appears or changes its height, sigma.css needs it for the space that stays
+    // free above whatever the browser scrolls to.
     new ResizeObserver(() => {
         const height = `${section.offsetHeight}px`;
         document.documentElement.style.setProperty("--sitzung-height", height);
+        uncoverFocus();
     }).observe(section);
     form.addEventListener("focusin", (event) => {
         focusedBefore = event.relatedTarget;

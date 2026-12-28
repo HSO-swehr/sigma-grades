@@ -154,8 +154,11 @@ class FrameUiTest {
         assertThat(button("Verlängern")).isInViewport()
     }
 
-    @Test
-    fun `the hint about the Sitzung does not cover the checkbox that an error leads to`() {
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `the hint about the Sitzung does not cover the checkbox that an error leads to`(
+        appearsFirst: Boolean,
+    ) {
         // On a small phone the hint needs many lines.
         login("tfischer", width = 320, height = 460)
         val visit = Visit(page, server.url(), ::write)
@@ -164,13 +167,38 @@ class FrameUiTest {
         visit.check(bewertungen(listOf(100001, "Anna", "Müller", "bestanden")))
         visit.click("Bewertungen speichern")
         page.waitForLoadState(LoadState.NETWORKIDLE)
-        showHint()
 
+        if (appearsFirst) showHint()
         link("Bitte bestätigen Sie, dass die wegfallenden Bewertungen gelöscht werden.")
             .press("Enter")
-
         assertThat(page.getByRole(AriaRole.CHECKBOX)).isFocused()
-        assertThat(spaceBelowHint()).isGreaterThanOrEqualTo(OUTLINE)
+        if (!appearsFirst) {
+            // The checkbox is at the top, where the hint appears.
+            assertThat(spaceBelowHint()).isBetween(OUTLINE, 2 * OUTLINE)
+            showHint()
+        }
+
+        page.waitForCondition { spaceBelowHint() >= OUTLINE }
+        assertThat(page.getByRole(AriaRole.CHECKBOX)).isInViewport()
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `the page stays where it is if the hint about the Sitzung does not cover the focus`(
+        isVisible: Boolean,
+    ) {
+        login("uhoffmann", width = 320)
+        open(LONG_PAGE)
+        // The last link of the page, or a field from which somebody has scrolled away.
+        val focused = if (isVisible) link("Abbrechen") else page.getByLabel("Datum")
+        focused.focus()
+        scrollDown()
+        val place = top(focused)
+
+        showHint()
+        page.waitForTimeout(200.0)
+
+        assertThat(top(focused)).isEqualTo(place)
     }
 
     @Test

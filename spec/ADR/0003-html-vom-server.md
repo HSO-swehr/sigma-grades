@@ -21,5 +21,6 @@ zugänglich und braucht keinen Build-Schritt.
 - Es gibt kein getrenntes Frontend und keine Schnittstelle dafür.
 - htmx wird selbst ausgeliefert, die Content Security Policy erlaubt nur eigene Skripte.
 - Die Content Security Policy blockiert die Symbole, die in Pico als `data:`-Adressen stehen.
-  `sigma.css` ersetzt sie durch eigene Dateien.
+  `sigma.css` ersetzt sie durch eigene Dateien. Es lädt Pico selbst, damit Pico nie ohne diese
+  Ersetzung gilt.
 - Eine interaktive Eingabe von Bewertungen im Browser gehört nicht zum ersten Umfang (S6).
