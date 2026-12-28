@@ -856,7 +856,7 @@ Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, dami
 - Auswahl, Filter und Suche entsprechen Req. 4.6. Dazu kommt ein Filter nach fehlendem Prüfer. Alle
   lassen sich kombinieren.
 - Der Filter nach Studiengang ist eine Suche nach Name oder ID, wie die Suche nach Prüfern. Die
-  Treffer stehen zur Auswahl, dazu "Alle Studiengänge".
+  Treffer stehen zur Auswahl, dazu "Alle Studiengänge". Fehlt der Suchbegriff, sagt die Seite das.
 - Ein Test belegt Filter und Suche ohne JavaScript (ADR 3).
 - Der Filter nach fehlendem Prüfer zeigt Prüfungsblöcke, denen niemand zugeordnet ist.
 - **Suche:** Jedes Wort muss in einem der Namen vorkommen (Req. 4.1). Teile von Wörtern genügen,
@@ -877,7 +877,8 @@ Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, dami
   wenn die Rolle Prüfungsamt entzogen ist.
 - Mit JavaScript ändert sich die Liste schon beim Tippen und bei jeder Auswahl (ADR 3). Der Fokus
   bleibt, wo er ist, auch auf einem Prüfungsblock in der Liste. Fällt dieser weg, kommt der Fokus
-  auf das Ergebnis. Screenreader lesen das Ergebnis vor.
+  auf das Ergebnis. Screenreader lesen das Ergebnis vor, nach einer Suche nach Studiengängen die
+  Zahl der Treffer oder den Hinweis auf den fehlenden Suchbegriff.
 - Endet die Sitzung, führt auch eine solche Änderung zur Anmeldung. Kommt keine Antwort, sagt die
   Seite das und zeigt keine veraltete Liste.
 

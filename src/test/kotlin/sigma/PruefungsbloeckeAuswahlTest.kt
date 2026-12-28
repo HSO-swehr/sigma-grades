@@ -68,10 +68,12 @@ class PruefungsbloeckeAuswahlTest {
             "<label for=\"suche\">Suche in den Namen</label>",
             "<label for=\"ohnePruefer\">Nur ohne Prüfer*innen</label>",
         )
-        // The Enter key uses the first button, which only sends the fields, as Anzeigen does.
+        // The Enter key uses the first button, which nobody sees and which works like Anzeigen.
         val buttons = Regex("<button.*?</button>").findAll(html.substringAfter("<main"))
         assertThat(buttons.map { it.value }.toList()).containsExactly(
-            "<button>Studiengänge suchen</button>",
+            "<button class=\"nur-enter\" tabindex=\"-1\" aria-hidden=\"true\">Anzeigen</button>",
+            "<button id=\"studiengaengeSuchen\" name=\"aktion\" " +
+                "value=\"suchenStudiengaenge\">Studiengänge suchen</button>",
             "<button id=\"anzeigen\">Anzeigen</button>",
             "<button form=\"auswahl-zuruecksetzen\" name=\"aktion\" " +
                 "value=\"zuruecksetzen\">Auswahl zurücksetzen</button>",
@@ -113,6 +115,29 @@ class PruefungsbloeckeAuswahlTest {
         assertThat(fields(html)).isEqualTo("$semester|$studiengang|$suche|$ohnePruefer")
         assertThat(html).contains("<caption id=\"liste-titel\">$caption</caption>")
         assertThat(names(html)).isEqualTo(expected.split(";"))
+    }
+
+    /** This works without JavaScript. The Sitzung remembers the button for one page. */
+    @Test
+    fun `a search for Studiengaenge without a word says so once`() {
+        val button = "aktion" to "suchenStudiengaenge"
+        val note = "Es wurde nichts gesucht, weil der Suchbegriff fehlt."
+
+        assertThat(select(pruefungsamt, button)).contains(note)
+        assertThat(pruefungsamt.get(LISTE).body()).doesNotContain(note)
+        assertThat(select(pruefungsamt, button, "studiengangSuche" to " , ")).contains(note)
+        assertThat(select(pruefungsamt, button, "studiengangSuche" to "win-b"))
+            .contains("1 Treffer zum Auswählen:", "Wirtschaftsinformatik (WIN-B)")
+            .doesNotContain(note)
+        // The other buttons and a choice do not search for a Studiengang.
+        assertThat(select(pruefungsamt, "suche" to "algebra")).doesNotContain(note)
+        assertThat(select(pruefungsamt, "aktion" to "zuruecksetzen")).doesNotContain(note)
+        // Only the page after the search shows it, whatever comes in between.
+        post(pruefungsamt, button)
+        assertThat(select(pruefungsamt, "suche" to "algebra")).doesNotContain(note)
+        post(pruefungsamt, button)
+        assertThat(pruefungsamt.get("$LISTE?semester=2026-WS").body()).doesNotContain(note)
+        assertThat(pruefungsamt.get(LISTE).body()).doesNotContain(note)
     }
 
     @Test

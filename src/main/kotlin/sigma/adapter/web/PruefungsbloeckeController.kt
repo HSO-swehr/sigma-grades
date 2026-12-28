@@ -46,8 +46,12 @@ class PruefungsbloeckeController(
         val liste = pruefungsbloecke.list(benutzer, selection) ?: throw notFound()
         // After a Pruefungsblock has been removed and after an import, the list says so once.
         val notice = request.session.takeNotice(LISTE)
+        // An address with a Semester shows no search.
+        val searched = request.session.takeStudiengaengeSearched() && semester == null
         val page = pages.page(request)
-        return templates.pruefungsbloecke(page, liste, notice, actions(benutzer)).render()
+        return templates
+            .pruefungsbloecke(page, liste, notice, actions(benutzer), searched)
+            .render()
     }
 
     /** Whoever may not filter gets the answer of an unknown address, and nothing is remembered. */
@@ -57,7 +61,9 @@ class PruefungsbloeckeController(
         request: HttpServletRequest,
     ): ResponseEntity<String> {
         if (!Rechte.mayFilter(checkNotNull(request.benutzer))) throw notFound()
-        request.session.setSelection(PruefungsblockSelectionForm(parameters).selection)
+        val form = PruefungsblockSelectionForm(parameters)
+        request.session.setSelection(form.selection)
+        request.session.setStudiengaengeSearched(form.searchesStudiengaenge)
         return ResponseEntity
             .status(HttpStatus.SEE_OTHER)
             .header(HttpHeaders.LOCATION, LISTE)

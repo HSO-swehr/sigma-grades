@@ -4,20 +4,27 @@
 @import sigma.adapter.web.MAX_SEARCH_LENGTH
 @import sigma.adapter.web.Page
 @import sigma.adapter.web.RESET
+@import sigma.adapter.web.SEARCH_STUDIENGAENGE
 @import sigma.adapter.web.text
 @import sigma.application.PruefungsblockListe
 
 @param page: Page
 @param liste: PruefungsblockListe
+@param studiengaengeSearched: Boolean
 
 <%--
     Selects, filters and searches the list. Nothing of it may be part of an address (architecture,
     section 8.7). Without "autocomplete" Firefox would keep old fields above a newer list. The search
-    is no field of the type "search", for which Pico has an icon of its own. The Enter key uses the
-    first button, and the second one belongs to the form below.
+    is no field of the type "search", for which Pico has an icon of its own.
+
+    The Enter key uses the first button. Nobody sees it, and it works like "Anzeigen". The button for
+    the Studiengaenge has a name, so that the page after it says if the word is missing. In the field
+    next to it, a script lets the Enter key press that button (suche.js). The button that resets the
+    selection belongs to the form below.
 
     The Studiengaenge that the search finds are radio buttons in their own fieldset. They are
-    replaced out of band, because the search field must keep what somebody types.
+    replaced out of band, because the search field must keep what somebody types. The text marked with
+    "data-vorlesen" is what the search has just found, for screen readers (liste.js).
 
     With JavaScript, htmx sends the same request after every choice and while somebody types, and
     takes the result out of the page (ADR 3). The search listens to "input" only: leaving the field
@@ -28,6 +35,7 @@
     hx-swap="outerHTML" hx-sync="closest form:replace"
     hx-trigger="submit, change from:#semester, change from:#ohnePruefer, input delay:300ms from:#suche">
     @template.csrf(page = page)
+    <button class="nur-enter" tabindex="-1" aria-hidden="true">Anzeigen</button>
     <div class="nebeneinander auswahl">
         <p>
             <label for="semester">Semester</label>
@@ -43,8 +51,8 @@
         @if(liste.studiengaenge != null)
             <p>
                 <label for="studiengangSuche">Studiengang suchen: Name oder ID</label>
-                <input id="studiengangSuche" name="studiengangSuche" type="text" maxlength="${MAX_SEARCH_LENGTH}" value="${liste.studiengaenge.searched}">
-                <button>Studiengänge suchen</button>
+                <input id="studiengangSuche" name="studiengangSuche" type="text" maxlength="${MAX_SEARCH_LENGTH}" value="${liste.studiengaenge.searched}" data-enter="studiengaengeSuchen">
+                <button id="studiengaengeSuchen" name="aktion" value="${SEARCH_STUDIENGAENGE}">Studiengänge suchen</button>
             </p>
         @endif
     </div>
@@ -70,8 +78,13 @@
                         <label><input id="studiengang-${studiengaenge.selected.id.value}" type="radio" name="studiengang" value="${studiengaenge.selected.id.value}" checked> ${studiengaenge.selected.text}</label>
                     </p>
                 @endif
+                @if(studiengaengeSearched && studiengaenge.hits == null)
+                    <p data-vorlesen="">Es wurde nichts gesucht, weil der Suchbegriff fehlt.</p>
+                @endif
                 @if(studiengaenge.hits != null)
-                    @template.suchergebnis(count = studiengaenge.hits.found.size, hasMore = studiengaenge.hits.hasMore)
+                    <div data-vorlesen="${if (studiengaengeSearched) "" else null}">
+                        @template.suchergebnis(count = studiengaenge.hits.found.size, hasMore = studiengaenge.hits.hasMore)
+                    </div>
                     <ul>
                         @for(hit in studiengaenge.hits.found)
                             <li><label><input id="studiengang-${hit.id.value}" type="radio" name="studiengang" value="${hit.id.value}" checked="${hit == studiengaenge.selected}"> ${hit.text}</label></li>

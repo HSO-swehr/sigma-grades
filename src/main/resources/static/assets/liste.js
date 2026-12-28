@@ -8,28 +8,28 @@
     const list = new URL(form.action);
     let isReset = false;
     let hadFocus = false;
-    let focusedChoice = "";
 
     const result = () => document.getElementById("ergebnis");
     const hasFocus = () => result().contains(document.activeElement);
-    // The Studiengaenge are replaced out of band, where htmx does not give the focus back.
-    const choiceFocus = () => {
-        const active = document.activeElement;
-        return document.getElementById("studiengang-auswahl")?.contains(active) ? active.id : "";
-    };
 
-    // The result is replaced as a whole, so a screen reader would not read it.
+    // The result is replaced as a whole, so a screen reader would not read it. After a search for
+    // Studiengaenge the page marks what it says about the hits. Otherwise the list is the result.
     function read() {
-        spoken.textContent = result().querySelector("caption, p").textContent;
+        const hits = form.querySelector("[data-vorlesen]");
+        spoken.textContent = (hits ?? result().querySelector("caption, p")).textContent.trim();
     }
 
     // Somebody can already be in the list when it changes. htmx gives the focus back to the element
     // with the same ID. If there is none any more, the focus must not get lost either.
     function keepFocus() {
-        const choice = focusedChoice ? document.getElementById(focusedChoice) : null;
-        if (choice) choice.focus();
-        else if (hadFocus && !hasFocus()) result().focus();
+        if (hadFocus && !hasFocus()) result().focus();
     }
+
+    // htmx remembers the last button and would send its name with every later change, too.
+    form.addEventListener("htmx:configRequest", (event) => {
+        const { parameters, triggeringEvent } = event.detail;
+        if (triggeringEvent?.type !== "submit") delete parameters.aktion;
+    });
 
     form.addEventListener("htmx:beforeRequest", (event) => {
         if (isReset) event.preventDefault();
@@ -40,7 +40,6 @@
         const isList = new URL(xhr.responseURL).pathname === list.pathname;
         if (isList && xhr.status === 200) {
             hadFocus = hasFocus();
-            focusedChoice = choiceFocus();
             return;
         }
         event.preventDefault();
@@ -66,10 +65,9 @@
             `Die Liste konnte nicht geladen werden. Bitte versuchen Sie es mit „${button}“ noch ` +
             "einmal.";
         hadFocus = hasFocus();
-        focusedChoice = choiceFocus();
         result().replaceChildren(text);
         keepFocus();
-        read();
+        spoken.textContent = text.textContent;
     });
 
     // What was typed just before must not become the selection again.

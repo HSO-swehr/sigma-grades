@@ -14,13 +14,14 @@
 @param liste: PruefungsblockListe
 @param notice: Message?
 @param actions: List<ActionLink>
+@param studiengaengeSearched: Boolean
 
-@template.layout(title = listTitle(liste.onlyOwn), page = page, usesHtmx = liste.mayFilter, actions = actions, message = @`
+@template.layout(title = listTitle(liste.onlyOwn), page = page, usesHtmx = liste.mayFilter, usesSearch = liste.mayFilter, actions = actions, message = @`
     @template.notice(notice = notice)
 `, content = @`
     <section class="kasten liste">
         @if(liste.mayFilter)
-            @template.pruefungsbloeckeAuswahl(page = page, liste = liste)
+            @template.pruefungsbloeckeAuswahl(page = page, liste = liste, studiengaengeSearched = studiengaengeSearched)
         @else
             <%-- The Semester is no secret, so it may be part of the address (architecture, section 8.7). --%>
             <form method="get" action="${LISTE}">
@@ -35,7 +36,8 @@
         @endif
         <%--
             htmx replaces the result, and our script (liste.js) copies its caption to the text for screen
-            readers. What can have the focus needs an ID, so that htmx can give the focus back to it.
+            readers, or what the search for Studiengaenge has found. What can have the focus needs an ID,
+            so that htmx can give the focus back to it.
         --%>
         @if(liste.mayFilter)
             <p id="ergebnis-ansage" class="nur-vorlesen" aria-live="polite"></p>

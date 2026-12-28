@@ -6,5 +6,5 @@
 @elseif(hasMore)
     <p>Die ersten ${count} Treffer, es gibt noch mehr. Bitte geben Sie weitere Suchbegriffe ein:</p>
 @else
-    <p>Treffer zum Auswählen:</p>
+    <p>${count} Treffer zum Auswählen:</p>
 @endif

@@ -25,6 +25,7 @@ import java.time.LocalDate
 
 private const val LISTE = "/pruefungsbloecke"
 private const val NO_MATCH = "Kein Prüfungsblock passt zu dieser Auswahl."
+private const val NOTHING_SEARCHED = "Es wurde nichts gesucht, weil der Suchbegriff fehlt."
 
 /**
  * How the Pruefungsamt selects, filters and searches the list (user story U14) in a browser, only
@@ -131,6 +132,21 @@ class PruefungsbloeckeAuswahlUiTest {
         assertThat(table("$CURRENT, gefiltert: 1 Prüfungsblock")).isVisible()
         assertThat(link("Algebra")).isVisible()
         assertFields("2026-WS", "", "alg", false)
+        // Nobody has searched for a Studiengang.
+        assertThat(page.getByText(NOTHING_SEARCHED)).hasCount(0)
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `the Enter key in the search for Studiengaenge shows the hits`(javaScript: Boolean) {
+        login("uhoffmann", javaScript)
+
+        tabTo(field("Studiengang suchen: Name oder ID"))
+        page.keyboard().type("wirtschaftsinf")
+        page.keyboard().press("Enter")
+
+        assertThat(field("Wirtschaftsinformatik (WIN-B)")).isVisible()
+        assertThat(page.getByText(NOTHING_SEARCHED)).hasCount(0)
     }
 
     // ---------- With JavaScript the list changes on its own (ADR 3) ----------
@@ -254,6 +270,59 @@ class PruefungsbloeckeAuswahlUiTest {
 
         page.waitForResponse({ it.url().endsWith(LISTE) }) { page.keyboard().press("Enter") }
         assertThat(sent).hasSize(1)
+    }
+
+    @Test
+    fun `a screen reader reads the result of the search for Studiengaenge`() {
+        create("Algebra")
+        login("uhoffmann")
+        val group = page.getByRole(AriaRole.GROUP, named("Studiengang"))
+        val search = field("Studiengang suchen: Name oder ID")
+
+        fun assertRead(
+            word: String,
+            text: String,
+        ) {
+            search.fill(word)
+            // The Enter key works like the button next to the field.
+            search.press("Enter")
+            assertThat(spoken()).hasText(text)
+            assertThat(group.getByText(text)).isVisible()
+            assertThat(search).isFocused()
+        }
+        assertRead("wirtschaft", "14 Treffer zum Auswählen:")
+        // Without "Alle Studiengänge".
+        assertThat(group.getByRole(AriaRole.RADIO)).hasCount(15)
+        assertRead("zzz", "Keine weiteren Treffer.")
+        assertRead(
+            "-B",
+            "Die ersten 20 Treffer, es gibt noch mehr. Bitte geben Sie weitere Suchbegriffe ein:",
+        )
+        assertRead("", NOTHING_SEARCHED)
+
+        // Every other change is about the list again, and the note is gone.
+        field("Suche in den Namen").pressSequentially("alg")
+        assertThat(spoken()).hasText("$CURRENT, gefiltert: 1 Prüfungsblock")
+        assertThat(page.getByText(NOTHING_SEARCHED)).hasCount(0)
+        assertThat(sent.last()).doesNotContain("aktion")
+        search.fill("win-b")
+        press(button("Studiengänge suchen"))
+        assertThat(spoken()).hasText("1 Treffer zum Auswählen:")
+        chooseStudiengang("Wirtschaftsinformatik (WIN-B)")
+        assertThat(spoken()).hasText("Im $CURRENT passt kein Prüfungsblock zu dieser Auswahl.")
+
+        // Without an answer, the text about the search before is not repeated.
+        press(button("Studiengänge suchen"))
+        assertThat(spoken()).hasText("1 Treffer zum Auswählen:")
+        page.route("**$LISTE") { it.abort() }
+        press(button("Studiengänge suchen"))
+        assertThat(spoken()).containsText("Die Liste konnte nicht geladen werden.")
+
+        // Before axe, which itself tries to use styles.
+        assertThat(blocked).isEmpty()
+        page.unroute("**$LISTE")
+        assertRead("", NOTHING_SEARCHED)
+        assertAccessible()
     }
 
     /** The answer comes after somebody has moved on from the search to the list below it. */
@@ -414,9 +483,7 @@ class PruefungsbloeckeAuswahlUiTest {
         page.keyboard().type(text)
         page.waitForCondition { waiting.isNotEmpty() }
         meanwhile()
-        // Somebody moving on can send the same fields again. The last request is the late answer.
-        waiting.dropLast(1).forEach { it.resume() }
-        answer(waiting.last())
+        answer(waiting.single())
         page.unroute("**$LISTE")
     }
 

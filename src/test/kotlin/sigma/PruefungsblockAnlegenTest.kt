@@ -583,7 +583,7 @@ class PruefungsblockAnlegenTest {
                 "SELECT 'z' || i, 'Zoe', 'Zahl', 'pruefer' FROM generate_series(1, 20) i",
         )
         assertThat(post(listOf(SEARCH_PRUEFER, "prueferSuche" to "zahl")).body())
-            .contains("Treffer zum Auswählen:")
+            .contains("<p>20 Treffer zum Auswählen:</p>")
         sql("INSERT INTO benutzer VALUES ('z21', 'Zoe', 'Zahl', 'pruefer', NULL, NULL, true)")
 
         val html = post(listOf(SEARCH_PRUEFER, "prueferSuche" to "zahl")).body()

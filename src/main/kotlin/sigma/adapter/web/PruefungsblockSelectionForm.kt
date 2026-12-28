@@ -14,6 +14,9 @@ const val ALL_SEMESTERS = "alle"
 /** The value of the button that ends the selection. */
 const val RESET = "zuruecksetzen"
 
+/** The value of the button that searches for a Studiengang. */
+const val SEARCH_STUDIENGAENGE = "suchenStudiengaenge"
+
 /** A name of a Pruefungsblock is not longer either. */
 const val MAX_SEARCH_LENGTH = 200
 
@@ -36,10 +39,13 @@ class PruefungsblockSelectionForm(
             )
         }
 
+    val searchesStudiengaenge = value("aktion") == SEARCH_STUDIENGAENGE
+
     private fun value(name: String): String = parameters.getFirst(name).orEmpty()
 }
 
 private const val SELECTION = "sigma.selection"
+private const val STUDIENGAENGE_SEARCHED = "sigma.studiengaengeSearched"
 
 /**
  * Remembers the [selection] for the list until the Sitzung ends, or forgets it with `null`. It is
@@ -54,6 +60,20 @@ fun HttpSession.setSelection(selection: PruefungsblockSelection?) =
  */
 fun HttpSession.selection(benutzer: AngemeldeterBenutzer): PruefungsblockSelection? =
     (getAttribute(SELECTION) as PruefungsblockSelection?)?.takeIf { Rechte.mayFilter(benutzer) }
+
+/**
+ * Remembers for the next page of the list whether somebody has just searched for a Studiengang. It
+ * is not part of the selection, otherwise every visit would say again that a word was missing.
+ */
+fun HttpSession.setStudiengaengeSearched(searched: Boolean) =
+    setAttribute(STUDIENGAENGE_SEARCHED, searched)
+
+/** Returns it only once. */
+fun HttpSession.takeStudiengaengeSearched(): Boolean {
+    val searched = getAttribute(STUDIENGAENGE_SEARCHED) == true
+    removeAttribute(STUDIENGAENGE_SEARCHED)
+    return searched
+}
 
 /**
  * Where a page about a Pruefungsblock leads back to: the list with the remembered selection, or

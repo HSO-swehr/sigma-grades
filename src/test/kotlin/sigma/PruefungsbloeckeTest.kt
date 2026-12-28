@@ -493,6 +493,7 @@ class PruefungsbloeckeTest {
                 "$LISTE/importieren",
                 "/assets/htmx.min.js",
                 "/assets/liste.js",
+                "/assets/suche.js",
             )
         assertThat(output.all).doesNotContain("Einführung", "Fischer", "<script>")
     }
