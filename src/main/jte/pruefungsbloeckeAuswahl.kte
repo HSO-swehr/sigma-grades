@@ -25,8 +25,8 @@
 --%>
 <form id="auswahl" method="post" action="${LISTE}" autocomplete="off"
     hx-post="${LISTE}" hx-target="#ergebnis" hx-select="#ergebnis" hx-select-oob="#studiengang-auswahl"
-    hx-swap="outerHTML" hx-sync="this:replace"
-    hx-trigger="submit, change from:#semester, change from:#ohnePruefer, change[event.target.name === 'studiengang'], input delay:300ms from:#suche">
+    hx-swap="outerHTML" hx-sync="closest form:replace"
+    hx-trigger="submit, change from:#semester, change from:#ohnePruefer, input delay:300ms from:#suche">
     @template.csrf(page = page)
     <div class="nebeneinander auswahl">
         <p>
@@ -54,13 +54,18 @@
     </p>
     @if(liste.studiengaenge != null)
         !{val studiengaenge = liste.studiengaenge}
+        <%-- A choice sends the form. The wrapper stays when the fieldset in it is replaced, and the
+             only "change" events inside it come from its radio buttons. --%>
+        <div id="studiengang-rahmen" hx-post="${LISTE}" hx-trigger="change" hx-sync="closest form:replace">
         <div id="studiengang-auswahl">
             <fieldset>
                 <legend>Studiengang</legend>
                 <p>
                     <label><input id="studiengang-alle" type="radio" name="studiengang" value="" checked="${studiengaenge.selected == null}"> Alle Studiengänge</label>
                 </p>
-                @if(studiengaenge.selected != null)
+                <%-- The selected Studiengang keeps its place among the hits, so that the arrow keys go on from it. --%>
+                !{val selectedAmongHits = studiengaenge.hits?.found?.contains(studiengaenge.selected) == true}
+                @if(studiengaenge.selected != null && !selectedAmongHits)
                     <p>
                         <label><input id="studiengang-${studiengaenge.selected.id.value}" type="radio" name="studiengang" value="${studiengaenge.selected.id.value}" checked> ${studiengaenge.selected.text}</label>
                     </p>
@@ -69,13 +74,12 @@
                     @template.suchergebnis(count = studiengaenge.hits.found.size, hasMore = studiengaenge.hits.hasMore)
                     <ul>
                         @for(hit in studiengaenge.hits.found)
-                            @if(hit != studiengaenge.selected)
-                                <li><label><input id="studiengang-${hit.id.value}" type="radio" name="studiengang" value="${hit.id.value}"> ${hit.text}</label></li>
-                            @endif
+                            <li><label><input id="studiengang-${hit.id.value}" type="radio" name="studiengang" value="${hit.id.value}" checked="${hit == studiengaenge.selected}"> ${hit.text}</label></li>
                         @endfor
                     </ul>
                 @endif
             </fieldset>
+        </div>
         </div>
     @endif
     <p class="zeile umriss">

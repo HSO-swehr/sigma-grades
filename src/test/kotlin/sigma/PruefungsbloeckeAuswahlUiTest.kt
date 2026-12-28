@@ -207,6 +207,55 @@ class PruefungsbloeckeAuswahlUiTest {
         assertFields("alle", "", "algebr", true)
     }
 
+    @Test
+    fun `the arrow keys go on through the hits after every choice`() {
+        create("Algebra")
+        login("uhoffmann")
+        val search = field("Studiengang suchen: Name oder ID")
+        search.focus()
+        page.keyboard().type("informatik")
+        tabTo(button("Studiengänge suchen"))
+        page.waitForResponse({ it.url().endsWith(LISTE) }) { page.keyboard().press("Enter") }
+        // The answer is in the page only after htmx has swapped it in.
+        assertThat(page.locator("#studiengang-AI-B")).isAttached()
+        tabTo(field("Alle Studiengänge"))
+
+        // Each choice replaces the hits. The next arrow key goes to the next hit in the list.
+        chooseNext("AI-B")
+        chooseNext("IW-BS-M")
+        chooseNext("INF-M")
+    }
+
+    /**
+     * Moves on with the arrow key and waits until the Studiengaenge have been replaced for the
+     * choice. The radio button that was chosen is checked before that, so the swap is awaited.
+     */
+    private fun chooseNext(id: String) {
+        val replaced = page.locator("#studiengang-auswahl").elementHandle()
+        page.waitForResponse({ it.url().endsWith(LISTE) }) { page.keyboard().press("ArrowDown") }
+        page.waitForFunction("element => !element.isConnected", replaced)
+        assertThat(sent.last()).contains("studiengang=$id")
+        val radio = page.locator("#studiengang-$id")
+        assertThat(radio).isChecked()
+        assertThat(radio).isFocused()
+    }
+
+    @Test
+    fun `leaving the search for Studiengaenge sends nothing, a choice does`() {
+        create("Algebra")
+        login("uhoffmann")
+        val search = field("Studiengang suchen: Name oder ID")
+        search.focus()
+        page.keyboard().type("informatik")
+        // Leaving the field only changes the text. It is not a choice.
+        page.keyboard().press("Tab")
+        assertThat(button("Studiengänge suchen")).isFocused()
+        assertThat(sent).isEmpty()
+
+        page.waitForResponse({ it.url().endsWith(LISTE) }) { page.keyboard().press("Enter") }
+        assertThat(sent).hasSize(1)
+    }
+
     /** The answer comes after somebody has moved on from the search to the list below it. */
     @Test
     fun `an update keeps the focus on the same Pruefungsblock and on the table`() {
