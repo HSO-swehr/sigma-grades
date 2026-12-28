@@ -2,6 +2,7 @@ package sigma.application
 
 import sigma.domain.Studiengang
 import sigma.domain.StudiengangId
+import sigma.domain.normalizedName
 import sigma.ports.StudiengangDirectory
 
 private const val MAX_RESULTS = 20
@@ -29,18 +30,25 @@ internal fun <T> search(
 /**
  * The Studiengaenge whose name or ID contains every one of the [words], upper and lower case
  * are the same, in the order of [StudiengangDirectory.all], without the [without] ones and at most
- * [limit].
+ * [limit]. Of the name, other spellings count as well: Kuenstliche for Künstliche. The caller
+ * limits the length of the words, see [normalizedName].
  */
 internal fun StudiengangDirectory.search(
     words: List<String>,
     without: Set<StudiengangId>,
     limit: Int,
-): List<Studiengang> =
-    all()
+): List<Studiengang> {
+    val spellings = words.associateWith(::normalizedName)
+    return all()
+        .filter { it.id !in without }
         .filter { studiengang ->
-            studiengang.id !in without &&
-                words.all { word ->
-                    studiengang.name.contains(word, ignoreCase = true) ||
-                        studiengang.id.value.contains(word, ignoreCase = true)
-                }
+            val name = normalizedName(studiengang.name)
+            spellings.all { (word, normalized) ->
+                studiengang.name.contains(word, ignoreCase = true) ||
+                    studiengang.id.value.contains(word, ignoreCase = true) ||
+                    // The normalized name keeps the space between its parts. Otherwise "EI" would
+                    // be in "Angewandte Informatik". Without a letter or a digit nothing is left.
+                    (normalized.isNotEmpty() && normalized in name)
+            }
         }.take(limit)
+}

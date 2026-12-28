@@ -743,6 +743,26 @@ class PruefungsblockAendernTest {
     // ---------- Search and buttons ----------
 
     @Test
+    fun `a search for Studiengaenge keeps the input and saves nothing`() {
+        val id = create()
+        val before = data()
+        val input = fields(CHANGED) + ("version" to "1") + SEARCH_STUDIENGAENGE
+
+        val found = post(id, input + ("studiengangSuche" to "energie gebaeude")).body()
+        val nothing = post(id, input).body()
+
+        assertThat(found)
+            .contains("Energie- und Gebäudetechnik (EGT-B)", "<p>1 Treffer zum Auswählen:</p>")
+            .contains("value=\"13:30\"", "formaction=\"$PAGE$id/aendern#studiengaenge\"")
+            .doesNotContain(REJECTED, "weil der Suchbegriff fehlt")
+        assertThat(nothing.substringAfter("id=\"studiengaenge\"")).contains(
+            "Es wurde nichts gesucht, weil der Suchbegriff fehlt. Die Änderungen sind noch nicht " +
+                "gespeichert.",
+        )
+        assertThat(data()).isEqualTo(before)
+    }
+
+    @Test
     fun `a search keeps the input and saves nothing`() {
         val id = create()
         val before = data()

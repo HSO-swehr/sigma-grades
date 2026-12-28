@@ -1,5 +1,6 @@
 @import sigma.adapter.web.FieldError
 @import sigma.adapter.web.LOCKED_FIELD
+@import sigma.adapter.web.MAX_SEARCH_LENGTH
 @import sigma.adapter.web.MessageKind
 @import sigma.adapter.web.PruefungsblockForm
 @import sigma.adapter.web.text
@@ -169,7 +170,7 @@
         @endif
         <p class="zeile">
             <label for="studiengangSuche">Name oder ID</label>
-            <input id="studiengangSuche" name="studiengangSuche" value="${form.studiengangSearch}" data-enter="studiengaengeSuchen">
+            <input id="studiengangSuche" name="studiengangSuche" maxlength="${MAX_SEARCH_LENGTH}" value="${form.studiengangSearch}" data-enter="studiengaengeSuchen">
             <span class="umriss"><button id="studiengaengeSuchen" name="aktion" value="suchenStudiengaenge" formaction="${action}#studiengaenge">Studiengänge suchen</button></span>
         </p>
         @if(form.studiengangSearchNothing)

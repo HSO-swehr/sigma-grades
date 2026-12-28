@@ -164,7 +164,7 @@ class ImportRowView(
 
     /** The Stammdaten before the change and what the change does. Empty for other rows. */
     private val change: ChangedRowView? =
-        (row.outcome as? RowOutcome.Changed)?.let { ChangedRowView(row.row.number, it, preview) }
+        (row.outcome as? RowOutcome.Changed)?.let { ChangedRowView(it, preview) }
     val before: List<String> = change?.before.orEmpty()
     val changes: List<String> = change?.changes.orEmpty()
 }
@@ -175,7 +175,6 @@ class ImportRowView(
  * would look like the two names `Analysis` and `Algebra`.
  */
 class ChangedRowView(
-    val number: Int,
     change: RowOutcome.Changed,
     preview: ImportPreview,
 ) {

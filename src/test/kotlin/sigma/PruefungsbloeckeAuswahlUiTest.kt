@@ -268,8 +268,14 @@ class PruefungsbloeckeAuswahlUiTest {
         assertThat(button("Studiengänge suchen")).isFocused()
         assertThat(sent).isEmpty()
 
-        page.waitForResponse({ it.url().endsWith(LISTE) }) { page.keyboard().press("Enter") }
+        page.keyboard().press("Enter")
+        assertThat(spoken()).hasText("6 Treffer zum Auswählen:")
         assertThat(sent).hasSize(1)
+
+        chooseStudiengang("Angewandte Informatik (AI-B)")
+        assertThat(spoken()).hasText("$CURRENT, gefiltert: 1 Prüfungsblock")
+        assertThat(sent).hasSize(2)
+        assertThat(sent.last()).contains("studiengang=AI-B")
     }
 
     @Test
@@ -564,7 +570,6 @@ class PruefungsbloeckeAuswahlUiTest {
         assertThat(target).isFocused()
     }
 
-    /** The form for changing has a checkbox for every Studiengang. */
     private fun tabTo(target: Locator) {
         repeat(100) {
             if (target.evaluate("e => e === document.activeElement") == true) return

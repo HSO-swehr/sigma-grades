@@ -65,7 +65,7 @@ class PruefungsblockForm(
     val art = value("art")
     val prueferSearch = value("prueferSuche")
     val studiengaenge = values("studiengang")
-    val studiengangSearch = value("studiengangSuche")
+    val studiengangSearch = value("studiengangSuche").take(MAX_SEARCH_LENGTH)
 
     /**
      * The search that was submitted has no word. The other search is not affected. Without a word

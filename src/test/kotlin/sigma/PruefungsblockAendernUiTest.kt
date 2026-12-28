@@ -417,7 +417,6 @@ class PruefungsblockAendernUiTest {
         page.keyboard().press("Enter")
     }
 
-    /** The list of the Studiengaenge is long. */
     private fun tabTo(
         target: Locator,
         maxTabs: Int = 90,

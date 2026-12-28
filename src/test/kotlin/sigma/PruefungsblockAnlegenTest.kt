@@ -470,6 +470,14 @@ class PruefungsblockAnlegenTest {
     }
 
     @Test
+    fun `a search for Studiengaenge has at most 200 characters`() {
+        val search = "studiengangSuche" to "x".repeat(300)
+        val html = post(withoutStudiengang + search + SEARCH_STUDIENGAENGE).body()
+
+        assertThat(html).contains("maxlength=\"200\" value=\"${"x".repeat(200)}\"")
+    }
+
+    @Test
     fun `a Studiengang that is already chosen is not offered a second time by the search`() {
         val html = post(valid + ("studiengangSuche" to "informatik") + SEARCH_STUDIENGAENGE).body()
 

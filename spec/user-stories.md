@@ -231,7 +231,9 @@ hochladen können. Req. 4.1, 4.2 · Arch. 5.2.1 bis 5.2.3, 8.5, 8.7 · ADR 5, AD
   - Ein anderes Datum, ein anderer Beginn und mehr, weniger oder andere Namen ergeben einen neuen
     Prüfungsblock. Auch ein Name in anderer Groß- und Kleinschreibung ist ein anderer Name.
 - Eine Suche zeigt höchstens 20 Treffer und weist darauf hin, wenn es mehr gibt. Jedes Wort muss
-  vorkommen, Groß- und Kleinschreibung zählen nicht.
+  vorkommen, Groß- und Kleinschreibung zählen nicht. Die Suche nach Studiengängen findet auch andere
+  Schreibweisen des Namens, zum Beispiel "Kuenstliche" für "Künstliche". Ihr Suchbegriff hat
+  höchstens 200 Zeichen.
 - Die Eingabetaste in einem Suchfeld sucht im Abschnitt dieses Feldes, die Seite geht dort weiter.
   Ohne JavaScript sucht sie mit beiden Feldern, und die Seite geht bei den Prüfern weiter. In einem
   anderen einzeiligen Feld sucht sie ebenso, sie legt also nie einen Prüfungsblock an.
@@ -858,7 +860,8 @@ Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, dami
 - Auswahl, Filter und Suche entsprechen Req. 4.6. Dazu kommt ein Filter nach fehlendem Prüfer. Alle
   lassen sich kombinieren.
 - Der Filter nach Studiengang ist eine Suche nach Name oder ID, wie die Suche nach Prüfern. Die
-  Treffer stehen zur Auswahl, dazu "Alle Studiengänge". Fehlt der Suchbegriff, sagt die Seite das.
+  Treffer stehen zur Auswahl, dazu "Alle Studiengänge". Für die Schreibweisen gilt dasselbe wie in
+  U6. Fehlt der Suchbegriff, sagt die Seite das.
 - Ein Test belegt Filter und Suche ohne JavaScript (ADR 3).
 - Der Filter nach fehlendem Prüfer zeigt Prüfungsblöcke, denen niemand zugeordnet ist.
 - **Suche:** Jedes Wort muss in einem der Namen vorkommen (Req. 4.1). Teile von Wörtern genügen,

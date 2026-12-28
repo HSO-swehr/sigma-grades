@@ -65,34 +65,34 @@
         <%-- A choice sends the form. The wrapper stays when the fieldset in it is replaced, and the
              only "change" events inside it come from its radio buttons. --%>
         <div id="studiengang-rahmen" hx-post="${LISTE}" hx-trigger="change" hx-sync="closest form:replace">
-        <div id="studiengang-auswahl">
-            <fieldset>
-                <legend>Studiengang</legend>
-                <p>
-                    <label><input id="studiengang-alle" type="radio" name="studiengang" value="" checked="${studiengaenge.selected == null}"> Alle Studiengänge</label>
-                </p>
-                <%-- The selected Studiengang keeps its place among the hits, so that the arrow keys go on from it. --%>
-                !{val selectedAmongHits = studiengaenge.hits?.found?.contains(studiengaenge.selected) == true}
-                @if(studiengaenge.selected != null && !selectedAmongHits)
+            <div id="studiengang-auswahl">
+                <fieldset>
+                    <legend>Studiengang</legend>
                     <p>
-                        <label><input id="studiengang-${studiengaenge.selected.id.value}" type="radio" name="studiengang" value="${studiengaenge.selected.id.value}" checked> ${studiengaenge.selected.text}</label>
+                        <label><input id="studiengang-alle" type="radio" name="studiengang" value="" checked="${studiengaenge.selected == null}"> Alle Studiengänge</label>
                     </p>
-                @endif
-                @if(studiengaengeSearched && studiengaenge.hits == null)
-                    <p data-vorlesen="">Es wurde nichts gesucht, weil der Suchbegriff fehlt.</p>
-                @endif
-                @if(studiengaenge.hits != null)
-                    <div data-vorlesen="${if (studiengaengeSearched) "" else null}">
-                        @template.suchergebnis(count = studiengaenge.hits.found.size, hasMore = studiengaenge.hits.hasMore)
-                    </div>
-                    <ul>
-                        @for(hit in studiengaenge.hits.found)
-                            <li><label><input id="studiengang-${hit.id.value}" type="radio" name="studiengang" value="${hit.id.value}" checked="${hit == studiengaenge.selected}"> ${hit.text}</label></li>
-                        @endfor
-                    </ul>
-                @endif
-            </fieldset>
-        </div>
+                    <%-- The selected Studiengang keeps its place among the hits, so that the arrow keys go on from it. --%>
+                    !{val selectedAmongHits = studiengaenge.hits?.found?.contains(studiengaenge.selected) == true}
+                    @if(studiengaenge.selected != null && !selectedAmongHits)
+                        <p>
+                            <label><input id="studiengang-${studiengaenge.selected.id.value}" type="radio" name="studiengang" value="${studiengaenge.selected.id.value}" checked> ${studiengaenge.selected.text}</label>
+                        </p>
+                    @endif
+                    @if(studiengaengeSearched && studiengaenge.hits == null)
+                        <p data-vorlesen="">Es wurde nichts gesucht, weil der Suchbegriff fehlt.</p>
+                    @endif
+                    @if(studiengaenge.hits != null)
+                        <div data-vorlesen="${if (studiengaengeSearched) "" else null}">
+                            @template.suchergebnis(count = studiengaenge.hits.found.size, hasMore = studiengaenge.hits.hasMore)
+                        </div>
+                        <ul class="spalten">
+                            @for(hit in studiengaenge.hits.found)
+                                <li><label><input id="studiengang-${hit.id.value}" type="radio" name="studiengang" value="${hit.id.value}" checked="${hit == studiengaenge.selected}"> ${hit.text}</label></li>
+                            @endfor
+                        </ul>
+                    @endif
+                </fieldset>
+            </div>
         </div>
     @endif
     <p class="zeile umriss">

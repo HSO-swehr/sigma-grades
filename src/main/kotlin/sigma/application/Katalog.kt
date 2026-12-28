@@ -30,9 +30,8 @@ class Katalog(
     private val rules: StammdatenRules,
 ) {
     /**
-     * What the form for the [input] offers. Returns `null` if the Benutzer must not use it. The
-     * Studiengaenge that the input contains and that are unknown are not offered, because saving
-     * removes them.
+     * What the form for the [input] offers. Returns `null` if the Benutzer must not use it. An
+     * unknown Studiengang of the input is not offered, so the form does not send it again.
      */
     fun choices(
         benutzer: AngemeldeterBenutzer,

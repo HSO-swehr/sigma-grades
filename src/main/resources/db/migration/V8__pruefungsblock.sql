@@ -63,11 +63,11 @@ CREATE TABLE pruefungsblock_studiengang (
 );
 
 CREATE TABLE bewertung (
-    pruefungsblock_id uuid NOT NULL REFERENCES pruefungsblock,
-    matrikelnummer    text NOT NULL,
+    pruefungsblock_id   uuid NOT NULL REFERENCES pruefungsblock,
+    matrikelnummer      text NOT NULL,
     -- The last value if the Bewertung has been deleted.
-    bewertung         text NOT NULL,
-    geloescht         boolean NOT NULL,
+    bewertung           text NOT NULL,
+    geloescht           boolean NOT NULL,
     -- The number of the last event that has set or deleted the Bewertung.
     letzte_event_nummer integer NOT NULL,
     PRIMARY KEY (pruefungsblock_id, matrikelnummer)

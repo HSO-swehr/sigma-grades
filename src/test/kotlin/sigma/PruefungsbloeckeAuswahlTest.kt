@@ -363,14 +363,14 @@ class PruefungsbloeckeAuswahlTest {
         val events = events()
         val suche = "Geheim\"><script>x</script>"
 
-        val response = post(pruefungsamt, "suche" to suche)
+        val response = post(pruefungsamt, "suche" to suche, "studiengangSuche" to suche)
         val html = pruefungsamt.get(LISTE).body()
 
         assertThat(response.location).isEqualTo(LISTE)
         assertThat(response.body()).isNullOrEmpty()
-        assertThat(html)
-            .contains("Geheim&#34;")
-            .doesNotContain("<script>x", "Geheim\"")
+        assertThat(html).doesNotContain("<script>x", "Geheim\"")
+        // In both fields.
+        assertThat(html.split("value=\"Geheim&#34;")).hasSize(3)
         val addresses =
             Regex("(?:href|action|src)=\"([^\"]*)\"").findAll(html).map { it.groupValues[1] }
         assertThat(addresses.toList()).isNotEmpty().allSatisfy {
