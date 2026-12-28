@@ -5,9 +5,9 @@ How a change is reviewed. The rules apply to every agent that implements or revi
 
 ## Process
 
-1. **Regular review:** An agent from a different model family than the implementer (Codex) reviews
-   the change, for at most three rounds. If Codex has reached its usage limit and it is not lifted
-   within 30 minutes, Claude Fable takes over the regular review.
+1. **Regular review:** Codex reviews the change, for at most three rounds. It comes from a different
+   model family than the implementer, Claude Opus. If Codex has reached its usage limit and it is
+   not lifted within 30 minutes, Claude Fable takes over the regular review.
 2. **Security review:** Afterwards Claude Fable reviews the resulting state for security only, for
    at most two rounds.
 3. **Final review:** If the security review led to new commits, Codex reviews these commits in a

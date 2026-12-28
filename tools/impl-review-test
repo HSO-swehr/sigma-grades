@@ -9,10 +9,10 @@ Without --multi there is one goal, and the quotes around it may be missing. Seve
 which one has several words are rejected, because they look like several goals without --multi.
 --single accepts them as one goal.
 
-You plan all goals with Claude, one after the other, and answer its questions. After that everything
-runs unattended. For each goal:
+You plan all goals with Claude Opus, one after the other, and answer its questions. After that
+everything runs unattended. For each goal:
 
-  implement (Claude) -> ./gradlew check -> review (Codex, max. 3 rounds)
+  implement (Claude Opus) -> ./gradlew check -> review (Codex, max. 3 rounds)
   -> security review (Claude Fable, max. 2 rounds)
   -> final review (Codex, 1 round, only if the security review led to changes)
   -> describe the result for the report -> tick off the user story -> tools/run-local start
@@ -61,6 +61,8 @@ APP_URL = "http://localhost:8080/"
 MAX_ROUNDS = {"review": 3, "security": 2, "final": 1}
 TITLES = {"review": "Review", "security": "Security review", "final": "Final review"}
 ID_PREFIXES = {"review": "R", "security": "S", "final": "F"}
+# Always passed to claude, otherwise the default in the user settings would decide.
+IMPLEMENTATION_MODEL = "opus"  # also plans, answers findings and describes the result
 SECURITY_MODEL = "fable"
 SUBSTITUTE_MODEL = "fable"  # regular review if Codex is not available
 MAX_CHECKS = 5  # failed checks in a row before the run stops
@@ -505,8 +507,9 @@ class Run:
             log(f"  {name}: failed, trying again, see {out}")
             time.sleep(RETRY_WAIT)
 
-    def claude(self, out, prompt, answer, session_args, extra=(), cwd=REPO):
-        command = [*CLAUDE, "-p", "--output-format", "stream-json", "--verbose"]
+    def claude(self, out, prompt, answer, model, session_args, extra=(), cwd=REPO):
+        command = [*CLAUDE, "--model", model]
+        command += ["-p", "--output-format", "stream-json", "--verbose"]
         command += ["--json-schema", json.dumps(answer), *session_args, *extra]
         code = execute(command, out, cwd=cwd, stdin=prompt)
         if code is None:
@@ -529,6 +532,7 @@ class Run:
                 out,
                 prompt + WORK_RULES + WORK_RESULT,
                 WORK_SCHEMA,
+                IMPLEMENTATION_MODEL,
                 ["--resume", self.state["session"]],
                 ["--disallowedTools", "AskUserQuestion"],
             )
@@ -570,9 +574,9 @@ class Run:
             out,
             prompt,
             REVIEW_SCHEMA,
+            model,
             ["--resume", session] if session else ["--session-id", started],
-            ["--model", model]
-            + ["--disallowedTools", "AskUserQuestion,Edit,Write,NotebookEdit"],
+            ["--disallowedTools", "AskUserQuestion,Edit,Write,NotebookEdit"],
             cwd=self.checkout,
         )
         return (None if result is None else (result, started)), error
@@ -605,7 +609,7 @@ change any other files. Then tell the developer to leave this session with /exit
 tools/impl-review-test starts the implementation after that.
 """
             session = self.state["session"]
-            command = list(CLAUDE)
+            command = [*CLAUDE, "--model", IMPLEMENTATION_MODEL]
             if session_exists(session):
                 command += ["--resume", session]
             else:
@@ -860,7 +864,9 @@ Do not change anything.
         try:
             result = self.with_retries(
                 "describe",
-                lambda out: self.claude(out, prompt, DESCRIPTION_SCHEMA, args, extra),
+                lambda out: self.claude(
+                    out, prompt, DESCRIPTION_SCHEMA, IMPLEMENTATION_MODEL, args, extra
+                ),
                 max_wait=0,
             )
             description = {
@@ -1044,7 +1050,8 @@ Manual checks reported so far:
         """Lets the developer talk to the implementing agent after it was blocked."""
         log(f"The agent was blocked: {self.state['blocked']}")
         print("Its session opens now. Clarify the problem, then leave with /exit.")
-        command = [*CLAUDE, "--resume", self.state["session"]]
+        command = [*CLAUDE, "--model", IMPLEMENTATION_MODEL]
+        command += ["--resume", self.state["session"]]
         subprocess.run(command, cwd=REPO, env=agent_env())
         if input("Continue the run? [Y/n] ").strip().lower() not in ("", "y", "yes", "j", "ja"):
             raise Stop(f"Still blocked: {self.state['blocked']}")
