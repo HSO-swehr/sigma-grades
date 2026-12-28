@@ -291,6 +291,11 @@ class PruefungsblockImportUiTest {
         tabTo(rows)
         page.keyboard().press("ArrowRight")
         assertThat(scrollsRight(rows)).isTrue()
+        // The status, the only long text, can be read without scrolling back for every line.
+        val status = "[...e.querySelectorAll('.status-zelle')]"
+        assertThat(rows.evaluate("e => $status.length")).isEqualTo(4)
+        assertThat(rows.evaluate("e => $status.every(c => c.offsetWidth <= e.clientWidth)"))
+            .isEqualTo(true)
         assertFitsScreen()
         assertAccessible()
 

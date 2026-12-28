@@ -646,16 +646,18 @@ td:has(li) {
 /*
  * The preview of an import. The status of a row is what somebody has to check, so it stays visible
  * at the right edge while the other columns scroll below it. On a narrow screen it would cover all
- * of them. The colour of the status is only a hint, the text says it.
+ * of them, there it is just narrow enough to be read without scrolling back for every line. The
+ * colour of the status is only a hint, the text says it.
  */
 .status-zelle {
-    min-width: 18rem;
+    min-width: 15rem;
     background-color: var(--accent-surface);
     overflow-wrap: anywhere;
 }
 
 @media (min-width: 40rem) {
     .status-zelle {
+        min-width: 18rem;
         position: sticky;
         right: 0;
     }
