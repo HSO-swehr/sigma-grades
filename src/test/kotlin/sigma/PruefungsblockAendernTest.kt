@@ -58,7 +58,8 @@ private const val EXISTS =
     "Datum: Es gibt schon einen anderen Prüfungsblock mit demselben Datum, demselben Beginn " +
         "und denselben Namen."
 private val SAVE = "aktion" to "speichern"
-private val SEARCH = "aktion" to "suchen"
+private val SEARCH_PRUEFER = "aktion" to "suchenPruefer"
+private val SEARCH_STUDIENGAENGE = "aktion" to "suchenStudiengaenge"
 private val VORGANG = Aenderungsvorgang(kennung("irichter"), BenutzerRolle.Pruefungsamt, "Test")
 private val EINGETRAGEN = BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_3)
 private val GELOESCHT = BewertungGeloescht(matrikelnummer("100001"), Bewertung.NOTE_1_3)
@@ -706,7 +707,7 @@ class PruefungsblockAendernTest {
         val before = data()
         val input = fields(STORED) + ("prueferSuche" to "dupont")
 
-        val searched = post(id, input + SEARCH + ("version" to shown))
+        val searched = post(id, input + SEARCH_PRUEFER + ("version" to shown))
         val kept = version(searched.body())
         val response = save(id, input + ("pruefer" to "cdupont"), version = kept)
 
@@ -724,7 +725,7 @@ class PruefungsblockAendernTest {
     fun `a search needs no version and shows no invalid one`() {
         val id = create()
 
-        val input = fields(STORED) + SEARCH + ("prueferSuche" to "dupont")
+        val input = fields(STORED) + SEARCH_PRUEFER + ("prueferSuche" to "dupont")
 
         listOf(null, "\"><script>x</script>", "0", "abc").forEach {
             val response = post(id, input + listOfNotNull(it?.let { text -> "version" to text }))
@@ -745,8 +746,8 @@ class PruefungsblockAendernTest {
         val before = data()
         val input = fields(CHANGED).with("pruefer", "tfischer") + ("version" to "1")
 
-        val found = post(id, input + SEARCH + ("prueferSuche" to "fischer")).body()
-        val nothing = post(id, input + SEARCH).body()
+        val found = post(id, input + SEARCH_PRUEFER + ("prueferSuche" to "fischer")).body()
+        val nothing = post(id, input + SEARCH_PRUEFER).body()
 
         assertThat(found)
             .contains("value=\"13:30\"", ">Projektarbeit\r\nKolloquium</textarea>")
@@ -933,7 +934,7 @@ class PruefungsblockAendernTest {
                 save(id, fields(CHANGED), version = "2"),
                 save(id, fields(STORED), version = "1"),
                 save(id, fields(CHANGED), version = null),
-                post(id, fields(CHANGED) + SEARCH + ("version" to "1")),
+                post(id, fields(CHANGED) + SEARCH_PRUEFER + ("version" to "1")),
                 remove(id, version = "1"),
                 remove(id, version = "2"),
                 remove(id, version = null),
@@ -1249,7 +1250,11 @@ class PruefungsblockAendernTest {
                     save(it, fields(CHANGED), by = other),
                     save(it, fields(STORED), by = other),
                     save(it, fields(CHANGED), version = null, by = other),
-                    post(it, fields(CHANGED) + SEARCH + ("prueferSuche" to "dupont"), by = other),
+                    post(
+                        it,
+                        fields(CHANGED) + SEARCH_PRUEFER + ("prueferSuche" to "dupont"),
+                        by = other,
+                    ),
                     other.get(removeUrl(it)),
                     remove(it, by = other),
                     remove(it, version = null, by = other),
@@ -1289,7 +1294,7 @@ class PruefungsblockAendernTest {
                 listOf(
                     client.get("$PAGE$it/aendern"),
                     client.post("$PAGE$it/aendern", *(input + SAVE).toTypedArray()),
-                    client.post("$PAGE$it/aendern", *(input + SEARCH).toTypedArray()),
+                    client.post("$PAGE$it/aendern", *(input + SEARCH_PRUEFER).toTypedArray()),
                     client.get("$PAGE$it/entfernen"),
                     client.post("$PAGE$it/entfernen", "version" to "1", csrf),
                 )
@@ -1369,7 +1374,7 @@ class PruefungsblockAendernTest {
                 client.get(removeUrl(locked)),
                 // With errors, after a search and with an outdated version.
                 save(id, input.with("datum", "")),
-                post(id, input.with("prueferSuche", "thomas") + SEARCH),
+                post(id, input.with("prueferSuche", "thomas") + SEARCH_PRUEFER),
                 save(id, input, version = "7"),
                 save(locked, input.with("art", "unbenotet")),
                 remove(id, version = "7"),

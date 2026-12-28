@@ -123,8 +123,11 @@
         <p class="zeile">
             <label for="prueferSuche">Name oder Kennung</label>
             <input id="prueferSuche" name="prueferSuche" value="${form.prueferSearch}">
-            <span class="umriss"><button name="aktion" value="suchen" formaction="${action}#pruefer">Prüfer*innen suchen</button></span>
+            <span class="umriss"><button name="aktion" value="suchenPruefer" formaction="${action}#pruefer">Prüfer*innen suchen</button></span>
         </p>
+        @if(form.prueferSearchNothing)
+            <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. ${notSaved}</p>
+        @endif
         @if(choices.pruefer != null)
             @template.suchergebnis(count = choices.pruefer.found.size, hasMore = choices.pruefer.hasMore)
             <ul>
@@ -161,9 +164,9 @@
         <p class="zeile">
             <label for="studiengangSuche">Name oder ID</label>
             <input id="studiengangSuche" name="studiengangSuche" value="${form.studiengangSearch}">
-            <span class="umriss"><button name="aktion" value="suchen" formaction="${action}#studiengaenge">Studiengänge suchen</button></span>
+            <span class="umriss"><button name="aktion" value="suchenStudiengaenge" formaction="${action}#studiengaenge">Studiengänge suchen</button></span>
         </p>
-        @if(form.searchesNothing)
+        @if(form.studiengangSearchNothing)
             <p>Es wurde nichts gesucht, weil der Suchbegriff fehlt. ${notSaved}</p>
         @endif
         @if(choices.studiengaenge != null)

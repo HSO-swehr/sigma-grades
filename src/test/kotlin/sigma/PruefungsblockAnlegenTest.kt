@@ -27,7 +27,8 @@ private const val FORM = "/pruefungsblock/anlegen"
 private const val PAGE = "/pruefungsblock/"
 private const val NAMEN = "Einführung in die Informatik\r\nInformatik 1"
 private val CREATE = "aktion" to "anlegen"
-private val SEARCH = "aktion" to "suchen"
+private val SEARCH_PRUEFER = "aktion" to "suchenPruefer"
+private val SEARCH_STUDIENGAENGE = "aktion" to "suchenStudiengaenge"
 
 /** Creating and viewing a Pruefungsblock, tested with the complete server. */
 class PruefungsblockAnlegenTest {
@@ -42,6 +43,7 @@ class PruefungsblockAnlegenTest {
             "pruefer" to "tfischer",
             "studiengang" to "AI-B",
         )
+    private val withoutStudiengang = valid.filterNot { it.first == "studiengang" }
 
     @BeforeEach
     fun restoreBenutzer() {
@@ -440,10 +442,74 @@ class PruefungsblockAnlegenTest {
     }
 
     @Test
-    fun `a search for Studiengaenge offers the ones whose name or ID matches`() {
-        val html = post(valid + ("studiengangSuche" to "informatik") + SEARCH).body()
+    fun `a search for Studiengaenge offers those with every word in the name or the ID`() {
+        val byName =
+            post(
+                withoutStudiengang + ("studiengangSuche" to "wirtschaft informatik") +
+                    SEARCH_STUDIENGAENGE,
+            ).body()
+        val byId =
+            post(withoutStudiengang + ("studiengangSuche" to "win-b") + SEARCH_STUDIENGAENGE)
+                .body()
 
-        assertThat(html).contains("Angewandte Informatik (AI-B)")
+        assertThat(byName)
+            .contains("value=\"WIN-B\"", "value=\"WIN-M\"")
+            .doesNotContain("value=\"AI-B\"", "value=\"INF-M\"")
+        assertThat(byId).contains("value=\"WIN-B\"").doesNotContain("value=\"AI-B\"")
+    }
+
+    @Test
+    fun `a search for Studiengaenge without a match offers none`() {
+        val html =
+            post(withoutStudiengang + ("studiengangSuche" to "zzz") + SEARCH_STUDIENGAENGE)
+                .body()
+
+        assertThat(html)
+            .contains("Keine weiteren Treffer.")
+            .doesNotContain("name=\"studiengang\" value=")
+    }
+
+    @Test
+    fun `a Studiengang that is already chosen is not offered a second time by the search`() {
+        val html = post(valid + ("studiengangSuche" to "informatik") + SEARCH_STUDIENGAENGE).body()
+
+        assertThat(html.split("value=\"AI-B\"")).hasSize(2)
+        assertThat(html).contains("value=\"INF-M\"")
+    }
+
+    @Test
+    fun `a search for Studiengaenge shows 20 of more matches and says that there are more`() {
+        val html =
+            post(withoutStudiengang + ("studiengangSuche" to "-B") + SEARCH_STUDIENGAENGE)
+                .body()
+
+        assertThat(html)
+            .contains("Die ersten 20 Treffer, es gibt noch mehr.")
+            .doesNotContain("Treffer zum Auswählen:")
+        assertThat(html.split("name=\"studiengang\" value=\"")).hasSize(21)
+    }
+
+    @Test
+    fun `the note about a search without words stands in the section of that search`() {
+        val message = "weil der Suchbegriff fehlt"
+
+        val prueferBlank =
+            post(
+                withoutStudiengang + ("studiengangSuche" to "info") +
+                    SEARCH_PRUEFER,
+            ).body()
+        val studiengangBlank =
+            post(
+                withoutStudiengang + ("prueferSuche" to "xyz") +
+                    SEARCH_STUDIENGAENGE,
+            ).body()
+
+        assertThat(prueferBlank.split(message)).hasSize(2)
+        assertThat(prueferBlank.indexOf(message))
+            .isLessThan(prueferBlank.indexOf("id=\"studiengaenge\""))
+        assertThat(studiengangBlank.split(message)).hasSize(2)
+        assertThat(studiengangBlank.indexOf(message))
+            .isGreaterThan(studiengangBlank.indexOf("id=\"studiengaenge\""))
     }
 
     @Test
@@ -463,7 +529,7 @@ class PruefungsblockAnlegenTest {
     fun `a search keeps the input and creates nothing`() {
         val fields = valid + ("prueferSuche" to "fischer")
 
-        val html = post(fields + SEARCH).body()
+        val html = post(fields + SEARCH_PRUEFER).body()
 
         assertThat(html)
             .contains("value=\"08:00\"", ">Einführung</textarea>", "value=\"tfischer\" checked")
@@ -483,19 +549,19 @@ class PruefungsblockAnlegenTest {
 
     @Test
     fun `says if there is nothing to search for, nothing found or too much`() {
-        assertThat(post(listOf(SEARCH)).body()).contains("weil der Suchbegriff fehlt")
-        assertThat(post(listOf(SEARCH, "prueferSuche" to "xyz")).body())
+        assertThat(post(listOf(SEARCH_PRUEFER)).body()).contains("weil der Suchbegriff fehlt")
+        assertThat(post(listOf(SEARCH_PRUEFER, "prueferSuche" to "xyz")).body())
             .contains("Keine weiteren Treffer.")
             .doesNotContain("weil der Suchbegriff fehlt")
         sql(
             "INSERT INTO benutzer (kennung, vorname, nachname, rolle) " +
                 "SELECT 'z' || i, 'Zoe', 'Zahl', 'pruefer' FROM generate_series(1, 20) i",
         )
-        assertThat(post(listOf(SEARCH, "prueferSuche" to "zahl")).body())
+        assertThat(post(listOf(SEARCH_PRUEFER, "prueferSuche" to "zahl")).body())
             .contains("Treffer zum Auswählen:")
         sql("INSERT INTO benutzer VALUES ('z21', 'Zoe', 'Zahl', 'pruefer', NULL, NULL, true)")
 
-        val html = post(listOf(SEARCH, "prueferSuche" to "zahl")).body()
+        val html = post(listOf(SEARCH_PRUEFER, "prueferSuche" to "zahl")).body()
 
         assertThat(html).contains("Die ersten 20 Treffer, es gibt noch mehr.")
         assertThat(html.split("Zoe Zahl")).hasSize(21)
@@ -519,7 +585,7 @@ class PruefungsblockAnlegenTest {
 
         listOf(
             other.get(FORM),
-            other.post(FORM, csrf, SEARCH, "prueferSuche" to "dupont"),
+            other.post(FORM, csrf, SEARCH_PRUEFER, "prueferSuche" to "dupont"),
             other.post(FORM, *(valid + CREATE + csrf).toTypedArray()),
         ).forEach {
             assertThat(it.statusCode()).isEqualTo(404)
@@ -608,7 +674,7 @@ class PruefungsblockAnlegenTest {
             listOf(
                 client.get(response.location!!),
                 create(fields.with("datum", "") + ("prueferSuche" to html)),
-                post(listOf(SEARCH, "prueferSuche" to "thomas")),
+                post(listOf(SEARCH_PRUEFER, "prueferSuche" to "thomas")),
             )
 
         assertThat(pages).allSatisfy {

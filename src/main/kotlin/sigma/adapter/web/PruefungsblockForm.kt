@@ -46,7 +46,10 @@ class PruefungsblockForm(
 
     /** The button of the form that changes a Pruefungsblock. */
     val save = value("aktion") == "speichern"
-    private val search = value("aktion") == "suchen"
+
+    /** The buttons that search for a Pruefer and for a Studiengang. */
+    private val searchPruefer = value("aktion") == "suchenPruefer"
+    private val searchStudiengaenge = value("aktion") == "suchenStudiengaenge"
 
     /** Only the form that changes a Pruefungsblock sends it. */
     val version: EventNummer? = parseEventNummer(parameters.getFirst("version"))
@@ -61,11 +64,9 @@ class PruefungsblockForm(
     val studiengaenge = values("studiengang")
     val studiengangSearch = value("studiengangSuche")
 
-    /**
-     * Both searches share one button action. Without any search word, the form says so for both,
-     * so that a search for one of them does not bother with the other.
-     */
-    val searchesNothing = search && prueferSearch.isBlank() && studiengangSearch.isBlank()
+    /** The search that was submitted has no word. The other search is not affected. */
+    val prueferSearchNothing = searchPruefer && prueferSearch.isBlank()
+    val studiengangSearchNothing = searchStudiengaenge && studiengangSearch.isBlank()
 
     val input =
         PruefungsblockInput(
