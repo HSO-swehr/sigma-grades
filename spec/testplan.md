@@ -2,11 +2,7 @@
 
 Zehn Testfälle für die Kernfunktionen von sigma und die häufigsten Fehler der Benutzer. Was das
 System tun soll, steht in den [Anforderungen](../spec/requirements.md) und den
-[User Stories](../spec/user-stories.md). Offene Kontrollen zu einzelnen Stories, etwa zu Deployment
-und Smartphones, stehen in `notes/manual-checks.md`.
-
-Stand 28.12.2026: Alle erwarteten Ergebnisse sind an der laufenden Anwendung überprüft (Version
-`2985166`), Fall 9 allerdings nur mit einer nachgebauten Datei, nicht mit einem echten Excel.
+[User Stories](../spec/user-stories.md).
 
 ## Vorbereitung
 
@@ -27,50 +23,31 @@ Stand 28.12.2026: Alle erwarteten Ergebnisse sind an der laufenden Anwendung üb
 | `jsuesskirsche` | Student      | Jörg Süßkirsche, 100002              |
 | `pfichte`       | Student      | Paul Fichte, 100007                  |
 
-**Dateien:** Alle liegen fertig in [test-data](../test-data/README.md). Nur in Fall 9 entsteht eine
-Datei von Hand, denn dort geht es um Excel selbst.
+Siehe auch [src/main/resources/sigma/test_users.csv](src/main/resources/sigma/test_users.csv)
 
-| Fall | Datei in `test-data`                                 |
-|------|------------------------------------------------------|
-| 3    | `bewertungen/4-beispiele/bewertungen.xlsx`           |
-| 3    | `pruefungsbloecke/1-erste-liste.xlsx`                |
-| 3    | `pruefungsbloecke/2-geaenderte-liste.xlsx`           |
-| 4    | `bewertungen/3-fehler/altes-format.xls`              |
-| 4    | `bewertungen/3-fehler/spalte-fehlt.xlsx`             |
-| 4    | `bewertungen/4-beispiele/bewertungen-fehler.xlsx`    |
-| 5    | `bewertungen/4-beispiele/bewertungen.xlsx`           |
-| 5    | `bewertungen/1-gueltig/anwendungsentwicklung.xlsx`   |
-| 6    | `bewertungen/4-beispiele/bewertungen.xlsx`           |
-| 6    | `bewertungen/4-beispiele/bewertungen-geaendert.xlsx` |
-| 8    | `bewertungen/4-beispiele/bewertungen.xlsx`           |
-
-**Protokoll:** Für jeden Durchgang diesen Plan nach `notes/testlauf.md` kopieren und nur die Kopie
-ausfüllen, damit der Plan unverändert bleibt. Datum, Tester, Browser und Version notieren. Die
-Version steht unten auf jeder Seite. Einen Fall abhaken, wenn alle Ergebnisse stimmen, sonst die
-Abweichung darunter schreiben.
+**Dateien zum Testen:** Alle liegen fertig in [test-data](../test-data/README.md). Nur in Fall 9
+entsteht eine Datei von Hand, denn dort geht es um Excel selbst.
 
 ## Testfälle
 
 ### Fall 1: Anmelden und Zugriff
 
-- [ ] bestanden
-
-1. Als `sfink` mit dem Passwort `falsch` anmelden.
+1. Als `sfink` (Prüfer) mit dem Passwort `falsch` anmelden.
    **Erwartet:** "Kennung oder Passwort falsch."
 2. Als `sfink` richtig anmelden.
    **Erwartet:** "Meine Prüfungsblöcke" mit zwei Zeilen: "Datenbanksysteme 1, Datenbanken" und
-   "Anwendungsentwicklung".
-3. Als `jsuesskirsche` anmelden.
+   "Anwendungsentwicklung". Ausgewählt ist das aktuelle Wintersemester 2026/27. Bei Auswahl von
+   Sommersemester 2026 wird nur "Programmierung 2" angezeigt, bei Auswahl Sommersemester 2027 dann
+   "Rechnernetze".
+3. Als `jsuesskirsche` (Student) anmelden (in einem anderen Browser)
    **Erwartet:** "Meine Noten" ohne Noten.
-4. Als `bbutterblume` anmelden.
+4. Als `bbutterblume` (Prüfungsamt) anmelden.
    **Erwartet:** "Prüfungsblöcke" mit zehn Zeilen.
 5. Als `bbutterblume` "Privatrecht" öffnen, die Adresse kopieren und als `sfink` und als
    `jsuesskirsche` öffnen.
    **Erwartet:** beide Male "Seite nicht gefunden".
 
 ### Fall 2: Prüfungsblock anlegen, ändern und entfernen
-
-- [ ] bestanden
 
 1. Als `bbutterblume` "Prüfungsblock anlegen" öffnen und das leere Formular absenden.
    **Erwartet:** vier Fehler gleichzeitig: Datum, Beginn, Namen und Art der Bewertung.
@@ -89,16 +66,15 @@ Abweichung darunter schreiben.
 
 ### Fall 3: Liste importieren und Prüfungsblöcke finden
 
-- [ ] bestanden
-
-1. Als `bbutterblume` "Liste importieren" öffnen und die falsche Datei `bewertungen.xlsx` prüfen.
+1. Als `bbutterblume` "Liste importieren" öffnen und die falsche Datei
+   `test-data/bewertungen/4-beispiele/bewertungen.xlsx` importiere.
    **Erwartet:** Ein Fehler nennt die fehlenden Spalten. "Es wurde nichts gespeichert."
-2. `1-erste-liste.xlsx` prüfen und den Import bestätigen.
+2. `test-data/pruefungsbloecke/1-erste-liste.xlsx` prüfen und den Import bestätigen.
    **Erwartet:** 5 Prüfungsblöcke werden erstellt, 0 geändert, 0 Zeilen abgelehnt. Die Liste hat
    danach 15 Zeilen.
 3. "Nur ohne Prüfer*innen" ankreuzen.
    **Erwartet:** nur "IT-Sicherheit". Danach "Auswahl zurücksetzen".
-4. `2-geaenderte-liste.xlsx` prüfen, aber noch nicht bestätigen.
+4. `test-data/pruefungsbloecke/2-geaenderte-liste.xlsx` prüfen, aber noch nicht bestätigen.
    **Erwartet:** 1 wird erstellt, 2 werden geändert, 2 Zeilen abgelehnt, 1 bleibt unverändert.
    - Zeile 4 ist abgelehnt: `xmuster` ist nicht bekannt, `aahorn` ist kein Prüfer.
    - Zeile 6 ist abgelehnt: Den Prüfungsblock gibt es schon.
@@ -110,15 +86,13 @@ Abweichung darunter schreiben.
 
 ### Fall 4: Fehlerhafte Dateien mit Bewertungen
 
-- [ ] bestanden
-
 Als `sfink2` "Algorithmen und Datenstrukturen" und "Bewertungen hochladen" öffnen.
 
-1. `altes-format.xls` prüfen.
+1. `test-data/bewertungen/3-fehler/altes-format.xls` prüfen.
    **Erwartet:** "Die Datei hat das alte Excel-Format (.xls)." mit einem Hinweis auf .xlsx.
-2. `spalte-fehlt.xlsx` prüfen.
+2. `test-data/bewertungen/3-fehler/spalte-fehlt.xlsx` prüfen.
    **Erwartet:** "In der ersten Zeile fehlt die Spalte Matrikelnummer." mit Verweis auf die Vorlage.
-3. `bewertungen-fehler.xlsx` prüfen.
+3. `test-data/bewertungen/4-beispiele/bewertungen-fehler.xlsx` prüfen.
    **Erwartet:** "8 Zeilen enthalten Fehler", alle auf einmal und mit Zeilennummer:
    - Zeile 2: 1,34 hat zu viele Nachkommastellen.
    - Zeile 3: "bestanden" gibt es nur unbenotet.
@@ -135,12 +109,11 @@ Als `sfink2` "Algorithmen und Datenstrukturen" und "Bewertungen hochladen" öffn
 
 ### Fall 5: Falscher Prüfungsblock, Sperre und alle Bewertungen löschen
 
-- [ ] bestanden
-
-1. Als `sfink2` für "Anwendungsentwicklung" (unbenotet) die benotete Datei `bewertungen.xlsx`
-   prüfen.
+1. Als `sfink2` für "Anwendungsentwicklung" (unbenotet) die benotete Datei
+   `test-data/bewertungen/4-beispiele/bewertungen.xlsx` prüfen.
    **Erwartet:** "7 Zeilen enthalten Fehler", denn Noten gibt es nur bei benoteten Prüfungsblöcken.
-2. `anwendungsentwicklung.xlsx` prüfen und die Bewertungen speichern.
+2. `test-data/bewertungen/1-gueltig/anwendungsentwicklung.xlsx` prüfen und die Bewertungen
+   speichern.
    **Erwartet:** Die Vorschau sagt "10 neu" und dass noch nichts gespeichert ist. Danach hat der
    Prüfungsblock 10 Bewertungen und den Zustand "Bewertungen eingetragen".
 3. Als `bbutterblume` für "Anwendungsentwicklung" "Prüfungsblock ändern" öffnen.
@@ -155,15 +128,14 @@ Als `sfink2` "Algorithmen und Datenstrukturen" und "Bewertungen hochladen" öffn
 
 ### Fall 6: Bewertungen hochladen, ersetzen und abschließen
 
-- [ ] bestanden
-
 Als `sfink2` "Algorithmen und Datenstrukturen" öffnen.
 
-1. `bewertungen.xlsx` prüfen und speichern.
+1. `test-data/bewertungen/4-beispiele/bewertungen.xlsx` prüfen und speichern.
    **Erwartet:** 10 neu, danach 10 Bewertungen. `jsuesskirsche` hat unter "Meine Noten" noch nichts.
 2. "Prüfungsblock abschließen" in einem zweiten Tab öffnen und dort noch nichts drücken.
    **Erwartet:** Die Seite zeigt 10 Bewertungen.
-3. Im ersten Tab `bewertungen-geaendert.xlsx` prüfen.
+3. Im ersten Tab `test-data/bewertungen/4-beispiele/bewertungen-geaendert.xlsx` hochladen und
+   "Datei prüfen".
    **Erwartet:** 0 neu, 2 geändert, 6 unverändert, 2 wegfallende (Paul Fichte und Vera
    Schwarz-Erle), 1 abweichender Name ("Lena Fichte" statt "Lena Kiefer").
 4. Speichern, ohne etwas anzukreuzen.
@@ -181,8 +153,6 @@ Als `sfink2` "Algorithmen und Datenstrukturen" öffnen.
    **Erwartet:** `jsuesskirsche` sieht nur die eigene Note 1,7, `pfichte` keine.
 
 ### Fall 7: Einzelne Bewertungen korrigieren
-
-- [ ] bestanden
 
 Als `bbutterblume` "Algorithmen und Datenstrukturen" öffnen.
 
@@ -202,15 +172,13 @@ Als `bbutterblume` "Algorithmen und Datenstrukturen" öffnen.
 
 ### Fall 8: Abschluss aufheben und neu hochladen
 
-- [ ] bestanden
-
 1. Als `bbutterblume` für "Algorithmen und Datenstrukturen" "Abschluss aufheben" öffnen und ohne
    Begründung absenden.
    **Erwartet:** "Der Abschluss wurde nicht aufgehoben." und "Bitte geben Sie eine Begründung ein."
 2. Die Begründung "Falsche Datei hochgeladen" eingeben und absenden.
    **Erwartet:** "Der Abschluss wurde aufgehoben." mit der Bitte, die Prüfer*innen zu informieren,
    Zustand "Bewertungen eingetragen". `jsuesskirsche` sieht keine Note mehr.
-3. Als `sfink2` `bewertungen.xlsx` prüfen und speichern.
+3. Als `sfink2` `test-data/bewertungen/4-beispiele/bewertungen.xlsx` prüfen und speichern.
    **Erwartet:** 2 neu, 3 geändert, 5 unverändert. Der Upload ersetzt damit auch die Korrekturen aus
    Fall 7. `jsuesskirsche` sieht weiterhin nichts.
 4. Als `sfink2` den Prüfungsblock abschließen.
@@ -243,8 +211,6 @@ Als `bbutterblume` "Algorithmen und Datenstrukturen" öffnen.
 
 ### Fall 9: Vorlage mit Excel ausfüllen
 
-- [ ] bestanden
-
 1. Als `sfink` für "Datenbanksysteme 1, Datenbanken" "Bewertungen hochladen" öffnen, die leere
    Vorlage herunterladen und in Excel genau so ausfüllen:
 
@@ -260,8 +226,6 @@ Als `bbutterblume` "Algorithmen und Datenstrukturen" öffnen.
 
 ### Fall 10: Studenten suchen
 
-- [ ] bestanden
-
 1. Als `bbutterblume` "Studierende" öffnen und "suesskirsche" tippen.
    **Erwartet:** schon beim Tippen "Treffer: 1", "Süßkirsche, Jörg" mit 100002.
 2. Den Treffer öffnen.
@@ -276,6 +240,7 @@ Als `bbutterblume` "Algorithmen und Datenstrukturen" öffnen.
    **Erwartet:** "Zu dieser Suche wurde niemand gefunden."
 4. Die Adresse der Übersicht aus Schritt 2 als `sfink2` und als `jsuesskirsche` öffnen.
    **Erwartet:** beide Male "Seite nicht gefunden".
+
 
 ## Was die Fälle abdecken
 

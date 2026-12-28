@@ -37,28 +37,24 @@ der Übersicht.
   Req. 4.1)
 - [x] U19 Prüfungsblock ändern und entfernen
 - [x] U20 Liste von Prüfungsblöcken importieren
-
 - [x] U8 Excel-Datei mit Bewertungen prüfen
 - [x] U9 Vorschau bestätigen und Bewertungen speichern
 - [x] U32 Alle Bewertungen eines Prüfungsblocks löschen (nur falls noch nicht abgeschlossen)
 - [x] U10 Prüfungsblock abschließen
-
 - [x] U11 Student sieht seine Noten
 - [x] U33 Modernes und seriöses Design
-
 - [x] U14 Prüfungsamt findet Prüfungsblöcke
-
 - [x] U15 Einzelne Bewertungen ändern
 - [x] U16 Abschluss aufheben
 - [x] U17 Studenten suchen, Übersicht pro Person
 
 **Bis zum Produktivstart: Pilot**
 
-- [ ] U12 Login über LDAP
 - [ ] U18 Historie und gelöschte Bewertungen
+- [ ] U22 Abgeleitete Tabellen prüfen und neu berechnen
+- [ ] U12 Login über LDAP
 - [ ] U21 Benutzerdatenbank sicher aktualisieren (wartet auf die Quelle der Personendaten, blockiert
   die anderen Stories bis U26 nicht)
-- [ ] U22 Abgeleitete Tabellen prüfen und neu berechnen
 - [ ] U29 Studiengänge ohne neue Version ändern
 - [ ] U24 Backup und Wiederherstellung
 - [ ] U23 Produktivsystem aufsetzen und aktualisieren
