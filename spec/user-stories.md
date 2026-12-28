@@ -49,7 +49,7 @@ der Übersicht.
 - [x] U14 Prüfungsamt findet Prüfungsblöcke
 
 - [x] U15 Einzelne Bewertungen ändern
-- [ ] U16 Abschluss aufheben
+- [x] U16 Abschluss aufheben
 - [ ] U17 Studenten suchen, Übersicht pro Person
 
 **Bis zum Produktivstart: Pilot**
