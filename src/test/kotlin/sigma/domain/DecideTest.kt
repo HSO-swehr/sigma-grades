@@ -311,6 +311,10 @@ class DecideTest {
                 assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(outdated)
                 assertThat(decide(state, AlleBewertungenLoeschen(version))).isEqualTo(outdated)
                 assertThat(decide(state, PruefungsblockAbschliessen(version))).isEqualTo(outdated)
+                listOf(A, B).forEach {
+                    assertThat(decide(state, BewertungHinzufuegen(version, it, Bewertung.KRANK)))
+                        .isEqualTo(outdated)
+                }
             }
         }
     }
@@ -329,6 +333,12 @@ class DecideTest {
                 assertThat(decide(state, PruefungsblockEntfernen(version))).isEqualTo(missing)
                 assertThat(decide(state, AlleBewertungenLoeschen(version))).isEqualTo(missing)
                 assertThat(decide(state, PruefungsblockAbschliessen(version))).isEqualTo(missing)
+                assertThat(decide(state, BewertungHinzufuegen(version, A, Bewertung.KRANK)))
+                    .isEqualTo(missing)
+                assertThat(decide(state, BewertungAendern(A, version, Bewertung.KRANK)))
+                    .isEqualTo(missing)
+                assertThat(decide(state, BewertungLoeschen(A, version, endsAbschluss = true)))
+                    .isEqualTo(missing)
             }
         }
     }

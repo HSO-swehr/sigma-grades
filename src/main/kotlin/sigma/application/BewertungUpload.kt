@@ -46,6 +46,10 @@ import sigma.ports.UploadFileReader
  */
 const val MAX_MATRIKELNUMMER_DIGITS = 15
 
+/** Reads a Matrikelnummer that somebody has entered. Returns `null` if the text is not valid. */
+fun enteredMatrikelnummer(text: String): Matrikelnummer? =
+    Matrikelnummer.of(text)?.takeIf { it.value.length <= MAX_MATRIKELNUMMER_DIGITS }
+
 /** The first row of a file has the headers. */
 private const val FIRST_ROW = 2
 
@@ -326,8 +330,7 @@ private class ReadRow(
     }
 
     private fun matrikelnummer(text: String): Matrikelnummer? {
-        val matrikelnummer =
-            Matrikelnummer.of(text)?.takeIf { it.value.length <= MAX_MATRIKELNUMMER_DIGITS }
+        val matrikelnummer = enteredMatrikelnummer(text)
         if (matrikelnummer == null) {
             val decimals = DECIMAL_NUMBER.matches(text)
             add(

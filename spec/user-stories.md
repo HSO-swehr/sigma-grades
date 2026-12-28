@@ -876,7 +876,8 @@ Als Prüfungsamt möchte ich alle Prüfungsblöcke filtern und durchsuchen, dami
 ### U15 Einzelne Bewertungen ändern
 
 Als Prüfungsamt möchte ich nach dem Abschluss einzelne Bewertungen hinzufügen, ändern und löschen,
-damit Fehler korrigiert werden können. Req. 4.6 · Arch. 5.2.3, 6.1, 8.2 · Braucht: U10
+damit Fehler korrigiert werden können. Req. 2.2, 3, 4.1, 4.6, 5, 6.2 · Arch. 5.2.3, 6.1, 8.2, 8.5,
+8.7 · ADR 7, ADR 10 · Braucht: U10
 
 - Tests belegen die Regeln aus Req. 4.6. Als Begründung genügen Leerzeichen nicht.
 - Eine unbekannte Matrikelnummer, eine schon vorhandene gültige Bewertung beim Hinzufügen und ein
@@ -896,13 +897,9 @@ damit Fehler korrigiert werden können. Req. 4.6 · Arch. 5.2.3, 6.1, 8.2 · Bra
 - Studenten sehen nach einer Korrektur sofort den neuen Wert.
 - Wird der Person die Rolle Prüfungsamt entzogen, während ein Formular offen ist, entsteht beim
   Absenden kein Event.
-
-**Bei der Planung zu klären**
-
-- Die Begründung ist freier Text und bleibt für immer. Sie braucht eine Höchstlänge, eine Regel für
-  Zeilenumbrüche und im Formular den Hinweis, keine Namen und keine gesundheitlichen Gründe
-  hineinzuschreiben.
-- Postgres kann das Zeichen U+0000 nicht speichern, die Eingabe lehnt es also ab.
+- **Begründung:** höchstens 500 Zeichen. Leerzeichen, Tabulatoren und Zeilenumbrüche
+  hintereinander werden zu einem Leerzeichen, gespeichert wird also eine Zeile. Andere unsichtbare
+  Zeichen werden abgelehnt, auch U+0000. Ein zu langer Text wird abgelehnt und nie abgeschnitten.
 
 ### U16 Abschluss aufheben
 

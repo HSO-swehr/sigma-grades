@@ -85,6 +85,27 @@ enum class CommandRejection : RejectionReason {
 
     /** Bewertungen are missing in the file, and the Benutzer has not confirmed their deletion. */
     DELETION_NOT_CONFIRMED,
+
+    /** Single Bewertungen can only be corrected after the Abschluss (requirements, section 4.6). */
+    NOT_ABGESCHLOSSEN,
+
+    /** There already is a valid Bewertung for the Matrikelnummer. */
+    BEWERTUNG_EXISTS,
+
+    /**
+     * The Bewertung has changed since the Benutzer has seen it (ADR 7), or it was deleted, maybe
+     * with another one in its place.
+     */
+    BEWERTUNG_OUTDATED,
+
+    /** The Bewertung has the new value already. */
+    BEWERTUNG_UNCHANGED,
+
+    /**
+     * The Benutzer expects something else for the Abschluss than what the deletion would do: it
+     * ends with the last Bewertung, and only then.
+     */
+    ABSCHLUSS_NOT_AS_EXPECTED,
 }
 
 /**
@@ -109,6 +130,15 @@ fun decide(
         is BewertungenHochladen -> onSeen(state, command.version) { upload(it, command) }
         is AlleBewertungenLoeschen -> onSeen(state, command.version, ::deleteAll)
         is PruefungsblockAbschliessen -> onSeen(state, command.version, ::close)
+        is BewertungHinzufuegen -> onSeen(state, command.version) { addBewertung(it, command) }
+        is BewertungAendern ->
+            onSeenBewertung(state, command.matrikelnummer, command.lastEvent) { current, alt ->
+                changeBewertung(current, command, alt)
+            }
+        is BewertungLoeschen ->
+            onSeenBewertung(state, command.matrikelnummer, command.lastEvent) { current, alt ->
+                deleteBewertung(current, command, alt)
+            }
     }
 
 /**
@@ -126,6 +156,28 @@ private fun onSeen(
         state.version != version -> ActionOutcome.Rejected(CommandRejection.VERSION_OUTDATED)
         else -> decide(state)
     }
+
+/**
+ * For commands on a single valid Bewertung after the Abschluss. Only this Bewertung must still be
+ * the one that the Benutzer has seen, other changes of the Pruefungsblock do not matter (ADR 7).
+ * Its value is the second parameter of [decide].
+ */
+private fun onSeenBewertung(
+    state: PruefungsblockBewertungen?,
+    matrikelnummer: Matrikelnummer,
+    lastEvent: EventNr,
+    decide: (PruefungsblockBewertungen, Bewertung) -> ActionOutcome<List<PruefungsblockEvent>>,
+): ActionOutcome<List<PruefungsblockEvent>> {
+    if (state == null || state.entfernt) {
+        return ActionOutcome.Rejected(CommandRejection.PRUEFUNGSBLOCK_MISSING)
+    }
+    val seen = state.bewertungen[matrikelnummer]?.takeIf { it.lastEvent == lastEvent }
+    return when {
+        seen == null -> ActionOutcome.Rejected(CommandRejection.BEWERTUNG_OUTDATED)
+        !state.abgeschlossen -> ActionOutcome.Rejected(CommandRejection.NOT_ABGESCHLOSSEN)
+        else -> decide(state, seen.bewertung)
+    }
+}
 
 /** The same Stammdaten are accepted without an event, because nothing has happened. */
 private fun change(

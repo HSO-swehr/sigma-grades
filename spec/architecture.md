@@ -1,6 +1,6 @@
 # Architektur von sigma
 
-Stand: 27.12.2026. Gegliedert nach [arc42](https://arc42.org)
+Stand: 28.12.2026. Gegliedert nach [arc42](https://arc42.org)
 
 Welches Dokument was enthält, steht in [CONTRIBUTING.md](../CONTRIBUTING.md#documents).
 
@@ -630,6 +630,9 @@ Bewusst zurückgestellt sind:
 - **Katalog:** alle Prüfungsblöcke mit ihren Stammdaten
 - **Konflikt:** Kennung oder Matrikelnummer passt nicht zu den bekannten Personen
   ([ADR 9](ADR/0009-konflikte-bei-kennungen-sperren.md))
+- **Korrektur:** Hinzufügen, Ändern oder Löschen einer einzelnen Bewertung nach dem Abschluss, durch
+  das Prüfungsamt und mit Begründung
+  ([requirements.md, Abschnitt 4.6](requirements.md#46-prüfungsamt)). Im Code `Korrekturen`
 - **Liste von Prüfungsblöcken:** Excel-Datei mit einem Prüfungsblock pro Zeile, die das
   Prüfungsamt importiert ([requirements.md, Abschnitt 4.1](requirements.md#41-prüfungskatalog)).
   Im Code `ImportFile`
