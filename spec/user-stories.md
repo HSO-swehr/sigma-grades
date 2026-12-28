@@ -46,7 +46,7 @@ der Übersicht.
 - [x] U11 Student sieht seine Noten
 - [x] U33 Modernes und seriöses Design
 
-- [ ] U14 Prüfungsamt findet Prüfungsblöcke
+- [x] U14 Prüfungsamt findet Prüfungsblöcke
 
 - [ ] U15 Einzelne Bewertungen ändern
 - [ ] U16 Abschluss aufheben
