@@ -13,12 +13,21 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
+import sigma.adapter.persistence.JooqPruefungsblockRepository
+import sigma.domain.ActionOutcome
+import sigma.domain.BenutzerRolle
+import sigma.domain.Bewertung
+import sigma.domain.BewertungEingetragen
+import sigma.domain.PruefungsblockEvent
+import sigma.domain.PruefungsblockId
+import sigma.domain.Vorgang
 import java.time.Duration
 
 /** The bar, the logo, the link to the content and the hint about the Sitzung (user story U33). */
 class FrameUiTest {
     private val clock = TestClock()
-    private val server = startServer(TestDatabase().withBenutzer(), clock = clock)
+    private val database = TestDatabase().withBenutzer()
+    private val server = startServer(database, clock = clock)
     private val playwright = Playwright.create()
     private val browser: Browser = playwright.chromium().launch()
     private lateinit var page: Page
@@ -50,6 +59,28 @@ class FrameUiTest {
         assertThat(heading()).hasText(title)
         assertThat(page.url()).isEqualTo(server.url() + path)
         assertThat(link(title)).hasAttribute("aria-current", "page")
+    }
+
+    @Test
+    fun `the bar is dark blue, and the content is in white boxes on light grey`() {
+        login("uhoffmann")
+
+        assertThat(color("background-color", page.locator(".leiste"))).isEqualTo("rgb(22, 58, 102)")
+        // The entry of the current page stands out.
+        assertThat(color("background-color", link("Prüfungsblöcke"))).isEqualTo("rgb(57, 88, 125)")
+        open(LONG_PAGE)
+        assertThat(color("background-color", link("Prüfungsblöcke"))).isEqualTo("rgba(0, 0, 0, 0)")
+        assertThat(color("background-color", page.locator("html"))).isEqualTo("rgb(241, 244, 247)")
+        val boxes = page.locator("main .kasten").all()
+        assertThat(boxes).hasSize(3).allSatisfy {
+            assertThat(color("background-color", it)).isEqualTo("rgb(255, 255, 255)")
+        }
+
+        // The dot of the logo has the colour of the links, and a lighter one in the bar.
+        assertThat(color("fill", page.locator(".punkt"))).isEqualTo("rgb(143, 193, 245)")
+        newPage()
+        open("/login")
+        assertThat(color("fill", page.locator(".punkt"))).isEqualTo("rgb(29, 78, 137)")
     }
 
     @Test
@@ -124,6 +155,42 @@ class FrameUiTest {
     }
 
     @Test
+    fun `the hint about the Sitzung does not cover the checkbox that an error leads to`() {
+        // On a small phone the hint needs many lines.
+        login("tfischer", width = 320, height = 460)
+        val visit = Visit(page, server.url(), ::write)
+        val stored = BewertungEingetragen(matrikelnummer("100002"), Bewertung.NICHT_BESTANDEN)
+        visit.go("/pruefungsblock/${visit.create(stored)}/hochladen")
+        visit.check(bewertungen(listOf(100001, "Anna", "Müller", "bestanden")))
+        visit.click("Bewertungen speichern")
+        page.waitForLoadState(LoadState.NETWORKIDLE)
+        showHint()
+
+        link("Bitte bestätigen Sie, dass die wegfallenden Bewertungen gelöscht werden.")
+            .press("Enter")
+
+        assertThat(page.getByRole(AriaRole.CHECKBOX)).isFocused()
+        assertThat(spaceBelowHint()).isGreaterThanOrEqualTo(OUTLINE)
+    }
+
+    @Test
+    fun `the hint about the Sitzung does not cover what the Tab key leads to`() {
+        login("uhoffmann", width = 320)
+        open(LONG_PAGE)
+        showHint()
+        link("Abbrechen").focus()
+
+        // Backwards, so that the browser scrolls up.
+        val spaces =
+            List(40) {
+                page.keyboard().press("Shift+Tab")
+                spaceBelowHint()
+            }
+
+        assertThat(spaces).allSatisfy { assertThat(it).isGreaterThanOrEqualTo(OUTLINE) }
+    }
+
+    @Test
     fun `in a low window the bar itself scrolls to the button for the logout`() {
         login("uhoffmann", height = 200)
         assertThat(button("Abmelden")).not().isInViewport()
@@ -143,9 +210,28 @@ class FrameUiTest {
         assertThat(hint()).containsText("Ihre Sitzung endet um")
     }
 
+    /** How far the element with the focus is below the hint, in pixels. */
+    private fun spaceBelowHint(): Double {
+        val script =
+            "() => document.activeElement.getBoundingClientRect().top - " +
+                "document.querySelector('#sitzung').getBoundingClientRect().bottom"
+        return (page.evaluate(script) as Number).toDouble()
+    }
+
     private fun scrollDown() {
         page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
         assertThat(heading()).not().isInViewport()
+    }
+
+    private fun write(
+        id: PruefungsblockId,
+        events: List<PruefungsblockEvent>,
+    ) {
+        val vorgang = Vorgang(kennung("uhoffmann"), BenutzerRolle.Pruefungsamt, "Test")
+        val outcome =
+            JooqPruefungsblockRepository(database.asApplication(), clock)
+                .change(id, vorgang) { ActionOutcome.Accepted(events) }
+        check(outcome is ActionOutcome.Accepted)
     }
 
     private fun newPage(
@@ -182,6 +268,14 @@ class FrameUiTest {
         page.waitForLoadState(LoadState.NETWORKIDLE)
     }
 
+    private fun color(
+        property: String,
+        element: Locator,
+    ) = element.evaluate(
+        "(e, property) => getComputedStyle(e).getPropertyValue(property)",
+        property,
+    )
+
     private fun box(element: Locator) = checkNotNull(element.boundingBox())
 
     private fun top(element: Locator) = box(element).y.toInt()
@@ -199,5 +293,8 @@ class FrameUiTest {
     private companion object {
         /** The form with all Studiengaenge. */
         const val LONG_PAGE = "/pruefungsblock/anlegen"
+
+        /** The outline of the focus is this far outside of its element, in pixels. */
+        const val OUTLINE = 5.0
     }
 }

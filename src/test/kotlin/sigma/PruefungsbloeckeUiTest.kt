@@ -17,6 +17,7 @@ import sigma.domain.ActionOutcome
 import sigma.domain.BenutzerRolle
 import sigma.domain.Bewertung
 import sigma.domain.BewertungEingetragen
+import sigma.domain.PruefungsblockAbgeschlossen
 import sigma.domain.PruefungsblockAngelegt
 import sigma.domain.PruefungsblockEvent
 import sigma.domain.PruefungsblockId
@@ -28,6 +29,9 @@ import java.time.LocalDate
 private const val BLUE = "rgb(29, 78, 137)"
 private const val RED = "rgb(166, 27, 27)"
 private const val WHITE = "rgb(255, 255, 255)"
+private const val GREY = "rgb(82, 96, 109)"
+private const val YELLOW = "rgb(138, 83, 0)"
+private const val GREEN = "rgb(29, 107, 58)"
 
 /** The list of the Pruefungsbloecke in a browser, only operated with the keyboard. */
 class PruefungsbloeckeUiTest {
@@ -137,6 +141,33 @@ class PruefungsbloeckeUiTest {
         // The last step is red and filled.
         press(link("Alle Bewertungen löschen"))
         assertThat(look(button("Endgültig löschen"))).isEqualTo("$RED $RED $WHITE")
+    }
+
+    @Test
+    fun `every Zustand has its own colour, in the list and on its page`() {
+        val entered = BewertungEingetragen(matrikelnummer("100001"), Bewertung.NOTE_1_3)
+        create("Algebra", "2027-01-20", "tfischer")
+        write(create("Biologie", "2027-01-21", "tfischer"), entered)
+        val closed = create("Chemie", "2027-01-22", "tfischer")
+        write(closed, entered)
+        write(closed, PruefungsblockAbgeschlossen(1))
+        login("tfischer")
+
+        // Background, border and text.
+        val looks =
+            mapOf(
+                "ohne Bewertungen" to "rgb(238, 241, 244) $GREY $GREY",
+                "Bewertungen eingetragen" to "rgb(255, 246, 224) $YELLOW $YELLOW",
+                "abgeschlossen" to "rgb(237, 247, 240) $GREEN $GREEN",
+            )
+
+        looks.keys.zip(listOf("Algebra", "Biologie", "Chemie")).forEach { (zustand, name) ->
+            assertThat(look(mark(zustand))).describedAs("list").isEqualTo(looks[zustand])
+            press(link(name))
+            assertThat(heading()).hasText(name)
+            assertThat(look(mark(zustand))).describedAs("page").isEqualTo(looks[zustand])
+            page.goBack()
+        }
     }
 
     @Test
@@ -263,6 +294,10 @@ class PruefungsbloeckeUiTest {
 
     private fun link(name: String) =
         page.getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName(name).setExact(true))
+
+    /** The [zustand] of a Pruefungsblock, which is always a text. */
+    private fun mark(zustand: String) =
+        page.getByText(zustand, Page.GetByTextOptions().setExact(true))
 
     /** The caption is the name of the table. */
     private fun table(caption: String) =

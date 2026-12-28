@@ -285,9 +285,12 @@ body > header {
     padding: 0 1.25rem 0.75rem;
 }
 
-/* The hint must not cover what a link or the Tab key leads to. */
-:root:has(#sitzung-hinweis:not(:empty)) {
-    scroll-padding-top: 8rem;
+/*
+ * The hint must not cover what a link or the Tab key leads to. Its height depends on the text and on
+ * the width of the window, so the script that shows it (sitzung.js) also measures it.
+ */
+:root {
+    scroll-padding-top: calc(var(--sitzung-height, 0px) + 0.5rem);
 }
 
 main {

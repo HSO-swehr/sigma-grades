@@ -4,7 +4,8 @@
     const hint = document.getElementById("sitzung-hinweis");
     const form = document.getElementById("sitzung-verlaengern");
     if (!hint || !form) return;
-    const sitzungId = document.getElementById("sitzung").dataset.id;
+    const section = document.getElementById("sitzung");
+    const sitzungId = section.dataset.id;
 
     const MAX_SECONDS = 60; // Activity in another tab changes the end.
     let timer;
@@ -65,6 +66,11 @@
         }
     }
 
+    // For the space that sigma.css keeps free above whatever the browser scrolls to.
+    new ResizeObserver(() => {
+        const height = `${section.offsetHeight}px`;
+        document.documentElement.style.setProperty("--sitzung-height", height);
+    }).observe(section);
     form.addEventListener("focusin", (event) => {
         focusedBefore = event.relatedTarget;
     });

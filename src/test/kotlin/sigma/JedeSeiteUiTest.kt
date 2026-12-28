@@ -64,12 +64,16 @@ private const val NOT_REACHED =
         .map(e => e.outerHTML)
     """
 
+/** The colours of every element, after they have changed completely. Pico lets some of them fade. */
 private const val COLORS =
     """
-    () => [...document.querySelectorAll('*')].map(e => {
-        const s = getComputedStyle(e)
-        return [e.tagName, s.color, s.backgroundColor, s.borderTopColor, s.colorScheme].join()
-    })
+    () => {
+        document.getAnimations().forEach(animation => animation.finish())
+        return [...document.querySelectorAll('*')].map(e => {
+            const s = getComputedStyle(e)
+            return [e.tagName, s.color, s.backgroundColor, s.borderTopColor, s.colorScheme].join()
+        })
+    }
     """
 
 /** Elements that are wider than the screen. A table may be, because it scrolls in its region. */
@@ -102,6 +106,16 @@ private const val MESSAGES =
     }
     """
 
+/** The background of the strip that marks the test system, and whether it is as wide as the page. */
+private const val STRIP =
+    """
+    e => {
+        const strip = e.closest('p')
+        const isWide = strip.offsetWidth === document.documentElement.clientWidth
+        return [getComputedStyle(strip).backgroundColor, isWide].join(' ')
+    }
+    """
+
 /** What user story U33 asks of every page. The pages and their states are in [PAGE_STATES]. */
 class JedeSeiteUiTest {
     private val blocked = mutableListOf<String>()
@@ -122,6 +136,11 @@ class JedeSeiteUiTest {
         assertThat(blocked).isEmpty()
 
         assertThat(AxeBuilder(page).analyze().violations).isEmpty()
+
+        // The test system is easy to recognise.
+        val strip = page.getByText("TESTSYSTEM", Page.GetByTextOptions().setExact(true))
+        assertThat(strip).isVisible()
+        assertThat(strip.evaluate(STRIP)).isEqualTo("rgb(255, 211, 77) true")
 
         // Red, yellow or green.
         assertThat(page.evaluate(MESSAGES)).isEqualTo(state.messages.map { it.name })
