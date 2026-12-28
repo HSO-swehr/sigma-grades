@@ -38,16 +38,20 @@ class PruefungsblockController(
         val notice = request.session.takeNotice(pruefungsblock.id.url)
         val liste = request.session.listUrl(benutzer, pruefungsblock.semester)
         val back = backToList(benutzer, liste)
-        val actions = actions(benutzer, pruefungsblock)
+        val actions = actions(benutzer, pruefungsblock, details.korrigierbar.isNotEmpty())
         return templates
             .pruefungsblock(pages.page(request), details, back, notice, actions)
             .render()
     }
 
-    /** The next step first, and what deletes or removes something last (requirements 4.2). */
+    /**
+     * The next step first, and what deletes or removes something last (requirements 4.2). There is
+     * no next step after the Abschluss. Whoever [corrects] single Bewertungen can also add one.
+     */
     private fun actions(
         benutzer: AngemeldeterBenutzer,
         pruefungsblock: PruefungsblockAnsicht,
+        corrects: Boolean,
     ): List<ActionLink> {
         val id = pruefungsblock.id
         val pruefer = pruefungsblock.stammdaten.pruefer
@@ -65,6 +69,7 @@ class PruefungsblockController(
                 add(ActionLink("Prüfungsblock abschließen", id.closeUrl, ActionKind.NEXT_STEP))
                 add(ActionLink("Bewertungen hochladen", id.uploadUrl))
             }
+            if (corrects) add(ActionLink("Bewertung hinzufügen", id.addBewertungUrl))
             if (editsKatalog) add(ActionLink("Prüfungsblock ändern", id.changeUrl))
             if (deletes && isOpen) {
                 val url = id.deleteBewertungenUrl

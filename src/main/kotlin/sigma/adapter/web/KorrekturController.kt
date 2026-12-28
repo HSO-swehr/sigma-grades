@@ -11,18 +11,22 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import sigma.adapter.web.templates.Templates
+import sigma.application.AdditionCheck
+import sigma.application.AdditionResult
 import sigma.application.KorrekturAnsicht
 import sigma.application.KorrekturResult
+import sigma.application.KorrekturTarget
 import sigma.application.Korrekturen
 import sigma.domain.EventNr
 import sigma.domain.PruefungsblockId
 
+private const val HINZUFUEGEN = "/pruefungsblock/{id}/bewertung-hinzufuegen"
 private const val AENDERN = "/pruefungsblock/{id}/bewertung/{nr}/aendern"
 private const val LOESCHEN = "/pruefungsblock/{id}/bewertung/{nr}/loeschen"
 
 /**
- * The pages that change and delete a single Bewertung after the Abschluss (user story U15). The
- * address names the Bewertung by the number of its last event, because a Matrikelnummer must not
+ * The pages that add, change and delete a single Bewertung after the Abschluss (user story U15).
+ * The address names a Bewertung by the number of its last event, because a Matrikelnummer must not
  * be part of it (architecture, section 8.7). This number is also the state that the page has shown
  * (ADR 7).
  *
@@ -35,6 +39,46 @@ class KorrekturController(
     private val pages: PageFactory,
     private val korrekturen: Korrekturen,
 ) {
+    @GetMapping(HINZUFUEGEN, produces = [HTML])
+    fun additionForm(
+        @PathVariable id: String,
+        request: HttpServletRequest,
+    ): ResponseEntity<String> = showAddition(request, AdditionView(find(id, request)))
+
+    /**
+     * The first step checks the input, and the second one saves it. In between, the Benutzer sees
+     * the name of the student. Every other button only shows the form with the input.
+     */
+    @PostMapping(HINZUFUEGEN, produces = [HTML])
+    fun add(
+        @PathVariable id: String,
+        @RequestParam parameters: MultiValueMap<String, String>,
+        request: HttpServletRequest,
+    ): ResponseEntity<String> {
+        val benutzer = checkNotNull(request.benutzer)
+        val pruefungsblockId = pruefungsblockId(id)
+        val form = KorrekturForm(parameters)
+        return when (parameters.getFirst("aktion")) {
+            "pruefen" -> {
+                val check = korrekturen.checkAddition(benutzer, pruefungsblockId, form.addition)
+                showCheck(request, check ?: throw notFound(), form)
+            }
+            "hinzufuegen" -> {
+                val version = parseEventNr(form.version)
+                when (
+                    val result =
+                        korrekturen.add(benutzer, pruefungsblockId, version, form.addition)
+                ) {
+                    AdditionResult.Added ->
+                        redirect(request, pruefungsblockId, Notice.BEWERTUNG_ADDED)
+                    is AdditionResult.NotAdded -> showCheck(request, result.check, form, result)
+                    AdditionResult.NotFound -> throw notFound()
+                }
+            }
+            else -> showAddition(request, AdditionView(find(id, request), form))
+        }
+    }
+
     @GetMapping(AENDERN, produces = [HTML])
     fun changeForm(
         @PathVariable id: String,
@@ -112,6 +156,12 @@ class KorrekturController(
 
     private fun find(
         id: String,
+        request: HttpServletRequest,
+    ): KorrekturTarget =
+        korrekturen.find(checkNotNull(request.benutzer), pruefungsblockId(id)) ?: throw notFound()
+
+    private fun find(
+        id: String,
         nr: String,
         request: HttpServletRequest,
     ): KorrekturAnsicht {
@@ -123,6 +173,27 @@ class KorrekturController(
         PruefungsblockId.of(text) ?: throw notFound()
 
     private fun eventNr(text: String): EventNr = parseEventNr(text) ?: throw notFound()
+
+    /** The second step if the input is valid, and otherwise the first one with the errors. */
+    private fun showCheck(
+        request: HttpServletRequest,
+        check: AdditionCheck,
+        form: KorrekturForm,
+        notAdded: AdditionResult.NotAdded? = null,
+    ): ResponseEntity<String> {
+        if (check !is AdditionCheck.Accepted) {
+            return showAddition(request, AdditionView(check.target, form, check, notAdded))
+        }
+        val outdated = notAdded?.outdated == true
+        val page = pages.page(request)
+        return ResponseEntity.ok(templates.bewertungPruefen(page, check, outdated).render())
+    }
+
+    private fun showAddition(
+        request: HttpServletRequest,
+        view: AdditionView,
+    ): ResponseEntity<String> =
+        ResponseEntity.ok(templates.bewertungHinzufuegen(pages.page(request), view).render())
 
     private fun showChange(
         request: HttpServletRequest,

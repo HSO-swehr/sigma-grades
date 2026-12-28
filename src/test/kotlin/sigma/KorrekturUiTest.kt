@@ -18,8 +18,11 @@ import sigma.KorrekturServer.Companion.KLAUSUR_URL
 import sigma.KorrekturServer.Companion.LEFEVRE
 import sigma.KorrekturServer.Companion.LEFEVRE_NR
 import sigma.KorrekturServer.Companion.MUELLER_NR
+import sigma.domain.Bewertung
+import sigma.domain.BewertungEingetragen
 import sigma.domain.BewertungGeloescht
 
+private const val ADD = "Bewertung hinzufügen"
 private const val CHANGE = "Bewertung ändern"
 private const val DELETE = "Bewertung löschen"
 private const val SAVE_BUTTON = "Änderung speichern"
@@ -37,6 +40,53 @@ class KorrekturUiTest {
     fun close() {
         playwright.close()
         server.close()
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `the Pruefungsamt adds a Bewertung with the keyboard`(javaScript: Boolean) {
+        login(javaScript)
+        press(link(NAMEN))
+        assertThat(heading()).hasText(NAMEN)
+        press(link(ADD))
+
+        assertThat(heading()).hasText(ADD)
+        assertThat(path()).isEqualTo("$KLAUSUR_URL/bewertung-hinzufuegen")
+        assertThat(alert()).hasCount(0)
+        assertAccessible(javaScript)
+        tabTo(field("Matrikelnummer"))
+        page.keyboard().type("100003")
+        tabTo(field("Bewertung"))
+        page.keyboard().type("2,7")
+        tabTo(field("Begründung"))
+        page.keyboard().type("Nachgereichte Klausur")
+        press(button("Weiter"))
+
+        // The name shows that the Matrikelnummer was wrong. The Enter key in a field saves nothing.
+        assertThat(heading()).hasText("Bewertung prüfen")
+        assertThat(page.getByText("Karl-Heinz Schmidt-Schulz", exactly)).isVisible()
+        assertThat(page.getByText("Nachgereichte Klausur", exactly)).isVisible()
+        assertAccessible(javaScript)
+        press(button("Eingaben ändern"))
+        assertThat(heading()).hasText(ADD)
+        assertThat(field("Bewertung")).hasValue("2,7")
+        assertThat(field("Begründung")).hasValue("Nachgereichte Klausur")
+        tabTo(field("Matrikelnummer"))
+        assertThat(field("Matrikelnummer")).hasValue("100003")
+        page.keyboard().press("Control+A")
+        page.keyboard().type("100004")
+        page.keyboard().press("Enter")
+        assertThat(heading()).hasText("Bewertung prüfen")
+        assertThat(page.getByText("Maria Luisa Weber", exactly)).isVisible()
+        assertThat(server.newEvents()).isEmpty()
+        press(button(ADD))
+
+        assertThat(heading()).hasText(NAMEN)
+        assertThat(path()).isEqualTo(KLAUSUR_URL)
+        assertThat(page.getByRole(AriaRole.STATUS)).hasText("Die Bewertung wurde hinzugefügt.")
+        assertAccessible(javaScript)
+        assertThat(server.newEvents())
+            .containsExactly(BewertungEingetragen(matrikelnummer("100004"), Bewertung.NOTE_2_7))
     }
 
     @ParameterizedTest

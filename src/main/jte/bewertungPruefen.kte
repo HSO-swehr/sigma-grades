@@ -1,0 +1,51 @@
+@import sigma.adapter.web.MessageKind
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.addBewertungUrl
+@import sigma.adapter.web.backToPruefungsblock
+@import sigma.adapter.web.url
+@import sigma.application.AdditionCheck
+
+@param page: Page
+@param check: AdditionCheck.Accepted
+@param outdated: Boolean
+
+<%-- The second step: only the name shows that a Matrikelnummer with a typo is the wrong one. --%>
+!{val target = check.target}
+!{val neu = check.neu}
+
+@template.layout(title = "Bewertung prüfen", page = page, narrow = true, back = backToPruefungsblock(target.id, target.stammdaten), message = @`
+    @if(outdated)
+        <%-- The student has no Bewertung, so it cannot be a double click. --%>
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <p role="alert">Diese Bewertung wurde nicht gespeichert, weil sich der Prüfungsblock seit der Anzeige geändert hat. Bitte prüfen und bestätigen Sie sie noch einmal.</p>
+        `)
+    @endif
+`, content = @`
+    <p>Bisher ist nichts gespeichert.</p>
+    @template.bewertungenPruefungsblock(stammdaten = target.stammdaten)
+    <section class="kasten">
+        <h2>Neue Bewertung</h2>
+        <dl>
+            <dt>Name</dt>
+            <dd>${neu.name.vorname} ${neu.name.nachname}</dd>
+            <dt>Matrikelnummer</dt>
+            <dd>${neu.matrikelnummer.value}</dd>
+            <dt>Bewertung</dt>
+            <dd>${neu.bewertung.notation}</dd>
+            <dt>Begründung</dt>
+            <dd>${neu.begruendung}</dd>
+        </dl>
+    </section>
+    <section class="kasten">
+        <p>Diese Person sieht die Bewertung sofort nach dem Hinzufügen.</p>
+        <form method="post" action="${target.id.addBewertungUrl}">
+            @template.csrf(page = page)
+            <%-- The server checks everything again. --%>
+            <input type="hidden" name="version" value="${target.version.value}">
+            <input type="hidden" name="matrikelnummer" value="${neu.matrikelnummer.value}">
+            <input type="hidden" name="bewertung" value="${neu.bewertung.notation}">
+            <input type="hidden" name="begruendung" value="${neu.begruendung}">
+            @template.absenden(button = @`<button name="aktion" value="hinzufuegen">Bewertung hinzufügen</button>`, secondButton = @`<button name="aktion" value="korrigieren">Eingaben ändern</button>`, cancelUrl = target.id.url)
+        </form>
+    </section>
+`)

@@ -908,7 +908,11 @@ damit Fehler korrigiert werden können. Req. 2.2, 3, 4.1, 4.6, 5, 6.2 · Arch. 5
 - Die Adressen sind `/pruefungsblock/{id}/bewertung/{nr}/aendern` und
   `/pruefungsblock/{id}/bewertung/{nr}/loeschen`. `nr` ist die Nummer des letzten Events der
   Bewertung, deshalb steht keine Matrikelnummer in der Adresse (Arch. 8.7).
-- Ändern und Löschen vergleichen nur die eine Bewertung (ADR 7).
+- Hinzugefügt wird unter `/pruefungsblock/{id}/bewertung-hinzufuegen` in zwei Schritten. Der
+  zweite zeigt zu den Eingaben den Namen aus dem Benutzerverzeichnis. Erst dort wird gespeichert,
+  denn eine falsche Bewertung wäre sofort sichtbar.
+- Ändern und Löschen vergleichen nur die eine Bewertung, Hinzufügen die Version des Prüfungsblocks
+  (ADR 7). Hat dieser sich geändert, erscheint der zweite Schritt mit allen Eingaben neu.
 - Auch der umgekehrte Fall wird abgelehnt: Die Seite hat die Aufhebung des Abschlusses
   angekündigt, aber inzwischen gibt es eine weitere Bewertung.
 - Nach einer Ablehnung bleibt die Begründung erhalten. Hat sich die Bewertung inzwischen geändert,

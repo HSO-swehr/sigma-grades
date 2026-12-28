@@ -189,6 +189,10 @@ class TestForm(
     val hidden: Map<String, String> =
         HIDDEN.findAll(html).associate { it.groupValues[1] to unescapeHtml(it.groupValues[2]) }
 
+    /** The text in the field for the Matrikelnummer, which only adding has. */
+    val matrikelnummer: String
+        get() = unescapeHtml(checkNotNull(MATRIKELNUMMER.find(html)).groupValues[1])
+
     /** The text in the field for the Begruendung. */
     val begruendung: String
         get() {
@@ -223,6 +227,7 @@ class TestForm(
             )
         val ACTION = Regex("action=\"([^\"]*)\"")
         val HIDDEN = Regex("<input type=\"hidden\" name=\"([^\"]*)\" value=\"([^\"]*)\">")
+        val MATRIKELNUMMER = Regex("<input id=\"matrikelnummer\"[^>]* value=\"([^\"]*)\"")
         val TEXTAREA =
             Regex(
                 "<textarea id=\"begruendung\"[^>]*>(.*?)</textarea>",

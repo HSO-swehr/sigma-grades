@@ -328,6 +328,7 @@ private fun confirmations(): List<PageState> {
 private const val ENTERED_NR = 2
 
 private fun korrekturen(): List<PageState> {
+    val add = "$BLOCK_PATH/bewertung-hinzufuegen"
     val change = "$BLOCK_PATH/bewertung/{nr}/aendern"
     val delete = "$BLOCK_PATH/bewertung/{nr}/loeschen"
 
@@ -339,7 +340,41 @@ private fun korrekturen(): List<PageState> {
         BewertungGeaendert(ENTERED.matrikelnummer, ENTERED.bewertung, Bewertung.BESTANDEN)
     val deleted = BewertungGeloescht(ENTERED.matrikelnummer, ENTERED.bewertung)
     val otherDeleted = BewertungGeloescht(UNKNOWN.matrikelnummer, UNKNOWN.bewertung)
+
+    fun Visit.goToSecondStep(id: PruefungsblockId) {
+        go("${id.path}/bewertung-hinzufuegen")
+        fill("Matrikelnummer", "100004")
+        select("Bewertung", "bestanden")
+        fill("Begründung", WORD.repeat(8))
+        click("Weiter")
+    }
     return listOf(
+        PageState(add, "possible", PRUEFUNGSAMT, "Weiter") {
+            go("${create(ENTERED, CLOSED).path}/bewertung-hinzufuegen")
+        },
+        PageState(add, "with errors", PRUEFUNGSAMT, "Vorhandene Bewertung", ERROR) {
+            go("${create(ENTERED, CLOSED).path}/bewertung-hinzufuegen")
+            fill("Matrikelnummer", ENTERED.matrikelnummer.value)
+            click("Weiter")
+        },
+        PageState(add, "second step", PRUEFUNGSAMT, "Bisher ist nichts gespeichert.") {
+            goToSecondStep(create(ENTERED, CLOSED))
+        },
+        PageState(add, "somebody else was faster", PRUEFUNGSAMT, "noch einmal", ERROR) {
+            val id = create(ENTERED, CLOSED)
+            goToSecondStep(id)
+            write(id, changed)
+            click("Bewertung hinzufügen")
+        },
+        PageState(add, "double click", PRUEFUNGSAMT, "doppelter Klick", ERROR, ERROR) {
+            val id = create(ENTERED, CLOSED)
+            goToSecondStep(id)
+            write(id, BewertungEingetragen(matrikelnummer("100004"), Bewertung.BESTANDEN))
+            click("Bewertung hinzufügen")
+        },
+        PageState(add, "not abgeschlossen", PRUEFUNGSAMT, "ein neuer Upload", WARNING) {
+            go("${create(ENTERED).path}/bewertung-hinzufuegen")
+        },
         PageState(change, "possible", PRUEFUNGSAMT, "Neue Bewertung") {
             goTo(create(*TWO_CLOSED), "aendern")
         },

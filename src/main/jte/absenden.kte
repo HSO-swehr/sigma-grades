@@ -2,11 +2,18 @@
 
 @param button: Content
 @param isDeleting: Boolean = false
+@param secondButton: Content? = null
 @param cancelUrl: String
 @param cancelText: String = "Abbrechen"
 
-<%-- The end of a form: its button and next to it the link that leads away without doing anything. --%>
+<%--
+    The end of a form: its button and next to it the link that leads away without doing anything. A
+    second button between them is less important than the first one.
+--%>
 <p class="absenden">
     <span class="${if (isDeleting) "rot" else null}">${button}</span>
+    @if(secondButton != null)
+        <span class="umriss">${secondButton}</span>
+    @endif
     <a href="${cancelUrl}">${cancelText}</a>
 </p>

@@ -864,7 +864,7 @@ class BewertungAendernTest {
                 assertThat(addresses).allSatisfy { address ->
                     assertThat(address).matches(
                         "$FRAME_ADDRESS|#(bewertung|begruendung)|/pruefungsbloecke.*|" +
-                            "$KLAUSUR_URL(/aendern|/entfernen)?|" +
+                            "$KLAUSUR_URL(/aendern|/entfernen|/bewertung-hinzufuegen)?|" +
                             "$KLAUSUR_URL/bewertung/[0-9]+/(aendern|loeschen)",
                     )
                 }

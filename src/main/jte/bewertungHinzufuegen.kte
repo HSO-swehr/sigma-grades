@@ -1,0 +1,49 @@
+@import sigma.adapter.web.AdditionView
+@import sigma.adapter.web.MessageKind
+@import sigma.adapter.web.Page
+@import sigma.adapter.web.addBewertungUrl
+@import sigma.adapter.web.backToPruefungsblock
+@import sigma.adapter.web.url
+
+@param page: Page
+@param view: AdditionView
+
+<%-- The first step, which saves nothing: whose Bewertung is it, which one, and why? --%>
+!{val target = view.target}
+!{val invalidMatrikelnummer = view.errors.any { it.field == "matrikelnummer" }}
+
+@template.layout(title = "Bewertung hinzufügen", page = page, narrow = true, back = backToPruefungsblock(target.id, target.stammdaten), message = @`
+    @if(view.outdated && target.abgeschlossen)
+        @template.meldung(kind = MessageKind.ERROR, content = @`
+            <p role="alert">
+                Diese Eingabe wurde nicht gespeichert, weil sich der Prüfungsblock seit der Anzeige geändert hat.
+                <%-- After a double click the first request has succeeded, so nothing here may deny it. --%>
+                @if(view.exists)
+                    Das kann auch ein doppelter Klick auf die Schaltfläche gewesen sein, dann ist Ihre Bewertung schon hinzugefügt.
+                @endif
+            </p>
+        `)
+    @endif
+    @template.korrekturNachAbschluss(target = target, refused = view.refused)
+    @template.fehlerliste(errors = view.errors, intro = "Bitte korrigieren Sie diese Angaben:")
+`, content = @`
+    @template.bewertungenPruefungsblock(stammdaten = target.stammdaten)
+    @if(target.abgeschlossen)
+        <section class="kasten">
+            <%-- Without the validation of the browser, which only shows one error at a time. --%>
+            <form method="post" action="${target.id.addBewertungUrl}" novalidate>
+                @template.csrf(page = page)
+                <p>
+                    <label for="matrikelnummer">Matrikelnummer</label>
+                    <input id="matrikelnummer" name="matrikelnummer" value="${view.matrikelnummer}" inputmode="numeric" autocomplete="off" required
+                        aria-invalid="${if (invalidMatrikelnummer) "true" else null}"
+                        aria-describedby="${if (invalidMatrikelnummer) "matrikelnummer-fehler" else null}">
+                </p>
+                @template.feldfehler(errors = view.errors, field = "matrikelnummer")
+                @template.bewertungFeld(label = "Bewertung", art = target.stammdaten.art, chosen = view.bewertung, errors = view.errors)
+                @template.begruendungFeld(text = view.begruendung, errors = view.errors)
+                @template.absenden(button = @`<button name="aktion" value="pruefen">Weiter</button>`, cancelUrl = target.id.url)
+            </form>
+        </section>
+    @endif
+`)

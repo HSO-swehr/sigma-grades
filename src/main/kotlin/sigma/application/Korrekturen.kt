@@ -199,8 +199,8 @@ class Korrekturen(
 
     /**
      * Calls [action] with the current state and its Bewertung, if that is still the one that the
-     * Benutzer has seen and can be corrected. This comes before the errors of the input, so that nobody corrects
-     * an input for a state that he has not seen.
+     * Benutzer has seen and can be corrected. This comes before the errors of the input, so that
+     * nobody corrects an input for a state that he has not seen.
      */
     private fun onSeen(
         benutzer: AngemeldeterBenutzer,

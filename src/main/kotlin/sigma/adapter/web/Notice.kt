@@ -19,6 +19,7 @@ enum class Notice(
     ),
 
     // Without the name and the Matrikelnummer, because a notice waits in the Sitzung.
+    BEWERTUNG_ADDED("Die Bewertung wurde hinzugefügt."),
     BEWERTUNG_CHANGED("Die Bewertung wurde geändert."),
     BEWERTUNG_DELETED("Die Bewertung wurde gelöscht."),
     LAST_BEWERTUNG_DELETED("Die letzte Bewertung wurde gelöscht und der Abschluss aufgehoben."),
