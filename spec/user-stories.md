@@ -422,8 +422,6 @@ Liste mit ihrer ID nennt.
 
 - Nach dem Hochladen ist nichts gespeichert. Eine Seite nennt die Zahlen: "X Prüfungsblöcke werden
   erstellt und X werden geändert, X Zeilen werden abgelehnt."
-- Darunter steht: "N existierende Prüfungsblöcke bleiben unverändert." N zählt alle bestehenden
-  Prüfungsblöcke ohne die geänderten, auch die, die die Liste nicht nennt.
 - Darunter steht eine Tabelle mit allen Zeilen der Liste, in der Reihenfolge der Datei. Jede Zeile
   hat ihre Nummer, die Angaben der Datei und eine Spalte Status. Der Status ist Text, nicht nur
   Farbe: "Prüfungsblock wird neu angelegt", "Existierender Prüfungsblock wird geändert",
@@ -435,6 +433,8 @@ Liste mit ihrer ID nennt.
   steht mit Vorname, Nachname und Kennung da. Jeder Name steht für sich in einer eigenen Zeile,
   bisher wie neu: Ein Name darf jedes Zeichen enthalten, das Namen trennen könnte, auch ein Komma
   oder einen senkrechten Strich.
+- Danach steht: "N existierende Prüfungsblöcke bleiben unverändert." N zählt alle bestehenden
+  Prüfungsblöcke ohne die geänderten, auch die, die die Liste nicht nennt.
 - Lässt sich die Datei nicht lesen, erscheint stattdessen ein Fehler. Das gilt für eine Datei, die
   keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Formel ohne
   berechneten Wert, für eine Datei ohne Zeilen, für eine mit mehr als 2000 und für eine mit zu viel
