@@ -34,7 +34,12 @@ jobs:
           if ! docker manifest inspect "$image" > /dev/null; then
               docker/build.sh ci --tag "$image" \
                   --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
-              docker push "$image"
+              # Several attempts for the same reason as in the job publish.
+              for attempt in 1 2 3; do
+                  if docker push "$image"; then break; fi
+                  [ "$attempt" -lt 3 ]
+                  sleep 20
+              done
           fi
           docker logout ghcr.io
 
@@ -138,14 +143,24 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE_ID: ${{ needs.check.outputs.image-id }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma:$GITHUB_SHA"
+          app="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma"
+          image="$app:$GITHUB_SHA"
           docker load --input image.tar.gz
           if [ "$(docker image inspect --format '{{.Id}}' "$image")" != "$IMAGE_ID" ]; then
               echo "This is not the tested image" >&2
               exit 1
           fi
           echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push "$image"
+          # A saved image does not say which layers the registry already has. Without this, Docker
+          # uploads all of them again, and the test system downloads them again.
+          docker pull --quiet "$app:main" || echo "There is no earlier image"
+          # The registry sometimes answers "unknown blob" for a layer it has just received. The next
+          # attempt only uploads what is still missing.
+          for attempt in 1 2 3; do
+              if docker push "$image"; then break; fi
+              [ "$attempt" -lt 3 ]
+              sleep 20
+          done
           docker logout ghcr.io
 
   # Tells the test system which image is the newest. Runs may finish in a different order than their
