@@ -278,6 +278,9 @@ tasks.bootJar {
 
 tasks.test {
     useJUnitPlatform()
+    // Three are not faster on 4 cores, and leave less than 500 MB of the 8 GB in the devcontainer.
+    maxParallelForks = 2
+    maxHeapSize = "512m"
     // Used by RunLocalTest, MaintenanceCommandTest, TestDatabase, DeployTest and MoveMainTagTest.
     val jar = tasks.bootJar.flatMap { it.archiveFile }
     inputs.file(jar).withPathSensitivity(PathSensitivity.NONE)
