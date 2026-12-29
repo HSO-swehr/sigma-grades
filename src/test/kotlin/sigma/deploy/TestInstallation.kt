@@ -19,8 +19,8 @@ const val THIRD = "3333333333333333333333333333333333333333"
 const val SETUP_INPUT = "sigma.example.org\ntest\n2026-WS\n"
 
 /**
- * A checkout of the repository with an installation in deploy/, and with simulated `docker` and
- * `git` that record their calls. The registry offers the version [newest].
+ * A checkout of the repository with an installation in deploy/ and a simulated `docker` that
+ * records its calls. The registry offers the version [newest].
  */
 class TestInstallation : AutoCloseable {
     private val root = Files.createTempDirectory(Path.of("/tmp"), "sigma-deploy-")
@@ -31,10 +31,6 @@ class TestInstallation : AutoCloseable {
     private val checkout = root.resolve("sigma")
     val directory: Path = checkout.resolve("deploy")
 
-    /** What the checkout contains after switching to another commit. */
-    val scriptsOnGitHub: Path = root.resolve("github/deploy")
-
-    /** The simulated programs. */
     val docker: Path = bin.resolve("docker")
 
     val settings: Path = directory.resolve("settings.env")
@@ -47,24 +43,15 @@ class TestInstallation : AutoCloseable {
         get() = root.resolve("newest").readText()
         set(value) = root.resolve("newest").writeText(value)
 
-    /** A commit that is not on the branch main on GitHub. */
-    var unpushed: String
-        get() = root.resolve("unpushed").readText()
-        set(value) = root.resolve("unpushed").writeText(value)
-
     init {
-        listOf(checkout, root.resolve("github")).forEach {
-            it.resolve("docker").createDirectories()
-            // Like git, cp keeps the permissions of the scripts.
-            val copy = ProcessBuilder("cp", "-R", "deploy", "$it/deploy").inheritIO().start()
-            check(copy.waitFor() == 0) { "cp failed" }
-            Path.of("docker/versions.env").copyTo(it.resolve("docker/versions.env"))
-        }
+        checkout.resolve("docker").createDirectories()
+        // Like git, cp keeps the permissions of the scripts.
+        val copy = ProcessBuilder("cp", "-R", "deploy", directory.toString()).inheritIO().start()
+        check(copy.waitFor() == 0) { "cp failed" }
+        Path.of("docker/versions.env").copyTo(checkout.resolve("docker/versions.env"))
         command("docker", DOCKER)
-        command("git", GIT)
         calls.writeText("")
         newest = FIRST
-        unpushed = ""
     }
 
     /** Replaces a program that the scripts call. */
@@ -77,7 +64,7 @@ class TestInstallation : AutoCloseable {
         file.toFile().setExecutable(true)
     }
 
-    /** Lets all calls of docker and git fail that match the regular expression. */
+    /** Lets all calls of docker fail that match the regular expression. */
     fun failAt(call: String?) {
         if (call == null) failure.deleteIfExists() else failure.writeText(call)
     }
@@ -102,7 +89,7 @@ class TestInstallation : AutoCloseable {
 
     fun setUp() = check(run("setup", input = SETUP_INPUT) == 0) { "setup failed" }
 
-    /** The calls of docker and git since the last time. */
+    /** The calls of docker since the last time. */
     fun calls(): List<String> = calls.readLines().also { calls.writeText("") }
 
     fun state(name: String): String? =
@@ -168,18 +155,6 @@ case "$*" in
     "compose up --detach --no-deps app") echo "$SIGMA_COMMIT" > "$root/running" ;;
     "compose exec -T web "*wget*)
         [ ! -f "$root/running" ] || echo "<p>Version: $(head -c 7 "$root/running")</p>" ;;
-esac
-"""
-
-        /** Simulated, because the image of the CI does not contain git. */
-        const val GIT = $$"""
-[ "$1 $2" = "-C $root/sigma/deploy" ] || exit 1
-shift 2
-echo "git $*" >> "$root/calls"
-if [ -f "$root/failure" ] && [[ "git $*" =~ $(cat "$root/failure") ]]; then exit 1; fi
-case "$*" in
-    "merge-base --is-ancestor "*" origin/main") [ "$3" != "$(cat "$root/unpushed")" ] ;;
-    "checkout "*) cp -a --remove-destination "$root/github/." "$root/sigma/" ;;
 esac
 """
     }

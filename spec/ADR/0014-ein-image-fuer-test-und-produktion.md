@@ -19,9 +19,8 @@ einbinden. Wer ein Image veröffentlichen kann, soll deshalb nicht auch diese Da
 - Das Testsystem ist aufgebaut wie die Produktion. Beide werden nur von Hand aktualisiert, mit
   demselben Image und denselben Skripten. In der Produktion gibt der Entwickler die Version vorher
   frei.
-- Jede VM hat einen Checkout des Repositorys mit den Dateien für das Deployment. `update` wechselt
-  dort auf den Commit des Images, damit Skripte und Anwendung zusammenpassen. Der Commit muss auf
-  `main` liegen.
+- Jede VM hat einen Checkout des Repositorys mit den Dateien für das Deployment. `update` lädt nur
+  das neueste Image und startet es. Den Checkout aktualisiert der Betrieb selbst mit `git pull`.
 - Anwendung, Postgres und Webserver (Caddy) laufen in getrennten Containern.
 - Ein einziger Schalter wählt LDAP oder Testbenutzer. An ihm hängt auch die Kennzeichnung
   "TESTSYSTEM".
@@ -29,10 +28,11 @@ einbinden. Wer ein Image veröffentlichen kann, soll deshalb nicht auch diese Da
 **Nicht gewählt:**
 
 - **Automatisches Deployment nach jedem Push:** Die CI bräuchte Rechte an der Registry und die VM
-  einen Timer, der unbeaufsichtigt als root neue Skripte ausführt. Für ein Testsystem mit einem
-  Entwickler ist das zu viel Technik.
+  einen Timer. Für ein Testsystem mit einem Entwickler ist das zu viel Technik.
 - **Skripte im Image:** Die VM bräuchte keinen Checkout. Wer ein Image veröffentlichen kann, wäre
   damit aber root auf der VM, oder jemand müsste jede Änderung der Skripte dort bestätigen.
+- **Checkout in `update` aktualisieren:** Skripte und Anwendung würden immer zusammenpassen, der
+  Befehl wäre aber deutlich komplizierter. Die Skripte ändern sich selten.
 
 ## Folgen
 
@@ -41,6 +41,7 @@ einbinden. Wer ein Image veröffentlichen kann, soll deshalb nicht auch diese Da
 - Dass `check` für den Commit erfolgreich war, stellt der Entwickler vor dem Veröffentlichen sicher.
 - Das Image und die Skripte werden erst auf dem Testsystem mit echten Containern ausprobiert.
 - Ein manipuliertes Image kontrolliert höchstens die Container `app` und `wartung` und die Daten von
-  sigma, nicht die VM. Wer `main` ändern kann, kontrolliert mit dem nächsten Update auch die VM.
+  sigma, nicht die VM.
+- Ändert eine Version die Dateien für das Deployment, ist vor `update` ein `git pull` nötig.
 - Schlägt das Deployment fehl, wird nicht automatisch zurückgewechselt.
 - Beide VMs brauchen ausgehenden Zugriff auf GitHub und Docker Hub.

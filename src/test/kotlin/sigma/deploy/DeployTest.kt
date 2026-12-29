@@ -29,7 +29,7 @@ class DeployTest {
     @AfterEach
     fun close() = sigma.close()
 
-    // ---------- update and deploy ----------
+    // ---------- update ----------
 
     @Test
     fun `deploys a new version in the right order`() {
@@ -43,9 +43,6 @@ class DeployTest {
             .containsExactly(
                 "pull --quiet $IMAGE:latest",
                 "tag $IMAGE:latest $IMAGE:$SECOND",
-                "git fetch --quiet origin main",
-                "git merge-base --is-ancestor $SECOND origin/main",
-                "git checkout --quiet --detach $SECOND",
                 "compose pull --quiet --policy missing web db",
                 STOP,
                 "compose up --detach --no-deps --force-recreate web",
@@ -110,8 +107,6 @@ class DeployTest {
     @ParameterizedTest
     @CsvSource(
         "'^pull ', Neue Version herunterladen, unbekannt",
-        "'^git fetch', Skripte aktualisieren, 2222222",
-        "'^git checkout', Skripte aktualisieren, 2222222",
         "'compose pull', Webserver und Datenbank herunterladen, 2222222",
     )
     fun `the old version keeps running if the download fails`(
@@ -180,36 +175,6 @@ class DeployTest {
         assertThat(sigma.page.readText()).contains("Schritt: Neue Version starten<")
     }
 
-    @Test
-    fun `deploys with the scripts of the new version`() {
-        sigma.setUp()
-        sigma.newest = SECOND
-        val marker = sigma.directory.resolve("state/marker")
-        sigma.scriptsOnGitHub
-            .resolve("deploy")
-            .writeText("#!/bin/bash\necho \"\$*\" > '$marker'\n")
-        val settings = sigma.settings.readText()
-
-        assertThat(sigma.run("update", "--reset-test-data")).isZero()
-
-        assertThat(marker).hasContent("$SECOND --reset-test-data")
-        assertThat(sigma.settings.readText()).isEqualTo(settings)
-    }
-
-    /** The scripts run as root, and whoever publishes the image chooses the commit. */
-    @Test
-    fun `accepts only a commit that is on main on GitHub`() {
-        sigma.setUp()
-        sigma.newest = SECOND
-        sigma.unpushed = SECOND
-        sigma.calls()
-
-        assertThat(sigma.run("update")).isNotZero()
-
-        assertThat(sigma.calls()).noneMatch { "checkout" in it || it.startsWith("compose") }
-        assertThat(sigma.page.readText()).contains("nicht auf GitHub", "läuft weiter")
-    }
-
     @ParameterizedTest
     @ValueSource(strings = ["", "main", "--force"])
     fun `rejects an image that names no commit`(label: String) {
@@ -219,15 +184,15 @@ class DeployTest {
 
         assertThat(sigma.run("update")).isNotZero()
 
-        assertThat(sigma.calls()).noneMatch { it.startsWith("git") || it.startsWith("compose") }
+        assertThat(sigma.calls()).noneMatch { it.startsWith("compose") }
     }
 
     @Test
-    fun `simultaneous runs of deploy wait for each other`() {
+    fun `simultaneous runs wait for each other`() {
         sigma.setUp()
         sigma.calls()
 
-        val runs = listOf(SECOND, SECOND).map { sigma.start("deploy", it) }
+        val runs = List(2) { sigma.start("update") }
 
         assertThat(runs.map { it.waitFor() }).containsOnly(0)
         assertThat(sigma.calls().filter { it in listOf(STOP, MIGRATE, START) })
@@ -266,10 +231,6 @@ class DeployTest {
 
     @Test
     fun `rejects wrong arguments`() {
-        assertThat(sigma.run("deploy")).isEqualTo(2)
-        assertThat(sigma.run("deploy", "main")).isEqualTo(2)
-        assertThat(sigma.run("deploy", FIRST, "now")).isEqualTo(2)
-        assertThat(sigma.run("deploy", FIRST, "--reset-test-data", "now")).isEqualTo(2)
         assertThat(sigma.run("update", FIRST)).isEqualTo(2)
         assertThat(sigma.run("update", "--reset-test-data", "now")).isEqualTo(2)
         assertThat(sigma.run("setup", "now")).isEqualTo(2)

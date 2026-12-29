@@ -1,37 +1,39 @@
 # Test system
 
 These files run sigma on a VM with Docker: [compose.yaml](compose.yaml) defines the containers, the
-scripts deploy new versions. The VM has a checkout of this repository, the image of the application
-comes from Docker Hub (`skogsbaer/sigma`).
+scripts deploy new versions. The VM needs a checkout of this repository, at any place. The image of
+the application comes from Docker Hub (`skogsbaer/sigma`).
 
 Nothing happens on its own. A new version takes two commands:
 
-1. On your own computer, after pushing the commit: `tools/publish-image`
-2. On the VM, as root: `/opt/sigma/deploy/update`
+1. On your own computer: `tools/publish-image`
+2. On the VM, as root in the checkout: `deploy/update`
 
 ## Publish a version
 
 `tools/publish-image` builds the last commit and publishes it as the newest version. Uncommitted
-changes are not included. Wait until `check` has succeeded for this commit on GitHub.
+changes are not included. Push the commit first and wait until `check` has succeeded on GitHub.
 
 The script needs Docker and does not run in the devcontainer. Run `docker login` once before.
 
 ## Update the test system
 
 ```
-/opt/sigma/deploy/update
-/opt/sigma/deploy/update --reset-test-data
+deploy/update
+deploy/update --reset-test-data
 ```
 
-Both deploy the newest published version, also if it is already running. The first one keeps the
+Both download the latest image and start it, also if it is already running. The first one keeps the
 data. The second one deletes **all** data and loads the invented people from
 [test_users.csv](../src/main/resources/sigma/test_users.csv) and the Prüfungsblöcke from
 [test_pruefungsbloecke.csv](../src/main/resources/sigma/test_pruefungsbloecke.csv). It refuses if
 the login or the marking of the database is not the one for tests.
 
-`update` switches the checkout to the commit of the image, so do not edit files of the repository on
-the VM. After a failure, correct the cause and run the same command again. There is no automatic
-return to the previous version.
+`update` does not change the checkout. If a version changes `deploy/` or `docker/versions.env`, run
+`git pull` before.
+
+After a failure, correct the cause and run the same command again. There is no automatic return to
+the previous version.
 
 ## Requirements
 
@@ -46,13 +48,13 @@ return to the previous version.
 
 ## Setup
 
-Run as root. `/opt/sigma` is an example, the path must not contain spaces. A version has to be
-published before.
+Run as root. The path of the checkout must not contain spaces. A version has to be published before.
 
 ```
-git clone https://github.com/HSO-swehr/sigma-grades.git /opt/sigma
-/opt/sigma/deploy/setup
-/opt/sigma/deploy/update --reset-test-data
+git clone https://github.com/HSO-swehr/sigma-grades.git
+cd sigma-grades
+deploy/setup
+deploy/update --reset-test-data
 ```
 
 `setup` asks for the host name, the kind of login (`test` on the test system) and the current
@@ -61,9 +63,6 @@ as test or production, which cannot be changed afterwards. The last command load
 
 `setup` can be repeated: existing settings are kept and only missing ones are added. Run it again if
 `/deployment` says that a setting is missing.
-
-If a faulty version breaks `update` itself, push the correction and publish it. Then run `git fetch`
-and `git checkout origin/main` in `/opt/sigma`, and `update` again.
 
 ## Everyday use
 
@@ -75,7 +74,7 @@ and `git checkout origin/main` in `/opt/sigma`, and `update` again.
   the same for everyone, see `SIGMA_TEST_PASSWORD`.
 - **Add or update people:** put a CSV file in the format of
   [user story U3](../spec/user-stories.md#u3-benutzerdatenbank-aus-datei-füllen) at the path of the
-  setting `SIGMA_BENUTZERDATENBANK_FILE` and run `/opt/sigma/deploy/update-benutzerdatenbank`. The
+  setting `SIGMA_BENUTZERDATENBANK_FILE` and run `deploy/update-benutzerdatenbank`. The
   application keeps running.
   - People who are missing in the file stay unchanged.
   - **Success:** the output says "Added or updated ... people", and the file is deleted.

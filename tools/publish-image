@@ -11,8 +11,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 image=skogsbaer/sigma
 commit="$(git rev-parse HEAD)"
-# update on the VM only accepts such commits, because it gets the scripts from GitHub.
-git merge-base --is-ancestor "$commit" origin/main || { echo "Push the commit first" >&2; exit 1; }
 echo "Building $(git log -1 --format='%h %s')"
 
 # A copy, so that the build does not interfere with the one in the devcontainer.

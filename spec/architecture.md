@@ -478,7 +478,7 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
 - **Note bei falscher Person:** Namensabgleich
   ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen))
 - **Nachträgliches Fälschen:** [ADR 13](ADR/0013-zwei-datenbankbenutzer.md)
-- **Manipuliertes Image:** Skripte nur aus `main`
+- **Manipuliertes Image:** keine Skripte aus dem Image
   ([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)), eingeschränkte Container und
   Netzwerke (Abschnitt 7.2), Restrisiko in Abschnitt 11.1
 - **Personenbezogene Daten in Logs:** Abschnitt 8.11

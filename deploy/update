@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Deploys the newest published version, also if it is already running.
+# Downloads the latest image, migrates the database and starts the application (ADR 13, ADR 14).
 #
 #   update                    keeps the data
 #   update --reset-test-data  deletes all data afterwards and loads the test data
 #
-# Switches the checkout of the repository to the commit of the image. So the scripts always match
-# the application, and nothing from the image runs outside of a container (ADR 14).
+# After a failure there is no automatic return to the previous version. The page /deployment shows
+# the failed step.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 . "$dir/lib.sh"
@@ -15,9 +15,10 @@ case "$*" in
     *) echo "Usage: $0 [--reset-test-data]" >&2; exit 2 ;;
 esac
 lock "$@"
+reset="${1:-}"
 report_failures
 
-begin "Neue Version herunterladen" "Downloading the newest version of $image"
+begin "Neue Version herunterladen" "Downloading the latest version of $image"
 docker pull --quiet "$image:latest"
 label="$(docker image inspect \
     --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image:latest")"
@@ -26,14 +27,81 @@ commit="$label"
 # Only on this computer, compose.yaml uses this tag.
 docker tag "$image:latest" "$image:$commit"
 
-begin "Skripte aktualisieren" "Switching the checkout to $commit"
-git -C "$dir" fetch --quiet origin main
-# The scripts run as root, so the image must not choose a commit from anywhere else.
-git -C "$dir" merge-base --is-ancestor "$commit" origin/main || {
-    echo "$commit is not on main on GitHub, push it first" >&2
-    hint="Der Commit ist nicht auf GitHub."
+begin "Einstellungen prüfen" "Checking the settings"
+names="SIGMA_HOST SIGMA_LOGIN SIGMA_SEMESTER"
+names="$names SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PASSWORD"
+[ "$(setting SIGMA_LOGIN)" != test ] || names="$names SIGMA_TEST_PASSWORD"
+for name in $names; do
+    if [ -z "$(setting "$name")" ]; then
+        echo "$settings: $name is missing, run $dir/setup" >&2
+        hint="Die Einstellung $name fehlt. Auf dem Server muss setup erneut ausgeführt werden."
+        exit 1
+    fi
+done
+case "$(setting SIGMA_LOGIN)" in
+    test|ldap) ;;
+    *)
+        echo "$settings: SIGMA_LOGIN must be test or ldap" >&2
+        hint="Die Einstellung SIGMA_LOGIN ist ungültig."
+        exit 1
+        ;;
+esac
+if [ -n "$reset" ] && [ "$(setting SIGMA_LOGIN)" != test ]; then
+    echo "$settings: the data can only be reset with SIGMA_LOGIN=test" >&2
+    hint="Daten werden nur auf einem Testsystem zurückgesetzt."
     exit 1
-}
-git -C "$dir" checkout --quiet --detach "$commit"
+fi
+if ! [[ "$(setting SIGMA_SEMESTER)" =~ $semester_format ]]; then
+    echo "$settings: SIGMA_SEMESTER must look like 2026-SS or 2026-WS" >&2
+    hint="Die Einstellung SIGMA_SEMESTER ist ungültig."
+    exit 1
+fi
 
-exec "$dir/deploy" "$commit" "$@"
+begin "Webserver und Datenbank herunterladen" "Downloading web server and database"
+compose pull --quiet --policy missing web db
+
+write_page running
+stop_app
+
+begin "Webserver starten" "Starting the web server"
+# Always a new container, so that changes to the Caddyfile and the certificate take effect.
+compose up --detach --no-deps --force-recreate web
+
+begin "Datenbank starten" "Starting the database"
+compose up --detach --no-deps --wait --wait-timeout 180 db
+
+begin "Passwörter der Datenbank setzen" "Setting the passwords of the database users"
+compose exec -T db psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --username postgres \
+    < "$dir/passwords.sql"
+
+begin "Datenbank migrieren" "Running the migrations"
+wartung migrate
+
+if [ -e "$state/mark" ]; then
+    begin "Datenbank als Test oder Produktion markieren" "Marking the database"
+    wartung mark-database
+    rm "$state/mark"
+fi
+
+if [ -n "$reset" ]; then
+    begin "Testdaten zurücksetzen" "Resetting the test data"
+    wartung reset-test-data
+fi
+
+start_app
+
+current="$(read_state current)"
+if [ -n "$current" ] && [ "$current" != "$commit" ]; then
+    echo "$current" > "$state/previous"
+fi
+echo "$commit" > "$state/current"
+write_page ok
+echo "Deployed $commit"
+
+previous="$(read_state previous)"
+docker image ls --format '{{.Repository}}:{{.Tag}}' "$image" | while read -r old; do
+    case "$old" in
+        "$image:$commit"|"$image:$previous"|"$image:latest"|*'<none>') ;;
+        *) docker image rm "$old" ;;
+    esac
+done || echo "Old images could not be removed" >&2
