@@ -8,10 +8,13 @@ private const val IP_ADDRESS = "sigma.access.ip"
 private const val KENNUNG = "sigma.access.kennung"
 private const val SITZUNG_ID = "sigma.access.sitzung"
 
-/** The time has the same format as in `logback.xml`. */
+/**
+ * The time has the same format as in `logback.xml`. The address has no query: Spring also accepts
+ * the fields of a form there, so a request of a script could contain a password or a name.
+ */
 private const val PATTERN =
-    "%{begin:yyyy-MM-dd'T'HH:mm:ss.SSSXXX}t %{$IP_ADDRESS}r \"%r\" %s \"%{User-Agent}i\" " +
-        "%{$KENNUNG}r %{$SITZUNG_ID}r"
+    "%{begin:yyyy-MM-dd'T'HH:mm:ss.SSSXXX}t %{$IP_ADDRESS}r \"%m %U %H\" %s " +
+        "\"%{User-Agent}i\" %{$KENNUNG}r %{$SITZUNG_ID}r"
 
 /**
  * Lets the access log record this request as one of the [sitzung], also if the Sitzung ends with

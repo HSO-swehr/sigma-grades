@@ -1017,8 +1017,8 @@ auffällige Zugriffe untersuchen kann. Req. 7.4 · Arch. 7.2, 8.11 · Braucht: U
 
 - Jede Anfrage eines angemeldeten Benutzers ergibt eine Zeile. Dazu gehören auch der erfolgreiche
   Login, das Abmelden und Anfragen, die mit einem Fehler wie 404 enden.
-- Eine Zeile enthält Zeitpunkt, IP-Adresse, Methode und Adresse der Seite, Status, User Agent,
-  Kennung und ID der Sitzung:
+- Eine Zeile enthält Zeitpunkt, IP-Adresse, Methode, Adresse der Seite ohne ihre Parameter, Status,
+  User Agent, Kennung und ID der Sitzung:
 
   ```
   2026-12-29T19:11:41.545Z 10.1.2.3 "GET /noten HTTP/1.1" 200 "Mozilla/5.0 ..." amueller 0b0b0b0b-...
@@ -1029,8 +1029,9 @@ auffällige Zugriffe untersuchen kann. Req. 7.4 · Arch. 7.2, 8.11 · Braucht: U
 - Anfragen ohne Login fehlen, auch fehlgeschlagene Logins. Sonst könnte jeder im VPN ohne Passwort
   das Log füllen. Ebenso fehlen Anfragen, die zur Anmeldung führen, weil die Sitzung endet, und die
   Dateien unter `/assets`.
-- Ein Test belegt, dass Passwörter, der Wert des Cookies, Namen, Matrikelnummern und Suchbegriffe
-  nicht im Log stehen (Arch. 8.7, 8.11).
+- Tests belegen, dass Passwörter, der Wert des Cookies, Namen, Matrikelnummern und Suchbegriffe
+  nicht im Log stehen (Arch. 8.7, 8.11). Die Parameter fehlen, weil sigma die Felder seiner
+  Formulare auch dort annimmt, zum Beispiel das Passwort in der Anfrage eines Skripts.
 - Anführungszeichen und Zeilenumbrüche in den Angaben eines Browsers werden maskiert, damit niemand
   Einträge vortäuschen kann.
 
@@ -1042,10 +1043,12 @@ auffällige Zugriffe untersuchen kann. Req. 7.4 · Arch. 7.2, 8.11 · Braucht: U
   Dateien: Bevor die dritte beginnt, wird die erste gelöscht.
 - Die Dateien von heute und der sieben Tage davor bleiben, ältere werden gelöscht. Das gilt auch,
   wenn die Anwendung länger nicht lief.
+- Lässt sich eine Datei nicht löschen, beginnt auch keine neue, damit die Grenzen immer gelten. Jede
+  weitere Anfrage versucht es wieder.
 - Nach einem Neustart geht es mit der letzten Datei des Tages weiter.
-- Das Verzeichnis ist eine Einstellung. Fehlt sie oder ist es nicht beschreibbar, startet die
-  Anwendung nicht. Spätere Fehler beim Schreiben stehen höchstens einmal pro Stunde im Log der
-  Anwendung, und keine Anfrage scheitert daran.
+- Das Verzeichnis ist eine Einstellung. Fehlt sie, ist es nicht beschreibbar oder lässt sich eine
+  alte Datei nicht löschen, startet die Anwendung nicht. Spätere Fehler stehen höchstens einmal pro
+  Stunde im Log der Anwendung, und keine Anfrage scheitert daran.
 - Auf dem Testsystem steht im Log die IP-Adresse des Browsers, auch wenn er einen falschen Header
   `X-Forwarded-For` sendet. Das Log bleibt bei einem Update erhalten. *(von Hand)*
 

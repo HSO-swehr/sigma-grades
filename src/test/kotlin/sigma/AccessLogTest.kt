@@ -9,6 +9,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.tomcat.TomcatWebServer
 import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext
 import java.net.InetAddress
+import java.net.URLEncoder
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
@@ -40,7 +41,7 @@ class AccessLogTest {
 
         client.login("amueller")
         val sitzungId = sitzungId(client)
-        client.get("/unknown?a=%0A%22")
+        client.get("/unknown")
         val csrf = client.csrf("/noten")
         client.post("/logout")
         client.post("/logout", csrf)
@@ -50,7 +51,7 @@ class AccessLogTest {
         assertThat(lines.map { it.substringAfter(" ") }).containsExactly(
             "10.1.2.3 \"POST /login HTTP/1.1\" 303 $end",
             "10.1.2.3 \"GET /sitzung HTTP/1.1\" 200 $end",
-            "10.1.2.3 \"GET /unknown?a=%0A%22 HTTP/1.1\" 404 $end",
+            "10.1.2.3 \"GET /unknown HTTP/1.1\" 404 $end",
             "10.1.2.3 \"GET /noten HTTP/1.1\" 200 $end",
             "10.1.2.3 \"POST /logout HTTP/1.1\" 403 $end",
             "10.1.2.3 \"POST /logout HTTP/1.1\" 303 $end",
@@ -135,6 +136,29 @@ class AccessLogTest {
             .contains("\"POST /studenten HTTP/1.1\"", "\"GET /studenten/amueller HTTP/1.1\"")
             .doesNotContain(client.cookie!!.substringAfter("="), csrf.second, TEST_PASSWORD)
             .doesNotContain("Müller", "M%C3%BCller", "100001", "Anna", "Hoffmann", "Ute")
+    }
+
+    /** sigma never creates such addresses, but it also accepts the fields of its forms there. */
+    @Test
+    fun `the log contains nothing from the query of an address`() {
+        val client = TestClient(server.url())
+        val password = URLEncoder.encode(TEST_PASSWORD, Charsets.UTF_8)
+
+        val login = client.post("/login?kennung=uhoffmann&passwort=$password")
+        assertThat(login.location).isEqualTo("/")
+        client.post("/studenten?suche=100001", client.csrf("/studenten"))
+        assertThat(client.get("/studenten").body()).contains("Müller, Anna")
+        client.get("/login?ziel=%2Fstudenten%3Fsuche%3D100001")
+        client.get("/pruefungsbloecke?semester=2026-WS")
+
+        assertThat(lines(6).map { it.substringAfter('"').substringBefore('"') }).containsExactly(
+            "POST /login HTTP/1.1",
+            "GET /studenten HTTP/1.1",
+            "POST /studenten HTTP/1.1",
+            "GET /studenten HTTP/1.1",
+            "GET /login HTTP/1.1",
+            "GET /pruefungsbloecke HTTP/1.1",
+        )
     }
 
     @Test

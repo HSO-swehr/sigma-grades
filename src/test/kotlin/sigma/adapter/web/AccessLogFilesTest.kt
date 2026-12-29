@@ -14,6 +14,7 @@ import java.nio.file.Path
 import java.time.Duration
 import kotlin.io.path.createDirectory
 import kotlin.io.path.deleteExisting
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.fileSize
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
@@ -162,6 +163,50 @@ class AccessLogFilesTest {
     }
 
     @Test
+    @ExtendWith(OutputCaptureExtension::class)
+    fun `the third file of a day waits until the first is deleted`(output: CapturedOutput) {
+        val log = accessLog(maxBytes = 5)
+        listOf("aaaa", "bbbb").forEach(log::write)
+        val obstacle = undeletable("access.2026-12-23.1.log")
+
+        repeat(2) { log.write("cccc") }
+
+        assertThat(names()).containsExactly("access.2026-12-23.1.log", "access.2026-12-23.2.log")
+        assertThat(output.all).contains("Cannot delete", "access.2026-12-23.1.log")
+
+        obstacle.deleteExisting()
+        log.write("dddd")
+        assertThat(content()).isEqualTo(
+            mapOf("access.2026-12-23.2.log" to "bbbb\n", "access.2026-12-23.3.log" to "dddd\n"),
+        )
+    }
+
+    @Test
+    fun `the deletion after a week is repeated until it succeeds`() {
+        val log = accessLog()
+        val obstacle = undeletable("access.2026-12-16.1.log")
+        directory.resolve("access.2026-12-16.2.log").writeText("")
+        clock.advance(Duration.ofDays(1))
+
+        log.rotate()
+        // The other files do not have to wait for the one with the problem.
+        assertThat(names()).containsExactly("access.2026-12-16.1.log", "access.2026-12-23.1.log")
+
+        obstacle.deleteExisting()
+        log.rotate()
+        assertThat(names()).containsExactly("access.2026-12-23.1.log", "access.2026-12-24.1.log")
+    }
+
+    @Test
+    fun `an old file that cannot be deleted prevents the start`() {
+        undeletable("access.2026-12-15.1.log")
+
+        assertThatThrownBy { accessLog() }
+            .isInstanceOf(IOException::class.java)
+            .hasMessageContaining("access.2026-12-15.1.log")
+    }
+
+    @Test
     fun `a missing directory prevents the start`() {
         directory.deleteExisting()
 
@@ -203,6 +248,15 @@ class AccessLogFilesTest {
         } else {
             AccessLogFiles(directory, clock, maxBytes)
         }
+
+    /** Puts a directory in the place of the file. It can be deleted after the returned path. */
+    private fun undeletable(name: String): Path {
+        val file = directory.resolve(name)
+        file.deleteIfExists()
+        return file.createDirectory().resolve("obstacle").apply { writeText("") }
+    }
+
+    private fun names() = directory.listDirectoryEntries().map { it.name }.sorted()
 
     private fun content(): Map<String, String> =
         directory.listDirectoryEntries().sorted().associate { it.name to it.readText() }

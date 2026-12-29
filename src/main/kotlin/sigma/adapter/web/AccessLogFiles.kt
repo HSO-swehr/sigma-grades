@@ -26,8 +26,8 @@ private val NAME = Regex("access\\.([0-9]{4}-[0-9]{2}-[0-9]{2})\\.([0-9]{1,9})\\
  *
  * The access log of Tomcat has no limit for the size, and Logback has none for a single day.
  *
- * Creating an object fails if the directory is not writable. Later errors only appear in the log of
- * the application, because nobody should lose a request to them.
+ * Creating an object fails if the directory is not writable or an old file cannot be deleted. Later
+ * errors only appear in the log of the application, because nobody should lose a request to them.
  */
 class AccessLogFiles(
     private val directory: Path,
@@ -64,14 +64,22 @@ class AccessLogFiles(
         return open(today, files().filter { it.day == today }.maxOfOrNull { it.number } ?: 1)
     }
 
+    /**
+     * Only opens the file after all old ones are deleted. Otherwise errors could add up until the
+     * disk is full. The next request tries it again.
+     */
     private fun open(
         day: String,
         number: Int,
     ): LogFile {
         val firstDay = LocalDate.parse(day).minusDays(DAYS_KEPT).toString()
-        files()
-            .filter { it.day < firstDay || it.day == day && it.number <= number - FILES_PER_DAY }
-            .forEach { reportErrors { Files.deleteIfExists(path(it)) } }
+
+        fun old() =
+            files().filter {
+                it.day < firstDay || it.day == day && it.number <= number - FILES_PER_DAY
+            }
+        old().forEach { path(it).toFile().delete() }
+        old().firstOrNull()?.let { throw IOException("Cannot delete ${path(it)}") }
         return LogFile(day, number).also { Files.write(path(it), ByteArray(0), CREATE, APPEND) }
     }
 

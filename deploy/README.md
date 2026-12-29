@@ -81,11 +81,13 @@ as test or production, which cannot be changed afterwards. The last command load
   docker compose -p sigma exec -T app sh -c 'cat /var/log/sigma/access.*'
   ```
 
-  - **Columns:** time in UTC, IP address, request, status, user agent, Kennung and the ID of the
-    Sitzung. Details are in [user story U34](../spec/user-stories.md#u34-zugriffslog).
+  - **Columns:** time in UTC, IP address, request without the parameters of the URL, status, user
+    agent, Kennung and the ID of the Sitzung. Details are in
+    [user story U34](../spec/user-stories.md#u34-zugriffslog).
   - The files are in the volume `sigma_access-log`. An update keeps them, also with
     `--reset-test-data`.
-  - If they cannot be written, the log of the container `app` says "The access log is incomplete".
+  - If they cannot be written or deleted, the log of the container `app` says "The access log is
+    incomplete" and why.
 - **Log in:** with a Kennung from
   [test_users.csv](../src/main/resources/sigma/test_users.csv) or an imported file. The password is
   the same for everyone, see `SIGMA_TEST_PASSWORD`.
