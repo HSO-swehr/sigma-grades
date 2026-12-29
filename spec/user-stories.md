@@ -50,7 +50,7 @@ der Übersicht.
 
 **Bis zum Produktivstart: Pilot**
 
-- [ ] U34 Zugriffslog
+- [x] U34 Zugriffslog
 - [ ] Benchmarking
 - [ ] U18 Historie und gelöschte Bewertungen
 - [ ] U22 Abgeleitete Tabellen prüfen und neu berechnen
