@@ -61,10 +61,10 @@ private const val INVALID_NAMEN =
         "senkrechte Striche. Ein Name hat höchstens 200 Zeichen und keine unsichtbaren Zeichen."
 
 /** The status of a row in the preview. */
-private const val CREATED = "Prüfungsblock wird neu angelegt"
-private const val WILL_CHANGE = "Existierender Prüfungsblock wird geändert"
-private const val STAYS = "Existierender Prüfungsblock bleibt unverändert"
-private const val REJECTED = "Änderung abgelehnt weil"
+private const val CREATED = "neu"
+private const val WILL_CHANGE = "geändert"
+private const val STAYS = "unverändert"
+private const val REJECTED = "abgelehnt"
 private const val MEGABYTE = 1024 * 1024
 private val CHECK = "aktion" to "pruefen"
 private val CONFIRM = "aktion" to "importieren"
@@ -157,9 +157,9 @@ class PruefungsblockImportTest {
             .contains(PREVIEW_TITLE)
             .contains("<p>Bisher ist nichts gespeichert.</p>")
             .contains(
-                "<p id=\"zahlen\">4 Prüfungsblöcke werden erstellt und 0 werden geändert, " +
-                    "0 Zeilen werden abgelehnt.</p>",
-                "<p id=\"unveraendert\">0 existierende Prüfungsblöcke bleiben unverändert.</p>",
+                "<p id=\"zahlen\">4 Prüfungsblöcke werden neu erstellt. 0 bereits existierende " +
+                    "werden geändert, 0 bleiben unverändert. 0 Zeilen aus der Datei werden " +
+                    "abgelehnt.</p>",
             ).contains(BUTTON)
             .contains("<a href=\"#bestaetigung\">Zur Bestätigung</a>")
             .contains("<a href=\"$IMPORT\">Andere Datei wählen, ohne zu speichern</a>")
@@ -182,15 +182,14 @@ class PruefungsblockImportTest {
             )
 
         assertThat(upload(file).body()).contains(
-            "<p id=\"zahlen\">1 Prüfungsblock wird erstellt und 1 wird geändert, " +
-                "1 Zeile wird abgelehnt.</p>",
-            "<p id=\"unveraendert\">1 existierender Prüfungsblock bleibt unverändert.</p>",
+            "<p id=\"zahlen\">1 Prüfungsblock wird neu erstellt. 1 bereits existierender wird " +
+                "geändert, 1 bleibt unverändert. 1 Zeile aus der Datei wird abgelehnt.</p>",
         )
         val list = follow(import(file))
         assertThat(list.body()).contains(
-            "<p role=\"status\">Der Import ist gespeichert: 1 Prüfungsblock wurde erstellt und " +
-                "1 wurde geändert. 1 Zeile wurde abgelehnt. 1 existierender Prüfungsblock bleibt " +
-                "unverändert.</p>",
+            "<p role=\"status\">Der Import ist gespeichert: 1 Prüfungsblock wurde neu erstellt. " +
+                "1 bereits existierender wurde geändert, 1 bleibt unverändert. 1 Zeile aus der " +
+                "Datei wurde abgelehnt.</p>",
         )
     }
 
@@ -342,9 +341,9 @@ class PruefungsblockImportTest {
         assertThat(response.statusCode()).isEqualTo(303)
         assertThat(response.location).isEqualTo(LISTE)
         val notice =
-            "<p role=\"status\">Der Import ist gespeichert: 2 Prüfungsblöcke wurden erstellt " +
-                "und 0 wurden geändert. 1 Zeile wurde abgelehnt. 0 existierende Prüfungsblöcke " +
-                "bleiben unverändert.</p>"
+            "<p role=\"status\">Der Import ist gespeichert: 2 Prüfungsblöcke wurden neu " +
+                "erstellt. 0 bereits existierende wurden geändert, 0 bleiben unverändert. " +
+                "1 Zeile aus der Datei wurde abgelehnt.</p>"
         assertThat(client.get(IMPORT).body()).doesNotContain("Der Import ist gespeichert")
         assertThat(client.get(LISTE).body()).contains(notice).contains("Analysis, Mathematik 1")
         assertThat(client.get(LISTE).body()).doesNotContain("Der Import ist gespeichert")
@@ -394,16 +393,15 @@ class PruefungsblockImportTest {
 
         assertThat(html)
             .contains(
-                "<p id=\"zahlen\">0 Prüfungsblöcke werden erstellt und 1 wird geändert, " +
-                    "5 Zeilen werden abgelehnt.</p>",
-                "<p id=\"unveraendert\">1 existierender Prüfungsblock bleibt unverändert.</p>",
+                "<p id=\"zahlen\">0 Prüfungsblöcke werden neu erstellt. 1 bereits existierender " +
+                    "wird geändert, 1 bleibt unverändert. 5 Zeilen aus der Datei werden " +
+                    "abgelehnt.</p>",
             ).contains(BUTTON)
         // Every row of the list is shown, in one table and in the order of the file.
         assertThat(previewRows(html)).containsExactly(
             PREVIEW_HEADERS,
             listOf(
                 "2",
-                "$A",
                 "16.02.2027",
                 "14:00",
                 "Mathematik 2|Lineare Algebra",
@@ -429,7 +427,6 @@ class PruefungsblockImportTest {
             ),
             listOf(
                 "3",
-                "abc",
                 "32.01.2027",
                 "25:00",
                 "",
@@ -446,15 +443,21 @@ class PruefungsblockImportTest {
                 "- Prüfer*innen: „amueller“ hat nicht die Rolle Prüfer*in.",
                 "- Studiengänge: „XY-B“ steht nicht in der Liste der Studiengänge.",
             ),
-            listOf("4", "$A", "", "", "Analysis|Mathematik 1", "", "", "AI-B,WIN-B") +
+            listOf("4", "", "", "Analysis|Mathematik 1", "", "", "AI-B,WIN-B") +
                 listOf(REJECTED, "- ID: Sie steht schon in Zeile 2.") +
                 listOf("- Datum fehlt.", "- Beginn fehlt.", "- Art fehlt."),
-            listOf("5", "$B", "01.02.2027", "13:30", "Algebra 2", "", "benotet", "AI-B,WIN-B") +
+            listOf("5", "01.02.2027", "13:30", "Algebra 2", "", "benotet", "AI-B,WIN-B") +
                 listOf(REJECTED, "- $LOCKED"),
-            listOf("6", "", "01.02.2027", "13:30", "Algebra", "", "benotet", "AI-B,WIN-B") +
+            listOf("6", "01.02.2027", "13:30", "Algebra", "", "benotet", "AI-B,WIN-B") +
                 listOf(REJECTED, "- $EXISTS."),
-            listOf("7", "", "16.2.2027", "14:00", "Lineare Algebra|Mathematik 2", "") +
+            listOf("7", "16.2.2027", "14:00", "Lineare Algebra|Mathematik 2", "") +
                 listOf("benotet", "AI-B,WIN-B", REJECTED, "- $EXISTS, siehe Zeile 2."),
+        )
+        // A cell with several values breaks its line after a separator.
+        assertThat(html).contains(
+            "<td>Mathematik 2|<wbr>Lineare Algebra<wbr></td>",
+            "<td>tfischer,<wbr>gwagner<wbr></td>",
+            "<td>AI-B,<wbr>AKI-B<wbr></td>",
         )
         // No link leads away from a page that only answers a form.
         assertThat(
@@ -480,7 +483,7 @@ class PruefungsblockImportTest {
         // Every name is an entry of its own, before and after.
         assertThat(previewRows(html)).containsExactly(
             PREVIEW_HEADERS,
-            listOf("2", "$A", "01.02.2027", "08:00", "Analysis|Mathematik 1", "tfischer,bkoenig") +
+            listOf("2", "01.02.2027", "08:00", "Analysis|Mathematik 1", "tfischer,bkoenig") +
                 listOf("benotet", "AI-B,WIN-B", WILL_CHANGE) +
                 listOf("Bisher:", "- 01.02.2027, 08:00 Uhr", "- $name") +
                 listOf("Änderungen:", "- Name: Analysis", "- Name: Mathematik 1"),
@@ -502,14 +505,14 @@ class PruefungsblockImportTest {
 
         assertThat(previewRows(preview.body())).containsExactly(
             PREVIEW_HEADERS,
-            listOf("2", "", shown, "08:00", shown, shown, "benotet", "AI-B,WIN-B") +
+            listOf("2", shown, "08:00", shown, shown, "benotet", "AI-B,WIN-B") +
                 listOf(
                     REJECTED,
                     "- Datum: „$shown“ ist kein gültiges Datum.",
                     "- $INVALID_NAMEN",
                     "- Prüfer*innen: Die Kennung „$shown“ ist nicht bekannt.",
                 ),
-            listOf("3", "", "01.02.2027", "08:00", "Algebra", "tfischer,bkoenig", "benotet") +
+            listOf("3", "01.02.2027", "08:00", "Algebra", "tfischer,bkoenig", "benotet") +
                 listOf("AI-B,WIN-B", CREATED),
         )
         // The confirmation compares the whole cell.
@@ -531,18 +534,18 @@ class PruefungsblockImportTest {
 
         assertThat(html)
             .contains(
-                "<p id=\"zahlen\">0 Prüfungsblöcke werden erstellt und 0 werden geändert, " +
-                    "1 Zeile wird abgelehnt.</p>",
-                "<p id=\"unveraendert\">3 existierende Prüfungsblöcke bleiben unverändert.</p>",
+                "<p id=\"zahlen\">0 Prüfungsblöcke werden neu erstellt. 0 bereits existierende " +
+                    "werden geändert, 3 bleiben unverändert. 1 Zeile aus der Datei wird " +
+                    "abgelehnt.</p>",
             ).contains(NOTHING_TO_DO)
             .doesNotContain(BUTTON, "name=\"zeilen\"", "#bestaetigung", "<div role=\"alert\">")
         val afterBeginn =
             listOf("Analysis|Mathematik 1", "tfischer,bkoenig", "benotet", "AI-B,WIN-B")
         assertThat(previewRows(html)).containsExactly(
             PREVIEW_HEADERS,
-            listOf("2", "", "01.02.2027", "08:00") + afterBeginn + REJECTED + "- $EXISTS.",
-            listOf("3", "$B", "01.02.2027", "09:00") + afterBeginn + STAYS,
-            listOf("4", "$C", "01.02.2027", "10:00") + afterBeginn + STAYS,
+            listOf("2", "01.02.2027", "08:00") + afterBeginn + REJECTED + "- $EXISTS.",
+            listOf("3", "01.02.2027", "09:00") + afterBeginn + STAYS,
+            listOf("4", "01.02.2027", "10:00") + afterBeginn + STAYS,
         )
         assertThat(data()).isEqualTo(before)
     }
@@ -564,7 +567,7 @@ class PruefungsblockImportTest {
             listOf("Analysis|Mathematik 1", "tfischer,bkoenig", "benotet", "AI-B,WIN-B")
         assertThat(previewRows(preview.body())).containsExactly(
             PREVIEW_HEADERS,
-            listOf("2", "$A", "01.02.2027", "08:00") + afterBeginn +
+            listOf("2", "01.02.2027", "08:00") + afterBeginn +
                 listOf(
                     WILL_CHANGE,
                     "Bisher:",
@@ -577,7 +580,7 @@ class PruefungsblockImportTest {
                     "- Prüfer*in kommt hinzu: Thomas Fischer (tfischer)",
                     "- Prüfer*in fällt weg: Günter Wagner (gwagner)",
                 ),
-            listOf("3", "$B", "01.02.2027", "09:00") + afterBeginn + STAYS,
+            listOf("3", "01.02.2027", "09:00") + afterBeginn + STAYS,
         )
         assertThat(confirm(preview).statusCode()).isEqualTo(303)
         assertThat(repository.find(A)?.stammdaten).isEqualTo(ANALYSIS)
@@ -631,9 +634,10 @@ class PruefungsblockImportTest {
                 line(beginn = "10:00", pruefer = "sfischer"),
             )
         val preview = upload(file)
-        assertThat(
-            preview.body(),
-        ).contains("2 Prüfungsblöcke werden erstellt und 1 wird geändert, 0 Zeilen")
+        assertThat(preview.body()).contains(
+            "2 Prüfungsblöcke werden neu erstellt. 1 bereits existierender wird geändert, " +
+                "0 bleiben unverändert. 0 Zeilen aus der Datei werden abgelehnt.",
+        )
         when (change) {
             "created by hand" ->
                 write(
@@ -665,14 +669,18 @@ class PruefungsblockImportTest {
         // The page shows the new state, which can be confirmed.
         val expected =
             when (change) {
-                "created by hand", "lost the Rolle" ->
-                    "1 Prüfungsblock wird erstellt und 1 wird geändert, 1 Zeile wird abgelehnt"
+                "created by hand" ->
+                    "1 Prüfungsblock wird neu erstellt. 1 bereits existierender wird geändert, " +
+                        "1 bleibt unverändert. 1 Zeile aus der Datei wird abgelehnt."
+                "lost the Rolle" ->
+                    "1 Prüfungsblock wird neu erstellt. 1 bereits existierender wird geändert, " +
+                        "0 bleiben unverändert. 1 Zeile aus der Datei wird abgelehnt."
                 "got a Bewertung" ->
-                    "2 Prüfungsblöcke werden erstellt und 0 werden geändert, 1 Zeile wird " +
-                        "abgelehnt"
+                    "2 Prüfungsblöcke werden neu erstellt. 0 bereits existierende werden " +
+                        "geändert, 1 bleibt unverändert. 1 Zeile aus der Datei wird abgelehnt."
                 else ->
-                    "2 Prüfungsblöcke werden erstellt und 1 wird geändert, 0 Zeilen werden " +
-                        "abgelehnt"
+                    "2 Prüfungsblöcke werden neu erstellt. 1 bereits existierender wird " +
+                        "geändert, 0 bleiben unverändert. 0 Zeilen aus der Datei werden abgelehnt."
             }
         assertThat(response.body()).contains(expected)
         if (change == "changed by hand") {
@@ -732,9 +740,8 @@ class PruefungsblockImportTest {
         assertThat(second.body())
             .contains(PREVIEW_TITLE, DIFFERS, NOTHING_TO_DO)
             .contains(
-                "0 Prüfungsblöcke werden erstellt und 0 werden geändert, 2 Zeilen werden " +
-                    "abgelehnt.",
-                "3 existierende Prüfungsblöcke bleiben unverändert.",
+                "0 Prüfungsblöcke werden neu erstellt. 0 bereits existierende werden geändert, " +
+                    "3 bleiben unverändert. 2 Zeilen aus der Datei werden abgelehnt.",
             ).doesNotContain(BUTTON)
         assertThat(data()).isEqualTo(saved)
         assertThat(rows("SELECT count(*) FROM pruefungsblock")).containsExactly("3")
@@ -835,9 +842,10 @@ class PruefungsblockImportTest {
         val created = import(create)
         assertThat(created.statusCode()).isEqualTo(303)
         val preview = upload(change)
-        assertThat(
-            preview.body(),
-        ).contains("0 Prüfungsblöcke werden erstellt und 2000 werden geändert, 0 Zeilen")
+        assertThat(preview.body()).contains(
+            "0 Prüfungsblöcke werden neu erstellt. 2000 bereits existierende werden geändert, " +
+                "0 bleiben unverändert. 0 Zeilen aus der Datei werden abgelehnt.",
+        )
         val start = System.nanoTime()
         val changed = confirm(preview)
         val milliseconds = (System.nanoTime() - start) / 1_000_000
@@ -845,9 +853,9 @@ class PruefungsblockImportTest {
         // For the report of the implementation.
         println("Confirming a list that changes 2000 Pruefungsbloecke took $milliseconds ms")
         assertThat(changed.statusCode()).isEqualTo(303)
-        assertThat(
-            follow(changed).body(),
-        ).contains("0 Prüfungsblöcke wurden erstellt und 2000 wurden geändert.")
+        assertThat(follow(changed).body()).contains(
+            "0 Prüfungsblöcke wurden neu erstellt. 2000 bereits existierende wurden geändert, ",
+        )
         assertThat(
             rows(
                 "SELECT count(*), count(DISTINCT vorgang_id), max(nummer) FROM " +
@@ -931,7 +939,8 @@ class PruefungsblockImportTest {
         val list = FormFile(importList(line()), name = "notizen.txt", type = "text/plain")
         val text = FormFile("ID;Datum;Beginn".toByteArray(), name = "liste.xlsx")
 
-        assertThat(upload(list).body()).contains(PREVIEW_TITLE, "1 Prüfungsblock wird erstellt")
+        assertThat(upload(list).body())
+            .contains(PREVIEW_TITLE, "1 Prüfungsblock wird neu erstellt.")
         assertThat(upload(text).body()).contains(UPLOAD_TITLE, NOT_XLSX)
     }
 

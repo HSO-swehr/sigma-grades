@@ -29,18 +29,17 @@
         <p><a href="#bestaetigung">Zur Bestätigung</a></p>
     @endif
     <%-- No links in the table: they would lead away from a page that only answers a form. --%>
-    <section class="kasten">
+    <section class="kasten importvorschau">
         @template.tabelle(id = "zeilen", isTarget = true, caption = "Zeilen der Liste: ${zeilenText(preview.rows.size)}", content = @`
             <thead>
                 <tr>
                     <th scope="col">Zeile</th>
-                    <th scope="col">ID</th>
                     <th scope="col">Datum</th>
                     <th scope="col">Beginn</th>
                     <th scope="col">Namen</th>
-                    <th scope="col">Prüfer*innen</th>
+                    <th scope="col">Prüfer*<wbr>innen</th>
                     <th scope="col">Art</th>
-                    <th scope="col">Studiengänge</th>
+                    <th scope="col">Studien<wbr>gänge</th>
                     <th scope="col" class="status-zelle">Status</th>
                 </tr>
             </thead>
@@ -48,13 +47,12 @@
                 @for(row in preview.rows)
                     <tr>
                         <th scope="row">${row.number}</th>
-                        <td class="id-zelle">${row.id}</td>
                         <td>${row.datum}</td>
                         <td>${row.beginn}</td>
-                        <td>${row.namen}</td>
-                        <td>${row.pruefer}</td>
+                        <td>@for(part in row.namen)${part}<wbr>@endfor</td>
+                        <td>@for(part in row.pruefer)${part}<wbr>@endfor</td>
                         <td>${row.art}</td>
-                        <td>${row.studiengaenge}</td>
+                        <td>@for(part in row.studiengaenge)${part}<wbr>@endfor</td>
                         <td class="status-zelle">
                             <strong>${row.status}</strong>
                             @if(row.reasons.isNotEmpty())
@@ -86,7 +84,6 @@
             </tbody>
         `)
     </section>
-    <p id="unveraendert">${preview.unchanged}</p>
     @if(preview.importable)
         <%-- Sent like the upload, so that the same limits hold for both forms (ADR 11). --%>
         <form id="bestaetigung" method="post" action="${IMPORT}" enctype="multipart/form-data">

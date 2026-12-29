@@ -38,38 +38,36 @@ class ImportExamplesTest {
 
         assertThat(first.body())
             .contains(
-                "5 Prüfungsblöcke werden erstellt und 0 werden geändert, 0 Zeilen werden " +
-                    "abgelehnt.",
                 // All existing Pruefungsbloecke of the test data stay, in every Semester.
-                "14 existierende Prüfungsblöcke bleiben unverändert.",
+                "5 Prüfungsblöcke werden neu erstellt. 0 bereits existierende werden geändert, " +
+                    "14 bleiben unverändert. 0 Zeilen aus der Datei werden abgelehnt.",
             ).contains(">Import bestätigen</button>")
         assertThat(follow(confirm(first)).body())
-            .contains("Der Import ist gespeichert: 5 Prüfungsblöcke wurden erstellt")
+            .contains("Der Import ist gespeichert: 5 Prüfungsblöcke wurden neu erstellt.")
             // With the ten Pruefungsbloecke of the test data in this Semester.
             .contains("Wintersemester 2026/27: 15 Prüfungsblöcke")
 
         // The same file again has nothing to import.
         assertThat(upload(ImportExamples.FIRST).body())
             .contains(
-                "0 Prüfungsblöcke werden erstellt und 0 werden geändert, 1 Zeile wird " +
-                    "abgelehnt.",
-                "19 existierende Prüfungsblöcke bleiben unverändert.",
+                "0 Prüfungsblöcke werden neu erstellt. 0 bereits existierende werden geändert, " +
+                    "19 bleiben unverändert. 1 Zeile aus der Datei wird abgelehnt.",
             ).contains("Es gibt nichts zu importieren.")
 
         val changed = upload(ImportExamples.CHANGED)
 
         assertThat(changed.body()).contains(
-            "1 Prüfungsblock wird erstellt und 2 werden geändert, 2 Zeilen werden abgelehnt.",
-            "17 existierende Prüfungsblöcke bleiben unverändert.",
+            "1 Prüfungsblock wird neu erstellt. 2 bereits existierende werden geändert, " +
+                "17 bleiben unverändert. 2 Zeilen aus der Datei werden abgelehnt.",
         )
         assertThat(previewRows(changed.body())).containsExactly(
             PREVIEW_HEADERS,
-            listOf("2", id(1), "15.02.2027", "08:00", "Mathematik 1|Analysis", "gadler") +
-                listOf("benotet", "AI-B,AKI-B", "Existierender Prüfungsblock bleibt unverändert"),
-            listOf("3", id(2), "15.02.2027", "14:00", "Mathematik 2|Lineare Algebra") +
+            listOf("2", "15.02.2027", "08:00", "Mathematik 1|Analysis", "gadler") +
+                listOf("benotet", "AI-B,AKI-B", "unverändert"),
+            listOf("3", "15.02.2027", "14:00", "Mathematik 2|Lineare Algebra") +
                 listOf("mmeise,wzeisig", "benotet", "AI-B,AKI-B") +
                 listOf(
-                    "Existierender Prüfungsblock wird geändert",
+                    "geändert",
                     "Bisher:",
                     "- 15.02.2027, 13:00 Uhr",
                     "- Mathematik 2",
@@ -81,16 +79,15 @@ class ImportExamplesTest {
                     "- Prüfer*in fällt weg: Gerd Adler (gadler)",
                     "- Studiengang kommt hinzu: Angewandte Künstliche Intelligenz (AKI-B)",
                 ),
-            listOf("4", id(3), "16.02.2027", "08:00", "Webtechnologien", "xmuster,aahorn") +
+            listOf("4", "16.02.2027", "08:00", "Webtechnologien", "xmuster,aahorn") +
                 listOf("unbenotet", "AI-B,WIN-B") +
                 listOf(
-                    "Änderung abgelehnt weil",
+                    "abgelehnt",
                     "- Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt.",
                     "- Prüfer*innen: „aahorn“ hat nicht die Rolle Prüfer*in.",
                 ),
             listOf(
                 "5",
-                id(4),
                 "17.02.2027",
                 "10:30",
                 "IT-Sicherheit",
@@ -99,7 +96,7 @@ class ImportExamplesTest {
                 "",
             ) +
                 listOf(
-                    "Existierender Prüfungsblock wird geändert",
+                    "geändert",
                     "Bisher:",
                     "- 17.02.2027, 10:30 Uhr",
                     "- IT-Sicherheit",
@@ -107,30 +104,27 @@ class ImportExamplesTest {
                     "- Art der Bewertung: unbenotet",
                     "- Prüfer*in kommt hinzu: Claudia Kranich (ckranich)",
                 ),
-            listOf("6", "", "18.02.2027", "08:00", "Projektmanagement", "bbussard", "unbenotet") +
+            listOf("6", "18.02.2027", "08:00", "Projektmanagement", "bbussard", "unbenotet") +
                 listOf(
                     "WIN-B",
-                    "Änderung abgelehnt weil",
+                    "abgelehnt",
                     "- Es gibt schon einen Prüfungsblock mit demselben Datum, demselben Beginn " +
                         "und denselben Namen.",
                 ),
-            listOf("7", id(6), "19.02.2027", "8:00", "Compilerbau", "hhabicht", "benotet") +
-                listOf("AI-B", "Prüfungsblock wird neu angelegt"),
+            listOf("7", "19.02.2027", "8:00", "Compilerbau", "hhabicht", "benotet") +
+                listOf("AI-B", "neu"),
         )
         val list = follow(confirm(changed)).body()
         assertThat(list)
             .contains(
-                "Der Import ist gespeichert: 1 Prüfungsblock wurde erstellt und 2 wurden " +
-                    "geändert. 2 Zeilen wurden abgelehnt. 17 existierende Prüfungsblöcke " +
-                    "bleiben unverändert.",
+                "Der Import ist gespeichert: 1 Prüfungsblock wurde neu erstellt. 2 bereits " +
+                    "existierende wurden geändert, 17 bleiben unverändert. 2 Zeilen aus der " +
+                    "Datei wurden abgelehnt.",
             ).contains("Wintersemester 2026/27: 16 Prüfungsblöcke")
             .contains("Compilerbau", "Mathematik 2, Lineare Algebra")
         // The rejected row has changed nothing.
         assertThat(list).contains("Sabine Fink (sfink)").doesNotContain("xmuster")
     }
-
-    /** The IDs of the example lists only differ in this [number]. */
-    private fun id(number: Int) = "7d2b5c1e-000$number-4a6f-9c3d-5e8a1b2c3d0$number"
 
     private fun upload(name: String): HttpResponse<String> =
         client.uploadList(ImportExamples.file(name))

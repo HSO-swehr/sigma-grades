@@ -74,14 +74,14 @@ entsteht eine Datei von Hand, denn dort geht es um Excel selbst.
    `test-data/bewertungen/4-beispiele/bewertungen.xlsx` importiere.
    **Erwartet:** Ein Fehler nennt die fehlenden Spalten. "Es wurde nichts gespeichert."
 2. `test-data/pruefungsbloecke/1-erste-liste.xlsx` prüfen und den Import bestätigen.
-   **Erwartet:** 5 Prüfungsblöcke werden erstellt, 0 geändert, 0 Zeilen abgelehnt. Die Liste hat
-   danach 15 Zeilen.
+   **Erwartet:** "5 Prüfungsblöcke werden neu erstellt." 0 werden geändert, 0 Zeilen abgelehnt. Die
+   Liste hat danach 15 Zeilen.
 3. "Nur ohne Prüfer*innen" ankreuzen.
    **Erwartet:** nur "IT-Sicherheit". Danach "Auswahl zurücksetzen".
 4. `test-data/pruefungsbloecke/2-geaenderte-liste.xlsx` prüfen, aber noch nicht bestätigen.
-   **Erwartet:** 1 wird erstellt, 2 werden geändert, 2 Zeilen abgelehnt. Unter der Tabelle steht:
-   "17 existierende Prüfungsblöcke bleiben unverändert." Die Spalte Status ist am rechten Rand
-   sichtbar, ohne zu scrollen.
+   **Erwartet:** "1 Prüfungsblock wird neu erstellt. 2 bereits existierende werden geändert, 17
+   bleiben unverändert. 2 Zeilen aus der Datei werden abgelehnt." Die Tabelle passt am Rechner in
+   die Breite, ohne waagrecht zu scrollen.
    - Zeile 4 ist abgelehnt: `xmuster` ist nicht bekannt, `aahorn` ist kein Prüfer.
    - Zeile 6 ist abgelehnt: Den Prüfungsblock gibt es schon.
    - In der Statusspalte von "Mathematik 2" stehen der neue Beginn, die neuen Namen und die Prüfer,

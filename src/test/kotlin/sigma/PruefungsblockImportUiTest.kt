@@ -61,9 +61,9 @@ class PruefungsblockImportUiTest {
 
         assertThat(heading()).hasText(PREVIEW_TITLE)
         assertThat(page.locator("#zahlen")).hasText(
-            "5 Prüfungsblöcke werden erstellt und 0 werden geändert, 0 Zeilen werden abgelehnt.",
+            "5 Prüfungsblöcke werden neu erstellt. 0 bereits existierende werden geändert, " +
+                "14 bleiben unverändert. 0 Zeilen aus der Datei werden abgelehnt.",
         )
-        assertThat(page.locator("#unveraendert")).containsText("bleiben unverändert.")
         assertThat(page.getByRole(AriaRole.TABLE)).hasCount(1)
         assertAccessible(javaScript)
         tabTo(button("Import bestätigen"))
@@ -73,8 +73,9 @@ class PruefungsblockImportUiTest {
         assertThat(heading()).hasText("Prüfungsblöcke")
         assertThat(path()).isEqualTo("/pruefungsbloecke")
         assertThat(page.getByRole(AriaRole.STATUS)).containsText(
-            "Der Import ist gespeichert: 5 Prüfungsblöcke wurden erstellt und 0 wurden " +
-                "geändert. 0 Zeilen wurden abgelehnt.",
+            "Der Import ist gespeichert: 5 Prüfungsblöcke wurden neu erstellt. 0 bereits " +
+                "existierende wurden geändert, 14 bleiben unverändert. 0 Zeilen aus der Datei " +
+                "wurden abgelehnt.",
         )
         assertThat(
             table("Wintersemester 2026/27: 15 Prüfungsblöcke"),
@@ -92,12 +93,10 @@ class PruefungsblockImportUiTest {
         page.keyboard().press("Enter")
 
         assertThat(heading()).hasText(PREVIEW_TITLE)
+        // All existing Pruefungsbloecke stay without the two that change: 19 - 2.
         assertThat(page.locator("#zahlen")).hasText(
-            "1 Prüfungsblock wird erstellt und 2 werden geändert, 2 Zeilen werden abgelehnt.",
-        )
-        // All existing Pruefungsbloecke without the two that change: 19 - 2.
-        assertThat(page.locator("#unveraendert")).hasText(
-            "17 existierende Prüfungsblöcke bleiben unverändert.",
+            "1 Prüfungsblock wird neu erstellt. 2 bereits existierende werden geändert, " +
+                "17 bleiben unverändert. 2 Zeilen aus der Datei werden abgelehnt.",
         )
         // The one table shows every row, the rejected and the changed ones with their reasons.
         val table = page.locator("#zeilen")
@@ -106,14 +105,13 @@ class PruefungsblockImportUiTest {
             .hasText(arrayOf("2", "3", "4", "5", "6", "7"))
         assertThat(table.getByRole(AriaRole.ROW).nth(2).getByRole(AriaRole.CELL)).hasText(
             arrayOf(
-                "7d2b5c1e-0002-4a6f-9c3d-5e8a1b2c3d02",
                 "15.02.2027",
                 "14:00",
                 "Mathematik 2|Lineare Algebra",
                 "mmeise,wzeisig",
                 "benotet",
                 "AI-B,AKI-B",
-                "Existierender Prüfungsblock wird geändert " +
+                "geändert " +
                     "Bisher: 15.02.2027, 13:00 Uhr Mathematik 2 " +
                     "Änderungen: Beginn: 14:00 Uhr Name: Mathematik 2 Name: Lineare Algebra " +
                     "Prüfer*in kommt hinzu: Walter Zeisig (wzeisig) " +
@@ -122,7 +120,7 @@ class PruefungsblockImportUiTest {
             ),
         )
         assertThat(table.getByRole(AriaRole.ROW).nth(3)).containsText(
-            "Änderung abgelehnt weil Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt. " +
+            "abgelehnt Prüfer*innen: Die Kennung „xmuster“ ist nicht bekannt. " +
                 "Prüfer*innen: „aahorn“ hat nicht die Rolle Prüfer*in.",
         )
         assertThat(table.getByRole(AriaRole.LINK)).hasCount(0)
@@ -131,11 +129,12 @@ class PruefungsblockImportUiTest {
         page.keyboard().press("Enter")
 
         assertThat(heading()).hasText("Prüfungsblöcke")
-        assertThat(page.getByRole(AriaRole.STATUS)).containsText("1 Prüfungsblock wurde erstellt")
+        assertThat(page.getByRole(AriaRole.STATUS))
+            .containsText("1 Prüfungsblock wurde neu erstellt.")
         assertThat(table("Wintersemester 2026/27: 16 Prüfungsblöcke")).containsText("Compilerbau")
     }
 
-    /** The table is wider than its region, but the status is what somebody has to check. */
+    /** Next to the bar on the left the table needs 1120 px. Below, the status stays at the edge. */
     @Test
     fun `the status of every row is visible without scrolling`() {
         val word = "Wirtschaftsingenieurwesen/Elektrotechnik-Informationstechnik"
@@ -151,14 +150,21 @@ class PruefungsblockImportUiTest {
             page.waitForLoadState()
 
             val region = page.locator("#zeilen")
-            assertThat(region.evaluate("e => e.scrollWidth > e.clientWidth")).isEqualTo(true)
-            assertThat(region.evaluate("e => e.scrollLeft")).isEqualTo(0)
             val heading = region.getByRole(AriaRole.COLUMNHEADER).last()
             assertThat(heading).hasText("Status")
             val cells = region.locator("tbody tr").all().map { it.getByRole(AriaRole.CELL).last() }
             assertThat(cells).isNotEmpty()
-            (cells + heading).forEach {
-                assertThat(it.evaluate(IS_IN_REGION)).describedAs(it.innerText()).isEqualTo(true)
+            mapOf(1280 to false, 1120 to false, 768 to true).forEach { (width, scrolls) ->
+                page.setViewportSize(width, 720)
+                assertThat(region.evaluate("e => e.scrollWidth > e.clientWidth"))
+                    .describedAs("scrolls at $width px")
+                    .isEqualTo(scrolls)
+                assertThat(region.evaluate("e => e.scrollLeft")).isEqualTo(0)
+                (cells + heading).forEach {
+                    assertThat(it.evaluate(IS_IN_REGION))
+                        .describedAs("$width px: ${it.innerText()}")
+                        .isEqualTo(true)
+                }
             }
         }
     }
@@ -213,9 +219,9 @@ class PruefungsblockImportUiTest {
             "Es wurde nichts gespeichert, weil sich seit der Vorschau etwas geändert hat.",
         )
         assertThat(page.locator("#zahlen")).hasText(
-            "0 Prüfungsblöcke werden erstellt und 0 werden geändert, 2 Zeilen werden abgelehnt.",
+            "0 Prüfungsblöcke werden neu erstellt. 0 bereits existierende werden geändert, " +
+                "20 bleiben unverändert. 2 Zeilen aus der Datei werden abgelehnt.",
         )
-        assertThat(page.locator("#unveraendert")).containsText("bleiben unverändert.")
         assertThat(button("Import bestätigen")).hasCount(0)
         assertAccessible()
     }
@@ -281,9 +287,10 @@ class PruefungsblockImportUiTest {
         tabTo(button("Datei prüfen"))
         page.keyboard().press("Enter")
         assertThat(heading()).hasText(PREVIEW_TITLE)
-        assertThat(
-            page.locator("#zahlen"),
-        ).containsText("1 wird geändert, 2 Zeilen werden abgelehnt")
+        assertThat(page.locator("#zahlen")).hasText(
+            "0 Prüfungsblöcke werden neu erstellt. 1 bereits existierender wird geändert, " +
+                "18 bleiben unverändert. 2 Zeilen aus der Datei werden abgelehnt.",
+        )
         assertFitsScreen()
         // The table is wider than the screen and scrolls in its region, with the keyboard.
         val rows = page.locator("#zeilen")

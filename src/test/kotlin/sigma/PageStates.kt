@@ -556,7 +556,7 @@ private fun import(): List<PageState> {
             go(import)
             check("no Excel".toByteArray())
         },
-        PageState(import, "every table", PRUEFUNGSAMT, "Änderung abgelehnt weil") {
+        PageState(import, "every table", PRUEFUNGSAMT, "Bisher:") {
             val changed = listOf(create().toString(), "16.02.2027") + new.drop(2)
             go(import)
             check(importList(wrong, changed, new))

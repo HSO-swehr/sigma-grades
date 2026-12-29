@@ -644,33 +644,79 @@ td:has(li) {
 }
 
 /*
- * The preview of an import. The status of a row is what somebody has to check, so it stays visible
- * at the right edge while the other columns scroll below it. On a narrow screen it would cover all
- * of them, there it is just narrow enough to be read without scrolling back for every line. The
- * colour of the status is only a hint, the text says it.
+ * The preview of an import. From a width of 1120 px (70rem) its table does not scroll, whatever the
+ * cells contain: a word breaks anywhere if it is longer than its column. The minimum widths are for
+ * the usual contents, so that a Datum or "unbenotet" stays in one line. Their sum leaves just enough
+ * space for the scrollbar of the window.
+ */
+.importvorschau tbody {
+    font-size: 0.9rem;
+}
+
+.importvorschau :is(th, td) {
+    padding-inline: 0.45rem;
+}
+
+.importvorschau tr > :first-child {
+    padding-left: 0;
+}
+
+.importvorschau td {
+    overflow-wrap: anywhere;
+}
+
+/* Datum, Beginn, Namen, Pruefer, Art and Studiengaenge. */
+.importvorschau td:nth-child(2) {
+    min-width: 6.1rem;
+}
+
+.importvorschau td:nth-child(3) {
+    min-width: 3.6rem;
+}
+
+.importvorschau td:nth-child(4) {
+    min-width: 6.9rem;
+}
+
+.importvorschau td:nth-child(5) {
+    min-width: 5.5rem;
+}
+
+.importvorschau td:nth-child(6) {
+    min-width: 5.6rem;
+}
+
+.importvorschau td:nth-child(7) {
+    min-width: 5.75rem;
+}
+
+/*
+ * The status of a row is what somebody has to check. If the table scrolls, it stays visible at the
+ * right edge while the other columns scroll below it. On a narrow screen it would cover all of them,
+ * there it is just narrow enough to be read without scrolling back for every line. The colour of
+ * the status is only a hint, the text says it.
  */
 .status-zelle {
     min-width: 15rem;
     background-color: var(--accent-surface);
-    overflow-wrap: anywhere;
 }
 
 @media (min-width: 40rem) {
     .status-zelle {
-        min-width: 18rem;
+        min-width: 9rem;
         position: sticky;
         right: 0;
     }
 }
 
-.status-zelle p {
-    margin: 0.6rem 0 0;
+@media (min-width: 70rem) {
+    .status-zelle {
+        width: 32%;
+    }
 }
 
-.id-zelle {
-    min-width: 8.5rem;
-    font-size: 0.8rem;
-    overflow-wrap: anywhere;
+.status-zelle p {
+    margin: 0.6rem 0 0;
 }
 
 /*

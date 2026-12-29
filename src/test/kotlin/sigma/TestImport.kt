@@ -56,7 +56,6 @@ fun tableRows(html: String): List<String> =
 val PREVIEW_HEADERS =
     listOf(
         "Zeile",
-        "ID",
         "Datum",
         "Beginn",
         "Namen",
@@ -84,6 +83,8 @@ fun previewRows(html: String): List<List<String>> =
 /** The texts between the tags of a [cell]. An empty cell has one empty text. */
 private fun texts(cell: String): List<String> =
     cell
+        // Only says where a line may break.
+        .replace("<wbr>", "")
         .replace("<li>", "\n- ")
         .replace(Regex("<[^>]+>"), "\n")
         .lines()

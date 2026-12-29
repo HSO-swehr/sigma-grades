@@ -427,22 +427,23 @@ Liste mit ihrer ID nennt.
 
 **Bestätigung und Import**
 
-- Nach dem Hochladen ist nichts gespeichert. Eine Seite nennt die Zahlen: "X Prüfungsblöcke werden
-  erstellt und X werden geändert, X Zeilen werden abgelehnt."
+- Nach dem Hochladen ist nichts gespeichert. Eine Seite nennt die Zahlen: "5 Prüfungsblöcke werden
+  neu erstellt. 2 bereits existierende werden geändert, 15 bleiben unverändert. 2 Zeilen aus der
+  Datei werden abgelehnt." Unverändert bleiben alle bestehenden Prüfungsblöcke ohne die geänderten,
+  auch die, die die Liste nicht nennt.
 - Darunter steht eine Tabelle mit allen Zeilen der Liste, in der Reihenfolge der Datei. Jede Zeile
-  hat ihre Nummer, die Angaben der Datei und eine Spalte Status. Der Status ist Text, nicht nur
-  Farbe: "Prüfungsblock wird neu angelegt", "Existierender Prüfungsblock wird geändert",
-  "Existierender Prüfungsblock bleibt unverändert" oder "Änderung abgelehnt weil" mit allen Gründen.
-  Von dem Text einer Zelle zeigt die Seite höchstens 200 Zeichen. Ab einer Breite von 640 px bleibt
-  die Spalte Status am rechten Rand sichtbar, während die anderen Spalten scrollen.
+  hat ihre Nummer, die Angaben der Datei ohne die ID und eine Spalte Status. Der Status ist Text,
+  nicht nur Farbe: "neu", "geändert", "unverändert" oder "abgelehnt", darunter alle Gründe. Von dem
+  Text einer Zelle zeigt die Seite höchstens 200 Zeichen.
+- Ab einer Fensterbreite von 1120 px braucht die Tabelle kein waagrechtes Scrollen, auch nicht bei
+  überlangen Wörtern. In schmaleren Fenstern scrollt sie in ihrem Bereich (U7). Ab 640 px bleibt die
+  Spalte Status dabei am rechten Rand sichtbar.
 - In der Statusspalte einer geänderten Zeile stehen das bisherige Datum, der Beginn und die Namen
   des Prüfungsblocks und alles, was sich ändert: die neuen Werte für Datum, Beginn, Namen und Art
   der Bewertung und die Prüfer und Studiengänge, die hinzukommen und die wegfallen. Jeder Prüfer
   steht mit Vorname, Nachname und Kennung da. Jeder Name steht für sich in einer eigenen Zeile,
   bisher wie neu: Ein Name darf jedes Zeichen enthalten, das Namen trennen könnte, auch ein Komma
   oder einen senkrechten Strich.
-- Danach steht: "N existierende Prüfungsblöcke bleiben unverändert." N zählt alle bestehenden
-  Prüfungsblöcke ohne die geänderten, auch die, die die Liste nicht nennt.
 - Lässt sich die Datei nicht lesen, erscheint stattdessen ein Fehler. Das gilt für eine Datei, die
   keine `.xlsx`-Datei ist, für eine fehlende oder doppelte Spalte, für eine Formel ohne
   berechneten Wert, für eine Datei ohne Zeilen, für eine mit mehr als 2000 und für eine mit zu viel
@@ -464,7 +465,8 @@ Liste mit ihrer ID nennt.
   Änderungsvorgangs für alle Prüfungsblöcke, oder nichts. Die Begründung ist
   "Prüfungsblöcke importiert" (Req. 3).
 - Ein unveränderter Prüfungsblock und eine abgelehnte Zeile erzeugen kein Event.
-- Danach erscheint die Liste der Prüfungsblöcke (U7) mit den Zahlen. Ein hinzugekommener Prüfer hat
+- Danach erscheint die Liste der Prüfungsblöcke (U7) mit denselben Zahlen: "Der Import ist
+  gespeichert: 5 Prüfungsblöcke wurden neu erstellt. ..." Ein hinzugekommener Prüfer hat
   sofort Zugriff, ein weggefallener verliert ihn sofort, und der Prüfer einer abgelehnten Zeile
   bekommt keinen.
 - Dieselbe Datei ein zweites Mal ändert nichts an dem, was der erste Import erstellt oder
