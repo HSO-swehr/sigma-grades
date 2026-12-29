@@ -152,6 +152,11 @@ The developer is not available. Follow CONTRIBUTING.md and spec/review.md.
 - Commit your work to the current branch. At the end the working tree must be clean.
 - Do not push, do not create branches, do not rewrite existing commits.
 - Do not start a review yourself and do not leave processes running in the background.
+- Do not run the complete ./gradlew check, and not the task test without --tests either. This takes
+  several minutes, and tools/impl-review-test runs the check after your answer anyway. If it fails,
+  you get the output and fix the cause. For you, this replaces the point "Check command" of the
+  Definition of Done. Run ./gradlew ktlintCheck checkLineLength and the tests that your change
+  affects, for example ./gradlew test --tests '*LoginTest'.
 """
 
 
