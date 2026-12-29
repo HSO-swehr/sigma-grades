@@ -47,3 +47,4 @@ sigma:
   test-password: ${SIGMA_TEST_PASSWORD:}
   pruefungsamt: ${SIGMA_PRUEFUNGSAMT:}
   semester: ${SIGMA_SEMESTER:}
+  access-log: ${SIGMA_ACCESS_LOG:}

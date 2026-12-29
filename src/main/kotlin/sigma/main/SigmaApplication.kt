@@ -5,6 +5,8 @@ import org.springframework.beans.factory.InitializingBean
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+import org.springframework.boot.tomcat.ConfigurableTomcatWebServerFactory
+import org.springframework.boot.web.server.WebServerFactoryCustomizer
 import org.springframework.context.annotation.Bean
 import org.springframework.core.env.Environment
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -20,6 +22,8 @@ import sigma.adapter.persistence.benutzerdatenbank.JooqBenutzerDirectory
 import sigma.adapter.persistence.benutzerdatenbank.UpdateBenutzerdatenbank.Result
 import sigma.adapter.persistence.migrate
 import sigma.adapter.web.AbschlussAufhebenController
+import sigma.adapter.web.AccessLogFiles
+import sigma.adapter.web.AccessLogValve
 import sigma.adapter.web.BewertungUploadController
 import sigma.adapter.web.BewertungenLoeschenController
 import sigma.adapter.web.ErrorPageController
@@ -95,6 +99,18 @@ class SigmaApplication {
 
     @Bean
     fun clock(): Clock = Clock.systemUTC()
+
+    @Bean
+    fun accessLogFiles(
+        settings: ServerSettings,
+        clock: Clock,
+    ) = AccessLogFiles(settings.accessLog, clock)
+
+    @Bean
+    fun accessLog(files: AccessLogFiles) =
+        WebServerFactoryCustomizer<ConfigurableTomcatWebServerFactory> {
+            it.addEngineValves(AccessLogValve(files))
+        }
 
     @Bean
     fun benutzerDirectory(dataSource: DataSource): BenutzerDirectory =

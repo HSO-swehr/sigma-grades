@@ -60,12 +60,14 @@ class SitzungFilter(
         val ended = sitzung.ended(now) ?: checkBenutzer(request, sitzung)
         if (ended != null) {
             unlessInvalid { session.invalidate() }
-        } else if (!status.matches(request)) {
-            // The script asks for the status on its own, so that is not an activity.
-            unlessInvalid { session.sitzung = sitzung.active(now) }
-                ?: request.removeAttribute(BENUTZER)
+            return ended
         }
-        return ended
+        // The script asks for the status on its own, so that is not an activity.
+        val valid =
+            status.matches(request) ||
+                unlessInvalid { session.sitzung = sitzung.active(now) } != null
+        if (valid) request.recordAccess(sitzung) else request.removeAttribute(BENUTZER)
+        return null
     }
 
     /** Returns `null` if another request has ended the session in the meantime. */

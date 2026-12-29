@@ -4,6 +4,9 @@ import org.springframework.core.env.Environment
 import sigma.domain.Benutzerkennung
 import sigma.domain.Semester
 import sigma.domain.Umgebung
+import java.nio.file.Path
+import kotlin.io.path.isDirectory
+import kotlin.io.path.isWritable
 
 /** The switch of ADR 14. */
 enum class LoginMode(
@@ -33,6 +36,8 @@ class ServerSettings(
     val pruefungsamt: Set<Benutzerkennung>,
     /** The current one. */
     val semester: Semester,
+    /** The directory for the files of the access log. */
+    val accessLog: Path,
 ) {
     companion object {
         fun of(environment: Environment): ServerSettings {
@@ -58,7 +63,17 @@ class ServerSettings(
                     .of(environment.getRequiredProperty("sigma.semester"))
                     ?.takeIf { it.jahr in SEMESTER_YEARS }
             checkNotNull(semester) { "SIGMA_SEMESTER must look like 2026-SS or 2026-WS" }
-            return ServerSettings(login, testPassword, pruefungsamt, semester)
+            val accessLog = accessLog(environment.getRequiredProperty("sigma.access-log"))
+            return ServerSettings(login, testPassword, pruefungsamt, semester, accessLog)
+        }
+
+        private fun accessLog(text: String): Path {
+            check(text.isNotBlank()) { "SIGMA_ACCESS_LOG is not set" }
+            return Path.of(text).also {
+                check(it.isDirectory() && it.isWritable()) {
+                    "SIGMA_ACCESS_LOG must be a directory that the application can write to"
+                }
+            }
         }
 
         private fun kennungen(text: String): Set<Benutzerkennung> =

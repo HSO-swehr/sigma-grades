@@ -6,7 +6,7 @@ verweisen darauf. "Req." steht für [requirements.md](requirements.md), "Arch." 
 [architecture.md](architecture.md), "ADR" mit Nummer für eine Datei in [ADR/](ADR/). Die genannten
 Abschnitte und ADRs gehören zur Aufgabe.
 
-Kürzel: U1 bis U33 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
+Kürzel: U1 bis U34 sind die User Stories bis zum Produktivstart, S1 bis S6 die für später. U13
 und U31 sind entfallen. Eine Nummer bleibt für immer bei ihrer Story, die Reihenfolge steht nur in
 der Übersicht.
 
@@ -50,6 +50,7 @@ der Übersicht.
 
 **Bis zum Produktivstart: Pilot**
 
+- [ ] U34 Zugriffslog
 - [ ] Benchmarking
 - [ ] U18 Historie und gelöschte Bewertungen
 - [ ] U22 Abgeleitete Tabellen prüfen und neu berechnen
@@ -1007,6 +1008,47 @@ Req. 2.2, 4.1, 4.6, 6.2 · Arch. 5.2.5, 8.5, 8.7, 8.11 · ADR 3, ADR 8, ADR 10 �
 
 ## Pilot
 
+### U34 Zugriffslog
+
+Als Betrieb möchte ich nachsehen können, wer wann welche Seite aufgerufen hat, damit ich Fehler und
+auffällige Zugriffe untersuchen kann. Req. 7.4 · Arch. 7.2, 8.11 · Braucht: U2, U4
+
+**Inhalt**
+
+- Jede Anfrage eines angemeldeten Benutzers ergibt eine Zeile. Dazu gehören auch der erfolgreiche
+  Login, das Abmelden und Anfragen, die mit einem Fehler wie 404 enden.
+- Eine Zeile enthält Zeitpunkt, IP-Adresse, Methode und Adresse der Seite, Status, User Agent,
+  Kennung und ID der Sitzung:
+
+  ```
+  2026-12-29T19:11:41.545Z 10.1.2.3 "GET /noten HTTP/1.1" 200 "Mozilla/5.0 ..." amueller 0b0b0b0b-...
+  ```
+
+- Die ID der Sitzung ist nicht der Wert des Cookies. Wer das Log lesen kann, könnte sonst eine
+  Sitzung übernehmen.
+- Anfragen ohne Login fehlen, auch fehlgeschlagene Logins. Sonst könnte jeder im VPN ohne Passwort
+  das Log füllen. Ebenso fehlen Anfragen, die zur Anmeldung führen, weil die Sitzung endet, und die
+  Dateien unter `/assets`.
+- Ein Test belegt, dass Passwörter, der Wert des Cookies, Namen, Matrikelnummern und Suchbegriffe
+  nicht im Log stehen (Arch. 8.7, 8.11).
+- Anführungszeichen und Zeilenumbrüche in den Angaben eines Browsers werden maskiert, damit niemand
+  Einträge vortäuschen kann.
+
+**Dateien**
+
+- Sie heißen zum Beispiel `access.2026-12-29.1.log`. Jede Nacht um 0 Uhr UTC beginnt eine neue mit
+  der Nummer 1, auch ohne Anfragen.
+- Eine Datei hat höchstens 100 MB, danach folgt die nächste Nummer. Ein Tag hat höchstens zwei
+  Dateien: Bevor die dritte beginnt, wird die erste gelöscht.
+- Die Dateien von heute und der sieben Tage davor bleiben, ältere werden gelöscht. Das gilt auch,
+  wenn die Anwendung länger nicht lief.
+- Nach einem Neustart geht es mit der letzten Datei des Tages weiter.
+- Das Verzeichnis ist eine Einstellung. Fehlt sie oder ist es nicht beschreibbar, startet die
+  Anwendung nicht. Spätere Fehler beim Schreiben stehen höchstens einmal pro Stunde im Log der
+  Anwendung, und keine Anfrage scheitert daran.
+- Auf dem Testsystem steht im Log die IP-Adresse des Browsers, auch wenn er einen falschen Header
+  `X-Forwarded-For` sendet. Das Log bleibt bei einem Update erhalten. *(von Hand)*
+
 ### U12 Login über LDAP
 
 Als Benutzer möchte ich mich mit meiner Hochschulkennung anmelden. Req. 6 · Arch. 5.2.5, 8.4, 8.8 ·
@@ -1362,7 +1404,7 @@ eine Liste von Prüfungsblöcken umwandeln, damit das Prüfungsamt sie prüft, e
 ### U27 Pilot
 
 Als Prüfungsamt möchte ich das System mit wenigen echten Prüfungsblöcken erproben, bevor es alle
-nutzen. Braucht: U1 bis U19, U22 bis U26, U29, U32, U33, ein Benutzerverzeichnis mit echten Daten
+nutzen. Braucht: U1 bis U19, U22 bis U26, U29, U32 bis U34, ein Benutzerverzeichnis mit echten Daten
 (U21 oder S3) und die dort noch offenen Kontrollen von Hand
 
 - Der Pilot läuft wie in Req. 3 beschrieben. *(von Hand)*

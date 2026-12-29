@@ -47,6 +47,7 @@ There is no automatic return to the previous version.
 - Docker Compose 2.24 or later
 - 900 MB of memory, that is the sum of the limits in [compose.yaml](compose.yaml). While
   `update-benutzerdatenbank` runs, up to 512 MB more
+- 1.6 GB of disk space for the access log, besides the images and the database
 - Port 443 is free, or another port is set with `SIGMA_PORT` (see [Settings](#settings))
 - Outgoing access to GitHub and Docker Hub
 
@@ -73,6 +74,18 @@ as test or production, which cannot be changed afterwards. The last command load
 - **State:** the page `/deployment` shows version, time and result of the last deployment. While the
   application is not running, every URL shows this page.
 - **Logs of the containers:** `docker compose -p sigma logs`
+- **Access log:** shows who has opened which page during the last week. It only contains requests of
+  people who are logged in. While the application is running, this command prints it:
+
+  ```
+  docker compose -p sigma exec -T app sh -c 'cat /var/log/sigma/access.*'
+  ```
+
+  - **Columns:** time in UTC, IP address, request, status, user agent, Kennung and the ID of the
+    Sitzung. Details are in [user story U34](../spec/user-stories.md#u34-zugriffslog).
+  - The files are in the volume `sigma_access-log`. An update keeps them, also with
+    `--reset-test-data`.
+  - If they cannot be written, the log of the container `app` says "The access log is incomplete".
 - **Log in:** with a Kennung from
   [test_users.csv](../src/main/resources/sigma/test_users.csv) or an imported file. The password is
   the same for everyone, see `SIGMA_TEST_PASSWORD`.

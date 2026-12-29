@@ -51,6 +51,10 @@ services:
       SIGMA_TEST_PASSWORD: ${SIGMA_TEST_PASSWORD:-}
       SIGMA_PRUEFUNGSAMT: ${SIGMA_PRUEFUNGSAMT:-}
       SIGMA_SEMESTER: ${SIGMA_SEMESTER:?}
+      SIGMA_ACCESS_LOG: /var/log/sigma
+    # The only place besides /tmp to which the application can write. The image contains this
+    # directory, so that Docker gives the new volume to the user above.
+    volumes: ["access-log:/var/log/sigma"]
     networks: [web-app, database]
 
   # Runs maintenance commands, only on demand: docker compose run --rm wartung COMMAND
@@ -113,5 +117,6 @@ networks:
 
 volumes:
   db:
+  access-log:
   caddy-data:
   caddy-config:

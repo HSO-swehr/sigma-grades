@@ -92,4 +92,5 @@ fun startSitzung(
 ) {
     request.getSession(false)?.invalidate()
     request.getSession(true).sitzung = sitzung
+    request.recordAccess(sitzung)
 }

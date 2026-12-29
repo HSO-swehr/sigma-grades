@@ -328,6 +328,9 @@ ist, steht bei der Frage, mit der Stelle, die es bestätigt hat.
   Ist das zulässig?
   - Ja (vom Datenschutzbeauftragten bestätigt, Stand 24.12.2026).
 - Müssen auch lesende Zugriffe protokolliert werden?
+- Das Zugriffslog speichert Kennung, IP-Adresse und aufgerufene Seite für eine Woche
+  ([architecture.md, Abschnitt 8.11](architecture.md#811-logs-überwachung-und-benachrichtigung)).
+  Ist das zulässig? Zu klären vor dem Piloten.
 - Muss das Eventlog zusätzlich extern gesichert werden?
 
 ### 7.5 Hochschule und Prüfungsamt

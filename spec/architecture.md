@@ -295,8 +295,8 @@ Regeln zu Prüfungsblöcken kennt es nicht. Eine einzige Funktion öffnet jede D
 für präparierte Dateien (Abschnitt 8.6). Sie liest die Datei selbst, ohne das Modell einer
 Bibliothek, damit der Aufwand nur von der Größe der Datei abhängt
 ([ADR 16](ADR/0016-eigener-leser-fuer-excel-dateien.md)). `adapter.web` enthält die Seiten,
-gemeinsame Regeln dafür stehen in Abschnitt 8.7. Dateiformat und Inhalt der Seiten stehen in den
-User Stories.
+gemeinsame Regeln dafür stehen in Abschnitt 8.7, und schreibt das Zugriffslog (Abschnitt 8.11).
+Dateiformat und Inhalt der Seiten stehen in den User Stories.
 
 ## 6. Laufzeitsicht
 
@@ -370,7 +370,8 @@ flowchart LR
 - **`web`:** HTTPS und Wartungsseite (U23). Der einzige Container, der von außen erreichbar ist.
   Zeigt unter `/deployment` das Ergebnis des letzten Deployments, auf allen Seiten, solange die
   Anwendung nicht läuft
-- **`app`:** die Anwendung, mit dem Datenbankbenutzer der Anwendung
+- **`app`:** die Anwendung, mit dem Datenbankbenutzer der Anwendung. Schreiben kann sie nur nach
+  `/tmp` und in ein benanntes Volume mit dem Zugriffslog (Abschnitt 8.11)
 - **`db`:** Postgres, Daten in einem benannten Volume
 - **`wartung`:** dasselbe Image wie `app`, führt Wartungsbefehle aus (Abschnitt 8.9), mit dem
   Datenbankbenutzer für Migrationen
@@ -539,6 +540,10 @@ Wartungsbefehle laufen im Container `wartung` (Abschnitt 7.2). Einzelheiten steh
 
 Logdateien und Benachrichtigungen enthalten keine Noten, Namen oder Matrikelnummern, nur die
 Kennung. Was überwacht wird und wer davon erfährt, steht in U25.
+
+Das Zugriffslog hält fest, wann ein angemeldeter Benutzer welche Seite aufgerufen hat, zusätzlich
+mit IP-Adresse und User Agent. Nach einer Woche werden die Einträge gelöscht. Anfragen ohne Login
+fehlen darin, sonst könnte jeder im VPN ohne Passwort die Festplatte füllen. Einzelheiten in U34.
 
 ## 9. Architekturentscheidungen
 

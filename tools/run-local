@@ -16,6 +16,7 @@ port="${SIGMA_LOCAL_PORT:-8080}"
 dir="${SIGMA_LOCAL_DIR:-/tmp/sigma-local}"
 jar="$dir/sigma.jar"
 log="$dir/sigma.log"
+access_log="$dir/access-log"
 url="http://localhost:$port/"
 test_password=test
 
@@ -50,7 +51,8 @@ start() {
     (cd "$repo" && ./gradlew bootJar)
     mkdir -p -m 700 "$dir"
     stop
-    rm -f "$log"
+    rm -rf "$log" "$access_log"
+    mkdir "$access_log"
     if (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null; then
         fail "Port $port is used by another program"
     fi
@@ -68,14 +70,15 @@ start() {
 
     # There is no HTTPS here, and Safari ignores secure cookies without it, even on localhost.
     SIGMA_DB_USER=sigma_app SIGMA_TEST_PASSWORD="$test_password" SIGMA_COOKIE_SECURE=false \
-        SIGMA_SEMESTER=2026-WS SERVER_PORT="$port" SERVER_ADDRESS=0.0.0.0 \
+        SIGMA_SEMESTER=2026-WS SIGMA_ACCESS_LOG="$access_log" \
+        SERVER_PORT="$port" SERVER_ADDRESS=0.0.0.0 \
         setsid java -jar "$jar" >> "$log" 2>&1 < /dev/null &
     echo $! > "$dir/pid"
     for _ in $(seq 120); do
         sleep 0.5
         running || fail "The application did not start"
         if curl -fs -o /dev/null --max-time 5 "${url}login"; then
-            echo "sigma is running at $url, log: $log"
+            echo "sigma is running at $url, log: $log, access log: $access_log"
             echo "Log in with a Kennung from test_users.csv and the password $test_password"
             return
         fi

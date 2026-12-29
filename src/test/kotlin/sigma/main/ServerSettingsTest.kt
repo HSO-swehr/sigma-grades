@@ -55,6 +55,12 @@ class ServerSettingsTest {
             "sigma.semester=1999-WS",
             "sigma.semester=2100-SS",
             "sigma.semester=9999-WS",
+            "sigma.access-log=",
+            "sigma.access-log=/tmp/sigma-missing-directory",
+            // Not writable for the user of the tests.
+            "sigma.access-log=/etc",
+            // Not a directory.
+            "sigma.access-log=build.gradle.kts",
         ],
     )
     fun `the server does not start with an invalid setting`(setting: String) {

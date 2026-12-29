@@ -24,7 +24,17 @@ class ComposeTest {
             .containsEntry("read_only", true)
             .containsEntry("cap_drop", listOf("ALL"))
             .containsEntry("security_opt", listOf("no-new-privileges:true"))
-            .doesNotContainKeys("volumes", "ports", "privileged", "cap_add")
+            .doesNotContainKeys("ports", "privileged", "cap_add")
+    }
+
+    @Test
+    fun `the image of the application can only write to the access log`() {
+        val app = services.getValue("app")
+        assertThat(app).containsEntry("volumes", listOf("access-log:/var/log/sigma"))
+        assertThat((app["environment"] as Map<*, *>)["SIGMA_ACCESS_LOG"])
+            .isEqualTo("/var/log/sigma")
+        assertThat(services.getValue("wartung")).doesNotContainKey("volumes")
+        assertThat(compose.getValue("volumes")).containsKey("access-log")
     }
 
     @Test

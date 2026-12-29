@@ -17,6 +17,7 @@ import java.sql.DriverManager
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -54,6 +55,7 @@ class RunLocalTest {
         val login = TestClient("http://localhost:$port").login("bbutterblume", "test")
         assertThat(login.location).isEqualTo("/")
         assertThat(login.headers().firstValue("Set-Cookie").get()).doesNotContain("Secure")
+        await { "bbutterblume" in accessLog() }
 
         build("exit 1")
         assertThat(runLocal("start")).isNotZero()
@@ -66,6 +68,7 @@ class RunLocalTest {
         assertThat(isRunning(first)).isFalse()
         assertThat(isRunning(firstDatabase)).isFalse()
         assertThat(status()).isEqualTo(200)
+        assertThat(accessLog()).isEmpty()
 
         val second = pid()
         val secondDatabase = databasePid()
@@ -99,6 +102,12 @@ class RunLocalTest {
                 environment()["SIGMA_LOCAL_DIR"] = directory.toString()
             }.start()
             .waitFor()
+
+    private fun accessLog() =
+        directory
+            .resolve("access-log")
+            .listDirectoryEntries()
+            .joinToString("") { it.readText() }
 
     private fun pid() =
         directory

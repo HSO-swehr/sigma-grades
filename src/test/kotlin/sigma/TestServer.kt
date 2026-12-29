@@ -7,6 +7,8 @@ import org.springframework.context.support.GenericApplicationContext
 import sigma.main.SigmaApplication
 import sigma.ports.Authenticator
 import sigma.ports.PruefungsblockRepository
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -16,11 +18,18 @@ import java.util.function.Supplier
 
 const val TEST_PASSWORD = "invented password"
 
+/** Shared by all servers. A test that reads the access log uses a directory of its own. */
+private val accessLog =
+    Files.createTempDirectory(Path.of("/tmp"), "sigma-access-log-").also {
+        Runtime.getRuntime().addShutdownHook(Thread { it.toFile().deleteRecursively() })
+    }
+
 private val DEFAULTS =
     mapOf(
         "sigma.login" to "test",
         "sigma.test-password" to TEST_PASSWORD,
         "sigma.semester" to "2026-WS",
+        "sigma.access-log" to accessLog.toString(),
     )
 
 /**
@@ -66,6 +75,15 @@ fun startServer(
 
 fun ConfigurableApplicationContext.url(): String =
     "http://localhost:${environment.getRequiredProperty("local.server.port")}"
+
+/** Waits for something that the server does after its response, for example for the access log. */
+fun await(condition: () -> Boolean) {
+    val end = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+    while (!condition()) {
+        check(System.nanoTime() < end) { "The condition has not become true" }
+        Thread.sleep(10)
+    }
+}
 
 /** 23 December 2026, 9:00 in Berlin, until a test changes it. */
 class TestClock : Clock() {

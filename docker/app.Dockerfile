@@ -10,6 +10,8 @@ FROM --platform=$BUILDPLATFORM eclipse-temurin:${JAVA_VERSION}-jre-noble@${JRE_I
 WORKDIR /layers
 COPY build/libs/sigma.jar .
 RUN java -Djarmode=tools -jar sigma.jar extract --layers --destination extracted
+# For the volume of the access log, see deploy/compose.yaml.
+RUN mkdir -p -m 700 log/sigma
 
 
 FROM eclipse-temurin:${JAVA_VERSION}-jre-noble@${JRE_IMAGE_DIGEST}
@@ -19,6 +21,7 @@ COPY --from=layers /layers/extracted/dependencies/ ./
 COPY --from=layers /layers/extracted/spring-boot-loader/ ./
 COPY --from=layers /layers/extracted/snapshot-dependencies/ ./
 COPY --from=layers /layers/extracted/application/ ./
+COPY --from=layers --chown=10001:10001 /layers/log/ /var/log/
 
 ARG COMMIT
 LABEL org.opencontainers.image.revision=${COMMIT}
