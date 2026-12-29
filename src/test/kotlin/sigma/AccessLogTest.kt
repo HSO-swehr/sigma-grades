@@ -110,7 +110,7 @@ class AccessLogTest {
 
         TestClient(server.url()).login("tfischer")
 
-        assertThat(lines(3).map { "${it.substringAfter('"').substringBefore('"')} ${kennung(it)}" })
+        assertThat(lines(3).map { "${request(it)} ${kennung(it)}" })
             .containsExactly(
                 "POST /login HTTP/1.1 amueller",
                 "POST /login HTTP/1.1 uhoffmann",
@@ -138,9 +138,25 @@ class AccessLogTest {
             .doesNotContain("Müller", "M%C3%BCller", "100001", "Anna", "Hoffmann", "Ute")
     }
 
+    /** The two that sigma puts into addresses, except the target of the login. */
+    @Test
+    fun `the log contains the valid parameters of an address`() {
+        val client = TestClient(server.url()).apply { login("tfischer") }
+
+        client.get("/pruefungsbloecke?semester=2026-WS")
+        client.get("/pruefungsbloecke?semester=2026-SS")
+        client.get("/login?meldung=inaktiv")
+
+        assertThat(requests(4).drop(1)).containsExactly(
+            "GET /pruefungsbloecke?semester=2026-WS HTTP/1.1",
+            "GET /pruefungsbloecke?semester=2026-SS HTTP/1.1",
+            "GET /login?meldung=inaktiv HTTP/1.1",
+        )
+    }
+
     /** sigma never creates such addresses, but it also accepts the fields of its forms there. */
     @Test
-    fun `the log contains nothing from the query of an address`() {
+    fun `the log contains no other parameters and values of an address`() {
         val client = TestClient(server.url())
         val password = URLEncoder.encode(TEST_PASSWORD, Charsets.UTF_8)
 
@@ -149,15 +165,17 @@ class AccessLogTest {
         client.post("/studenten?suche=100001", client.csrf("/studenten"))
         assertThat(client.get("/studenten").body()).contains("Müller, Anna")
         client.get("/login?ziel=%2Fstudenten%3Fsuche%3D100001")
-        client.get("/pruefungsbloecke?semester=2026-WS")
+        client.get("/pruefungsbloecke?semester=100001&semester=&semester&meldung=anna&&=")
+        client.get("/studenten?100001&semester=2026-WS&suche=anna&meldung=dauer")
 
-        assertThat(lines(6).map { it.substringAfter('"').substringBefore('"') }).containsExactly(
+        assertThat(requests(7)).containsExactly(
             "POST /login HTTP/1.1",
             "GET /studenten HTTP/1.1",
             "POST /studenten HTTP/1.1",
             "GET /studenten HTTP/1.1",
             "GET /login HTTP/1.1",
             "GET /pruefungsbloecke HTTP/1.1",
+            "GET /studenten?semester=2026-WS&meldung=dauer HTTP/1.1",
         )
     }
 
@@ -194,6 +212,10 @@ class AccessLogTest {
         await { lines().size >= count }
         return lines()
     }
+
+    private fun requests(count: Int) = lines(count).map(::request)
+
+    private fun request(line: String) = line.substringAfter('"').substringBefore('"')
 
     private fun files() = directory.listDirectoryEntries().map { it.name }.sorted()
 

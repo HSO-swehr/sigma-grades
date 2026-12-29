@@ -81,8 +81,8 @@ as test or production, which cannot be changed afterwards. The last command load
   docker compose -p sigma exec -T app sh -c 'cat /var/log/sigma/access.*'
   ```
 
-  - **Columns:** time in UTC, IP address, request without the parameters of the URL, status, user
-    agent, Kennung and the ID of the Sitzung. Details are in
+  - **Columns:** time in UTC, IP address, request, status, user agent, Kennung and the ID of the
+    Sitzung. Most parameters of the URL are left out. Details are in
     [user story U34](../spec/user-stories.md#u34-zugriffslog).
   - The files are in the volume `sigma_access-log`. An update keeps them, also with
     `--reset-test-data`.

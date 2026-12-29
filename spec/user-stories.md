@@ -1017,8 +1017,8 @@ auffällige Zugriffe untersuchen kann. Req. 7.4 · Arch. 7.2, 8.11 · Braucht: U
 
 - Jede Anfrage eines angemeldeten Benutzers ergibt eine Zeile. Dazu gehören auch der erfolgreiche
   Login, das Abmelden und Anfragen, die mit einem Fehler wie 404 enden.
-- Eine Zeile enthält Zeitpunkt, IP-Adresse, Methode, Adresse der Seite ohne ihre Parameter, Status,
-  User Agent, Kennung und ID der Sitzung:
+- Eine Zeile enthält Zeitpunkt, IP-Adresse, Methode, Adresse der Seite, Status, User Agent, Kennung
+  und ID der Sitzung:
 
   ```
   2026-12-29T19:11:41.545Z 10.1.2.3 "GET /noten HTTP/1.1" 200 "Mozilla/5.0 ..." amueller 0b0b0b0b-...
@@ -1030,8 +1030,11 @@ auffällige Zugriffe untersuchen kann. Req. 7.4 · Arch. 7.2, 8.11 · Braucht: U
   das Log füllen. Ebenso fehlen Anfragen, die zur Anmeldung führen, weil die Sitzung endet, und die
   Dateien unter `/assets`.
 - Tests belegen, dass Passwörter, der Wert des Cookies, Namen, Matrikelnummern und Suchbegriffe
-  nicht im Log stehen (Arch. 8.7, 8.11). Die Parameter fehlen, weil sigma die Felder seiner
-  Formulare auch dort annimmt, zum Beispiel das Passwort in der Anfrage eines Skripts.
+  nicht im Log stehen (Arch. 8.7, 8.11).
+- Von den Parametern der Adresse stehen nur `semester` und `meldung` im Log, und nur mit gültigen
+  Werten. Alle anderen fehlen, weil sigma die Felder seiner Formulare auch dort annimmt, zum
+  Beispiel das Passwort in der Anfrage eines Skripts. `ziel` fehlt, weil es jede Adresse enthalten
+  kann.
 - Anführungszeichen und Zeilenumbrüche in den Angaben eines Browsers werden maskiert, damit niemand
   Einträge vortäuschen kann.
 
