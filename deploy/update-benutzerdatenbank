@@ -10,7 +10,6 @@ dir="$(cd "$(dirname "$0")" && pwd)"
 . "$dir/lib.sh"
 
 [ $# -eq 0 ] || { echo "Usage: $0" >&2; exit 2; }
-lock "$@"
 commit="$(read_state current)"
 [ -n "$commit" ] || { echo "No version has been deployed yet" >&2; exit 1; }
 file="$(setting SIGMA_BENUTZERDATENBANK_FILE)"

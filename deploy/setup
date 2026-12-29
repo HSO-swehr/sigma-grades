@@ -7,8 +7,6 @@ dir="$(cd "$(dirname "$0")" && pwd)"
 . "$dir/lib.sh"
 
 [ $# -eq 0 ] || { echo "Usage: $0" >&2; exit 2; }
-# Also held while update runs at the end.
-lock "$@"
 docker compose version > /dev/null || { echo "Docker with Compose is missing" >&2; exit 1; }
 
 # ---------- Settings ----------
@@ -19,12 +17,12 @@ add_setting() {
     echo "$1=$2" >> "$settings"
 }
 
+mkdir -p "$state/deployment"
 touch "$state/mark"
 if [ ! -e "$settings" ]; then
     (umask 077 && echo "# Settings of this installation, explained in README.md." > "$settings")
 fi
 chmod 600 "$settings"
-mkdir -p "$state/deployment"
 [ -d "$dir/certs" ] || mkdir -m 700 "$dir/certs"
 
 if [ -z "$(setting SIGMA_HOST)" ]; then

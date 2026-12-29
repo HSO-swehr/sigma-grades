@@ -33,12 +33,12 @@ the login or the marking of the database is not the one for tests.
 `git pull` before and look at what has changed in them: these files control Docker on the VM
 ([ADR 14](../spec/ADR/0014-ein-image-fuer-test-und-produktion.md)).
 
-After a failure, correct the cause and run the same command again. There is no automatic return to
-the previous version.
+After a failure, the output names the failed step. Correct the cause and run the same command again.
+There is no automatic return to the previous version.
 
 ## Requirements
 
-- Linux on x86 with `git` and `flock` (package `util-linux`)
+- Linux on x86 with `git`
 - A user with access to Docker, for example root. Always use the same one, because `settings.env`
   and `state/` belong to whoever ran `setup` first. Nobody with fewer rights may be able to change
   the checkout
@@ -66,7 +66,7 @@ semester, creates `settings.env` with random passwords and runs `update`. It als
 as test or production, which cannot be changed afterwards. The last command loads the test data.
 
 `setup` can be repeated: existing settings are kept and only missing ones are added. Run it again if
-`/deployment` says that a setting is missing.
+`update` says that a setting is missing.
 
 ## Everyday use
 

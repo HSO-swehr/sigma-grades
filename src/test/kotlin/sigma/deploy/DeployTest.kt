@@ -68,13 +68,13 @@ class DeployTest {
 
     @ParameterizedTest
     @CsvSource(
-        "'compose stop app', Anwendung anhalten",
-        "'force-recreate web', Webserver starten",
-        "'wait-timeout 180 db', Datenbank starten",
-        "'exec -T db', Passwörter der Datenbank setzen",
-        "'wartung migrate', Datenbank migrieren",
-        "'no-deps app', Neue Version starten",
-        "'wget', Neue Version starten",
+        "'compose stop app', Stopping the application",
+        "'force-recreate web', Starting the web server",
+        "'wait-timeout 180 db', Starting the database",
+        "'exec -T db', Setting the passwords of the database users",
+        "'wartung migrate', Running the migrations",
+        "'no-deps app', Starting the application",
+        "'wget', Starting the application",
     )
     fun `a failure after stopping the application is visible and the next run tries again`(
         call: String,
@@ -87,12 +87,11 @@ class DeployTest {
 
         assertThat(sigma.run("update")).isNotZero()
 
-        assertThat(sigma.page.readText())
-            .contains("Deployment fehlgeschlagen", "Schritt: $step<", SECOND.take(7))
-            .contains("nicht erreichbar")
+        assertThat(sigma.output).contains("Failed: $step\n")
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen", SECOND.take(7))
         assertThat(sigma.state("current")).isEqualTo(FIRST)
         val calls = sigma.calls()
-        if (step == "Neue Version starten") {
+        if (step == "Starting the application") {
             assertThat(calls.last()).isEqualTo(STOP)
         } else {
             assertThat(calls).doesNotContain(START)
@@ -106,8 +105,8 @@ class DeployTest {
 
     @ParameterizedTest
     @CsvSource(
-        "'^pull ', Neue Version herunterladen, unbekannt",
-        "'compose pull', Webserver und Datenbank herunterladen, 2222222",
+        "'^pull ', Downloading the latest version, unbekannt",
+        "'compose pull', Downloading web server and database, 2222222",
     )
     fun `the old version keeps running if the download fails`(
         call: String,
@@ -122,9 +121,9 @@ class DeployTest {
         assertThat(sigma.run("update")).isNotZero()
 
         assertThat(sigma.calls()).doesNotContain(STOP)
+        assertThat(sigma.output).contains("Failed: $step")
         assertThat(sigma.page.readText())
-            .contains("Deployment fehlgeschlagen", "Schritt: $step<", "Version: $version<")
-            .contains("Die bisherige Version ${FIRST.take(7)} läuft weiter")
+            .contains("Deployment fehlgeschlagen", "Version: $version<")
     }
 
     @Test
@@ -136,7 +135,8 @@ class DeployTest {
         assertThat(sigma.run("update")).isNotZero()
 
         assertThat(sigma.state("current")).isEqualTo(FIRST)
-        assertThat(sigma.page.readText()).contains("Schritt: Neue Version starten<")
+        assertThat(sigma.output).contains("The application does not show the commit $SECOND")
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen")
     }
 
     @Test
@@ -150,8 +150,8 @@ class DeployTest {
         assertThat(sigma.run("update")).isNotZero()
 
         assertThat(sigma.calls()).noneMatch { it.startsWith("compose") }
-        assertThat(sigma.page.readText())
-            .contains("SIGMA_DB_MIGRATION_PASSWORD fehlt", "setup", "läuft weiter")
+        assertThat(sigma.output).contains("SIGMA_DB_MIGRATION_PASSWORD is missing, run")
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen")
 
         assertThat(sigma.run("setup")).isZero()
         assertThat(sigma.state("current")).isEqualTo(SECOND)
@@ -172,7 +172,7 @@ class DeployTest {
 
         assertThat(sigma.run("update")).isNotZero()
 
-        assertThat(sigma.page.readText()).contains("Schritt: Neue Version starten<")
+        assertThat(sigma.output).contains("Failed: Starting the application")
     }
 
     @ParameterizedTest
@@ -188,29 +188,15 @@ class DeployTest {
     }
 
     @Test
-    fun `simultaneous runs wait for each other`() {
+    fun `keeps only the image of the current version`() {
         sigma.setUp()
         sigma.calls()
-
-        val runs = List(2) { sigma.start("update") }
-
-        assertThat(runs.map { it.waitFor() }).containsOnly(0)
-        assertThat(sigma.calls().filter { it in listOf(STOP, MIGRATE, START) })
-            .containsExactly(STOP, MIGRATE, START, STOP, MIGRATE, START)
-    }
-
-    @Test
-    fun `keeps only the images of the current and the previous version`() {
-        sigma.setUp()
         sigma.newest = SECOND
-        assertThat(sigma.run("update")).isZero()
-        assertThat(sigma.calls()).contains("image rm $IMAGE:$THIRD")
-        sigma.newest = THIRD
 
         assertThat(sigma.run("update")).isZero()
 
         assertThat(sigma.calls().filter { it.startsWith("image rm") })
-            .containsExactly("image rm $IMAGE:$FIRST")
+            .containsExactly("image rm $IMAGE:$FIRST", "image rm $IMAGE:$THIRD")
     }
 
     @Test
@@ -226,7 +212,8 @@ class DeployTest {
 
         assertThat(sigma.run("update")).isNotZero()
 
-        assertThat(sigma.page.readText()).contains("Schritt: Datenbank migrieren<")
+        assertThat(sigma.output).contains("Failed: Running the migrations")
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen")
     }
 
     @Test
@@ -272,7 +259,8 @@ class DeployTest {
         assertThat(sigma.run("update", "--reset-test-data")).isNotZero()
 
         assertThat(sigma.calls()).doesNotContain(START)
-        assertThat(sigma.page.readText()).contains("Schritt: Testdaten zurücksetzen<")
+        assertThat(sigma.output).contains("Failed: Resetting the test data")
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen")
     }
 
     @ParameterizedTest
@@ -285,7 +273,7 @@ class DeployTest {
         assertThat(sigma.run("update", "--reset-test-data")).isNotZero()
 
         assertThat(sigma.calls()).noneMatch { it.startsWith("compose") }
-        assertThat(sigma.page.readText()).contains("läuft weiter")
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen")
     }
 
     // ---------- marking the database ----------
@@ -307,8 +295,8 @@ class DeployTest {
         sigma.failAt("mark-database")
         assertThat(sigma.run("setup", input = SETUP_INPUT)).isNotZero()
         assertThat(sigma.calls()).doesNotContain(START)
-        assertThat(sigma.page.readText())
-            .contains("Schritt: Datenbank als Test oder Produktion markieren<")
+        assertThat(sigma.output).contains("Failed: Marking the database")
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen")
 
         sigma.failAt(null)
         assertThat(sigma.run("update")).isZero()
@@ -342,15 +330,15 @@ class DeployTest {
 
     @ParameterizedTest
     @CsvSource(
-        "SIGMA_LOGIN=, SIGMA_LOGIN fehlt",
-        "SIGMA_LOGIN=other, SIGMA_LOGIN ist ungültig",
-        "SIGMA_TEST_PASSWORD=, SIGMA_TEST_PASSWORD fehlt",
-        "SIGMA_SEMESTER=, SIGMA_SEMESTER fehlt",
-        "SIGMA_SEMESTER=WS 2026, SIGMA_SEMESTER ist ungültig",
-        "SIGMA_SEMESTER=1000-SS, SIGMA_SEMESTER ist ungültig",
-        "SIGMA_SEMESTER=1999-WS, SIGMA_SEMESTER ist ungültig",
-        "SIGMA_SEMESTER=2100-SS, SIGMA_SEMESTER ist ungültig",
-        "SIGMA_SEMESTER=9999-WS, SIGMA_SEMESTER ist ungültig",
+        "SIGMA_LOGIN=, SIGMA_LOGIN is missing",
+        "SIGMA_LOGIN=other, SIGMA_LOGIN must be test or ldap",
+        "SIGMA_TEST_PASSWORD=, SIGMA_TEST_PASSWORD is missing",
+        "SIGMA_SEMESTER=, SIGMA_SEMESTER is missing",
+        "SIGMA_SEMESTER=WS 2026, SIGMA_SEMESTER must look like",
+        "SIGMA_SEMESTER=1000-SS, SIGMA_SEMESTER must look like",
+        "SIGMA_SEMESTER=1999-WS, SIGMA_SEMESTER must look like",
+        "SIGMA_SEMESTER=2100-SS, SIGMA_SEMESTER must look like",
+        "SIGMA_SEMESTER=9999-WS, SIGMA_SEMESTER must look like",
     )
     fun `an invalid setting is reported before the application is stopped`(
         setting: String,
@@ -364,7 +352,8 @@ class DeployTest {
         assertThat(sigma.run("update")).isNotZero()
 
         assertThat(sigma.calls()).noneMatch { it.startsWith("compose") }
-        assertThat(sigma.page.readText()).contains(message, "läuft weiter")
+        assertThat(sigma.output).contains(message)
+        assertThat(sigma.page.readText()).contains("Deployment fehlgeschlagen")
     }
 
     @ParameterizedTest
@@ -417,17 +406,6 @@ class DeployTest {
 
         assertThat(sigma.settings.readText()).isEqualTo(settings)
         assertThat(sigma.calls()).contains(MIGRATE, START)
-    }
-
-    @Test
-    fun `simultaneous runs of setup create every setting once`() {
-        // Enlarges the time between checking and adding a password.
-        sigma.command("od", "sleep 0.2; exec /usr/bin/od \"\$@\"")
-
-        val runs = List(2) { sigma.start("setup", input = SETUP_INPUT) }
-
-        assertThat(runs.map { it.waitFor() }).containsOnly(0)
-        assertThat(sigma.settings.readLines().filterNot { it.startsWith("#") }).hasSize(7)
     }
 
     @Test

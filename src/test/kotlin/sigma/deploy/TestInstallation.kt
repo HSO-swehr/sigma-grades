@@ -12,7 +12,6 @@ import kotlin.io.path.writeText
 
 const val FIRST = "1111111111111111111111111111111111111111"
 const val SECOND = "2222222222222222222222222222222222222222"
-
 const val THIRD = "3333333333333333333333333333333333333333"
 
 /** The answers to the questions of setup. */
@@ -69,23 +68,18 @@ class TestInstallation : AutoCloseable {
         if (call == null) failure.deleteIfExists() else failure.writeText(call)
     }
 
-    fun start(
+    fun run(
         script: String,
         vararg arguments: String,
         input: String = "",
-    ): Process {
+    ): Int {
         // A file, because a script may end before it has read the input.
         val file = Files.createTempFile(root, "input", null).apply { writeText(input) }
         return processBuilder(directory.resolve(script).toString(), *arguments)
             .redirectInput(file.toFile())
             .start()
+            .waitFor()
     }
-
-    fun run(
-        script: String,
-        vararg arguments: String,
-        input: String = "",
-    ): Int = start(script, *arguments, input = input).waitFor()
 
     fun setUp() = check(run("setup", input = SETUP_INPUT) == 0) { "setup failed" }
 
@@ -151,7 +145,7 @@ case "$*" in
             echo "skogsbaer/sigma:$tag"
         done ;;
     "compose run"*update-benutzerdatenbank) cp -p "${7%%:*}" "$root/imported" ;;
-    "compose stop app") sleep 0.3; rm -f "$root/running" ;;
+    "compose stop app") rm -f "$root/running" ;;
     "compose up --detach --no-deps app") echo "$SIGMA_COMMIT" > "$root/running" ;;
     "compose exec -T web "*wget*)
         [ ! -f "$root/running" ] || echo "<p>Version: $(head -c 7 "$root/running")</p>" ;;

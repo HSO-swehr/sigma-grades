@@ -3,8 +3,6 @@
 #
 # Files in state/:
 #   current       last commit that was deployed successfully
-#   previous      the commit before, its image is kept
-#   incomplete    exists from stopping the application until the new version runs
 #   mark          exists from running setup until the database has been marked as test or
 #                 production. Only setup leads to it, so that a missing marking is noticed later
 #   deployment/   the page that the web server shows at /deployment
@@ -16,17 +14,8 @@ page="$state/deployment/index.html"
 semester_format='^20[0-9]{2}-(SS|WS)$'  # the application accepts the same years
 
 commit=""  # that is being deployed
-step=""    # current step, in German for the page
-hint=""    # what to do about a failure, in German for the page
+step=""    # current step
 started=false
-
-# Runs the script again while holding a lock, so that only one script changes the system at a time.
-# The others wait. Scripts started by the script keep the lock.
-lock() {
-    [ "${SIGMA_LOCK:-}" != "$dir" ] || return 0
-    mkdir -p "$state"
-    SIGMA_LOCK="$dir" exec flock --wait 1800 "$state/lock" "$dir/$(basename "$0")" "$@"
-}
 
 # Prints the value of a setting, nothing if it is missing.
 setting() {
@@ -43,41 +32,17 @@ compose() {
         --env-file "$settings" "$@"
 }
 
-# Starts a step: name for the page, message for the log.
+# Starts a step.
 begin() {
     step="$1"
-    echo "$2"
+    echo "$1"
 }
 
-# Writes the page. It is visible to everyone who reaches the server, so it contains neither output
-# of commands nor values of settings.
+# Writes the page with the given title. It is visible to everyone who reaches the server, so it
+# contains neither output of commands nor values of settings.
 write_page() {
-    local title text current time version="${commit:0:7}"
-    current="$(read_state current)"
+    local time version="${commit:0:7}"
     time="$(TZ=Europe/Berlin date '+%d.%m.%Y, %H:%M Uhr (%Z)')"
-    case "$1" in
-        running)
-            title="Deployment läuft"
-            text="<p>Die Anwendung ist gleich wieder erreichbar.</p>"
-            ;;
-        ok)
-            title="Deployment erfolgreich"
-            text=""
-            ;;
-        failed)
-            title="Deployment fehlgeschlagen"
-            text="<p>Fehlgeschlagener Schritt: $step</p>"
-            [ -z "$hint" ] || text="$text
-    <p>$hint</p>"
-            if [ -n "$current" ] && [ ! -e "$state/incomplete" ]; then
-                text="$text
-    <p>Die bisherige Version ${current:0:7} läuft weiter.</p>"
-            else
-                text="$text
-    <p>Die Anwendung ist nicht erreichbar, bis ein Deployment gelingt.</p>"
-            fi
-            ;;
-    esac
     mkdir -p "$state/deployment"
     cat > "$page.new" <<END
 <!doctype html>
@@ -85,14 +50,13 @@ write_page() {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>$title – sigma</title>
+    <title>$1 – sigma</title>
 </head>
 <body>
 <main>
-    <h1>$title</h1>
+    <h1>$1</h1>
     <p>Version: ${version:-unbekannt}</p>
     <p>Zeitpunkt: $time</p>
-    $text
 </main>
 </body>
 </html>
@@ -118,14 +82,8 @@ finish() {
         # Otherwise a version that was not checked would stay reachable.
         compose stop app
     fi
-    write_page failed
+    write_page "Deployment fehlgeschlagen"
     exit "$code"
-}
-
-stop_app() {
-    begin "Anwendung anhalten" "Stopping the application"
-    touch "$state/incomplete"
-    compose stop app
 }
 
 # Runs a maintenance command.
@@ -136,7 +94,7 @@ wartung() {
 # Starts the application and waits until it shows the expected commit.
 start_app() {
     local html
-    begin "Neue Version starten" "Starting the application"
+    begin "Starting the application"
     started=true
     compose up --detach --no-deps app
     for _ in $(seq "${SIGMA_START_ATTEMPTS:-60}"); do
@@ -144,10 +102,7 @@ start_app() {
         html="$(compose exec -T web timeout 10 wget -q -T 5 -O - http://app:8080/login \
             2> /dev/null < /dev/null | head -c 100000)" || html=""
         case "$html" in
-            *"Version: ${commit:0:7}<"*)
-                rm -f "$state/incomplete"
-                return
-                ;;
+            *"Version: ${commit:0:7}<"*) return ;;
         esac
         sleep 2
     done

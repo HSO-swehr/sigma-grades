@@ -4,8 +4,8 @@
 #   update                    keeps the data
 #   update --reset-test-data  deletes all data afterwards and loads the test data
 #
-# After a failure there is no automatic return to the previous version. The page /deployment shows
-# the failed step.
+# After a failure there is no automatic return to the previous version. The output names the failed
+# step, the page /deployment only says that the deployment has failed.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 . "$dir/lib.sh"
@@ -14,11 +14,10 @@ case "$*" in
     ''|--reset-test-data) ;;
     *) echo "Usage: $0 [--reset-test-data]" >&2; exit 2 ;;
 esac
-lock "$@"
 reset="${1:-}"
 report_failures
 
-begin "Neue Version herunterladen" "Downloading the latest version of $image"
+begin "Downloading the latest version of $image"
 docker pull --quiet "$image:latest"
 label="$(docker image inspect \
     --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image:latest")"
@@ -27,14 +26,13 @@ commit="$label"
 # Only on this computer, compose.yaml uses this tag.
 docker tag "$image:latest" "$image:$commit"
 
-begin "Einstellungen prüfen" "Checking the settings"
+begin "Checking the settings"
 names="SIGMA_HOST SIGMA_LOGIN SIGMA_SEMESTER"
 names="$names SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PASSWORD"
 [ "$(setting SIGMA_LOGIN)" != test ] || names="$names SIGMA_TEST_PASSWORD"
 for name in $names; do
     if [ -z "$(setting "$name")" ]; then
         echo "$settings: $name is missing, run $dir/setup" >&2
-        hint="Die Einstellung $name fehlt. Auf dem Server muss setup erneut ausgeführt werden."
         exit 1
     fi
 done
@@ -42,66 +40,59 @@ case "$(setting SIGMA_LOGIN)" in
     test|ldap) ;;
     *)
         echo "$settings: SIGMA_LOGIN must be test or ldap" >&2
-        hint="Die Einstellung SIGMA_LOGIN ist ungültig."
         exit 1
         ;;
 esac
 if [ -n "$reset" ] && [ "$(setting SIGMA_LOGIN)" != test ]; then
     echo "$settings: the data can only be reset with SIGMA_LOGIN=test" >&2
-    hint="Daten werden nur auf einem Testsystem zurückgesetzt."
     exit 1
 fi
 if ! [[ "$(setting SIGMA_SEMESTER)" =~ $semester_format ]]; then
     echo "$settings: SIGMA_SEMESTER must look like 2026-SS or 2026-WS" >&2
-    hint="Die Einstellung SIGMA_SEMESTER ist ungültig."
     exit 1
 fi
 
-begin "Webserver und Datenbank herunterladen" "Downloading web server and database"
+begin "Downloading web server and database"
 compose pull --quiet --policy missing web db
 
-write_page running
-stop_app
+write_page "Deployment läuft"
+begin "Stopping the application"
+compose stop app
 
-begin "Webserver starten" "Starting the web server"
+begin "Starting the web server"
 # Always a new container, so that changes to the Caddyfile and the certificate take effect.
 compose up --detach --no-deps --force-recreate web
 
-begin "Datenbank starten" "Starting the database"
+begin "Starting the database"
 compose up --detach --no-deps --wait --wait-timeout 180 db
 
-begin "Passwörter der Datenbank setzen" "Setting the passwords of the database users"
+begin "Setting the passwords of the database users"
 compose exec -T db psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --username postgres \
     < "$dir/passwords.sql"
 
-begin "Datenbank migrieren" "Running the migrations"
+begin "Running the migrations"
 wartung migrate
 
 if [ -e "$state/mark" ]; then
-    begin "Datenbank als Test oder Produktion markieren" "Marking the database"
+    begin "Marking the database"
     wartung mark-database
     rm "$state/mark"
 fi
 
 if [ -n "$reset" ]; then
-    begin "Testdaten zurücksetzen" "Resetting the test data"
+    begin "Resetting the test data"
     wartung reset-test-data
 fi
 
 start_app
 
-current="$(read_state current)"
-if [ -n "$current" ] && [ "$current" != "$commit" ]; then
-    echo "$current" > "$state/previous"
-fi
 echo "$commit" > "$state/current"
-write_page ok
+write_page "Deployment erfolgreich"
 echo "Deployed $commit"
 
-previous="$(read_state previous)"
 docker image ls --format '{{.Repository}}:{{.Tag}}' "$image" | while read -r old; do
     case "$old" in
-        "$image:$commit"|"$image:$previous"|"$image:latest"|*'<none>') ;;
+        "$image:$commit"|"$image:latest"|*'<none>') ;;
         *) docker image rm "$old" ;;
     esac
 done || echo "Old images could not be removed" >&2
