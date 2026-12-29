@@ -2,7 +2,8 @@
 
 These files run sigma on a VM with Docker: [compose.yaml](compose.yaml) defines the containers, the
 scripts deploy new versions. They are part of the image of the application under `/app/deploy`, so
-they always match the version, and the VM needs no checkout of the repository.
+the VM needs no checkout of the repository. If a new version changes them, it needs an
+[approval](#approval).
 
 ## Requirements
 
@@ -14,7 +15,8 @@ they always match the version, and the VM needs no checkout of the repository.
 ## Setup
 
 Run as root. `/opt/sigma` is an example, the path must not contain spaces. The image
-is available once you push the main and the build action has finished.
+is available once you push the main and the build action has finished. These commands trust the
+image that `main` names at this moment.
 
 ```
 docker pull ghcr.io/hso-swehr/sigma:main
@@ -35,13 +37,19 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 - the commit message of a version says so, for example because the timer has changed,
 - you have changed `settings.env`. This restarts the application.
 
+At the end, `setup` runs `update --again`. If the newest version needs an [approval](#approval),
+this deploys the last version again, so that the settings take effect, and the newest one keeps
+waiting. If there is no last version yet, run `update --approve` afterwards.
+
 ## Everyday use
 
-- **New version:** push to `main`, nothing else. The timer looks for a new image every 15 minutes.
-  `/opt/sigma/update` does the same immediately.
-- **Result:** the page `/deployment` shows version, time and result of the last deployment. If a
-  deployment fails after the application was stopped, every URL shows this page. The next run tries
-  again. There is no automatic return to the previous version.
+- **New version:** push to `main`. The timer looks for a new image every 15 minutes.
+  `/opt/sigma/update` does the same immediately. If the version changes no file in `deploy/` and not
+  `docker/versions.env`, nothing else is necessary. Otherwise it needs an [approval](#approval).
+- **Result:** the page `/deployment` shows version, time and result of the last deployment, or that
+  a version waits for an approval. If a deployment fails after the application was stopped, every
+  URL shows this page. The next run tries again. There is no automatic return to the previous
+  version.
 - **Reason of a failure:** `journalctl -u sigma-update`, or the output of `update`
 - **Logs of the containers:** `docker compose -p sigma logs`
 - **Log in:** with a Kennung from
@@ -82,6 +90,32 @@ It can be repeated: existing settings are kept and only missing ones are added. 
   - Write a new file under a different name first and then rename it, so that no incomplete file is
     imported.
 
+## Approval
+
+The files in this directory run as root or control the containers. So a new version that changes
+them, in content or permissions, is neither installed nor deployed on its own
+([ADR 14](../spec/ADR/0014-ein-image-fuer-test-und-produktion.md)). The old version keeps running,
+and `/deployment` shows "Freigabe nötig". Your own files `settings.env`, `certs/` and `state/` do
+not count. To approve the version, run in a terminal:
+
+```
+/opt/sigma/update --approve
+```
+
+- It shows all changes, then the commit and the digest of the image, and asks for a confirmation.
+  With `yes`, it installs exactly these files and deploys exactly this image, even if there is a
+  newer one in the meantime. With any other answer, nothing changes.
+- Compare the changes with those in the repository since the last approval. Do not approve anything
+  that you do not find there: then somebody else has published the image.
+- Control characters are printed visibly, for example `^[` for escape. Umlauts look like `M-CM-<`.
+- As long as the question is open, the timer waits.
+- If the version needs a new setting, the deployment fails afterwards, and `/deployment` says so.
+  Run `setup` then.
+
+If `/deployment` says that the image was rejected ("abgelehnt"), it contains something other than
+plain files, for example a symbolic link. This cannot be approved. The repository does not contain
+anything like this, so find out who has published the image.
+
 ## Settings
 
 `settings.env` contains one `NAME=value` per line, without quotes. It is never overwritten.
@@ -113,12 +147,24 @@ It can be repeated: existing settings are kept and only missing ones are added. 
 ## Repair
 
 If a faulty version breaks `update` itself, fetch the scripts again. Settings and data are kept.
+Here, you are the one who checks the files. First look at the changes:
 
 ```
+mkdir -m 700 /root/sigma-new
 docker pull ghcr.io/hso-swehr/sigma:main
 docker create --name sigma-setup ghcr.io/hso-swehr/sigma:main
-docker cp sigma-setup:/app/deploy/. /opt/sigma
+docker cp sigma-setup:/app/deploy /root/sigma-new
 docker rm sigma-setup
+diff --recursive --no-dereference --text --unified /opt/sigma /root/sigma-new/deploy | cat -v
+ls -l /opt/sigma /root/sigma-new/deploy
+```
+
+It is normal that `settings.env`, `certs` and `state` exist only in `/opt/sigma`. If all other
+changes are in the repository as well, install them:
+
+```
+cp --no-dereference --preserve=mode /root/sigma-new/deploy/* /opt/sigma
+rm -r /root/sigma-new
 /opt/sigma/setup
 ```
 

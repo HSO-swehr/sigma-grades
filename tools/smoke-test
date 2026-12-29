@@ -68,7 +68,8 @@ publish() {
     done
 }
 
-# Creates an image with another commit: name, commit, optionally a file for the jar.
+# Creates an image with another commit: name, commit, optionally a file for the jar. Files in
+# $work/NAME/deploy replace those for the deployment.
 derive() {
     local files="$work/$1"
     mkdir -p "$files/sigma"
@@ -85,6 +86,7 @@ derive() {
     chmod a+r "$files/sigma.jar"
     printf 'FROM %s\nCOPY sigma.jar /app/sigma.jar\nLABEL org.opencontainers.image.revision=%s\n' \
         "$source_image" "$2" > "$files/Dockerfile"
+    [ ! -d "$files/deploy" ] || echo "COPY deploy/ /app/deploy/" >> "$files/Dockerfile"
     docker build --quiet --tag "$1" "$files"
 }
 
@@ -131,6 +133,8 @@ first="$(commit_of "$source_image")"
 second=2222222222222222222222222222222222222222
 broken=3333333333333333333333333333333333333333
 repaired=4444444444444444444444444444444444444444
+hostile=5555555555555555555555555555555555555555
+approved=6666666666666666666666666666666666666666
 
 echo "=== Setup and first deployment"
 publish "$source_image"
@@ -152,6 +156,10 @@ sql "CREATE TABLE smoke_test (id int); INSERT INTO smoke_test VALUES (42)"
 migrated="$(sql "SELECT installed_on FROM flyway_schema_history WHERE version = '1'")"
 derive sigma-smoke-test-second "$second"
 publish sigma-smoke-test-second
+# Also the transition of an installation from before the approval: it installs the new scripts once
+# without asking.
+cp "$repo"/src/test/resources/deploy-before-approval/* "$dir/"
+rm "$dir/state/digest" "$dir/state/files"
 "$dir/update"
 expect /login "Version: ${second:0:7}" 200
 [ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
@@ -185,9 +193,38 @@ publish sigma-smoke-test-repaired
 expect /login "Version: ${repaired:0:7}" 200
 [ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
 
+echo "=== Changed scripts are neither installed nor executed without an approval"
+marker="$work/marker"
+mkdir -p "$work/sigma-smoke-test-hostile/deploy"
+for name in deploy lib.sh update; do
+    printf '#!/usr/bin/env bash\ntouch "%s"\n' "$marker" \
+        > "$work/sigma-smoke-test-hostile/deploy/$name"
+done
+derive sigma-smoke-test-hostile "$hostile"
+publish sigma-smoke-test-hostile
+"$dir/update"
+"$dir/update" --again
+! "$dir/update" --approve < /dev/null || fail "Without a terminal, the approval must be refused"
+[ ! -e "$marker" ] || fail "A script of an image was executed without an approval"
+cmp "$dir/update" "$repo/deploy/update" || fail "The scripts were replaced without an approval"
+expect /login "Version: ${repaired:0:7}" 200
+expect /deployment "Freigabe nötig" "${hostile:0:7}" "update --approve" 200
+
+echo "=== An approval installs the scripts and deploys the version"
+mkdir -p "$work/sigma-smoke-test-approved/deploy"
+(cat "$repo/deploy/deploy" && echo "# changed") > "$work/sigma-smoke-test-approved/deploy/deploy"
+chmod 755 "$work/sigma-smoke-test-approved/deploy/deploy"
+derive sigma-smoke-test-approved "$approved"
+publish sigma-smoke-test-approved
+# script simulates a terminal, which has no size at first.
+echo yes | script --quiet --return --command "stty cols 100 rows 40; $dir/update --approve" /dev/null
+[ "$(tail -n 1 "$dir/deploy")" = "# changed" ] || fail "The approved script was not installed"
+expect /login "Version: ${approved:0:7}" 200
+expect /deployment "Deployment erfolgreich" 200
+
 echo "=== Reset"
 "$dir/reset-test-data"
-expect /login "Version: ${repaired:0:7}" 200
+expect /login "Version: ${approved:0:7}" 200
 [ -z "$(sql "SELECT to_regclass('smoke_test')")" ] || fail "The data was not deleted"
 [ "$(sql "SELECT count(*) FROM benutzer")" -gt 20 ] ||
     fail "The people of the test data are missing"
@@ -217,6 +254,6 @@ header="kennung;vorname;nachname;rolle;matrikelnummer;studiengang"
 [ "$(sql "SELECT matrikelnummer FROM benutzer WHERE kennung = 'smoke'")" = 987654 ] ||
     fail "The person is missing"
 [ ! -e "$people" ] || fail "The file was not deleted"
-expect /login "Version: ${repaired:0:7}" 200
+expect /login "Version: ${approved:0:7}" 200
 
 echo "=== The smoke test succeeded"

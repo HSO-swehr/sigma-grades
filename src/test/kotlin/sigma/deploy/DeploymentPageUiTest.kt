@@ -7,8 +7,10 @@ import com.microsoft.playwright.options.AriaRole
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import kotlin.io.path.copyTo
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 class DeploymentPageUiTest {
     @Test
@@ -17,6 +19,12 @@ class DeploymentPageUiTest {
             val running = sigma.directory.resolve("running.html")
             sigma.setUp()
             val success = sigma.page.copyTo(sigma.directory.resolve("success.html"))
+            sigma.newest = SECOND
+            val added = sigma.scriptsInImage.resolve("added").apply { writeText("new") }
+            assertThat(sigma.run("update")).isZero()
+            val waiting = sigma.page.copyTo(sigma.directory.resolve("waiting.html"))
+            sigma.newest = FIRST
+            added.deleteExisting()
             sigma.command("copy-page", "cp '${sigma.page}' '$running'")
             val docker = sigma.directory.parent.resolve("bin/docker")
             sigma.command("docker-original", docker.readText())
@@ -30,6 +38,7 @@ class DeploymentPageUiTest {
                 val page = playwright.chromium().launch().newPage()
                 mapOf(
                     success to "Deployment erfolgreich",
+                    waiting to "Freigabe nötig",
                     running to "Deployment läuft",
                     sigma.page to "Deployment fehlgeschlagen",
                 ).forEach { (file, heading) ->

@@ -16,14 +16,14 @@ import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
-private const val IMAGE = "ghcr.io/hso-swehr/sigma"
+const val IMAGE = "ghcr.io/hso-swehr/sigma"
 private const val PASSWORDS =
     "compose exec -T db psql --quiet --no-psqlrc --set ON_ERROR_STOP=1 --username postgres"
-private const val STOP = "compose stop app"
-private const val MIGRATE = "compose run --rm --no-deps -T wartung migrate"
+const val STOP = "compose stop app"
+const val MIGRATE = "compose run --rm --no-deps -T wartung migrate"
 private const val MARK = "compose run --rm --no-deps -T wartung mark-database"
 private const val RESET = "compose run --rm --no-deps -T wartung reset-test-data"
-private const val START = "compose up --detach --no-deps app"
+const val START = "compose up --detach --no-deps app"
 
 class DeployTest {
     private val sigma = TestInstallation()
@@ -44,10 +44,11 @@ class DeployTest {
         assertThat(sigma.calls().filterNot { it.startsWith("image") || "wget" in it })
             .containsExactly(
                 "pull --quiet $IMAGE:main",
-                "create $IMAGE:main",
-                "cp container:/app/deploy/. ${sigma.directory}/state/new",
-                "rm container",
-                "pull --quiet $IMAGE:$SECOND",
+                "tag $IMAGE@${digest(SECOND)} $IMAGE:$SECOND",
+                "create $IMAGE@${digest(SECOND)}",
+                "cp container:/app/deploy ${sigma.directory}/state/new/deploy",
+                "rm --volumes container",
+                "pull --quiet $IMAGE@${digest(SECOND)}",
                 "compose pull --quiet --policy missing web db",
                 STOP,
                 "compose up --detach --no-deps --force-recreate web",
@@ -112,8 +113,8 @@ class DeployTest {
     @ParameterizedTest
     @CsvSource(
         "'^pull .*:main', Neue Version suchen, unbekannt",
-        "'^cp ', Skripte ersetzen, 2222222",
-        "'^pull .*:2222', Neue Version herunterladen, 2222222",
+        "'^cp ', Dateien für das Deployment prüfen, 2222222",
+        "'^pull .*sha256:2222', Neue Version herunterladen, 2222222",
         "'compose pull', Webserver und Datenbank herunterladen, 2222222",
     )
     fun `the old version keeps running if the download fails`(
@@ -149,7 +150,7 @@ class DeployTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["^pull .*:main", "^pull .*:1111", "compose pull"])
+    @ValueSource(strings = ["^pull .*:main", "^pull .*sha256:1111", "compose pull"])
     fun `a failed redeployment of the same version is repeated by the next run`(call: String) {
         sigma.setUp()
         sigma.failAt(call)
@@ -170,9 +171,8 @@ class DeployTest {
     fun `the application must show the expected commit`() {
         sigma.setUp()
         sigma.newest = SECOND
-        sigma.scriptsInImage.resolve("compose.yaml").appendText("# changed\n")
         val docker = sigma.directory.parent.resolve("bin/docker")
-        docker.writeText(docker.readText().replace("\$SIGMA_COMMIT", THIRD))
+        docker.writeText(docker.readText().replace("\$SIGMA_DIGEST", digest(THIRD)))
 
         assertThat(sigma.run("update")).isNotZero()
 
@@ -199,23 +199,47 @@ class DeployTest {
         assertThat(sigma.settings.readLines()).containsAll(remaining)
     }
 
+    /** Otherwise it would use up the memory of the VM. */
     @Test
-    fun `replaces all scripts but not the settings`() {
+    fun `an endless page of the application is a failure`() {
         sigma.setUp()
-        val settings = sigma.settings.readText()
         sigma.newest = SECOND
-        listOf("update", "setup", "deploy").forEach {
-            sigma.scriptsInImage.resolve(it).appendText("# new version\n")
-        }
-        sigma.scriptsInImage.resolve("added").writeText("added")
+        val docker = sigma.directory.parent.resolve("bin/docker")
+        docker.writeText(
+            docker.readText().replace(
+                "case \"\$*\" in",
+                "case \"\$*\" in\n    *wget*) echo 'Version: 2222222<'; exec yes ;;",
+            ),
+        )
 
-        assertThat(sigma.run("update")).isZero()
+        assertThat(sigma.run("update")).isNotZero()
 
-        listOf("update", "setup", "deploy").forEach {
-            assertThat(sigma.directory.resolve(it).readText()).endsWith("# new version\n")
-        }
-        assertThat(sigma.directory.resolve("added")).hasContent("added")
-        assertThat(sigma.settings.readText()).isEqualTo(settings)
+        assertThat(sigma.page.readText()).contains("Schritt: Neue Version starten<")
+    }
+
+    @Test
+    fun `deploy without a digest pins the image of the commit`() {
+        sigma.setUp()
+        sigma.calls()
+
+        assertThat(sigma.run("deploy", SECOND)).isZero()
+
+        assertThat(sigma.calls()).contains("pull --quiet $IMAGE:$SECOND")
+        assertThat(sigma.state("current")).isEqualTo(SECOND)
+        assertThat(sigma.state("digest")).isEqualTo(digest(SECOND))
+    }
+
+    @Test
+    fun `rejects an image whose tag and label name different commits`() {
+        sigma.setUp()
+        val docker = sigma.directory.parent.resolve("bin/docker")
+        docker.writeText(docker.readText().replace("*) echo \"\${1##*:}\"", "*) echo $THIRD"))
+        sigma.calls()
+
+        assertThat(sigma.run("deploy", SECOND)).isNotZero()
+
+        assertThat(sigma.calls()).noneMatch { it.startsWith("compose") }
+        assertThat(sigma.output).contains("contains the commit $THIRD")
     }
 
     @Test
@@ -277,6 +301,8 @@ class DeployTest {
     fun `rejects wrong arguments`() {
         assertThat(sigma.run("deploy")).isEqualTo(2)
         assertThat(sigma.run("deploy", "main")).isEqualTo(2)
+        assertThat(sigma.run("deploy", FIRST, "sha256:1")).isEqualTo(2)
+        assertThat(sigma.run("deploy", FIRST, digest(FIRST), "more")).isEqualTo(2)
         assertThat(sigma.run("update", FIRST)).isEqualTo(2)
         assertThat(sigma.run("setup", "--timer")).isEqualTo(2)
         assertThat(sigma.run("reset-test-data", "now")).isEqualTo(2)

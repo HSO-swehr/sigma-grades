@@ -377,7 +377,8 @@ flowchart LR
 - **`backup`:** Backup der Datenbank (Abschnitt 8.10), entsteht mit U24
 
 Die Container und die Skripte für das Deployment stehen in [deploy/](../deploy/README.md). Sie sind
-Teil des Images der Anwendung und passen dadurch immer zur Version.
+Teil des Images der Anwendung. Ändert eine Version sie, wird sie erst nach einer Freigabe deployt
+([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)).
 
 ### 7.3 Images
 
@@ -462,6 +463,8 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
 - **Note bei falscher Person:** Namensabgleich
   ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen))
 - **Nachträgliches Fälschen:** [ADR 13](ADR/0013-zwei-datenbankbenutzer.md)
+- **Manipuliertes Image:** Freigabe geänderter Skripte und fester Digest
+  ([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)), Restrisiko in Abschnitt 11.1
 - **Personenbezogene Daten in Logs:** Abschnitt 8.11
 
 ### 8.7 Oberfläche und Barrierefreiheit
@@ -581,6 +584,10 @@ Prüfbare Szenarien sind die Kriterien der [User Stories](user-stories.md). Die 
   - Umgang damit: [ADR 15](ADR/0015-update-hinter-wartungsseite.md)
 - Der Namensabgleich meldet zu viel oder zu wenig
   - Umgang damit: wird im Piloten geprüft (U27)
+- Ein manipuliertes Image kann die Daten von sigma lesen und ändern und die Festplatte der VM füllen
+  - Umgang damit: [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md) schützt nur die VM
+    selbst. Das Testsystem enthält nur erfundene Daten, und in Produktion braucht jede Version eine
+    Freigabe (U23)
 - Es gibt nur eine Instanz und zunächst nur eine Person für die Wartung
   - Umgang damit: Betriebsanleitung (U23), geprobte Wiederherstellung (U24), Vertretung (U28)
 

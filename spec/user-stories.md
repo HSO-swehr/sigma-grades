@@ -1200,7 +1200,8 @@ Braucht: U2, U12, U22, U24
   wiederholtem Aufruf. Ein Test belegt das.
 - `update` bringt ein Produktivsystem nur auf eine ausdrücklich genannte, freigegebene Version mit
   Commit und Digest des Images. Ohne diese Angabe bricht es ab. Auch die Skripte, die dabei als
-  root laufen, stammen aus genau diesem Image.
+  root laufen, stammen aus genau diesem Image. Das gilt auch, wenn die Version keine Datei für das
+  Deployment ändert (ADR 14).
 - Eine kurze Betriebsanleitung im Repository beschreibt:
   - starten, aktualisieren, Backup einspielen
   - Semester umstellen

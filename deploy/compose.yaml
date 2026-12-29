@@ -1,6 +1,7 @@
 # Containers on the test VM and the production VM, see spec/architecture.md, section 7.2.
 #
-# Started by the scripts in this directory, which pass the commit, versions.env and settings.env.
+# Started by the scripts in this directory, which pass the digest of the image of the application,
+# versions.env and settings.env.
 # Both VMs differ only in settings.env.
 name: sigma
 
@@ -22,7 +23,7 @@ services:
       - caddy-config:/config
 
   app:
-    image: &image ${SIGMA_IMAGE:-ghcr.io/hso-swehr/sigma}:${SIGMA_COMMIT:?}
+    image: &image ${SIGMA_IMAGE:-ghcr.io/hso-swehr/sigma}@${SIGMA_DIGEST:?}
     restart: unless-stopped
     environment:
       SIGMA_DB_URL: &url jdbc:postgresql://db:5432/sigma

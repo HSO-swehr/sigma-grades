@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Deploys the newest version from the registry. Started by the timer or by hand.
+#
+#   update            does nothing if the newest version is already running
+#   update --again    deploys it nevertheless, for example after a change of the settings
+#
+# Replaces all scripts in this directory with those of the new version, also this one.
+set -euo pipefail
+dir="$(cd "$(dirname "$0")" && pwd)"
+. "$dir/lib.sh"
+
+case "$*" in
+    ''|--again) ;;
+    *) echo "Usage: $0 [--again]" >&2; exit 2 ;;
+esac
+lock "$@"
+image="$(image)"
+
+report_failures
+[ "${1:-}" != --again ] || touch "$state/pending"
+begin "Neue Version suchen" "Looking for the newest version of $image"
+docker pull --quiet "$image:main"
+label="$(docker image inspect \
+    --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image:main")"
+[[ "$label" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid commit in the image: $label" >&2; exit 1; }
+commit="$label"
+
+if [ "$commit" = "$(read_state current)" ] && [ ! -e "$state/pending" ] &&
+    [ ! -e "$state/incomplete" ]; then
+    echo "$commit is already running"
+    # An earlier run may have failed to look for a new version.
+    [ "$(read_state status)" = ok ] || write_page ok
+    exit 0
+fi
+
+begin "Skripte ersetzen" "Replacing the scripts"
+new="$state/new"
+rm -rf "$new"
+mkdir "$new"
+container="$(docker create "$image:main")"
+copied=true
+docker cp "$container:/app/deploy/." "$new" || copied=false
+docker rm "$container" > /dev/null
+[ "$copied" = true ]
+# Renaming does not change files that are being executed.
+mv -f "$new"/* "$dir/"
+rmdir "$new"
+
+exec "$dir/deploy" "$commit"

@@ -4,7 +4,8 @@
 #   setup [--no-timer]
 #
 # Can be repeated: existing settings are kept, only missing ones are added. With systemd, a timer
-# deploys new versions every 15 minutes, unless --no-timer is given. See README.md.
+# deploys new versions every 15 minutes, unless --no-timer is given. If the newest version needs an
+# approval, the last one is deployed again with the new settings. See README.md.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 . "$dir/lib.sh"
