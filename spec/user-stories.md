@@ -1019,6 +1019,8 @@ ADR 8 · Braucht: U4
 - Rolle, Matrikelnummer und Sitzung richten sich nach der `uid` aus dem LDAP-Eintrag, nicht nach
   der Eingabe. Fehlt diese Kennung im Benutzerverzeichnis, entsteht weder Sitzung noch Benutzer.
 - Ein ungültiges Zertifikat verhindert die Verbindung.
+- In Produktion erreicht `app` das LDAP über ein eigenes Netzwerk (Arch. 7.2). Auf dem Testsystem
+  gibt es dieses Netzwerk nicht.
 - Bei Studenten wird abgelehnt, wenn das LDAP keine, eine ungültige, mehrere oder eine andere
   Matrikelnummer liefert als das Benutzerverzeichnis. Nicht mehr aktive Studenten mit passender
   Nummer und Beschäftigte ohne Matrikelnummer können sich anmelden.

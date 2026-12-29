@@ -42,7 +42,8 @@ cleanup() {
         xargs --no-run-if-empty docker rm --force --volumes > /dev/null
     docker volume ls --quiet --filter label=com.docker.compose.project=sigma |
         xargs --no-run-if-empty docker volume rm > /dev/null
-    docker network rm sigma_default > /dev/null
+    docker network ls --quiet --filter label=com.docker.compose.project=sigma |
+        xargs --no-run-if-empty docker network rm > /dev/null
     docker rm --force --volumes "$registry" > /dev/null
     rm -rf "$work"
     exit "$code"
@@ -69,7 +70,7 @@ publish() {
 }
 
 # Creates an image with another commit: name, commit, optionally a file for the jar. Files in
-# $work/NAME/deploy replace those for the deployment.
+# $work/NAME/deploy replace those for the deployment. The image wants to run as root.
 derive() {
     local files="$work/$1"
     mkdir -p "$files/sigma"
@@ -84,8 +85,8 @@ derive() {
         (cd "$files" && zip --quiet sigma.jar "$3")
     fi
     chmod a+r "$files/sigma.jar"
-    printf 'FROM %s\nCOPY sigma.jar /app/sigma.jar\nLABEL org.opencontainers.image.revision=%s\n' \
-        "$source_image" "$2" > "$files/Dockerfile"
+    printf '%s\n' "FROM $source_image" "USER root" "COPY sigma.jar /app/sigma.jar" \
+        "LABEL org.opencontainers.image.revision=$2" > "$files/Dockerfile"
     [ ! -d "$files/deploy" ] || echo "COPY deploy/ /app/deploy/" >> "$files/Dockerfile"
     docker build --quiet --tag "$1" "$files"
 }
@@ -103,6 +104,14 @@ expect() {
     for text in "$@"; do
         [[ "$content" == *"$text"* ]] || fail "$path does not contain \"$text\": $content"
     done
+}
+
+# Open a TCP connection from the container of the application or of the web server: host, port.
+from_app() {
+    docker exec sigma-app-1 timeout 5 bash -c 'exec 3<> "/dev/tcp/$0/$1"' "$1" "$2" 2> /dev/null
+}
+from_web() {
+    docker exec sigma-web-1 nc -z -w 5 "$1" "$2"
 }
 
 # Logs in with a test user and prints the page that follows. The login form has no CSRF token,
@@ -165,6 +174,22 @@ expect /login "Version: ${second:0:7}" 200
 [ "$(sql "SELECT id FROM smoke_test")" = 42 ] || fail "The data is gone"
 [ "$(sql "SELECT installed_on FROM flyway_schema_history WHERE version = '1'")" = "$migrated" ] ||
     fail "The database was created again"
+
+echo "=== The application reaches the database, but neither this computer nor the internet"
+[ "$(docker exec sigma-app-1 id -u)" = 10001 ] || fail "The image decides who runs in the container"
+from_app db 5432 || fail "The application does not reach the database"
+! from_web db 5432 || fail "The web server reaches the database"
+addresses="$(hostname -I)"
+# The web server shows that the connections would work without the restrictions.
+from_web "${addresses%% *}" "$port" || fail "The web server does not reach this computer"
+from_web 1.1.1.1 443 || fail "The web server does not reach the internet"
+! from_app 1.1.1.1 443 || fail "The application reaches the internet"
+! from_app 169.254.169.254 80 || fail "The application reaches the metadata service"
+for address in $addresses; do
+    # With all addresses of Docker networks, but without IPv6, which the containers do not have.
+    [[ "$address" != *:* ]] || continue
+    ! from_app "$address" "$port" || fail "The application reaches this computer at $address"
+done
 
 echo "=== A lost password is replaced"
 sed -i '/^SIGMA_DB_MIGRATION_PASSWORD=/d' "$dir/settings.env"

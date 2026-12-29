@@ -7,7 +7,12 @@ the VM needs no checkout of the repository. If a new version changes them, it ne
 
 ## Requirements
 
-- Linux on x86 with Docker and Docker Compose 2.24 or later, and `flock` (package `util-linux`)
+- Linux on x86 with `flock` (package `util-linux`)
+- Docker 28.0 or later: older versions cannot create networks from which the VM is unreachable
+  (`gateway_mode_ipv4: isolated` in [compose.yaml](compose.yaml))
+- Docker Compose 2.24 or later
+- 900 MB of memory, that is the sum of the limits in [compose.yaml](compose.yaml). While
+  `update-benutzerdatenbank` runs, up to 512 MB more
 - systemd for the timer. Without it, new versions are deployed by hand
 - Port 443 is free, or another port is set with `SIGMA_PORT` (see [Settings](#settings))
 - Outgoing access to `ghcr.io` and Docker Hub (images of Postgres and Caddy)

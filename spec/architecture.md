@@ -376,6 +376,22 @@ flowchart LR
   Datenbankbenutzer für Migrationen
 - **`backup`:** Backup der Datenbank (Abschnitt 8.10), entsteht mit U24
 
+Das Image der Anwendung kann manipuliert sein (Abschnitt 8.6). Deshalb legt `compose.yaml` den
+Benutzer und die Rechte in den Containern fest, nicht das Image, und jeder Container erreicht nur,
+was er braucht. Dafür gibt es drei Netzwerke:
+
+- **`edge`:** nur `web`, mit dem Port nach außen
+- **`web-app`:** `web` und `app`
+- **`database`:** `app`, `wartung` und `db`
+
+Aus `web-app` und `database` sind weder die VM noch ihre Umgebung oder das Internet erreichbar. In
+Produktion braucht `app` zusätzlich das LDAP. Dafür kommt mit U12 ein weiteres Netzwerk hinzu, nur
+in Produktion und nur für `app`, aus dem die Firewall der VM nur LDAPS zum LDAP der Hochschule
+zulässt.
+
+Arbeitsspeicher und Prozesse aller Container sind begrenzt, damit sigma andere Dienste auf der VM
+nicht verdrängt.
+
 Die Container und die Skripte für das Deployment stehen in [deploy/](../deploy/README.md). Sie sind
 Teil des Images der Anwendung. Ändert eine Version sie, wird sie erst nach einer Freigabe deployt
 ([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)).
@@ -464,7 +480,8 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
   ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen))
 - **Nachträgliches Fälschen:** [ADR 13](ADR/0013-zwei-datenbankbenutzer.md)
 - **Manipuliertes Image:** Freigabe geänderter Skripte und fester Digest
-  ([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)), Restrisiko in Abschnitt 11.1
+  ([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)), eingeschränkte Container und
+  Netzwerke (Abschnitt 7.2), Restrisiko in Abschnitt 11.1
 - **Personenbezogene Daten in Logs:** Abschnitt 8.11
 
 ### 8.7 Oberfläche und Barrierefreiheit

@@ -5,6 +5,20 @@
 # Both VMs differ only in settings.env.
 name: sigma
 
+# Everything that runs code from the image of the application. The image may be manipulated
+# (ADR 14), so nothing here relies on what it defines, for example its user.
+x-application: &application
+  image: ${SIGMA_IMAGE:-ghcr.io/hso-swehr/sigma}@${SIGMA_DIGEST:?}
+  user: "10001:10001"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  # Half of it is for the heap, see JAVA_TOOL_OPTIONS. The JVM needs about 160 MB besides the heap.
+  mem_limit: 512m
+  # Tomcat alone uses up to 200 threads.
+  pids_limit: 400
+
 services:
   web:
     image: caddy:${CADDY_VERSION:?}@${CADDY_IMAGE_DIGEST:?}
@@ -21,11 +35,15 @@ services:
       - ./state/deployment:/srv/deployment:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks: [edge, web-app]
+    mem_limit: 128m
+    pids_limit: 100
 
   app:
-    image: &image ${SIGMA_IMAGE:-ghcr.io/hso-swehr/sigma}@${SIGMA_DIGEST:?}
+    <<: *application
     restart: unless-stopped
     environment:
+      JAVA_TOOL_OPTIONS: &java -XX:MaxRAMPercentage=50
       SIGMA_DB_URL: &url jdbc:postgresql://db:5432/sigma
       SIGMA_DB_USER: sigma_app
       SIGMA_DB_PASSWORD: ${SIGMA_DB_APP_PASSWORD:?}
@@ -33,24 +51,19 @@ services:
       SIGMA_TEST_PASSWORD: ${SIGMA_TEST_PASSWORD:-}
       SIGMA_PRUEFUNGSAMT: ${SIGMA_PRUEFUNGSAMT:-}
       SIGMA_SEMESTER: ${SIGMA_SEMESTER:?}
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    networks: [web-app, database]
 
   # Runs maintenance commands, only on demand: docker compose run --rm wartung COMMAND
   wartung:
-    image: *image
+    <<: *application
     profiles: [wartung]
     environment:
+      JAVA_TOOL_OPTIONS: *java
       SIGMA_DB_URL: *url
       SIGMA_DB_USER: sigma_migration
       SIGMA_DB_PASSWORD: ${SIGMA_DB_MIGRATION_PASSWORD:?}
       SIGMA_LOGIN: *login
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    networks: [database]
 
   db:
     image: postgres:${POSTGRES_MAJOR:?}@${POSTGRES_IMAGE_DIGEST:?}
@@ -79,6 +92,24 @@ services:
       retries: 20
       start_period: 60s
       start_interval: 1s
+    networks: [database]
+    mem_limit: 256m
+    pids_limit: 200
+
+networks:
+  # Publishes the port. The only network with a way out.
+  edge:
+  web-app: &isolated
+    # No way to the internet and to other networks of this computer.
+    internal: true
+    driver: bridge
+    driver_opts:
+      # Without an address of this computer in the network. Otherwise the containers could reach
+      # everything that listens on it, for example SSH. Needs Docker 28.
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    # Would need the same option. Docker can be configured to switch it on for all networks.
+    enable_ipv6: false
+  database: *isolated
 
 volumes:
   db:
