@@ -35,6 +35,8 @@ user stories.
   questions at the start and tests at the end. With `--multi`, several goals are implemented one
   after the other, until one needs the developer. `--help` explains the details.
 - The developer takes responsibility for everything a coding agent writes.
+- Only the developer publishes images and updates the test system, by hand
+  ([deploy/README.md](deploy/README.md)). GitHub only runs the checks.
 - A version only goes to production after the developer has released it.
 
 ## Production and credentials
@@ -68,7 +70,8 @@ A user story is done when all points that apply to it are met.
 - **Criteria:** Every acceptance criterion is met and has at least one automated test, unless it is
   marked *(von Hand)*. Open manual checks are listed in `notes/manual-checks.md`, never in the
   user stories. The directory `notes` is local to the developer and not under version control.
-- **Check command:** `./gradlew check` succeeds.
+- **Check command:** `./gradlew check` succeeds. For changes that affect only the deployment, the
+  tests in `sigma.deploy` without the browser are enough, GitHub runs all of them after the push.
 - **Permissions:** New actions are listed in the table of permissions
   ([requirements, section 2.2](spec/requirements.md#22-rechte)) and have tests for all roles,
   including the forbidden ones.

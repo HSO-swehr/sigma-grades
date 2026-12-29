@@ -1,32 +1,15 @@
 #!/usr/bin/env bash
 # Sets up sigma in this directory and deploys the newest version.
 #
-#   setup [--no-timer]
-#
-# Can be repeated: existing settings are kept, only missing ones are added. With systemd, a timer
-# deploys new versions every 15 minutes, unless --no-timer is given. If the newest version needs an
-# approval, the last one is deployed again with the new settings. See README.md.
+# Can be repeated: existing settings are kept, only missing ones are added. See README.md.
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 . "$dir/lib.sh"
-units="${SIGMA_SYSTEMD_DIR:-/etc/systemd/system}"
 
-case "$*" in
-    '') timer=true ;;
-    --no-timer) timer=false ;;
-    *) echo "Usage: $0 [--no-timer]" >&2; exit 2 ;;
-esac
+[ $# -eq 0 ] || { echo "Usage: $0" >&2; exit 2; }
 # Also held while update runs at the end.
 lock "$@"
 docker compose version > /dev/null || { echo "Docker with Compose is missing" >&2; exit 1; }
-if [ "$timer" = true ] && ! systemctl show-environment > /dev/null 2>&1; then
-    echo "systemd is not available: new versions are only deployed by running $dir/update"
-    timer=false
-fi
-if [ "$timer" = true ] && [ ! -w "$units" ]; then
-    echo "Run $0 as root, otherwise the timer cannot be installed" >&2
-    exit 1
-fi
 
 # ---------- Settings ----------
 
@@ -36,7 +19,7 @@ add_setting() {
     echo "$1=$2" >> "$settings"
 }
 
-touch "$state/pending" "$state/mark"
+touch "$state/mark"
 if [ ! -e "$settings" ]; then
     (umask 077 && echo "# Settings of this installation, explained in README.md." > "$settings")
 fi
@@ -69,32 +52,4 @@ for name in SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PAS
     fi
 done
 
-# ---------- Timer ----------
-
-if [ "$timer" = true ]; then
-    cat > "$units/sigma-update.service" <<END
-[Unit]
-Description=Deploy the newest version of sigma
-Wants=network-online.target
-After=network-online.target docker.service
-
-[Service]
-Type=oneshot
-ExecStart=$dir/update
-TimeoutStartSec=30min
-END
-    cat > "$units/sigma-update.timer" <<END
-[Unit]
-Description=Look for a new version of sigma every 15 minutes
-
-[Timer]
-OnCalendar=*:0/15
-
-[Install]
-WantedBy=timers.target
-END
-    systemctl daemon-reload
-    systemctl enable --now sigma-update.timer
-fi
-
-exec "$dir/update" --again
+exec "$dir/update"

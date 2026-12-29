@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Builds the image of the application from the last commit and publishes it on Docker Hub.
+#
+#   tools/publish-image
+#
+# Runs on the developer's own computer, because the devcontainer has no Docker. Run `docker login`
+# once before. Changes that are not committed are not included.
+set -euo pipefail
+
+[ $# -eq 0 ] || { echo "Usage: $0" >&2; exit 2; }
+cd "$(dirname "$0")/.."
+image=skogsbaer/sigma
+commit="$(git rev-parse HEAD)"
+# update on the VM only accepts such commits, because it gets the scripts from GitHub.
+git merge-base --is-ancestor "$commit" origin/main || { echo "Push the commit first" >&2; exit 1; }
+echo "Building $(git log -1 --format='%h %s')"
+
+# A copy, so that the build does not interfere with the one in the devcontainer.
+copy="$(mktemp -d)"
+trap 'rm -rf "$copy"' EXIT
+git archive "$commit" | tar -x -C "$copy"
+
+"$copy/docker/build.sh" ci
+docker run --rm --init --volume "$copy:/work" --volume sigma-publish-gradle:/home/dev/.gradle \
+    --env "SIGMA_COMMIT=$commit" sigma-ci ./gradlew --no-daemon bootJar
+# The VMs are x86.
+"$copy/docker/build.sh" app --platform linux/amd64 --tag "$image:$commit" --tag "$image:latest"
+
+docker push "$image:$commit"
+docker push "$image:latest"
+echo "Published $commit. Now run update on the test system"

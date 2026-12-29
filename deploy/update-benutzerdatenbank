@@ -11,7 +11,8 @@ dir="$(cd "$(dirname "$0")" && pwd)"
 
 [ $# -eq 0 ] || { echo "Usage: $0" >&2; exit 2; }
 lock "$@"
-select_current
+commit="$(read_state current)"
+[ -n "$commit" ] || { echo "No version has been deployed yet" >&2; exit 1; }
 file="$(setting SIGMA_BENUTZERDATENBANK_FILE)"
 [[ "$file" = /* ]] || {
     echo "$settings: SIGMA_BENUTZERDATENBANK_FILE must be an absolute path" >&2

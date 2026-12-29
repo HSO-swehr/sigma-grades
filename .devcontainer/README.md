@@ -45,7 +45,7 @@ Therefore:
   confirmation for each use.
 - Access the VMs only from a terminal outside the devcontainer.
 - The token in `gh-devcontainer` has neither `workflow` nor `write:packages`: the developer pushes
-  workflows from the host, and only the CI publishes images.
+  workflows and publishes images from the host.
 
 ## Image
 

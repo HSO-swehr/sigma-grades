@@ -8,7 +8,8 @@ System tun soll, steht in den [Anforderungen](../spec/requirements.md) und den
 
 - **Version:** `0f93044` oder neuer. Auf dem Testsystem muss sie schon laufen.
 - **Daten zurücksetzen:** lokal mit `tools/run-local start` (<http://localhost:8080/>), auf dem
-  Testsystem als root mit `reset-test-data`. Während des Tests nicht noch einmal zurücksetzen.
+  Testsystem als root mit `update --reset-test-data`. Während des Tests nicht noch einmal
+  zurücksetzen.
 - **Reihenfolge:** Die Fälle bauen aufeinander auf. Alle in dieser Reihenfolge durchführen.
 - **Drei Anmeldungen gleichzeitig:** Alle Tabs eines Browsers teilen sich eine Anmeldung. Deshalb
   für den Prüfer ein normales Fenster nehmen, für den Studenten ein privates und für das Prüfungsamt

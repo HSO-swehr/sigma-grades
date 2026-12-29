@@ -127,7 +127,7 @@ flowchart LR
 - **Quelle der Personendaten:** noch offen, bisher eine Datei auf der VM
   ([ADR 8](ADR/0008-benutzerverzeichnis.md))
 - **VM zum Backupsystem:** Abschnitt 8.10
-- **VM zur GitHub Container Registry:** HTTPS, ausgehend, für die Images der Anwendung
+- **VM zu GitHub und Docker Hub:** HTTPS, ausgehend, für die Skripte und die Images
 - **VM zum Mailserver:** Benachrichtigungen per E-Mail
 
 ## 4. Lösungsstrategie
@@ -392,9 +392,9 @@ zulässt.
 Arbeitsspeicher und Prozesse aller Container sind begrenzt, damit sigma andere Dienste auf der VM
 nicht verdrängt.
 
-Die Container und die Skripte für das Deployment stehen in [deploy/](../deploy/README.md). Sie sind
-Teil des Images der Anwendung. Ändert eine Version sie, wird sie erst nach einer Freigabe deployt
-([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)).
+Die Container und die Skripte für das Deployment stehen in [deploy/](../deploy/README.md). Jede VM
+hat dafür einen Checkout des Repositorys. Neue Versionen werden von Hand veröffentlicht und
+installiert ([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)).
 
 ### 7.3 Images
 
@@ -402,8 +402,7 @@ Teil des Images der Anwendung. Ändert eine Version sie, wird sie erst nach eine
 - **`sigma-dev`** (Basis `sigma-ci`): zusätzlich die Werkzeuge für die
   Entwicklung. Lokal läuft damit dieselbe Umgebung wie in der CI. Mehr dazu:
   [.devcontainer/README.md](../.devcontainer/README.md)
-- **`sigma`** (Basis Temurin JRE): die Anwendung mit Wartungsbefehlen und den Skripten
-  für das Deployment
+- **`sigma`** (Basis Temurin JRE): die Anwendung mit Wartungsbefehlen
 - **`sigma-backup`** (Basis `postgres`): zusätzlich das Backup-Skript, entsteht mit U24
 
 ## 8. Querschnittliche Konzepte
@@ -479,7 +478,7 @@ Gefahren und wo die Maßnahme dagegen beschrieben ist:
 - **Note bei falscher Person:** Namensabgleich
   ([requirements.md, Abschnitt 4.3](requirements.md#43-bewertungen-hochladen))
 - **Nachträgliches Fälschen:** [ADR 13](ADR/0013-zwei-datenbankbenutzer.md)
-- **Manipuliertes Image:** Freigabe geänderter Skripte und fester Digest
+- **Manipuliertes Image:** Skripte nur aus `main`
   ([ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md)), eingeschränkte Container und
   Netzwerke (Abschnitt 7.2), Restrisiko in Abschnitt 11.1
 - **Personenbezogene Daten in Logs:** Abschnitt 8.11
@@ -603,8 +602,8 @@ Prüfbare Szenarien sind die Kriterien der [User Stories](user-stories.md). Die 
   - Umgang damit: wird im Piloten geprüft (U27)
 - Ein manipuliertes Image kann die Daten von sigma lesen und ändern und die Festplatte der VM füllen
   - Umgang damit: [ADR 14](ADR/0014-ein-image-fuer-test-und-produktion.md) schützt nur die VM
-    selbst. Das Testsystem enthält nur erfundene Daten, und in Produktion braucht jede Version eine
-    Freigabe (U23)
+    selbst. Das Testsystem enthält nur erfundene Daten, und in Produktion läuft nur eine Version,
+    die der Entwickler mit ihrem Digest freigegeben hat (U23)
 - Es gibt nur eine Instanz und zunächst nur eine Person für die Wartung
   - Umgang damit: Betriebsanleitung (U23), geprobte Wiederherstellung (U24), Vertretung (U28)
 

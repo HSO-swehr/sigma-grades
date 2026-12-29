@@ -308,7 +308,8 @@ ist, steht bei der Frage, mit der Stelle, die es bestätigt hat.
 - Kann die Campus IT mit Spring Boot, Postgres und Containern arbeiten, falls sie später die Wartung
   übernimmt?
 - DNS-Name und Zertifikat für den Webserver.
-- Ausgehender Zugriff auf die GitHub Container Registry (zugesagt, auf der VM testen).
+- Ausgehender Zugriff auf GitHub und Docker Hub (zugesagt ist nur die GitHub Container Registry, auf
+  der VM testen).
 - Darf die VM E-Mails über den Mailserver der Hochschule senden, und an welche Adresse?
 - Welches System meldet, wenn die VM selbst ausfällt?
 

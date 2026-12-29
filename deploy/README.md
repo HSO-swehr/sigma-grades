@@ -1,75 +1,81 @@
 # Test system
 
 These files run sigma on a VM with Docker: [compose.yaml](compose.yaml) defines the containers, the
-scripts deploy new versions. They are part of the image of the application under `/app/deploy`, so
-the VM needs no checkout of the repository. If a new version changes them, it needs an
-[approval](#approval).
+scripts deploy new versions. The VM has a checkout of this repository, the image of the application
+comes from Docker Hub (`skogsbaer/sigma`).
+
+Nothing happens on its own. A new version takes two commands:
+
+1. On your own computer, after pushing the commit: `tools/publish-image`
+2. On the VM, as root: `/opt/sigma/deploy/update`
+
+## Publish a version
+
+`tools/publish-image` builds the last commit and publishes it as the newest version. Uncommitted
+changes are not included. Wait until `check` has succeeded for this commit on GitHub.
+
+The script needs Docker and does not run in the devcontainer. Run `docker login` once before.
+
+## Update the test system
+
+```
+/opt/sigma/deploy/update
+/opt/sigma/deploy/update --reset-test-data
+```
+
+Both deploy the newest published version, also if it is already running. The first one keeps the
+data. The second one deletes **all** data and loads the invented people from
+[test_users.csv](../src/main/resources/sigma/test_users.csv) and the Prüfungsblöcke from
+[test_pruefungsbloecke.csv](../src/main/resources/sigma/test_pruefungsbloecke.csv). It refuses if
+the login or the marking of the database is not the one for tests.
+
+`update` switches the checkout to the commit of the image, so do not edit files of the repository on
+the VM. After a failure, correct the cause and run the same command again. There is no automatic
+return to the previous version.
 
 ## Requirements
 
-- Linux on x86 with `flock` (package `util-linux`)
+- Linux on x86 with `git` and `flock` (package `util-linux`)
 - Docker 28.0 or later: older versions cannot create networks from which the VM is unreachable
   (`gateway_mode_ipv4: isolated` in [compose.yaml](compose.yaml))
 - Docker Compose 2.24 or later
 - 900 MB of memory, that is the sum of the limits in [compose.yaml](compose.yaml). While
   `update-benutzerdatenbank` runs, up to 512 MB more
-- systemd for the timer. Without it, new versions are deployed by hand
 - Port 443 is free, or another port is set with `SIGMA_PORT` (see [Settings](#settings))
-- Outgoing access to `ghcr.io` and Docker Hub (images of Postgres and Caddy)
+- Outgoing access to GitHub and Docker Hub
 
 ## Setup
 
-Run as root. `/opt/sigma` is an example, the path must not contain spaces. The image
-is available once you push the main and the build action has finished. These commands trust the
-image that `main` names at this moment.
+Run as root. `/opt/sigma` is an example, the path must not contain spaces. A version has to be
+published before.
 
 ```
-docker pull ghcr.io/hso-swehr/sigma:main
-docker create --name sigma-setup ghcr.io/hso-swehr/sigma:main
-docker cp sigma-setup:/app/deploy /opt/sigma
-docker rm sigma-setup
-/opt/sigma/setup
+git clone https://github.com/HSO-swehr/sigma-grades.git /opt/sigma
+/opt/sigma/deploy/setup
+/opt/sigma/deploy/update --reset-test-data
 ```
 
 `setup` asks for the host name, the kind of login (`test` on the test system) and the current
-semester, creates `settings.env` with random passwords, installs the timer and deploys the newest
-version. It also marks the database as test or production, which cannot be changed afterwards. With
-`--no-timer` it installs no timer.
+semester, creates `settings.env` with random passwords and runs `update`. It also marks the database
+as test or production, which cannot be changed afterwards. The last command loads the test data.
 
-It can be repeated: existing settings are kept and only missing ones are added. Run it again if
+`setup` can be repeated: existing settings are kept and only missing ones are added. Run it again if
+`/deployment` says that a setting is missing.
 
-- `/deployment` says that a setting is missing,
-- the commit message of a version says so, for example because the timer has changed,
-- you have changed `settings.env`. This restarts the application.
-
-At the end, `setup` runs `update --again`. If the newest version needs an [approval](#approval),
-this deploys the last version again, so that the settings take effect, and the newest one keeps
-waiting. If there is no last version yet, run `update --approve` afterwards.
+If a faulty version breaks `update` itself, push the correction and publish it. Then run `git fetch`
+and `git checkout origin/main` in `/opt/sigma`, and `update` again.
 
 ## Everyday use
 
-- **New version:** push to `main`. The timer looks for a new image every 15 minutes.
-  `/opt/sigma/update` does the same immediately. If the version changes no file in `deploy/` and not
-  `docker/versions.env`, nothing else is necessary. Otherwise it needs an [approval](#approval).
-- **Result:** the page `/deployment` shows version, time and result of the last deployment, or that
-  a version waits for an approval. If a deployment fails after the application was stopped, every
-  URL shows this page. The next run tries again. There is no automatic return to the previous
-  version.
-- **Reason of a failure:** `journalctl -u sigma-update`, or the output of `update`
+- **State:** the page `/deployment` shows version, time and result of the last deployment. While the
+  application is not running, every URL shows this page.
 - **Logs of the containers:** `docker compose -p sigma logs`
 - **Log in:** with a Kennung from
   [test_users.csv](../src/main/resources/sigma/test_users.csv) or an imported file. The password is
   the same for everyone, see `SIGMA_TEST_PASSWORD`.
-- **Reset the test data:** `/opt/sigma/reset-test-data` deletes **all** data, runs the migrations
-  again and loads the invented people from
-  [test_users.csv](../src/main/resources/sigma/test_users.csv) and the Prüfungsblöcke from
-  [test_pruefungsbloecke.csv](../src/main/resources/sigma/test_pruefungsbloecke.csv). The version
-  stays the same. A deployment never loads test data, so run this once after the setup. It refuses
-  if the login or the marking of the database is not the one for tests. It also refuses after a
-  failed deployment or an interrupted reset. Then run `setup` first.
 - **Add or update people:** put a CSV file in the format of
   [user story U3](../spec/user-stories.md#u3-benutzerdatenbank-aus-datei-füllen) at the path of the
-  setting `SIGMA_BENUTZERDATENBANK_FILE` and run `/opt/sigma/update-benutzerdatenbank`. The
+  setting `SIGMA_BENUTZERDATENBANK_FILE` and run `/opt/sigma/deploy/update-benutzerdatenbank`. The
   application keeps running.
   - People who are missing in the file stay unchanged.
   - **Success:** the output says "Added or updated ... people", and the file is deleted.
@@ -95,35 +101,10 @@ waiting. If there is no last version yet, run `update --approve` afterwards.
   - Write a new file under a different name first and then rename it, so that no incomplete file is
     imported.
 
-## Approval
-
-The files in this directory run as root or control the containers. So a new version that changes
-them, in content or permissions, is neither installed nor deployed on its own
-([ADR 14](../spec/ADR/0014-ein-image-fuer-test-und-produktion.md)). The old version keeps running,
-and `/deployment` shows "Freigabe nötig". Your own files `settings.env`, `certs/` and `state/` do
-not count. To approve the version, run in a terminal:
-
-```
-/opt/sigma/update --approve
-```
-
-- It shows all changes, then the commit and the digest of the image, and asks for a confirmation.
-  With `yes`, it installs exactly these files and deploys exactly this image, even if there is a
-  newer one in the meantime. With any other answer, nothing changes.
-- Compare the changes with those in the repository since the last approval. Do not approve anything
-  that you do not find there: then somebody else has published the image.
-- Control characters are printed visibly, for example `^[` for escape. Umlauts look like `M-CM-<`.
-- As long as the question is open, the timer waits.
-- If the version needs a new setting, the deployment fails afterwards, and `/deployment` says so.
-  Run `setup` then.
-
-If `/deployment` says that the image was rejected ("abgelehnt"), it contains something other than
-plain files, for example a symbolic link. This cannot be approved. The repository does not contain
-anything like this, so find out who has published the image.
-
 ## Settings
 
-`settings.env` contains one `NAME=value` per line, without quotes. It is never overwritten.
+`settings.env` contains one `NAME=value` per line, without quotes. It is never overwritten. After a
+change, run `setup`.
 
 - **`SIGMA_HOST`:** host name under which browsers reach the VM
 - **`SIGMA_LOGIN`:** `test` for test users and the label "TESTSYSTEM", `ldap` for the LDAP of the
@@ -147,31 +128,6 @@ anything like this, so find out who has published the image.
 - **`SIGMA_BENUTZERDATENBANK_FILE`** (optional): absolute path of the CSV file for
   `update-benutzerdatenbank`, not in `state/`. Only this script reads it, so `setup` is
   not necessary afterwards
-- **`SIGMA_IMAGE`** (optional): a different image, only used by `tools/smoke-test`
-
-## Repair
-
-If a faulty version breaks `update` itself, fetch the scripts again. Settings and data are kept.
-Here, you are the one who checks the files. First look at the changes:
-
-```
-mkdir -m 700 /root/sigma-new
-docker pull ghcr.io/hso-swehr/sigma:main
-docker create --name sigma-setup ghcr.io/hso-swehr/sigma:main
-docker cp sigma-setup:/app/deploy /root/sigma-new
-docker rm sigma-setup
-diff --recursive --no-dereference --text --unified /opt/sigma /root/sigma-new/deploy | cat -v
-ls -l /opt/sigma /root/sigma-new/deploy
-```
-
-It is normal that `settings.env`, `certs` and `state` exist only in `/opt/sigma`. If all other
-changes are in the repository as well, install them:
-
-```
-cp --no-dereference --preserve=mode /root/sigma-new/deploy/* /opt/sigma
-rm -r /root/sigma-new
-/opt/sigma/setup
-```
 
 # Production
 

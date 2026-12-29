@@ -28,7 +28,7 @@ der Übersicht.
 **Bis zum Produktivstart: MVP**
 
 - [x] U1 Projektgerüst mit einem Prüfbefehl
-- [x] U2 Testsystem mit automatischem Deployment
+- [x] U2 Testsystem
 - [x] U3 Benutzerdatenbank aus Datei füllen
 - [x] U4 Testlogin, Rollen und Sitzungen
 - [x] U5 Events speichern und lesen
@@ -93,16 +93,17 @@ prüfen können. Arch. 5.1, 7.3, 8.8
   des Devcontainers erreichbar. `tools/run-local stop` beendet sie.
 - GitHub Actions führt bei jedem Push `./gradlew check` aus. *(von Hand)*
 
-### U2 Testsystem mit automatischem Deployment
+### U2 Testsystem
 
-Als Entwickler möchte ich den aktuellen Stand immer im Browser sehen, damit ich Fehler früh bemerke.
+Als Entwickler möchte ich einen Stand mit einem Befehl auf ein Testsystem bringen, damit ich Fehler
+früh bemerke.
 Arch. 7.1, 7.2, 8.9 · ADR 13, ADR 14 · Braucht: U1
 
 - Images und Deployment des Testsystems funktionieren wie in ADR 14. *(von Hand)*
-- Schlägt ein Schritt der CI fehl, entsteht kein Image. *(von Hand)*
+- Ein Befehl veröffentlicht den letzten Commit, ein zweiter installiert ihn auf der VM. *(von Hand)*
 - Vor dem Start einer neuen Version laufen die Migrationen wie in ADR 13. *(von Hand)*
 - Ein fehlgeschlagenes Deployment ist sichtbar. *(von Hand)*
-- Die Daten bleiben beim Deployment erhalten. *(von Hand)* Ein Befehl setzt sie auf die
+- Die Daten bleiben beim Deployment erhalten. *(von Hand)* Ein Schalter setzt sie dabei auf die
   Ausgangsdaten zurück. Zunächst genügt dafür ein kleiner Testbestand, ab U3 kommen die Personen aus
   der Testdatei.
 - Jede Seite zeigt den Commit. *(von Hand)*
@@ -1198,12 +1199,9 @@ Braucht: U2, U12, U22, U24
 - Das Backup aus U24 läuft auf der Produktiv-VM, der erste Lauf ist geprüft. *(von Hand)*
 - Für die Zugangsdaten sind [CONTRIBUTING.md](../CONTRIBUTING.md#production-and-credentials),
   Arch. 7.1 und ADR 13 eingehalten. *(von Hand)*
-- Mit `SIGMA_LOGIN=ldap` richtet `setup` keinen Timer ein und entfernt einen vorhandenen, auch bei
-  wiederholtem Aufruf. Ein Test belegt das.
 - `update` bringt ein Produktivsystem nur auf eine ausdrücklich genannte, freigegebene Version mit
   Commit und Digest des Images. Ohne diese Angabe bricht es ab. Auch die Skripte, die dabei als
-  root laufen, stammen aus genau diesem Image. Das gilt auch, wenn die Version keine Datei für das
-  Deployment ändert (ADR 14).
+  root laufen, stammen aus genau diesem Commit.
 - Eine kurze Betriebsanleitung im Repository beschreibt:
   - starten, aktualisieren, Backup einspielen
   - Semester umstellen
@@ -1215,9 +1213,6 @@ Braucht: U2, U12, U22, U24
 
 **Bei der Planung zu klären**
 
-- Wer einen Branch pushen kann, kann ein Image unter jedem Tag veröffentlichen (ADR 14). Prüft der
-  Entwickler vor der Freigabe einer Version mit einem Herkunftsnachweis von GitHub, dass ihr Image
-  von `main` stammt?
 - Optional: `header Strict-Transport-Security` im Caddyfile, sobald das echte Zertifikat da ist.
 - `/deployment` ist ohne Login sichtbar. Bisher zeigt die Seite nur feste Texte, die Zeit und den
   Commit. Das soll eine Regel werden: keine Ausgabe eines Befehls und keine Einstellung auf dieser
@@ -1234,9 +1229,8 @@ Als Betrieb möchte ich Probleme erfahren, bevor Benutzer sie melden. Arch. 8.11
 Braucht: U12, U22 bis U24
 
 - Benachrichtigt wird bei: voller Festplatte, fehlendem oder altem Backup, ablaufendem Zertifikat,
-  Abweichung vom Eventlog, abgelehntem Login wegen der Matrikelnummer und fehlgeschlagenem
-  Deployment des Testsystems. Falls U21 umgesetzt ist, auch bei veralteter Benutzerdatenbank,
-  Konflikten darin und abgebrochener Aktualisierung.
+  Abweichung vom Eventlog und abgelehntem Login wegen der Matrikelnummer. Falls U21 umgesetzt ist,
+  auch bei veralteter Benutzerdatenbank, Konflikten darin und abgebrochener Aktualisierung.
 - Vorläufige Grenzen, alle einstellbar:
 
   | Überwacht         | Benachrichtigung bei             |

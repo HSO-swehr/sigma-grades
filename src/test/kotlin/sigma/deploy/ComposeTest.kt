@@ -8,7 +8,7 @@ import org.yaml.snakeyaml.Yaml
 import java.nio.file.Path
 import kotlin.io.path.readText
 
-/** What a manipulated image must not reach. tools/smoke-test tries it out with real containers. */
+/** What a manipulated image must not reach. */
 class ComposeTest {
     private val compose: Map<String, Map<String, Map<String, Any?>?>> =
         Yaml().load(Path.of("deploy/compose.yaml").readText().replace("name: sigma\n", ""))

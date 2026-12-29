@@ -1,188 +1,39 @@
 #!/usr/bin/env bash
-# Deploys the newest version from the registry. Started by the timer or by hand.
+# Deploys the newest published version, also if it is already running.
 #
-#   update            does nothing if the newest version is already running
-#   update --again    deploys it nevertheless, for example after a change of the settings
-#   update --approve  shows how the newest version changes the files in this directory, asks for
-#                     confirmation, installs the files and deploys the version
+#   update                    keeps the data
+#   update --reset-test-data  deletes all data afterwards and loads the test data
 #
-# The files in this directory run as root or control the containers. Whoever can publish an image
-# must not get root on this computer (ADR 14). So files from an image are only installed with
-# --approve, and nothing from the image runs outside of a container before. If a new version changes
-# the files, it waits, and the old version keeps running. With --again, or after a failure, the last
-# version is then deployed again with the installed files.
+# Switches the checkout of the repository to the commit of the image. So the scripts always match
+# the application, and nothing from the image runs outside of a container (ADR 14).
 set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 . "$dir/lib.sh"
 
 case "$*" in
-    ''|--again|--approve) ;;
-    *) echo "Usage: $0 [--again|--approve]" >&2; exit 2 ;;
+    ''|--reset-test-data) ;;
+    *) echo "Usage: $0 [--reset-test-data]" >&2; exit 2 ;;
 esac
-mode="${1:-}"
-# The timer has no terminal, so it can never approve anything.
-if [ "$mode" = --approve ] && ! { [ -t 0 ] && [ -t 1 ]; }; then
-    echo "$0 --approve needs a terminal, because a person has to confirm the changes" >&2
-    exit 1
-fi
 lock "$@"
-image="$(image)"
-new="$state/new/deploy"
+report_failures
 
-# ---------- Files of the image ----------
+begin "Neue Version herunterladen" "Downloading the newest version of $image"
+docker pull --quiet "$image:latest"
+label="$(docker image inspect \
+    --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image:latest")"
+[[ "$label" =~ ^[0-9a-f]{40}$ ]] || { echo "The image names no commit" >&2; exit 1; }
+commit="$label"
+# Only on this computer, compose.yaml uses this tag.
+docker tag "$image:latest" "$image:$commit"
 
-# Copies the files for the deployment out of the image to $new and sets $names. Until they are
-# approved, they may come from an attacker: only regular files directly in the directory are
-# accepted, and none that would replace something local.
-fetch_files() {
-    local container copied=true file name mode
-    rm -rf "$state/new"
-    mkdir -m 700 "$state/new"
-    # The container is never started.
-    container="$(docker create "$image@$digest")"
-    docker cp "$container:/app/deploy" "$new" || copied=false
-    docker rm --volumes "$container" > /dev/null
-    [ "$copied" = true ]
-    # A symbolic link would lead to a directory of this computer.
-    [ ! -L "$new" ] && [ -d "$new" ] || reject "/app/deploy is not a directory"
-
-    names=()
-    while IFS= read -r -d '' file; do
-        name="${file##*/}"
-        mode="$(stat --format %a "$file")"
-        [ ! -L "$file" ] && [ -f "$file" ] || reject "$(printf '%q is not a file' "$name")"
-        case "$name" in
-            settings.env|certs|state) reject "$name must not be part of the image" ;;
-            [!A-Za-z0-9]*|*[!A-Za-z0-9._-]*)
-                reject "$(printf 'the file name %q is not allowed' "$name")" ;;
-        esac
-        # Four digits: runs with the permissions of its owner, no matter who starts it.
-        [[ "$mode" =~ ^[0-7]{3}$ ]] || reject "$name has the permissions $mode"
-        names+=("$name")
-    done < <(find "$new" -mindepth 1 -maxdepth 1 -print0 | LC_ALL=C sort -z)
-}
-
-reject() {
-    echo "The image was rejected: $1" >&2
-    hint="Das Image enthält unzulässige Dateien und wurde abgelehnt."
+begin "Skripte aktualisieren" "Switching the checkout to $commit"
+git -C "$dir" fetch --quiet origin main
+# The scripts run as root, so the image must not choose a commit from anywhere else.
+git -C "$dir" merge-base --is-ancestor "$commit" origin/main || {
+    echo "$commit is not on main on GitHub, push it first" >&2
+    hint="Der Commit ist nicht auf GitHub."
     exit 1
 }
+git -C "$dir" checkout --quiet --detach "$commit"
 
-# Sets $changes to the names of all files that differ from the installed ones. Local files such as
-# settings.env do not count.
-find_changes() {
-    local name
-    changes=()
-    for name in "${names[@]}"; do
-        if [ ! -f "$dir/$name" ] || ! cmp --silent "$dir/$name" "$new/$name" ||
-            [ "$(stat --format %a "$dir/$name")" != "$(stat --format %a "$new/$name")" ]; then
-            changes+=("$name")
-        fi
-    done
-    while read -r name; do
-        [ -e "$new/$name" ] || [ ! -e "$dir/$name" ] || changes+=("$name")
-    done < <(read_state files)
-}
-
-# Prints all changes. cat makes control characters visible, which could otherwise hide lines.
-show_changes() {
-    local name old file
-    for name in "${changes[@]}"; do
-        old="$dir/$name"
-        file="$new/$name"
-        echo
-        if [ ! -e "$old" ]; then
-            old=/dev/null
-            echo "=== $name: added with the permissions $(stat --format %a "$file")"
-        elif [ ! -e "$file" ]; then
-            file=/dev/null
-            echo "=== $name: removed"
-        else
-            echo "=== $name: permissions $(stat --format %a "$old")" \
-                "-> $(stat --format %a "$file")"
-        fi
-        diff --text --unified --label "$name (installed)" --label "$name (new)" \
-            "$old" "$file" || [ $? -eq 1 ]
-    done | cat -v
-}
-
-# Installs the files that show_changes has shown.
-install_changes() {
-    local name
-    for name in "${changes[@]}"; do
-        if [ -e "$new/$name" ]; then
-            # Creates a new file with nothing but the content and the permissions that were shown.
-            install --mode "$(stat --format %a "$new/$name")" "$new/$name" "$state/new/file"
-            # Renaming does not change files that are being executed.
-            mv -fT "$state/new/file" "$dir/$name"
-        else
-            rm -f "$dir/$name"
-        fi
-    done
-}
-
-# ---------- Update ----------
-
-report_failures
-[ "$mode" != --again ] || touch "$state/pending"
-begin "Neue Version suchen" "Looking for the newest version of $image"
-pin main
-rm -f "$state/approval"
-
-if [ "$digest" = "$(read_state digest)" ] && [ ! -e "$state/pending" ] &&
-    [ ! -e "$state/incomplete" ]; then
-    echo "$commit is already running"
-    # An earlier run may have failed to look for a new version.
-    [ "$(read_state status)" = ok ] || write_page ok
-    exit 0
-fi
-
-begin "Dateien für das Deployment prüfen" "Checking the files for the deployment"
-fetch_files
-find_changes
-[ ${#changes[@]} -eq 0 ] || echo "$commit" > "$state/approval"
-
-if [ ${#changes[@]} -gt 0 ] && [ "$mode" = --approve ]; then
-    # A refusal is not a failed deployment.
-    trap - EXIT TERM INT
-    show_changes
-    echo
-    echo "Version $commit ($digest)"
-    echo "changes these files, which run as root or control the containers: ${changes[*]}"
-    read -r -p "Install them and deploy the version? Enter yes: " answer || answer=""
-    if [ "$answer" != yes ]; then
-        rm -rf "$state/new"
-        echo "Nothing was installed or deployed"
-        exit 1
-    fi
-    report_failures
-    begin "Dateien für das Deployment ersetzen" "Installing the files"
-    install_changes
-    rm "$state/approval"
-    changes=()
-fi
-
-rm -rf "$state/new"
-if [ ${#changes[@]} -eq 0 ]; then
-    printf '%s\n' "${names[@]}" > "$state/files"
-    exec "$dir/deploy" "$commit" "$digest"
-fi
-
-explain() {
-    echo "Version $commit was not deployed, because it changes: ${changes[*]}"
-    echo "To see and approve the changes, run $dir/update --approve"
-}
-explain
-if [ -e "$state/pending" ] || [ -e "$state/incomplete" ]; then
-    last="$(read_state pending)"
-    [ -n "$last" ] || last="$(read_state current) $(read_state digest)"
-    if [ "$last" != " " ]; then
-        echo "Deploying the last version again"
-        # From here on, deploy reports failures.
-        trap - EXIT TERM INT
-        # shellcheck disable=SC2086 # commit and digest
-        "$dir/deploy" $last
-        explain
-    fi
-fi
-write_page waiting
+exec "$dir/deploy" "$commit" "$@"

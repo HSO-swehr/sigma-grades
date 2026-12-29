@@ -1,9 +1,4 @@
 # Runs ./gradlew check in the image sigma-ci, the same environment as in the devcontainer.
-# On main, it then builds the image of the application from the checked jar, tries it out and
-# publishes it (spec/ADR/0014).
-#
-# Only jobs that run on main may write packages, so a branch cannot publish anything by mistake. It
-# is no protection against an attack: whoever can push a branch can change this file in it.
 name: check
 
 on: push
@@ -34,7 +29,7 @@ jobs:
           if ! docker manifest inspect "$image" > /dev/null; then
               docker/build.sh ci --tag "$image" \
                   --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
-              # Several attempts for the same reason as in the job publish.
+              # The registry sometimes answers "unknown blob" for a layer it has just received.
               for attempt in 1 2 3; do
                   if docker push "$image"; then break; fi
                   [ "$attempt" -lt 3 ]
@@ -52,8 +47,6 @@ jobs:
     permissions:
       contents: read
       packages: read
-    outputs:
-      image-id: ${{ steps.save.outputs.image-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -88,106 +81,3 @@ jobs:
       - name: Give the files back to the runner
         if: always()
         run: sudo chown -R "$(id -u):$(id -g)" ~/gradle-home .
-
-      # Everything below only runs on main and only if all steps above have succeeded.
-      - name: Build the image of the application
-        if: github.ref == 'refs/heads/main'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          app="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma"
-          echo "APP=$app" >> "$GITHUB_ENV"
-          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          # The cache reuses unchanged layers, so that the test system only downloads new ones.
-          docker/build.sh app --platform linux/amd64 --tag "$app:$GITHUB_SHA" \
-              --cache-from "type=registry,ref=$app:main" --cache-to type=inline \
-              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
-          docker logout ghcr.io
-
-      - name: Smoke test of the image
-        if: github.ref == 'refs/heads/main'
-        run: tools/smoke-test "$APP:$GITHUB_SHA"
-
-      - name: Save the tested image for the job publish
-        if: github.ref == 'refs/heads/main'
-        id: save
-        run: |
-          docker save "$APP:$GITHUB_SHA" | gzip --fast > "$RUNNER_TEMP/image.tar.gz"
-          id="$(docker image inspect --format '{{.Id}}' "$APP:$GITHUB_SHA")"
-          echo "image-id=$id" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref == 'refs/heads/main'
-        with:
-          name: image
-          path: ${{ runner.temp }}/image.tar.gz
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
-
-  # Publishes exactly the image that the job check has tested. Executes nothing from the repository
-  # or the image.
-  publish:
-    needs: check
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      packages: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: image
-      - name: Publish the image of the application
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE_ID: ${{ needs.check.outputs.image-id }}
-        run: |
-          app="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma"
-          image="$app:$GITHUB_SHA"
-          docker load --input image.tar.gz
-          if [ "$(docker image inspect --format '{{.Id}}' "$image")" != "$IMAGE_ID" ]; then
-              echo "This is not the tested image" >&2
-              exit 1
-          fi
-          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          # A saved image does not say which layers the registry already has. Without this, Docker
-          # uploads all of them again, and the test system downloads them again.
-          docker pull --quiet "$app:main" || echo "There is no earlier image"
-          # The registry sometimes answers "unknown blob" for a layer it has just received. The next
-          # attempt only uploads what is still missing.
-          for attempt in 1 2 3; do
-              if docker push "$image"; then break; fi
-              [ "$attempt" -lt 3 ]
-              sleep 20
-          done
-          docker logout ghcr.io
-
-  # Tells the test system which image is the newest. Runs may finish in a different order than their
-  # pushes, so only one of these jobs runs at a time, and each determines the newest image itself.
-  # GitHub cancels a waiting job if another one starts to wait. That is harmless: the later one also
-  # sees the image of the cancelled run.
-  move-main-tag:
-    needs: publish
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      packages: write
-    concurrency:
-      group: move-main-tag
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # The script comes from the checked commit of this run. It reads the history of main,
-          # but executes nothing from later commits.
-          fetch-depth: 0
-      - name: Move the tag main to the newest image
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          tools/move-main-tag "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma"
-          docker logout ghcr.io

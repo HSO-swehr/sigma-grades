@@ -1,10 +1,12 @@
-# Image of the application with its maintenance commands and the scripts for the VMs. Built with
-# `docker/build.sh app` from the jar that Gradle has created before. See spec/ADR/0014.
+# Image of the application with its maintenance commands. Built with `docker/build.sh app` from the
+# jar that Gradle has created before. See spec/ADR/0014.
 
 ARG JAVA_VERSION
 ARG JRE_IMAGE_DIGEST
 
-FROM eclipse-temurin:${JAVA_VERSION}-jre-noble@${JRE_IMAGE_DIGEST} AS layers
+# The result is the same on every platform, so this runs without emulation.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:${JAVA_VERSION}-jre-noble@${JRE_IMAGE_DIGEST} \
+    AS layers
 WORKDIR /layers
 COPY build/libs/sigma.jar .
 RUN java -Djarmode=tools -jar sigma.jar extract --layers --destination extracted
@@ -16,8 +18,6 @@ WORKDIR /app
 COPY --from=layers /layers/extracted/dependencies/ ./
 COPY --from=layers /layers/extracted/spring-boot-loader/ ./
 COPY --from=layers /layers/extracted/snapshot-dependencies/ ./
-COPY docker/versions.env ./deploy/
-COPY deploy/ ./deploy/
 COPY --from=layers /layers/extracted/application/ ./
 
 ARG COMMIT

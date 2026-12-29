@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Deploys one version: migrates the database and starts the application (ADR 13, ADR 14).
+# Migrates the database and starts the application (ADR 13). Started by update, which has downloaded
+# the image and the scripts.
 #
-#   deploy COMMIT [DIGEST]
-#
-# Uses the installed scripts, whatever the image contains. update passes the digest of the image it
-# has checked. Without a digest, the tag COMMIT decides which image is deployed.
+#   deploy COMMIT [--reset-test-data]
 #
 # After a failure there is no automatic return to the previous version. The page /deployment shows
 # the failed step.
@@ -12,25 +10,14 @@ set -euo pipefail
 dir="$(cd "$(dirname "$0")" && pwd)"
 . "$dir/lib.sh"
 
-if ! [[ $# -ge 1 && $# -le 2 && "$1" =~ ^[0-9a-f]{40}$ ]] ||
-    ! [[ $# -eq 1 || "$2" =~ $digest_format ]]; then
-    echo "Usage: $0 COMMIT [DIGEST] (40 characters, sha256:...)" >&2
+[[ "$*" =~ ^[0-9a-f]{40}(\ --reset-test-data)?$ ]] || {
+    echo "Usage: $0 COMMIT [--reset-test-data]" >&2
     exit 2
-fi
+}
 lock "$@"
 commit="$1"
-digest="${2:-}"
-image="$(image)"
-
+reset="${2:-}"
 report_failures
-echo "$commit $digest" > "$state/pending"
-begin "Neue Version herunterladen" "Downloading $commit"
-if [ -n "$digest" ]; then
-    docker pull --quiet "$image@$digest"
-else
-    pin "$commit"
-    echo "$commit $digest" > "$state/pending"
-fi
 
 begin "Einstellungen prüfen" "Checking the settings"
 names="SIGMA_HOST SIGMA_LOGIN SIGMA_SEMESTER"
@@ -51,6 +38,11 @@ case "$(setting SIGMA_LOGIN)" in
         exit 1
         ;;
 esac
+if [ -n "$reset" ] && [ "$(setting SIGMA_LOGIN)" != test ]; then
+    echo "$settings: the data can only be reset with SIGMA_LOGIN=test" >&2
+    hint="Daten werden nur auf einem Testsystem zurückgesetzt."
+    exit 1
+fi
 if ! [[ "$(setting SIGMA_SEMESTER)" =~ $semester_format ]]; then
     echo "$settings: SIGMA_SEMESTER must look like 2026-SS or 2026-WS" >&2
     hint="Die Einstellung SIGMA_SEMESTER ist ungültig."
@@ -83,6 +75,11 @@ if [ -e "$state/mark" ]; then
     rm "$state/mark"
 fi
 
+if [ -n "$reset" ]; then
+    begin "Testdaten zurücksetzen" "Resetting the test data"
+    wartung reset-test-data
+fi
+
 start_app
 
 current="$(read_state current)"
@@ -90,15 +87,13 @@ if [ -n "$current" ] && [ "$current" != "$commit" ]; then
     echo "$current" > "$state/previous"
 fi
 echo "$commit" > "$state/current"
-echo "$digest" > "$state/digest"
-rm -f "$state/pending"
 write_page ok
 echo "Deployed $commit"
 
 previous="$(read_state previous)"
 docker image ls --format '{{.Repository}}:{{.Tag}}' "$image" | while read -r old; do
     case "$old" in
-        "$image:$commit"|"$image:$previous"|"$image:main"|*'<none>') ;;
+        "$image:$commit"|"$image:$previous"|"$image:latest"|*'<none>') ;;
         *) docker image rm "$old" ;;
     esac
 done || echo "Old images could not be removed" >&2
