@@ -26,8 +26,9 @@ user stories.
 
 ## Workflow
 
-- Commit directly to `main`, without pull requests for now (as of 2026-12-22). Later, `main` will be
-  protected on GitHub.
+- The developer, and agents working for the developer, commit directly to `main`. A rule on GitHub
+  protects `main`: everyone else needs a pull request with one approval and a successful `check`.
+  Its branch has to be in this repository, because `check` does not run for forks.
 - Tasks and their order are defined in the [user stories](spec/user-stories.md).
 - [tools/impl-review-test](tools/impl-review-test) lets agents implement a task, review it and start
   the result locally: `tools/impl-review-test "Implement user story U5"`. The developer answers

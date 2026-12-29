@@ -615,7 +615,6 @@ Weitere offene Fragen an die Hochschule stehen in
 
 Bewusst zurückgestellt sind:
 
-- Schutz von `main` in GitHub ([CONTRIBUTING.md](../CONTRIBUTING.md#workflow))
 - LDAP als Benutzerverzeichnis (S3)
 - Löschen personenbezogener Daten nach Ablauf der Fristen (S4)
 

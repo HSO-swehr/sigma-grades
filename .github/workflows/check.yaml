@@ -1,22 +1,58 @@
 # Runs ./gradlew check in the image sigma-ci, the same environment as in the devcontainer.
 # On main, it then builds the image of the application from the checked jar, tries it out and
 # publishes it (spec/ADR/0014).
+#
+# Only jobs that run on main may write packages, so a branch cannot publish anything by mistake. It
+# is no protection against an attack: whoever can push a branch can change this file in it.
 name: check
 
 on: push
 
 permissions:
   contents: read
-  packages: write # for the images sigma-ci and sigma
 
 jobs:
+  # Publishes the environment for the next job if its definition has changed. Later runs on all
+  # branches use it.
+  ci-image:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Publish the image sigma-ci if it does not exist yet
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # The same name as in the job check.
+          hash="$(cat docker/Dockerfile docker/versions.env | sha256sum | cut -c1-16)"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma-ci:$hash"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if ! docker manifest inspect "$image" > /dev/null; then
+              docker/build.sh ci --tag "$image" \
+                  --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+              docker push "$image"
+          fi
+          docker logout ghcr.io
+
   check:
+    needs: ci-image
+    # Also on branches, where the job above is skipped.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      image-id: ${{ steps.save.outputs.image-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Get the image sigma-ci, build it only if its definition has changed
+      - name: Get the image sigma-ci, build it only if it has not been published
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -24,11 +60,7 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma-ci:$hash"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
           echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          if ! docker pull "$image"; then
-              docker/build.sh ci --tag "$image" \
-                  --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
-              docker push "$image"
-          fi
+          docker pull "$image" || docker/build.sh ci --tag "$image"
           docker logout ghcr.io
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -71,13 +103,49 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: tools/smoke-test "$APP:$GITHUB_SHA"
 
-      - name: Publish the image of the application
+      - name: Save the tested image for the job publish
         if: github.ref == 'refs/heads/main'
+        id: save
+        run: |
+          docker save "$APP:$GITHUB_SHA" | gzip --fast > "$RUNNER_TEMP/image.tar.gz"
+          id="$(docker image inspect --format '{{.Id}}' "$APP:$GITHUB_SHA")"
+          echo "image-id=$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  # Publishes exactly the image that the job check has tested. Executes nothing from the repository
+  # or the image.
+  publish:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+      - name: Publish the image of the application
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_ID: ${{ needs.check.outputs.image-id }}
         run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sigma:$GITHUB_SHA"
+          docker load --input image.tar.gz
+          if [ "$(docker image inspect --format '{{.Id}}' "$image")" != "$IMAGE_ID" ]; then
+              echo "This is not the tested image" >&2
+              exit 1
+          fi
           echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push "$APP:$GITHUB_SHA"
+          docker push "$image"
           docker logout ghcr.io
 
   # Tells the test system which image is the newest. Runs may finish in a different order than their
@@ -85,10 +153,13 @@ jobs:
   # GitHub cancels a waiting job if another one starts to wait. That is harmless: the later one also
   # sees the image of the cancelled run.
   move-main-tag:
-    needs: check
+    needs: publish
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
     concurrency:
       group: move-main-tag
       cancel-in-progress: false

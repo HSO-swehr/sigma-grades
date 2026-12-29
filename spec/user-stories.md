@@ -1215,11 +1215,9 @@ Braucht: U2, U12, U22, U24
 
 **Bei der Planung zu klären**
 
-- Der Workflow der CI läuft für jeden Branch mit einem Token, das Pakete schreiben darf
-  (`.github/workflows/check.yaml`). Wer einen Branch pushen kann, kann also ein Image unter dem Tag
-  `main` veröffentlichen, und dessen Skripte laufen als root auf einer VM, die `main` folgt. Mit
-  dieser Story werden die Rechte der CI und der Registry durchgesehen. Das ist gelesen, nicht
-  ausprobiert.
+- Wer einen Branch pushen kann, kann ein Image unter jedem Tag veröffentlichen (ADR 14). Prüft der
+  Entwickler vor der Freigabe einer Version mit einem Herkunftsnachweis von GitHub, dass ihr Image
+  von `main` stammt?
 - Optional: `header Strict-Transport-Security` im Caddyfile, sobald das echte Zertifikat da ist.
 - `/deployment` ist ohne Login sichtbar. Bisher zeigt die Seite nur feste Texte, die Zeit und den
   Commit. Das soll eine Regel werden: keine Ausgabe eines Befehls und keine Einstellung auf dieser

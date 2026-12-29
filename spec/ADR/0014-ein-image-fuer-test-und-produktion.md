@@ -33,6 +33,16 @@ Beispiel kann `compose.yaml` das Dateisystem der VM in einen Container einbinden
 
 - **Neue Anwendung mit den alten Skripten deployen, nur die Skripte warten:** Anwendung und Skripte
   passen dann nicht zusammen. Eine Version, die eine neue Einstellung braucht, würde scheitern.
+- **Nur die Rechte der CI einschränken:** Pakete schreiben dürfen nur Jobs, die auf `main` laufen.
+  Das verhindert Versehen. Wer einen Branch pushen kann, kann den Workflow darin aber ändern und
+  sich das Recht selbst geben. Der eigentliche Schutz ist deshalb die Freigabe auf der VM.
+- **Signierte Herkunftsnachweise von GitHub (Attestierungen):** Die VM könnte damit prüfen, ob ein
+  Image aus diesem Repository, diesem Workflow und `refs/heads/main` stammt. Das würde auch Images
+  aufhalten, die nur die Anwendung manipulieren. Dafür bräuchte die VM ein weiteres Werkzeug (`gh`
+  oder `cosign`), das als root läuft und aktuell gehalten werden muss. Auf dem Testsystem sind nur
+  erfundene Daten zu schützen, und in Produktion gibt der Entwickler jede Version mit ihrem Digest
+  frei. Vor schädlichem Code, der über `main` in das Image kommt, schützt der Nachweis nicht. Mit
+  U23 wird neu entschieden, ob der Entwickler ihn vor der Freigabe prüft, ohne Werkzeug auf der VM.
 
 ## Folgen
 
