@@ -1200,8 +1200,8 @@ Braucht: U2, U12, U22, U24
 - Für die Zugangsdaten sind [CONTRIBUTING.md](../CONTRIBUTING.md#production-and-credentials),
   Arch. 7.1 und ADR 13 eingehalten. *(von Hand)*
 - `update` bringt ein Produktivsystem nur auf eine ausdrücklich genannte, freigegebene Version mit
-  Commit und Digest des Images. Ohne diese Angabe bricht es ab. Auch die Skripte, die dabei als
-  root laufen, stammen aus genau diesem Commit.
+  Commit und Digest des Images. Ohne diese Angabe bricht es ab. Den Checkout mit den Skripten
+  bringt der Betrieb vorher selbst auf diesen Commit (ADR 14). *(von Hand)*
 - Eine kurze Betriebsanleitung im Repository beschreibt:
   - starten, aktualisieren, Backup einspielen
   - Semester umstellen

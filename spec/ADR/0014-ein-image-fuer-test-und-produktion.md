@@ -7,9 +7,10 @@ Status: angenommen (22.12.2026), geändert (29.12.2026)
 Die aktuelle Entwicklung soll auf einem Testsystem einsehbar sein. Auf die Produktion soll nur, was
 dort gelaufen ist. Coding Agenten haben keinen Zugriff auf das Produktivsystem.
 
-Die Skripte für das Deployment laufen als root auf der VM. Die übrigen Dateien in `deploy/` sind
-genauso mächtig, zum Beispiel kann `compose.yaml` das Dateisystem der VM in einen Container
-einbinden. Wer ein Image veröffentlichen kann, soll deshalb nicht auch diese Dateien bestimmen.
+Die Skripte für das Deployment steuern Docker auf der VM und sind damit so mächtig wie root. Für die
+übrigen Dateien in `deploy/` gilt dasselbe, zum Beispiel kann `compose.yaml` das Dateisystem der VM
+in einen Container einbinden. Wer ein Image veröffentlichen kann, soll deshalb nicht auch diese
+Dateien bestimmen.
 
 ## Entscheidung
 
@@ -20,7 +21,8 @@ einbinden. Wer ein Image veröffentlichen kann, soll deshalb nicht auch diese Da
   demselben Image und denselben Skripten. In der Produktion gibt der Entwickler die Version vorher
   frei.
 - Jede VM hat einen Checkout des Repositorys mit den Dateien für das Deployment. `update` lädt nur
-  das neueste Image und startet es. Den Checkout aktualisiert der Betrieb selbst mit `git pull`.
+  das Image und startet es: auf dem Testsystem das neueste, in Produktion die freigegebene Version.
+  Den Checkout aktualisiert der Betrieb selbst mit `git pull`.
 - Anwendung, Postgres und Webserver (Caddy) laufen in getrennten Containern.
 - Ein einziger Schalter wählt LDAP oder Testbenutzer. An ihm hängt auch die Kennzeichnung
   "TESTSYSTEM".
@@ -43,5 +45,7 @@ einbinden. Wer ein Image veröffentlichen kann, soll deshalb nicht auch diese Da
 - Ein manipuliertes Image kontrolliert höchstens die Container `app` und `wartung` und die Daten von
   sigma, nicht die VM.
 - Ändert eine Version die Dateien für das Deployment, ist vor `update` ein `git pull` nötig.
+- Wer auf `main` pushen kann, bestimmt nach dem nächsten `git pull` die Dateien für das Deployment.
+  Der Betrieb sieht sich deshalb vorher an, was sich an ihnen geändert hat.
 - Schlägt das Deployment fehl, wird nicht automatisch zurückgewechselt.
 - Beide VMs brauchen ausgehenden Zugriff auf GitHub und Docker Hub.

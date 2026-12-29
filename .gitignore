@@ -8,7 +8,7 @@
 # Notes
 notes/
 
-# Settings and state of an installation, should someone run the scripts in the repository
+# Settings and state of an installation, which are in the checkout on a VM
 /deploy/settings.env
 /deploy/state/
 /deploy/certs/

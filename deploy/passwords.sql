@@ -1,4 +1,4 @@
--- Sets the passwords of the database users to those in settings.env. Run by the script deploy at
+-- Sets the passwords of the database users to those in settings.env. Run by the script update at
 -- every deployment, as superuser over the socket in the container, which needs no password. So the
 -- settings can be changed or created again for an existing database.
 \getenv admin_password POSTGRES_PASSWORD

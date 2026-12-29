@@ -7,7 +7,7 @@ the application comes from Docker Hub (`skogsbaer/sigma`).
 Nothing happens on its own. A new version takes two commands:
 
 1. On your own computer: `deploy/publish-image`
-2. On the VM, as root in the checkout: `deploy/update`
+2. On the VM, in the checkout: `deploy/update`
 
 ## Publish a version
 
@@ -30,7 +30,8 @@ data. The second one deletes **all** data and loads the invented people from
 the login or the marking of the database is not the one for tests.
 
 `update` does not change the checkout. If a version changes `deploy/` or `docker/versions.env`, run
-`git pull` before.
+`git pull` before and look at what has changed in them: these files control Docker on the VM
+([ADR 14](../spec/ADR/0014-ein-image-fuer-test-und-produktion.md)).
 
 After a failure, correct the cause and run the same command again. There is no automatic return to
 the previous version.
@@ -38,6 +39,9 @@ the previous version.
 ## Requirements
 
 - Linux on x86 with `git` and `flock` (package `util-linux`)
+- A user with access to Docker, for example root. Always use the same one, because `settings.env`
+  and `state/` belong to whoever ran `setup` first. Nobody with fewer rights may be able to change
+  the checkout
 - Docker 28.0 or later: older versions cannot create networks from which the VM is unreachable
   (`gateway_mode_ipv4: isolated` in [compose.yaml](compose.yaml))
 - Docker Compose 2.24 or later
@@ -48,7 +52,7 @@ the previous version.
 
 ## Setup
 
-Run as root. The path of the checkout must not contain spaces. A version has to be published before.
+A version has to be published before.
 
 ```
 git clone https://github.com/HSO-swehr/sigma-grades.git
@@ -103,7 +107,7 @@ as test or production, which cannot be changed afterwards. The last command load
 ## Settings
 
 `settings.env` contains one `NAME=value` per line, without quotes. It is never overwritten. After a
-change, run `setup`.
+change, run `update`.
 
 - **`SIGMA_HOST`:** host name under which browsers reach the VM
 - **`SIGMA_LOGIN`:** `test` for test users and the label "TESTSYSTEM", `ldap` for the LDAP of the
@@ -112,9 +116,9 @@ change, run `setup`.
 - **`SIGMA_TEST_PASSWORD`:** password of all test users, only with `SIGMA_LOGIN=test`. Pass it on to
   those who test. To renew it, delete its line and run `setup`
 - **`SIGMA_SEMESTER`:** the current semester, written `2026-WS` or `2027-SS`. A winter semester has
-  the year in which it begins. At the start of each semester, change the line and run `setup`
+  the year in which it begins. At the start of each semester, change the line and run `update`
 - **`SIGMA_PRUEFUNGSAMT`** (optional): Kennungen separated by commas that get the Rolle Prüfungsamt
-  if the Benutzerverzeichnis supplies no Rolle for them. Run `setup` after a change. The log of the
+  if the Benutzerverzeichnis supplies no Rolle for them. Run `update` after a change. The log of the
   application names entries without effect
 - **`SIGMA_DB_ADMIN_PASSWORD`, `SIGMA_DB_MIGRATION_PASSWORD`, `SIGMA_DB_APP_PASSWORD`:** passwords
   of the database users. Every deployment sets them in the database. To renew one, delete its line
@@ -125,7 +129,7 @@ change, run `setup`.
 - **`SIGMA_PORT`** (optional): port under which browsers reach the VM, 443 by default. To use
   another one from the start, create `settings.env` with this line before the first run of `setup`
 - **`SIGMA_BENUTZERDATENBANK_FILE`** (optional): absolute path of the CSV file for
-  `update-benutzerdatenbank`, not in `state/`. Only this script reads it, so `setup` is
+  `update-benutzerdatenbank`, not in `state/`. Only this script reads it, so `update` is
   not necessary afterwards
 
 # Production
