@@ -16,6 +16,12 @@ RUN mkdir -p -m 700 log/sigma
 
 FROM eclipse-temurin:${JAVA_VERSION}-jre-noble@${JRE_IMAGE_DIGEST}
 WORKDIR /app
+# Only for people who open a shell in the container, for example to read the access log. The name
+# belongs to the ID in deploy/compose.yaml.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends less \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --uid 10001 --user-group --no-create-home --home-dir /app --shell /bin/bash sigma
 # From rarely to frequently changed: an update only downloads the last layers.
 COPY --from=layers /layers/extracted/dependencies/ ./
 COPY --from=layers /layers/extracted/spring-boot-loader/ ./

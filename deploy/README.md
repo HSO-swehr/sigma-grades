@@ -74,20 +74,26 @@ as test or production, which cannot be changed afterwards. The last command load
 - **State:** the page `/deployment` shows version, time and result of the last deployment. While the
   application is not running, every URL shows this page.
 - **Logs of the containers:** `docker compose -p sigma logs`
-- **Access log:** shows who has opened which page during the last week. It only contains requests of
-  people who are logged in. While the application is running, this command prints it:
+- **Access log:** shows who has opened which page during the last week. It is empty until somebody
+  logs in. While the application is running, open a shell in its container:
 
   ```
-  docker compose -p sigma exec -T app sh -c 'cat /var/log/sigma/access.*'
+  docker compose -p sigma exec app bash
+  ls /var/log/sigma
+  less /var/log/sigma/access.2026-12-29.1.log
   ```
 
-  - **Columns:** time in UTC, IP address, request, status, user agent, Kennung and the ID of the
-    Sitzung. Most parameters of the URL are left out. Details are in
+  To search all files from outside the container, for example for the Kennung `aahorn`:
+
+  ```
+  docker compose -p sigma exec -T app sh -c 'cat /var/log/sigma/access.*' | grep ' aahorn '
+  ```
+
+  - Every day has its own file, and times are in UTC. Old files are deleted automatically, an update
+    keeps the others. The format is described in
     [user story U34](../spec/user-stories.md#u34-zugriffslog).
-  - The files are in the volume `sigma_access-log`. An update keeps them, also with
-    `--reset-test-data`.
-  - If they cannot be written or deleted, the log of the container `app` says "The access log is
-    incomplete" and why.
+  - If the log of the container `app` says "The access log is incomplete", the files cannot be
+    written or deleted. The message contains the reason.
 - **Log in:** with a Kennung from
   [test_users.csv](../src/main/resources/sigma/test_users.csv) or an imported file. The password is
   the same for everyone, see `SIGMA_TEST_PASSWORD`.
