@@ -6,12 +6,12 @@ the application comes from Docker Hub (`skogsbaer/sigma`).
 
 Nothing happens on its own. A new version takes two commands:
 
-1. On your own computer: `tools/publish-image`
+1. On your own computer: `deploy/publish-image`
 2. On the VM, as root in the checkout: `deploy/update`
 
 ## Publish a version
 
-`tools/publish-image` builds the last commit and publishes it as the newest version. Uncommitted
+`deploy/publish-image` builds the last commit and publishes it as the newest version. Uncommitted
 changes are not included. Push the commit first and wait until `check` has succeeded on GitHub.
 
 The script needs Docker and does not run in the devcontainer. Run `docker login` once before.

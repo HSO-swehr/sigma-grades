@@ -9,7 +9,7 @@
 #                 production. Only setup leads to it, so that a missing marking is noticed later
 #   deployment/   the page that the web server shows at /deployment
 
-image=skogsbaer/sigma  # on Docker Hub, also in compose.yaml and tools/publish-image
+image=skogsbaer/sigma  # on Docker Hub, also in compose.yaml and publish-image
 state="$dir/state"
 settings="$dir/settings.env"
 page="$state/deployment/index.html"

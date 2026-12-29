@@ -26,5 +26,5 @@ The commands run in the [devcontainer](.devcontainer/README.md) without further 
   (Student), `sfink` (Prüfer) or `bbutterblume` (Prüfungsamt), and the password `test`.
   [test-data](test-data/README.md) contains Excel files to upload, with the expected results.
 
-`tools/publish-image` publishes the last commit, `update` on the VM installs it on the test system.
+`deploy/publish-image` publishes the last commit, `update` on the VM installs it on the test system.
 [deploy/README.md](deploy/README.md) explains both and how the test system is set up.

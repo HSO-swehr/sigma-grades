@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the image of the application from the last commit and publishes it on Docker Hub.
 #
-#   tools/publish-image
+#   deploy/publish-image
 #
 # Runs on the developer's own computer, because the devcontainer has no Docker. Run `docker login`
 # once before. Changes that are not committed are not included.
