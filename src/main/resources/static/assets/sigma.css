@@ -646,11 +646,12 @@ td:has(li) {
 /*
  * The preview of an import. From a width of 1120 px (70rem) its table does not scroll, whatever the
  * cells contain: a word breaks anywhere if it is longer than its column. The minimum widths are for
- * the usual contents, so that a Datum or "unbenotet" stays in one line. Their sum leaves just enough
- * space for the scrollbar of the window.
+ * the usual contents, so that a Datum, "unbenotet" or a row number with four digits stays in one
+ * line. Their sum leaves just enough space for the scrollbar of the window.
  */
 .importvorschau tbody {
     font-size: 0.9rem;
+    overflow-wrap: anywhere;
 }
 
 .importvorschau :is(th, td) {
@@ -658,11 +659,8 @@ td:has(li) {
 }
 
 .importvorschau tr > :first-child {
+    min-width: 3rem;
     padding-left: 0;
-}
-
-.importvorschau td {
-    overflow-wrap: anywhere;
 }
 
 /* Datum, Beginn, Namen, Pruefer, Art and Studiengaenge. */
@@ -675,7 +673,7 @@ td:has(li) {
 }
 
 .importvorschau td:nth-child(4) {
-    min-width: 6.9rem;
+    min-width: 6.7rem;
 }
 
 .importvorschau td:nth-child(5) {

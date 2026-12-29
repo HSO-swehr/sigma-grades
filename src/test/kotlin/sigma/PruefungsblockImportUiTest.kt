@@ -18,6 +18,9 @@ private const val UPLOAD_TITLE = "Liste von Prüfungsblöcken importieren"
 private const val PREVIEW_TITLE = "Import prüfen"
 private const val XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
+/** The number of rows that a sheet of Excel can have. */
+private const val LAST_ROW = 1_048_576
+
 /** Whether the whole width of a cell is in the visible part of the region that scrolls. */
 private const val IS_IN_REGION =
     """
@@ -139,10 +142,17 @@ class PruefungsblockImportUiTest {
     fun `the status of every row is visible without scrolling`() {
         val word = "Wirtschaftsingenieurwesen/Elektrotechnik-Informationstechnik"
         val rejected = listOf(word, word, word, word, word, word, word)
+        // Empty rows are skipped, so a short list can end in the last row of a sheet.
+        val longest =
+            xlsx(listOf(IMPORT_HEADERS, rejected)) {
+                val row = it.getSheetAt(0).createRow(LAST_ROW - 1)
+                row.createCell(3).setCellValue(word)
+            }
         importByForm(example(ImportExamples.FIRST))
         login()
 
-        listOf(example(ImportExamples.CHANGED), importList(rejected)).forEach { list ->
+        val lists = mapOf(example(ImportExamples.CHANGED) to 7, longest to LAST_ROW)
+        lists.forEach { (list, lastRow) ->
             page.navigate(server.url() + IMPORT)
             choose(list)
             button("Datei prüfen").press("Enter")
@@ -154,6 +164,7 @@ class PruefungsblockImportUiTest {
             assertThat(heading).hasText("Status")
             val cells = region.locator("tbody tr").all().map { it.getByRole(AriaRole.CELL).last() }
             assertThat(cells).isNotEmpty()
+            assertThat(region.getByRole(AriaRole.ROWHEADER).last()).hasText("$lastRow")
             mapOf(1280 to false, 1120 to false, 768 to true).forEach { (width, scrolls) ->
                 page.setViewportSize(width, 720)
                 assertThat(region.evaluate("e => e.scrollWidth > e.clientWidth"))
