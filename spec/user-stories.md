@@ -147,8 +147,8 @@ Matrikelnummern kennt. Req. 6.2 · Arch. 5.2.4, 5.2.5 · ADR 8 · Braucht: U1
 Als Benutzer möchte ich mich anmelden und nur sehen, was zu meiner Rolle passt. Req. 2, 6.2 ·
 Arch. 8.4, 8.5 · Braucht: U3
 
-- Login und Kennzeichnung des Testsystems hängen an dem Schalter aus ADR 14. Steht er auf LDAP,
-  verweigert auch der Befehl zum Zurücksetzen der Daten aus U2 die Ausführung.
+- Login und Kennzeichnung des Testsystems hängen an dem Schalter aus ADR 14. Steht er auf
+  Produktion, verweigert auch der Befehl zum Zurücksetzen der Daten aus U2 die Ausführung.
 - Die Datenbank wird bei der Einrichtung als Test oder Produktion markiert. Passt der Schalter nicht
   dazu oder fehlt die Markierung, startet die Anwendung nicht, und das Zurücksetzen wird verweigert.
 - Wer im Benutzerverzeichnis fehlt, bekommt keinen Zugang und dieselbe Meldung wie bei einem

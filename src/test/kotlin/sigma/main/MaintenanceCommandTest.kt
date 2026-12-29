@@ -84,12 +84,14 @@ class MaintenanceCommandTest {
         assertThat(run("update-benutzerdatenbank").code).isZero()
 
         assertThat(run("reset-test-data").code).describedAs("no marking").isNotZero()
-        assertThat(run("mark-database", login = "ldap").code).isZero()
+        assertThat(run("mark-database", mode = "production").code).isZero()
         assertThat(run("reset-test-data").code).describedAs("production").isNotZero()
         assertThat(run("mark-database").code).describedAs("other marking").isNotZero()
         execute(database.asMigration(), "UPDATE umgebung SET umgebung = 'test'")
-        assertThat(run("reset-test-data", login = "ldap").code).describedAs("LDAP").isNotZero()
-        assertThat(run("reset-test-data", login = null).code).describedAs("no switch").isNotZero()
+        assertThat(run("reset-test-data", mode = "production").code)
+            .describedAs("other mode")
+            .isNotZero()
+        assertThat(run("reset-test-data", mode = null).code).describedAs("no switch").isNotZero()
 
         assertThat(database.benutzer()).containsExactly("erste|Eva|Erste|null|null|null")
     }
@@ -139,7 +141,7 @@ class MaintenanceCommandTest {
 
     private fun run(
         command: String,
-        login: String? = "test",
+        mode: String? = "test",
     ): Result {
         val process =
             ProcessBuilder("java", "-jar", System.getProperty("sigma.jar"), command)
@@ -149,7 +151,7 @@ class MaintenanceCommandTest {
                     environment()["SIGMA_DB_USER"] = TestDatabase.MIGRATION
                     environment()["SIGMA_DB_PASSWORD"] = ""
                     environment()["SIGMA_BENUTZERDATENBANK_FILE"] = file.toString()
-                    login?.let { environment()["SIGMA_LOGIN"] = it }
+                    mode?.let { environment()["SIGMA_MODE"] = it }
                 }.start()
         val output = process.inputReader().use { it.readText() }
         println(output)

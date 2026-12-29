@@ -92,7 +92,7 @@ class SigmaApplication {
         pruefungsamt: Pruefungsamt,
     ) = InitializingBean {
         SchemaCheck(dataSource).requireAllMigrations()
-        UmgebungMarking(dataSource).require(settings.login.umgebung)
+        UmgebungMarking(dataSource).require(settings.mode.umgebung)
         val log = LoggerFactory.getLogger(SigmaApplication::class.java)
         pruefungsamt.errors(directory).forEach(log::error)
     }
@@ -124,11 +124,11 @@ class SigmaApplication {
         settings: ServerSettings,
         directory: BenutzerDirectory,
     ): Authenticator =
-        when (settings.login) {
-            LoginMode.TEST ->
+        when (settings.mode) {
+            Mode.TEST ->
                 TestAuthenticator(checkNotNull(settings.testPassword), directory)
             // The login with LDAP follows with user story U12.
-            LoginMode.LDAP -> Authenticator { _, _ -> Authentication.Unavailable }
+            Mode.PRODUCTION -> Authenticator { _, _ -> Authentication.Unavailable }
         }
 
     @Bean
@@ -223,7 +223,7 @@ class SigmaApplication {
 
     @Bean
     fun pageFactory(settings: ServerSettings) =
-        PageFactory(commit(), testsystem = settings.login == LoginMode.TEST)
+        PageFactory(commit(), testsystem = settings.mode == Mode.TEST)
 
     /** The filter is no bean, otherwise Spring Boot would apply it a second time. */
     @Bean
@@ -339,12 +339,12 @@ fun main(arguments: Array<String>) {
         StartCommand.SERVER -> runApplication<SigmaApplication>()
         StartCommand.MIGRATE -> database().run { migrate(url, user, password) }
         StartCommand.MARK_DATABASE -> {
-            val umgebung = loginMode().umgebung
+            val umgebung = mode().umgebung
             markDatabase(umgebung, database())
             println("The database is marked as $umgebung")
         }
         StartCommand.RESET_TEST_DATA -> {
-            check(loginMode() == LoginMode.TEST) { "The data can only be reset with test users" }
+            check(mode() == Mode.TEST) { "The data can only be reset with test users" }
             resetToTestdaten(database())
         }
         StartCommand.UPDATE_BENUTZERDATENBANK -> {
@@ -372,6 +372,6 @@ private fun database() =
         password = setting("SIGMA_DB_PASSWORD"),
     )
 
-private fun loginMode() = LoginMode.parse(setting("SIGMA_LOGIN"))
+private fun mode() = Mode.parse(setting("SIGMA_MODE"))
 
 private fun setting(name: String): String = checkNotNull(System.getenv(name)) { "$name is not set" }

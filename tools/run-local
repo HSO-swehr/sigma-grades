@@ -62,7 +62,7 @@ start() {
     "$repo/tools/temp-postgres" start "$dir/postgres"
     export SIGMA_DB_URL SIGMA_DB_USER SIGMA_DB_PASSWORD=""
     SIGMA_DB_URL="jdbc:postgresql://127.0.0.1:$(cat "$dir/postgres/port")/sigma"
-    export SIGMA_LOGIN=test
+    export SIGMA_MODE=test
     for command in migrate mark-database reset-test-data; do
         SIGMA_DB_USER=sigma_migration java -jar "$jar" "$command" >> "$log" 2>&1 ||
             fail "The test data could not be loaded"

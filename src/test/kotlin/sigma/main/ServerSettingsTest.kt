@@ -18,20 +18,20 @@ import sigma.url
 
 class ServerSettingsTest {
     @ParameterizedTest
-    @CsvSource("test, PRODUKTION", "ldap, TEST", "test,", "ldap,")
+    @CsvSource("test, PRODUKTION", "production, TEST", "test,", "production,")
     fun `the server does not start if the marking does not match the switch`(
-        login: String,
+        mode: String,
         umgebung: Umgebung?,
     ) {
         val database = database(umgebung)
 
-        assertThatThrownBy { startServer(database, "sigma.login=$login").close() }
+        assertThatThrownBy { startServer(database, "sigma.mode=$mode").close() }
             .hasStackTraceContaining("The database is " + if (umgebung == null) "not" else "marked")
     }
 
     @Test
     fun `without test users nobody can log in yet and the page has no marking`() {
-        startServer(database(Umgebung.PRODUKTION), "sigma.login=ldap").use {
+        startServer(database(Umgebung.PRODUKTION), "sigma.mode=production").use {
             val html = TestClient(it.url()).login("amueller").body()
 
             assertThat(html).contains("Anmeldung zurzeit nicht möglich")
@@ -42,9 +42,9 @@ class ServerSettingsTest {
     @ParameterizedTest
     @ValueSource(
         strings = [
-            "sigma.login=",
-            "sigma.login=TEST",
-            "sigma.login=other",
+            "sigma.mode=",
+            "sigma.mode=TEST",
+            "sigma.mode=other",
             "sigma.test-password=",
             "sigma.pruefungsamt=a b",
             "sigma.pruefungsamt=a,,b",
@@ -88,7 +88,7 @@ class ServerSettingsTest {
         }
 
         assertThatThrownBy {
-            startServer(database(Umgebung.PRODUKTION), "sigma.login=ldap", setting).close()
+            startServer(database(Umgebung.PRODUKTION), "sigma.mode=production", setting).close()
         }.hasStackTraceContaining("SIGMA_COOKIE_SECURE")
     }
 

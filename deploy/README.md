@@ -62,9 +62,9 @@ deploy/setup
 deploy/update --reset-test-data
 ```
 
-`setup` asks for the host name, the kind of login (`test` on the test system) and the current
-semester, creates `settings.env` with random passwords and runs `update`. It also marks the database
-as test or production, which cannot be changed afterwards. The last command loads the test data.
+`setup` asks for the host name, the mode (`test` on the test system) and the current semester,
+creates `settings.env` with random passwords and runs `update`. It also marks the database as test
+or production, which cannot be changed afterwards. The last command loads the test data.
 
 `setup` can be repeated: existing settings are kept and only missing ones are added. Run it again if
 `update` says that a setting is missing.
@@ -131,10 +131,11 @@ as test or production, which cannot be changed afterwards. The last command load
 change, run `update`.
 
 - **`SIGMA_HOST`:** host name under which browsers reach the VM
-- **`SIGMA_LOGIN`:** `test` for test users and the label "TESTSYSTEM", `ldap` for the LDAP of the
-  university, whose login follows with user story U12. The application does not start if the
-  database is marked differently
-- **`SIGMA_TEST_PASSWORD`:** password of all test users, only with `SIGMA_LOGIN=test`. Pass it on to
+- **`SIGMA_MODE`:** `test` or `production`. The application does not start if the database is marked
+  differently
+  - **`test`:** login with test users, all pages are labelled "TESTSYSTEM", the data can be reset
+  - **`production`:** login with the LDAP of the university, which follows with user story U12
+- **`SIGMA_TEST_PASSWORD`:** password of all test users, only with `SIGMA_MODE=test`. Pass it on to
   those who test. To renew it, delete its line and run `setup`
 - **`SIGMA_SEMESTER`:** the current semester, written `2026-WS` or `2027-SS`. A winter semester has
   the year in which it begins. At the start of each semester, change the line and run `update`

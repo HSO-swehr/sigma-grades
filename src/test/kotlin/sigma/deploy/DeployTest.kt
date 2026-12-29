@@ -264,7 +264,7 @@ class DeployTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["SIGMA_LOGIN=ldap", "SIGMA_LOGIN=other", "SIGMA_LOGIN="])
+    @ValueSource(strings = ["SIGMA_MODE=production", "SIGMA_MODE=other", "SIGMA_MODE="])
     fun `resets and stops nothing without test users`(setting: String) {
         sigma.setUp()
         sigma.settings.appendText("$setting\n")
@@ -313,25 +313,25 @@ class DeployTest {
     }
 
     @Test
-    fun `needs no password for test users with LDAP`() {
-        assertThat(sigma.run("setup", input = "sigma.example.org\nldap\n2026-WS\n")).isZero()
+    fun `needs no password for test users in production`() {
+        assertThat(sigma.run("setup", input = "sigma.example.org\nproduction\n2026-WS\n")).isZero()
 
         assertThat(sigma.settings.readText())
-            .contains("SIGMA_LOGIN=ldap")
+            .contains("SIGMA_MODE=production")
             .doesNotContain("SIGMA_TEST_PASSWORD")
     }
 
     @Test
-    fun `rejects an unknown kind of login`() {
+    fun `rejects an unknown mode`() {
         assertThat(sigma.run("setup", input = "sigma.example.org\nother\n")).isNotZero()
-        assertThat(sigma.settings.readText()).doesNotContain("SIGMA_LOGIN")
+        assertThat(sigma.settings.readText()).doesNotContain("SIGMA_MODE")
         assertThat(sigma.calls()).noneMatch { it.startsWith("compose up") }
     }
 
     @ParameterizedTest
     @CsvSource(
-        "SIGMA_LOGIN=, SIGMA_LOGIN is missing",
-        "SIGMA_LOGIN=other, SIGMA_LOGIN must be test or ldap",
+        "SIGMA_MODE=, SIGMA_MODE is missing",
+        "SIGMA_MODE=other, SIGMA_MODE must be test or production",
         "SIGMA_TEST_PASSWORD=, SIGMA_TEST_PASSWORD is missing",
         "SIGMA_SEMESTER=, SIGMA_SEMESTER is missing",
         "SIGMA_SEMESTER=WS 2026, SIGMA_SEMESTER must look like",
@@ -383,7 +383,7 @@ class DeployTest {
             .hasSize(7)
             .contains(
                 "SIGMA_HOST=sigma.example.org",
-                "SIGMA_LOGIN=test",
+                "SIGMA_MODE=test",
                 "SIGMA_SEMESTER=2026-WS",
             ).anyMatch { it.matches(Regex("SIGMA_TEST_PASSWORD=[0-9a-f]{10}")) }
         val passwords = settings.filter { "SIGMA_DB" in it }.map { it.substringAfter("=") }

@@ -24,8 +24,8 @@ Dateien bestimmen.
   das Image und startet es: auf dem Testsystem das neueste, in Produktion die freigegebene Version.
   Den Checkout aktualisiert der Betrieb selbst mit `git pull`.
 - Anwendung, Postgres und Webserver (Caddy) laufen in getrennten Containern.
-- Ein einziger Schalter wählt LDAP oder Testbenutzer. An ihm hängt auch die Kennzeichnung
-  "TESTSYSTEM".
+- Ein einziger Schalter wählt Test oder Produktion. An ihm hängen der Login mit Testbenutzern oder
+  über LDAP und die Kennzeichnung "TESTSYSTEM".
 
 **Nicht gewählt:**
 

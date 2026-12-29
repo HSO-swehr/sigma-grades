@@ -43,7 +43,7 @@ server:
     # allows all fields of a form 2 MB together.
     max-http-form-post-size: 6MB
 sigma:
-  login: ${SIGMA_LOGIN:}
+  mode: ${SIGMA_MODE:}
   test-password: ${SIGMA_TEST_PASSWORD:}
   pruefungsamt: ${SIGMA_PRUEFUNGSAMT:}
   semester: ${SIGMA_SEMESTER:}

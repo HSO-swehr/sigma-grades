@@ -27,24 +27,24 @@ commit="$label"
 docker tag "$image:latest" "$image:$commit"
 
 begin "Checking the settings"
-names="SIGMA_HOST SIGMA_LOGIN SIGMA_SEMESTER"
+names="SIGMA_HOST SIGMA_MODE SIGMA_SEMESTER"
 names="$names SIGMA_DB_ADMIN_PASSWORD SIGMA_DB_MIGRATION_PASSWORD SIGMA_DB_APP_PASSWORD"
-[ "$(setting SIGMA_LOGIN)" != test ] || names="$names SIGMA_TEST_PASSWORD"
+[ "$(setting SIGMA_MODE)" != test ] || names="$names SIGMA_TEST_PASSWORD"
 for name in $names; do
     if [ -z "$(setting "$name")" ]; then
         echo "$settings: $name is missing, run $dir/setup" >&2
         exit 1
     fi
 done
-case "$(setting SIGMA_LOGIN)" in
-    test|ldap) ;;
+case "$(setting SIGMA_MODE)" in
+    test|production) ;;
     *)
-        echo "$settings: SIGMA_LOGIN must be test or ldap" >&2
+        echo "$settings: SIGMA_MODE must be test or production" >&2
         exit 1
         ;;
 esac
-if [ -n "$reset" ] && [ "$(setting SIGMA_LOGIN)" != test ]; then
-    echo "$settings: the data can only be reset with SIGMA_LOGIN=test" >&2
+if [ -n "$reset" ] && [ "$(setting SIGMA_MODE)" != test ]; then
+    echo "$settings: the data can only be reset with SIGMA_MODE=test" >&2
     exit 1
 fi
 if ! [[ "$(setting SIGMA_SEMESTER)" =~ $semester_format ]]; then

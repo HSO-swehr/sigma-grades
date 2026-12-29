@@ -9,18 +9,18 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.isWritable
 
 /** The switch of ADR 14. */
-enum class LoginMode(
+enum class Mode(
     val umgebung: Umgebung,
 ) {
     TEST(Umgebung.TEST),
-    LDAP(Umgebung.PRODUKTION),
+    PRODUCTION(Umgebung.PRODUKTION),
     ;
 
     companion object {
         /** There is no default, so that nobody chooses the wrong one by accident. */
-        fun parse(text: String): LoginMode =
+        fun parse(text: String): Mode =
             checkNotNull(entries.find { it.name.lowercase() == text }) {
-                "SIGMA_LOGIN must be \"test\" or \"ldap\""
+                "SIGMA_MODE must be \"test\" or \"production\""
             }
     }
 }
@@ -30,8 +30,8 @@ private val SEMESTER_YEARS = 2000..2099
 
 /** The settings of the server. Invalid ones prevent the start. */
 class ServerSettings(
-    val login: LoginMode,
-    /** Only with [LoginMode.TEST]. */
+    val mode: Mode,
+    /** Only with [Mode.TEST]. */
     val testPassword: String?,
     val pruefungsamt: Set<Benutzerkennung>,
     /** The current one. */
@@ -41,11 +41,11 @@ class ServerSettings(
 ) {
     companion object {
         fun of(environment: Environment): ServerSettings {
-            val login = LoginMode.parse(environment.getRequiredProperty("sigma.login"))
+            val mode = Mode.parse(environment.getRequiredProperty("sigma.mode"))
             val testPassword =
                 environment
                     .getRequiredProperty("sigma.test-password")
-                    .takeIf { login == LoginMode.TEST }
+                    .takeIf { mode == Mode.TEST }
             check(testPassword == null || testPassword.isNotBlank()) {
                 "SIGMA_TEST_PASSWORD is not set"
             }
@@ -54,7 +54,7 @@ class ServerSettings(
                     "server.servlet.session.cookie.secure",
                     Boolean::class.javaObjectType,
                 )
-            check(secureCookies || login == LoginMode.TEST) {
+            check(secureCookies || mode == Mode.TEST) {
                 "SIGMA_COOKIE_SECURE=false is only allowed for test users"
             }
             val pruefungsamt = kennungen(environment.getRequiredProperty("sigma.pruefungsamt"))
@@ -64,7 +64,7 @@ class ServerSettings(
                     ?.takeIf { it.jahr in SEMESTER_YEARS }
             checkNotNull(semester) { "SIGMA_SEMESTER must look like 2026-SS or 2026-WS" }
             val accessLog = accessLog(environment.getRequiredProperty("sigma.access-log"))
-            return ServerSettings(login, testPassword, pruefungsamt, semester, accessLog)
+            return ServerSettings(mode, testPassword, pruefungsamt, semester, accessLog)
         }
 
         private fun accessLog(text: String): Path {

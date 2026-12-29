@@ -47,7 +47,7 @@ services:
       SIGMA_DB_URL: &url jdbc:postgresql://db:5432/sigma
       SIGMA_DB_USER: sigma_app
       SIGMA_DB_PASSWORD: ${SIGMA_DB_APP_PASSWORD:?}
-      SIGMA_LOGIN: &login ${SIGMA_LOGIN:?}
+      SIGMA_MODE: &mode ${SIGMA_MODE:?}
       SIGMA_TEST_PASSWORD: ${SIGMA_TEST_PASSWORD:-}
       SIGMA_PRUEFUNGSAMT: ${SIGMA_PRUEFUNGSAMT:-}
       SIGMA_SEMESTER: ${SIGMA_SEMESTER:?}
@@ -66,7 +66,7 @@ services:
       SIGMA_DB_URL: *url
       SIGMA_DB_USER: sigma_migration
       SIGMA_DB_PASSWORD: ${SIGMA_DB_MIGRATION_PASSWORD:?}
-      SIGMA_LOGIN: *login
+      SIGMA_MODE: *mode
     networks: [database]
 
   db:

@@ -30,12 +30,12 @@ if [ -z "$(setting SIGMA_HOST)" ]; then
     [[ "$host" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "Invalid host name" >&2; exit 1; }
     add_setting SIGMA_HOST "$host"
 fi
-if [ -z "$(setting SIGMA_LOGIN)" ]; then
-    read -r -p "Login with test users or with the LDAP of the university (test/ldap): " login
-    [[ "$login" =~ ^(test|ldap)$ ]] || { echo "Enter test or ldap" >&2; exit 1; }
-    add_setting SIGMA_LOGIN "$login"
+if [ -z "$(setting SIGMA_MODE)" ]; then
+    read -r -p "Test system or production (test/production): " mode
+    [[ "$mode" =~ ^(test|production)$ ]] || { echo "Enter test or production" >&2; exit 1; }
+    add_setting SIGMA_MODE "$mode"
 fi
-if [ "$(setting SIGMA_LOGIN)" = test ] && [ -z "$(setting SIGMA_TEST_PASSWORD)" ]; then
+if [ "$(setting SIGMA_MODE)" = test ] && [ -z "$(setting SIGMA_TEST_PASSWORD)" ]; then
     # Shorter than the others, because people type it.
     add_setting SIGMA_TEST_PASSWORD "$(od -An -N5 -tx1 /dev/urandom | tr -d ' \n')"
 fi

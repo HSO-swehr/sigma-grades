@@ -26,7 +26,7 @@ private val accessLog =
 
 private val DEFAULTS =
     mapOf(
-        "sigma.login" to "test",
+        "sigma.mode" to "test",
         "sigma.test-password" to TEST_PASSWORD,
         "sigma.semester" to "2026-WS",
         "sigma.access-log" to accessLog.toString(),
@@ -34,8 +34,8 @@ private val DEFAULTS =
 
 /**
  * Starts the complete server on a free port, as the database user of the application. The clock,
- * the authenticator and the repository can be replaced, and [settings] like `sigma.login=ldap` can
- * be added.
+ * the authenticator and the repository can be replaced, and [settings] like `sigma.mode=production`
+ * can be added.
  */
 fun startServer(
     database: TestDatabase,
