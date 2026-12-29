@@ -556,12 +556,19 @@ class PruefungsbloeckeAuswahlUiTest {
         page.keyboard().press("Enter")
     }
 
-    /** The radio buttons of a group are one stop for Tab, the arrow keys choose the others. */
+    /**
+     * The radio buttons of a group are one stop for Tab, the arrow keys choose the others. Each
+     * choice replaces them at any time after the key. So one query has to find the button and its
+     * focus: "evaluate" could ask a button that has just been replaced, and go past the target.
+     */
     private fun chooseStudiengang(label: String) {
-        tabTo(field("Alle Studiengänge"))
         val target = field(label)
+        // The arrow keys do nothing before the hits are in the page.
+        assertThat(target).isAttached()
+        tabTo(field("Alle Studiengänge"))
+        val focusedTarget = target.and(page.locator(":focus"))
         repeat(10) {
-            if (target.evaluate("e => e === document.activeElement") == true) {
+            if (focusedTarget.count() == 1) {
                 page.keyboard().press("Space")
                 return
             }
