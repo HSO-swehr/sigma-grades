@@ -1,20 +1,20 @@
-# Test system
+# Docker Setup for the test system
 
 These files run sigma on a VM with Docker: [compose.yaml](compose.yaml) defines the containers, the
 scripts deploy new versions. The VM needs a checkout of this repository, at any place. The image of
 the application comes from Docker Hub (`skogsbaer/sigma`).
 
-Nothing happens on its own. A new version takes two commands:
-
-1. On your own computer: `deploy/publish-image`
+1. Build the image: `deploy/publish-image`
 2. On the VM, in the checkout: `deploy/update`
+
+**Note:** `deploy/update` runs the latest image from docker hub, not the version of the checkout.
+The checkout is only needed for the contents of the `deploy` directory.
 
 ## Publish a version
 
 `deploy/publish-image` builds the last commit and publishes it as the newest version. Uncommitted
-changes are not included. Push the commit first and wait until `check` has succeeded on GitHub.
-
-The script needs Docker and does not run in the devcontainer. Run `docker login` once before.
+changes are not included. The script needs Docker and does not run in the devcontainer. Run 
+`docker login` once before.
 
 ## Update the test system
 
@@ -51,7 +51,7 @@ There is no automatic return to the previous version.
 - Port 443 is free, or another port is set with `SIGMA_PORT` (see [Settings](#settings))
 - Outgoing access to GitHub and Docker Hub
 
-## Setup
+## Initial Setup
 
 A version has to be published before.
 
@@ -73,6 +73,8 @@ or production, which cannot be changed afterwards. The last command loads the te
 
 - **State:** the page `/deployment` shows version, time and result of the last deployment. While the
   application is not running, every URL shows this page.
+  `deploy/state` is where the deployment scripts keep what they need to remember between runs on 
+  a server.
 - **Logs of the containers:** `docker compose -p sigma logs`
 - **Access log:** shows who has opened which page during the last week. It is empty until somebody
   logs in. While the application is running, open a shell in its container:
@@ -83,47 +85,13 @@ or production, which cannot be changed afterwards. The last command loads the te
   less /var/log/sigma/access.2026-12-29.1.log
   ```
 
-  To search all files from outside the container, for example for the Kennung `aahorn`:
-
-  ```
-  docker compose -p sigma exec -T app sh -c 'cat /var/log/sigma/access.*' | grep ' aahorn '
-  ```
-
-  - Every day has its own file, and times are in UTC. Old files are deleted automatically, an update
-    keeps the others. The format is described in
-    [user story U34](../spec/user-stories.md#u34-zugriffslog).
-  - If the log of the container `app` says "The access log is incomplete", the files cannot be
-    written or deleted. The message contains the reason.
 - **Log in:** with a Kennung from
   [test_users.csv](../src/main/resources/sigma/test_users.csv) or an imported file. The password is
   the same for everyone, see `SIGMA_TEST_PASSWORD`.
 - **Add or update people:** put a CSV file in the format of
   [user story U3](../spec/user-stories.md#u3-benutzerdatenbank-aus-datei-füllen) at the path of the
   setting `SIGMA_BENUTZERDATENBANK_FILE` and run `deploy/update-benutzerdatenbank`. The
-  application keeps running.
-  - People who are missing in the file stay unchanged.
-  - **Success:** the output says "Added or updated ... people", and the file is deleted.
-  - **The file was rejected:** the output says so. The database is unchanged, and the file stays.
-    - Errors in single lines are listed all at once, with their line numbers.
-    - Errors of the whole file have no line number, for example a wrong encoding or a missing
-      column. The lines are only checked after these errors are corrected.
-    - After invalid quotes, the rest of the file is not checked. The output says after which line.
-    - If a Matrikelnummer already belongs to somebody who is not in the file, the output names both
-      Kennungen.
-  - **An error after the import:** the output says "Added or updated ... people" and "The people
-    were imported, but ...". The database **has changed**, only deleting the file has failed. Follow
-    the message, otherwise the data of all people stays on the VM.
-  - **Any other error,** for example an interrupted run: if the output does not say "Added or
-    updated ... people", it is not certain whether the database has changed. Repeating the import
-    is safe.
-  - During the import, the file has the additional suffix `.importing`. If it still exists
-    afterwards, there are two cases:
-    - **There is no file under the original name:** the run was interrupted. The next run repeats
-      the import with the same file.
-    - **There is also a file under the original name:** a new one has arrived in the meantime. The
-      next run changes nothing and asks you to delete one of the two.
-  - Write a new file under a different name first and then rename it, so that no incomplete file is
-    imported.
+  application keeps running. People who are missing in the file stay unchanged.
 
 ## Settings
 

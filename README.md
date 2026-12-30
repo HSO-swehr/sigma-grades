@@ -11,9 +11,13 @@ sigma is a simple grade management system.
 For a quick start, follow the steps in the testplan. Contact the main developer
 for access to the test system.
 
+## Deployment
+
+See [deploy/README.md](deploy/README.md).
+
 ## Development
 
-sigma is under development. The documentation is in German. [CONTRIBUTING.md](CONTRIBUTING.md)
+sigma is under development. [CONTRIBUTING.md](CONTRIBUTING.md)
 explains which document contains what and how we work.
 
 The commands run in the [devcontainer](.devcontainer/README.md) without further setup:
@@ -26,5 +30,3 @@ The commands run in the [devcontainer](.devcontainer/README.md) without further 
   (Student), `sfink` (Prüfer) or `bbutterblume` (Prüfungsamt), and the password `test`.
   [test-data](test-data/README.md) contains Excel files to upload, with the expected results.
 
-`deploy/publish-image` publishes the last commit, `update` on the VM installs it on the test system.
-[deploy/README.md](deploy/README.md) explains both and how the test system is set up.
